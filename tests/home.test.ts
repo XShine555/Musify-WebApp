@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+
+import { createTypedApiClient } from '../src/lib/server/api-client';
+import { loadHomeData } from '../src/lib/server/home';
+import { formatWeeklyListeningStats } from '../src/lib/data/home';
+
+describe('Home API coordination', () => {
+	it('keeps user IDs precise, forwards each session token, and avoids shared caching', async () => {
+		const requests: Request[] = [];
+		const fetcher: typeof fetch = async (input) => {
+			const request = input as Request;
+			requests.push(request);
+			const pathname = new URL(request.url).pathname;
+
+			if (pathname.endsWith('/listening-stats')) {
+				return Response.json({ tracksThisWeek: '24', secondsThisWeek: '30900', streakDays: '7' });
+			}
+
+			if (pathname.startsWith('/playlists/users/')) {
+				return Response.json({ items: [], totalItemCount: 0 });
+			}
+
+			return Response.json([]);
+		};
+		const firstApi = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: fetcher,
+			accessToken: 'first-user'
+		});
+		const secondApi = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: fetcher,
+			accessToken: 'second-user'
+		});
+
+		const results = await Promise.all([
+			loadHomeData({ api: firstApi, userId: '9007199254740993' }),
+			loadHomeData({ api: secondApi, userId: '9007199254740995' })
+		]);
+
+		expect(requests).toHaveLength(8);
+		expect(requests.every((request) => request.cache === 'no-store')).toBe(true);
+		expect(
+			requests
+				.slice(0, 4)
+				.every((request) => request.headers.get('authorization') === 'Bearer first-user')
+		).toBe(true);
+		expect(
+			requests
+				.slice(4)
+				.every((request) => request.headers.get('authorization') === 'Bearer second-user')
+		).toBe(true);
+		expect(requests[0].url).toContain('/users/9007199254740993/listening-history');
+		expect(requests[4].url).toContain('/users/9007199254740995/listening-history');
+		expect(new URL(requests[3].url).searchParams.get('pageSize')).toBe('3');
+		expect(results[0].recentTracks).toEqual([]);
+		expect(formatWeeklyListeningStats(results[0].listeningStats)).toEqual({
+			newSongs: '24',
+			listeningTime: '8h 35m',
+			streak: '7 days'
+		});
+	});
+
+	it('preserves upstream errors instead of turning failed statistics into zeros', async () => {
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const pathname = new URL((input as Request).url).pathname;
+
+				if (pathname.endsWith('/listening-stats')) {
+					return Response.json({ message: 'Unavailable' }, { status: 503 });
+				}
+
+				return Response.json(pathname.startsWith('/playlists/') ? { items: [] } : []);
+			},
+			accessToken: 'session-token'
+		});
+
+		await expect(loadHomeData({ api, userId: '123' })).rejects.toMatchObject({ status: 503 });
+	});
+
+	it('rejects malformed successful playlist responses as upstream failures', async () => {
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const pathname = new URL((input as Request).url).pathname;
+
+				if (pathname.startsWith('/playlists/')) {
+					return Response.json(null);
+				}
+
+				if (pathname.endsWith('/listening-stats')) {
+					return Response.json({ tracksThisWeek: 0, secondsThisWeek: 0, streakDays: 0 });
+				}
+
+				return Response.json([]);
+			},
+			accessToken: 'session-token'
+		});
+
+		await expect(loadHomeData({ api, userId: '123' })).rejects.toMatchObject({ status: 502 });
+	});
+
+	it('rejects missing identity before making API requests', async () => {
+		let requestCount = 0;
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async () => {
+				requestCount++;
+				return Response.json([]);
+			}
+		});
+
+		await expect(loadHomeData({ api, userId: ' ' })).rejects.toMatchObject({ status: 401 });
+		expect(requestCount).toBe(0);
+	});
+});
+
+describe('weekly listening statistics', () => {
+	it('formats real zero counts and singular streaks', () => {
+		expect(
+			formatWeeklyListeningStats({ tracksThisWeek: 0, secondsThisWeek: 0, streakDays: 0 })
+		).toEqual({ newSongs: '0', listeningTime: '0h 0m', streak: '0 days' });
+		expect(
+			formatWeeklyListeningStats({ tracksThisWeek: 1, secondsThisWeek: 3599, streakDays: 1 }).streak
+		).toBe('1 day');
+	});
+
+	it.each(['', 'NaN', '-1', 'Infinity', '1.5'])('rejects invalid counts: %s', (tracksThisWeek) => {
+		expect(() =>
+			formatWeeklyListeningStats({ tracksThisWeek, secondsThisWeek: 0, streakDays: 0 })
+		).toThrow();
+	});
+});

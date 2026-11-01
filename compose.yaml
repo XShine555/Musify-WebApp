@@ -1,0 +1,32 @@
+name: musify-web-app
+
+services:
+  web-app:
+    image: musify-web-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5174}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: '3000'
+      API_BASE_URL: ${API_BASE_URL:-http://host.docker.internal:5111}
+    ports:
+      - '127.0.0.1:5174:3000'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped

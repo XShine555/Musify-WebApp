@@ -1,0 +1,154 @@
+<script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
+
+	type Props = {
+		stats: { newSongs: string; listeningTime: string; streak: string };
+		exploreHref: string;
+		onListen: () => void;
+		canListen?: boolean;
+		explorePending?: boolean;
+		showActions?: boolean;
+		anonymousPreview?: boolean;
+	};
+
+	let {
+		stats,
+		exploreHref,
+		onListen,
+		canListen = true,
+		explorePending = false,
+		showActions = true,
+		anonymousPreview = false
+	}: Props = $props();
+</script>
+
+<section class="hero" aria-label="Your day, your rhythm">
+	<div class="introduction" class:no-actions={!showActions}>
+		<h2>{anonymousPreview ? 'Descubre tu próxima canción.' : 'Your day, your rhythm.'}</h2>
+		<p class="description">
+			{#if anonymousPreview}
+				Explora música nueva y encuentra algo que te encante.
+			{:else}
+				Songs to keep you company from your first coffee<br />to the city's last light.
+			{/if}
+		</p>
+
+		{#if showActions}
+			<div class="actions">
+				<Button label="Listen now" onclick={onListen} disabled={!canListen} />
+				<a
+					href={explorePending ? undefined : exploreHref}
+					aria-disabled={explorePending || undefined}
+					tabindex={explorePending ? -1 : undefined}>Explore</a
+				>
+			</div>
+		{/if}
+	</div>
+
+	<dl class="statistics">
+		<div>
+			<dt>New songs this week</dt>
+			<dd>{stats.newSongs}</dd>
+		</div>
+		<div>
+			<dt>Listening time this week</dt>
+			<dd>{stats.listeningTime}</dd>
+		</div>
+		<div>
+			<dt>Listening streak</dt>
+			<dd>{stats.streak}</dd>
+		</div>
+	</dl>
+</section>
+
+<style>
+	.hero {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-extra-large);
+		height: 242px;
+		padding: var(--musify-spacing-large);
+		border-radius: var(--musify-radius-extra-large);
+		overflow: hidden;
+		color: var(--musify-color-text-primary);
+		font-family: var(--musify-font-family-dm-sans), sans-serif;
+	}
+
+	.introduction {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: var(--musify-spacing-medium);
+		min-width: 0;
+	}
+
+	.introduction.no-actions {
+		align-self: stretch;
+	}
+
+	h2,
+	p,
+	dl,
+	dd {
+		margin: 0;
+	}
+
+	h2 {
+		font-size: var(--musify-font-size-hero);
+		font-weight: 600;
+		line-height: var(--musify-line-height-size44);
+		letter-spacing: var(--musify-letter-spacing-tight08);
+	}
+
+	.description {
+		max-width: 455px;
+		font-size: var(--musify-font-size-medium);
+		font-weight: 500;
+		line-height: normal;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--musify-spacing-small) var(--musify-spacing-large);
+		padding-top: var(--musify-spacing-medium);
+	}
+
+	a {
+		color: inherit;
+		font-size: var(--musify-font-size-label);
+		font-weight: 500;
+		line-height: var(--musify-line-height-heading-small);
+		text-decoration: none;
+	}
+
+	.statistics {
+		display: flex;
+		flex: 0 0 320px;
+		flex-direction: column;
+		gap: var(--musify-spacing-medium);
+	}
+
+	.statistics div {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--musify-spacing-medium);
+		height: 48px;
+	}
+
+	dt {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-caption);
+		font-weight: 400;
+		line-height: var(--musify-line-height-medium);
+	}
+
+	dd {
+		font-size: var(--musify-font-size-metric);
+		font-weight: 500;
+		line-height: var(--musify-line-height-page-title);
+	}
+</style>

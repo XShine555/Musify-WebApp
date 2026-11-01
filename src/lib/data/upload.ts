@@ -1,0 +1,187 @@
+import type { components } from '#lib/api/schema.d.ts';
+
+export type Genre = components['schemas']['Genre'];
+export type GenreOption = components['schemas']['AvailableGenreResponse'];
+export type UploadReservation = Pick<
+	components['schemas']['TrackUploadUrlsResponse'],
+	| 'audioIntentId'
+	| 'pictureIntentId'
+	| 'audioUploadUrl'
+	| 'pictureUploadUrl'
+	| 'audioContentType'
+	| 'pictureContentType'
+> & {
+	expiresInSeconds: number;
+	pictureUploadUrl: string;
+	pictureIntentId: string;
+	pictureContentType: string;
+};
+
+export const GENRES = [
+	'Pop',
+	'Rock',
+	'HipHop',
+	'RnB',
+	'Jazz',
+	'Blues',
+	'Classical',
+	'Electronic',
+	'House',
+	'Techno',
+	'Trance',
+	'Dubstep',
+	'DrumAndBass',
+	'Metal',
+	'Punk',
+	'Reggae',
+	'Reggaeton',
+	'Country',
+	'Folk',
+	'Indie',
+	'KPop',
+	'Latin',
+	'Soul',
+	'Funk',
+	'Ambient',
+	'Lofi'
+] as const satisfies readonly Genre[];
+const AUDIO_TYPES: Record<string, string> = {
+	mp3: 'audio/mpeg',
+	m4a: 'audio/mp4',
+	aac: 'audio/aac',
+	wav: 'audio/wav',
+	flac: 'audio/flac',
+	ogg: 'audio/ogg',
+	oga: 'audio/ogg',
+	opus: 'audio/opus',
+	wma: 'audio/x-ms-wma',
+	aiff: 'audio/aiff',
+	aif: 'audio/aiff'
+};
+const PICTURE_TYPES: Record<string, string> = {
+	jpg: 'image/jpeg',
+	jpeg: 'image/jpeg',
+	png: 'image/png',
+	webp: 'image/webp'
+};
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUploadIntentId(value: unknown): value is string {
+	return typeof value === 'string' && UUID_PATTERN.test(value);
+}
+
+export function fileExtension(name: string) {
+	return name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+}
+
+export function describeUploadFile(file: Pick<File, 'name' | 'size'>, kind: 'audio' | 'picture') {
+	const extension = fileExtension(file.name);
+	const types = kind === 'audio' ? AUDIO_TYPES : PICTURE_TYPES;
+	const contentType = Object.hasOwn(types, extension) ? types[extension] : undefined;
+
+	if (!contentType || !Number.isSafeInteger(file.size) || file.size <= 0) {
+		throw new Error(
+			kind === 'audio'
+				? 'Choose a non-empty MP3, M4A, AAC, WAV, FLAC, OGG, OPUS, WMA or AIFF file.'
+				: 'Choose a non-empty JPEG, PNG or WebP cover.'
+		);
+	}
+
+	return { extension, contentType, sizeBytes: file.size };
+}
+
+export function isGenre(value: unknown): value is Genre {
+	return typeof value === 'string' && GENRES.some((genre) => genre === value);
+}
+
+export function parseGenreOptions(value: unknown): GenreOption[] {
+	if (!Array.isArray(value)) {
+		throw new Error('Invalid available genres.');
+	}
+
+	return value.map((option) => {
+		if (
+			!option ||
+			!isGenre(option.genre) ||
+			!Array.isArray(option.incompatibleWith) ||
+			!option.incompatibleWith.every(isGenre)
+		) {
+			throw new Error('Invalid available genres.');
+		}
+
+		return { genre: option.genre, incompatibleWith: [...option.incompatibleWith] };
+	});
+}
+
+export function validateUploadMetadata(
+	title: string,
+	tags: readonly Genre[],
+	options: readonly GenreOption[]
+) {
+	if (!title.trim() || title.trim().length > 200) {
+		throw new Error('A title of up to 200 characters is required.');
+	}
+
+	validateUploadGenres(tags, options);
+}
+
+export function validateUploadGenres(tags: readonly Genre[], options: readonly GenreOption[]) {
+	if (
+		!tags.length ||
+		new Set(tags).size !== tags.length ||
+		!tags.every((tag) => options.some((option) => option.genre === tag))
+	) {
+		throw new Error('Choose at least one available genre.');
+	}
+
+	for (const tag of tags) {
+		if (
+			options
+				.find((option) => option.genre === tag)
+				?.incompatibleWith.some((other) => tags.includes(other))
+		) {
+			throw new Error('The selected genres cannot be combined.');
+		}
+	}
+}
+
+export function parseUploadReservation(value: unknown): UploadReservation {
+	if (!value || typeof value !== 'object') {
+		throw new Error('Invalid upload reservation.');
+	}
+	const reservation = value as Partial<UploadReservation>;
+
+	if (
+		!isUploadIntentId(reservation.audioIntentId) ||
+		!isUploadIntentId(reservation.pictureIntentId) ||
+		!Object.values(AUDIO_TYPES).includes(String(reservation.audioContentType)) ||
+		!Object.values(PICTURE_TYPES).includes(String(reservation.pictureContentType))
+	) {
+		throw new Error('Invalid upload reservation.');
+	}
+
+	const expiresInSeconds = Number(reservation.expiresInSeconds);
+	if (!Number.isFinite(expiresInSeconds) || expiresInSeconds <= 0) {
+		throw new Error('Invalid upload expiration.');
+	}
+
+	for (const value of [reservation.audioUploadUrl, reservation.pictureUploadUrl]) {
+		if (typeof value !== 'string') {
+			throw new Error('Invalid storage upload URL.');
+		}
+		const url = new URL(value);
+		if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.hash) {
+			throw new Error('Invalid storage upload URL.');
+		}
+	}
+
+	return {
+		audioIntentId: reservation.audioIntentId,
+		pictureIntentId: reservation.pictureIntentId,
+		audioUploadUrl: String(reservation.audioUploadUrl),
+		pictureUploadUrl: String(reservation.pictureUploadUrl),
+		audioContentType: String(reservation.audioContentType),
+		pictureContentType: String(reservation.pictureContentType),
+		expiresInSeconds
+	};
+}

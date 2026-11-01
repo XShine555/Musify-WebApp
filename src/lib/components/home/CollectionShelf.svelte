@@ -1,0 +1,162 @@
+<script lang="ts">
+	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
+	import type { MusicCollection } from '#lib/types/music';
+
+	type Props = {
+		collections: readonly MusicCollection[];
+		variant: 'mixes' | 'playlists';
+		onSelect: (collectionId: string) => void;
+		disabled?: boolean;
+		disabledCollectionIds?: readonly string[];
+	};
+
+	let {
+		collections,
+		variant,
+		onSelect,
+		disabled = false,
+		disabledCollectionIds = []
+	}: Props = $props();
+
+	const title = $derived(variant === 'mixes' ? 'Made for you' : 'Return to your playlists');
+	const subtitle = $derived(
+		variant === 'mixes' ? 'A different mix every day.' : 'Rediscover your favorite playlists.'
+	);
+</script>
+
+{#if collections.length > 0}
+	<section class="shelf" data-variant={variant} aria-label={title}>
+		<header>
+			<h2>{title}</h2>
+			<p>{subtitle}</p>
+		</header>
+
+		<div class="items">
+			{#each collections as collection (collection.id)}
+				<button
+					type="button"
+					data-context-menu-kind={variant === 'playlists' ? 'playlist' : undefined}
+					data-playlist-id={variant === 'playlists' ? collection.id : undefined}
+					data-playlist-name={variant === 'playlists' ? collection.title : undefined}
+					data-playlist-track-count={variant === 'playlists' ? collection.trackCount : undefined}
+					data-playlist-owned={variant === 'playlists' ? 'true' : undefined}
+					disabled={disabled || disabledCollectionIds.includes(collection.id)}
+					onclick={() => onSelect(collection.id)}
+					aria-label={collection.title}
+				>
+					<span class="cover" aria-hidden="true">
+						{#if collection.coverSrc}
+							<CoverImage src={collection.coverSrc} type="playlist" />
+						{:else}
+							<EmptyCover type="playlist" />
+						{/if}
+					</span>
+					<span class="title">{collection.title}</span>
+					<span class="subtitle">{collection.subtitle ?? ''}</span>
+				</button>
+			{/each}
+		</div>
+	</section>
+{/if}
+
+<style>
+	.shelf {
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-small);
+		font-family: var(--musify-font-family-dm-sans), sans-serif;
+	}
+
+	.shelf[data-variant='playlists'] {
+		gap: var(--musify-spacing-medium);
+	}
+
+	header {
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-small);
+	}
+
+	h2,
+	p {
+		margin: 0;
+	}
+
+	h2 {
+		color: var(--musify-color-text-primary);
+		font-size: var(--musify-font-size-heading-large);
+		font-weight: 600;
+		line-height: var(--musify-line-height-page-title);
+		letter-spacing: var(--musify-letter-spacing-tight04);
+	}
+
+	[data-variant='playlists'] h2 {
+		font-size: var(--musify-font-size-heading-medium);
+		line-height: var(--musify-line-height-size28);
+		letter-spacing: var(--musify-letter-spacing-tight02);
+	}
+
+	p {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-label);
+		font-weight: 400;
+		line-height: normal;
+	}
+
+	.items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--musify-spacing-medium) var(--musify-spacing-small);
+	}
+
+	button {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		flex: 0 0 205px;
+		gap: var(--musify-spacing-extra-small);
+		height: 258px;
+		padding: var(--musify-spacing-compact);
+		padding-bottom: var(--musify-spacing-small);
+		border: 0;
+		border-radius: 15px;
+		overflow: hidden;
+		background: var(--musify-color-bg-surface);
+		color: var(--musify-color-text-primary);
+		font: inherit;
+		text-align: left;
+	}
+
+	.cover {
+		flex: 0 0 185px;
+		width: 185px;
+		border-radius: 13px;
+		overflow: hidden;
+		background: var(--musify-color-bg-image-placeholder);
+	}
+
+	.title {
+		max-width: 100%;
+		font-size: var(--musify-font-size-navigation);
+		font-weight: 500;
+		line-height: var(--musify-line-height-size21);
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.subtitle {
+		width: 183px;
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-caption);
+		font-weight: 400;
+		line-height: var(--musify-line-height-medium);
+	}
+
+	@container application (max-width: 1024px) {
+		[data-variant='mixes'] .items {
+			column-gap: var(--musify-spacing-medium);
+		}
+	}
+</style>

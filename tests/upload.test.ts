@@ -1,0 +1,321 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+	describeUploadFile,
+	parseGenreOptions,
+	parseUploadReservation,
+	validateUploadMetadata
+} from '../src/lib/data/upload';
+import { createTypedApiClient } from '../src/lib/server/api-client';
+import {
+	createUploadedTrack,
+	readReservationRequest,
+	reserveTrackUpload
+} from '../src/lib/server/upload';
+import { UploadController, type UploadDraft } from '../src/lib/upload/controller';
+
+const genres = [
+	{ genre: 'Indie' as const, incompatibleWith: [] },
+	{ genre: 'Ambient' as const, incompatibleWith: ['Rock' as const] },
+	{ genre: 'Rock' as const, incompatibleWith: [] }
+];
+const audio = new File(['audio'], 'Song.wav', { type: 'audio/wav' });
+const cover = new File(['picture'], 'Cover.png', { type: 'image/png' });
+const reservation = {
+	audioIntentId: '11111111-1111-4111-8111-111111111111',
+	pictureIntentId: '22222222-2222-4222-8222-222222222222',
+	audioContentType: 'audio/wav',
+	pictureContentType: 'image/png',
+	audioUploadUrl: 'https://storage.example/audio?X-Amz-SignedHeaders=host%3Bif-none-match',
+	pictureUploadUrl: 'https://storage.example/picture',
+	expiresInSeconds: 120
+};
+
+function prepareDrafts(controller: UploadController, files = [audio]) {
+	let drafts: readonly UploadDraft[] = [];
+	controller.subscribe((state) => {
+		drafts = state.drafts;
+	});
+	controller.addFiles(files);
+	for (const draft of drafts) {
+		controller.saveDraft(draft.id, {
+			title: draft.title,
+			cover,
+			tags: ['Indie'],
+			isExplicit: false
+		});
+	}
+
+	return () => drafts;
+}
+
+describe('Upload validation and server integration', () => {
+	it('rejects unsupported files, inherited extension names, empty files and invalid byte counts', () => {
+		expect(describeUploadFile(audio, 'audio')).toMatchObject({
+			contentType: 'audio/wav',
+			sizeBytes: 5
+		});
+		for (const file of [
+			{ name: 'track.exe', size: 3 },
+			{ name: 'track.constructor', size: 3 },
+			{ name: 'track.wav', size: 0 },
+			{ name: 'track.wav', size: 1.5 }
+		]) {
+			expect(() => describeUploadFile(file, 'audio')).toThrow();
+		}
+		expect(() =>
+			readReservationRequest({
+				audioFileType: 'wav',
+				audioContentType: 'text/html',
+				expectedAudioSizeBytes: 5,
+				pictureFileType: 'png',
+				pictureContentType: 'image/png',
+				expectedPictureSizeBytes: 7
+			})
+		).toThrow();
+		expect(() =>
+			readReservationRequest({
+				audioFileType: 'unknown',
+				pictureFileType: 'unknown',
+				expectedAudioSizeBytes: 5,
+				expectedPictureSizeBytes: 7
+			})
+		).toThrow();
+	});
+
+	it('validates genres, asymmetric incompatibilities and the backend title limit', () => {
+		expect(() => parseGenreOptions([{ genre: 'Invented', incompatibleWith: [] }])).toThrow();
+		expect(() => validateUploadMetadata('Song', ['Rock', 'Ambient'], genres)).toThrow();
+		expect(() => validateUploadMetadata('Song', [], genres)).toThrow();
+		expect(() => validateUploadMetadata('a'.repeat(201), ['Indie'], genres)).toThrow();
+		expect(() => validateUploadMetadata('a'.repeat(200), ['Indie'], genres)).not.toThrow();
+	});
+
+	it('rejects expired or unsafe upload reservations without exposing a storage proxy', () => {
+		expect(() => parseUploadReservation({ ...reservation, expiresInSeconds: 0 })).toThrow();
+		expect(() =>
+			parseUploadReservation({ ...reservation, audioUploadUrl: 'file:///secret' })
+		).toThrow();
+		expect(() =>
+			parseUploadReservation({
+				...reservation,
+				audioUploadUrl: 'https://user:password@storage.example/audio'
+			})
+		).toThrow();
+	});
+
+	it('reserves exact file sizes with private credentials and serializes only browser-required fields', async () => {
+		let requestBody: unknown;
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			accessToken: 'private-token',
+			fetch: async (input) => {
+				const request = input as Request;
+				expect(request.headers.get('authorization')).toBe('Bearer private-token');
+				requestBody = await request.json();
+
+				return Response.json({ ...reservation, bucket: 'private-bucket', audioKey: 'private-key' });
+			}
+		});
+		const result = await reserveTrackUpload(api, {
+			audioFileType: 'wav',
+			audioContentType: 'audio/wav',
+			expectedAudioSizeBytes: 5,
+			pictureFileType: 'png',
+			pictureContentType: 'image/png',
+			expectedPictureSizeBytes: 7
+		});
+
+		expect(requestBody).toMatchObject({ expectedAudioSizeBytes: 5, expectedPictureSizeBytes: 7 });
+		expect(result).toEqual(reservation);
+		expect(result).not.toHaveProperty('bucket');
+	});
+
+	it('confirms through existing creation only after checking current genre compatibility', async () => {
+		const requests: string[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const request = input as Request;
+				requests.push(new URL(request.url).pathname);
+				if (request.method === 'GET') {
+					return Response.json(genres);
+				}
+				expect(await request.json()).toMatchObject({
+					title: 'Song',
+					tags: ['Indie'],
+					isExplicit: true
+				});
+
+				return Response.json({
+					id: reservation.audioIntentId,
+					title: 'Song',
+					audioStatus: 'Pending'
+				});
+			}
+		});
+		await createUploadedTrack(api, {
+			title: ' Song ',
+			tags: ['Indie'],
+			isExplicit: true,
+			audioIntentId: reservation.audioIntentId,
+			pictureIntentId: reservation.pictureIntentId
+		});
+		expect(requests).toEqual(['/genres/available', '/tracks']);
+		await expect(
+			createUploadedTrack(api, {
+				title: 'Song',
+				tags: ['Ambient', 'Rock'],
+				isExplicit: false,
+				audioIntentId: reservation.audioIntentId,
+				pictureIntentId: reservation.pictureIntentId
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests.filter((path) => path === '/tracks')).toHaveLength(1);
+	});
+});
+
+describe('Upload browser coordination', () => {
+	it('orders storage uploads before confirmation, omits credentials, and never uploads a completed draft twice', async () => {
+		const requests: { path: string; options?: RequestInit }[] = [];
+		const controller = new UploadController(async (input, options) => {
+			const path = String(input);
+			requests.push({ path, options });
+			if (path === '/api/uploads/reserve') {
+				return Response.json(reservation);
+			}
+			if (path === '/api/uploads/confirm') {
+				return Response.json({ id: reservation.audioIntentId });
+			}
+
+			return new Response(null, { status: 200 });
+		}, genres);
+		const drafts = prepareDrafts(controller);
+		await controller.uploadAll();
+		await controller.uploadAll();
+
+		expect(requests.map((request) => request.path)).toEqual([
+			'/api/uploads/reserve',
+			reservation.audioUploadUrl,
+			reservation.pictureUploadUrl,
+			'/api/uploads/confirm'
+		]);
+		expect(requests[1].options).toMatchObject({
+			method: 'PUT',
+			credentials: 'omit',
+			redirect: 'error',
+			headers: { 'Content-Type': 'audio/wav', 'If-None-Match': '*' }
+		});
+		expect(drafts()[0]).toMatchObject({ stage: 'uploaded', trackId: reservation.audioIntentId });
+		controller.dispose();
+	});
+
+	it('does not confirm a rejected object and preserves untouched later files', async () => {
+		const paths: string[] = [];
+		const controller = new UploadController(async (input) => {
+			paths.push(String(input));
+
+			return input === '/api/uploads/reserve'
+				? Response.json(reservation)
+				: new Response(null, { status: 403 });
+		}, genres);
+		const drafts = prepareDrafts(controller, [audio, new File(['second'], 'Second.wav')]);
+		await controller.uploadAll();
+		await controller.uploadAll();
+
+		expect(paths).toEqual(['/api/uploads/reserve', reservation.audioUploadUrl]);
+		expect(drafts().map((draft) => draft.stage)).toEqual(['failed', 'draft']);
+		controller.dispose();
+	});
+
+	it('preserves spaces while editing a title and trims only the submitted metadata', async () => {
+		let submittedTitle = '';
+		const controller = new UploadController(async (input, options) => {
+			if (input === '/api/uploads/reserve') {
+				return Response.json(reservation);
+			}
+			if (input === '/api/uploads/confirm') {
+				submittedTitle = JSON.parse(String(options?.body)).title;
+				return Response.json({ id: reservation.audioIntentId });
+			}
+			return new Response();
+		}, genres);
+		const drafts = prepareDrafts(controller);
+		controller.saveDraft(drafts()[0].id, {
+			title: 'New song ',
+			cover,
+			tags: ['Indie'],
+			isExplicit: false
+		});
+
+		expect(drafts()[0].title).toBe('New song ');
+		await controller.uploadAll();
+		expect(submittedTitle).toBe('New song');
+		expect(drafts()[0]).toMatchObject({ stage: 'uploaded', isCreationUncertain: false });
+		controller.dispose();
+	});
+
+	it('does not repeat an ambiguous creation or allow uploaded-track editing', async () => {
+		let confirmations = 0;
+		const controller = new UploadController(async (input) => {
+			if (input === '/api/uploads/reserve') {
+				return Response.json(reservation);
+			}
+			if (input === '/api/uploads/confirm') {
+				confirmations += 1;
+				throw new Error('Response lost after commit.');
+			}
+
+			return new Response();
+		}, genres);
+		const drafts = prepareDrafts(controller);
+		await controller.uploadAll();
+		await controller.uploadAll();
+		controller.saveDraft(drafts()[0].id, {
+			title: 'Changed',
+			cover,
+			tags: ['Indie'],
+			isExplicit: true
+		});
+
+		expect(confirmations).toBe(1);
+		expect(drafts()[0]).toMatchObject({
+			stage: 'failed',
+			title: 'Song',
+			isCreationUncertain: true
+		});
+		await controller.uploadAll();
+		expect(confirmations).toBe(1);
+		controller.dispose();
+	});
+
+	it('guards illustrative and incomplete drafts and aborts pending uploads on disposal', async () => {
+		let requests = 0;
+		const preview = new UploadController(
+			async () => {
+				requests += 1;
+				return new Response();
+			},
+			genres,
+			true
+		);
+		prepareDrafts(preview);
+		await preview.uploadAll();
+		expect(requests).toBe(0);
+		preview.dispose();
+
+		let signal: AbortSignal | null = null;
+		const controller = new UploadController(async (_input, options) => {
+			signal = options?.signal ?? null;
+
+			return new Promise<Response>((_resolve, reject) => {
+				options?.signal?.addEventListener('abort', () => reject(new Error('Cancelled.')));
+			});
+		}, genres);
+		prepareDrafts(controller);
+		const pending = controller.uploadAll();
+		controller.dispose();
+		await pending;
+		expect(signal).toMatchObject({ aborted: true });
+	});
+});

@@ -1,0 +1,216 @@
+/* Figma source: Musify - MusicWebApp, variable collections read on 2026-10-09.
+ * Figwright flags plugin 0.5.0 reads as unverified against server 0.6.0.
+ * Reconfirm bindings and rendered results before claiming visual fidelity.
+ * CSS names preserve full Figma names, converting path separators and camel case to kebab case.
+ * Keep sidebar and placeholder as complete words.
+ * Font-style tokens preserve Figma style names; they are not CSS font-weight values.
+ */
+
+:root {
+	/* Musify / Primitives */
+	--musify-neutral-950: #050506;
+	--musify-neutral-900: #0a0a0c;
+	--musify-neutral-850: #0f0f11;
+	--musify-neutral-800: #101012;
+	--musify-neutral-750: #161619;
+	--musify-neutral-700: #2a2a30;
+	--musify-neutral-400: #9da7a3;
+	--musify-neutral-50: #f7f8f4;
+	--musify-lime-500: #419c7c;
+	--musify-lime-300: #e8ffa8;
+	--musify-white: #ffffff;
+	--musify-black: #000000;
+
+	/* Musify / Layout */
+	--musify-spacing-extra-extra-small: 4px;
+	--musify-spacing-extra-small: 8px;
+	--musify-spacing-small: 12px;
+	--musify-spacing-medium: 16px;
+	--musify-spacing-large: 24px;
+	--musify-spacing-extra-large: 32px;
+	--musify-spacing-extra-extra-large: 48px;
+	--musify-radius-small: 8px;
+	--musify-radius-medium: 12px;
+	--musify-radius-large: 16px;
+	--musify-radius-extra-large: 22px;
+	--musify-radius-fully-rounded: 1000px;
+	--musify-spacing-compact: 10px;
+	--musify-spacing-badge-vertical: 7px;
+	--musify-table-header-height: 45px;
+	--musify-table-row-height: 68px;
+	--musify-table-row-gap: 0px;
+	--musify-table-playlist-header-height: 40px;
+	--musify-spacing-none: 0px;
+	--musify-spacing-minimal: 2px;
+	--musify-spacing-extra-large-plus: 40px;
+	--musify-spacing-triple-extra-large: 64px;
+	--musify-spacing-quadruple-extra-large: 80px;
+	--musify-spacing-quintuple-extra-large: 96px;
+	--musify-spacing-icon-button-inset: 9px;
+	--musify-table-comfortable-row-height: 80px;
+
+	/* Musify / Typography */
+	--musify-font-size-label: 13px;
+	--musify-font-family-dm-sans: 'DM Sans';
+	--musify-font-style-regular: 'Regular';
+	--musify-font-style-medium: 'Medium';
+	--musify-font-style-semi-bold: 'SemiBold';
+	--musify-font-size-caption: 11px;
+	--musify-font-size-extra-small: 12px;
+	--musify-font-size-small: 14px;
+	--musify-font-size-navigation: 15px;
+	--musify-font-size-medium: 16px;
+	--musify-font-size-heading-small: 18px;
+	--musify-font-size-large: 20px;
+	--musify-font-size-heading-medium: 22px;
+	--musify-font-size-metric: 24px;
+	--musify-font-size-heading-large: 26px;
+	--musify-font-size-page-title: 32px;
+	--musify-font-size-display-small: 34px;
+	--musify-font-size-hero: 38px;
+	--musify-font-size-display: 40px;
+	--musify-font-size-display-large: 48px;
+	--musify-line-height-medium: 16px;
+	--musify-line-height-heading-small: 18px;
+	--musify-line-height-large: 20px;
+	--musify-line-height-size21: 21px;
+	--musify-line-height-heading-medium: 22px;
+	--musify-line-height-metric: 24px;
+	--musify-line-height-size28: 28px;
+	--musify-line-height-page-title: 32px;
+	--musify-line-height-hero: 38px;
+	--musify-line-height-size44: 44px;
+	--musify-letter-spacing-tight08: -0.8px;
+	--musify-letter-spacing-tight04: -0.4px;
+	--musify-letter-spacing-tight02: -0.2px;
+	--musify-letter-spacing-normal: 0px;
+	--musify-letter-spacing-wide04: 0.4px;
+}
+
+[data-theme='dark'] {
+	--musify-color-status-processed-background: #192d25;
+	--musify-color-genre-purple-background: #272239;
+	--musify-color-genre-purple-text: #b9a5f5;
+	--musify-color-genre-mint-background: #1b302c;
+	--musify-color-genre-mint-text: #89d5c3;
+	--musify-color-genre-pink-background: #301f2b;
+	--musify-color-genre-pink-text: #f3a1d1;
+	--musify-color-genre-red-background: #342124;
+	--musify-color-genre-red-text: #fa9e99;
+	--musify-color-genre-blue-background: #1b293c;
+	--musify-color-genre-blue-text: #91bcf7;
+	--musify-color-genre-amber-background: #30291c;
+	--musify-color-genre-amber-text: #f5c568;
+	--musify-color-genre-teal-background: #1b2e31;
+	--musify-color-genre-teal-text: #82cbd1;
+	--musify-color-genre-orange-background: #33251c;
+	--musify-color-genre-orange-text: #f2aa72;
+	--musify-color-genre-green-background: #233021;
+	--musify-color-genre-green-text: #a7d58b;
+	--musify-color-genre-yellow-background: #302e1c;
+	--musify-color-genre-yellow-text: #e8d36f;
+	--musify-color-bg-base: var(--musify-neutral-950);
+	--musify-color-bg-sidebar: var(--musify-neutral-900);
+	--musify-color-bg-player: var(--musify-neutral-900);
+	--musify-color-bg-surface: var(--musify-neutral-800);
+	--musify-color-bg-raised: #1d1d22;
+	--musify-color-text-primary: #dedfd9;
+	--musify-color-text-secondary: var(--musify-neutral-400);
+	--musify-color-text-on-accent: var(--musify-neutral-950);
+	--musify-color-accent-primary: var(--musify-lime-500);
+	--musify-color-accent-soft: var(--musify-lime-300);
+	--musify-color-border-subtle: var(--musify-neutral-700);
+	--musify-color-icon-primary: var(--musify-neutral-50);
+	--musify-color-icon-secondary: var(--musify-neutral-400);
+	--musify-color-icon-accent: var(--musify-lime-500);
+	--musify-color-status-queued: #f5c568;
+	--musify-color-status-error: #fa9e99;
+	--musify-color-status-processed: #5ad89c;
+	--musify-color-cover-placeholder-blue: #a0c8e6;
+	--musify-color-bg-image-placeholder: #222227;
+	--musify-color-bg-hover: var(--musify-neutral-750);
+	--musify-color-bg-elevated: var(--musify-neutral-700);
+	--musify-color-bg-dropdown: var(--musify-neutral-700);
+}
+
+[data-theme='light'] {
+	--musify-color-status-processed-background: var(--musify-color-accent-soft);
+	--musify-color-genre-purple-background: color-mix(
+		in srgb,
+		#b9a5f5 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-purple-text: color-mix(in srgb, #b9a5f5 55%, #111111);
+	--musify-color-genre-mint-background: color-mix(
+		in srgb,
+		#89d5c3 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-mint-text: color-mix(in srgb, #89d5c3 55%, #111111);
+	--musify-color-genre-pink-background: color-mix(
+		in srgb,
+		#f3a1d1 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-pink-text: color-mix(in srgb, #f3a1d1 55%, #111111);
+	--musify-color-genre-red-background: color-mix(in srgb, #fa9e99 18%, var(--musify-color-bg-base));
+	--musify-color-genre-red-text: color-mix(in srgb, #fa9e99 55%, #111111);
+	--musify-color-genre-blue-background: color-mix(
+		in srgb,
+		#91bcf7 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-blue-text: color-mix(in srgb, #91bcf7 55%, #111111);
+	--musify-color-genre-amber-background: color-mix(
+		in srgb,
+		#f5c568 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-amber-text: color-mix(in srgb, #f5c568 55%, #111111);
+	--musify-color-genre-teal-background: color-mix(
+		in srgb,
+		#82cbd1 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-teal-text: color-mix(in srgb, #82cbd1 55%, #111111);
+	--musify-color-genre-orange-background: color-mix(
+		in srgb,
+		#f2aa72 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-orange-text: color-mix(in srgb, #f2aa72 55%, #111111);
+	--musify-color-genre-green-background: color-mix(
+		in srgb,
+		#a7d58b 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-green-text: color-mix(in srgb, #a7d58b 55%, #111111);
+	--musify-color-genre-yellow-background: color-mix(
+		in srgb,
+		#e8d36f 18%,
+		var(--musify-color-bg-base)
+	);
+	--musify-color-genre-yellow-text: color-mix(in srgb, #e8d36f 55%, #111111);
+	--musify-color-bg-base: #ffffff;
+	--musify-color-bg-sidebar: #ffffff;
+	--musify-color-bg-player: #fafafa;
+	--musify-color-bg-surface: #f6f6f6;
+	--musify-color-bg-raised: #e8e8e8;
+	--musify-color-text-primary: #1a1a1a;
+	--musify-color-text-secondary: #595959;
+	--musify-color-text-on-accent: #ffffff;
+	--musify-color-accent-primary: #237a5a;
+	--musify-color-accent-soft: #e3f2eb;
+	--musify-color-border-subtle: #d4d4d4;
+	--musify-color-icon-primary: #262626;
+	--musify-color-icon-secondary: #666666;
+	--musify-color-icon-accent: #237a5a;
+	--musify-color-status-queued: #8a5a00;
+	--musify-color-status-error: #b42318;
+	--musify-color-status-processed: #217346;
+	--musify-color-cover-placeholder-blue: #d0d0d0;
+	--musify-color-bg-image-placeholder: #d0d0d0;
+	--musify-color-bg-hover: #e7e7e7;
+	--musify-color-bg-elevated: #ebebeb;
+	--musify-color-bg-dropdown: #ffffff;
+}

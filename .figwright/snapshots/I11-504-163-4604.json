@@ -1,0 +1,190 @@
+{
+  "figwrightSnapshot": 2,
+  "nodeId": "I11:504;163:4604",
+  "capturedAt": "2026-10-25T20:42:35.797Z",
+  "context": {
+    "nodes": [
+      {
+        "id": "I11:504;163:4604",
+        "name": "UpNextHeader",
+        "type": "FRAME",
+        "x": 16,
+        "y": 405,
+        "width": 253,
+        "height": 16,
+        "fills": [],
+        "layout": {
+          "mode": "HORIZONTAL",
+          "paddingTop": 0,
+          "paddingRight": 0,
+          "paddingBottom": 0,
+          "paddingLeft": 0,
+          "itemSpacing": 0,
+          "primaryAxisAlignItems": "SPACE_BETWEEN",
+          "counterAxisAlignItems": "CENTER",
+          "layoutWrap": "NO_WRAP",
+          "strokesIncludedInLayout": true
+        },
+        "layoutSizingHorizontal": "FILL",
+        "layoutSizingVertical": "HUG",
+        "layoutAlign": "STRETCH",
+        "clipsContent": true,
+        "children": [
+          {
+            "id": "I11:504;11:255",
+            "name": "Queued",
+            "type": "TEXT",
+            "x": 0,
+            "y": 0,
+            "width": 47,
+            "height": 16,
+            "layoutSizingHorizontal": "HUG",
+            "layoutSizingVertical": "HUG",
+            "characters": "UP NEXT",
+            "styleIds": {
+              "text": "S:aadd35693a6398d184e76e0fbd48ad58ec37f1ba"
+            },
+            "boundVariables": {
+              "fills": [
+                "VariableID:6:23"
+              ],
+              "fontSize": [
+                "VariableID:131:6795"
+              ],
+              "fontStyle": [
+                "VariableID:131:6793"
+              ],
+              "fontFamily": [
+                "VariableID:131:6791"
+              ],
+              "lineHeight": [
+                "VariableID:131:6810"
+              ]
+            },
+            "fill": "fill_n83i9z",
+            "textStyle": "text_xzt2p0"
+          },
+          {
+            "id": "I11:504;163:4670",
+            "name": "ClearQueue",
+            "type": "TEXT",
+            "x": 223,
+            "y": 0,
+            "width": 30,
+            "height": 16,
+            "layoutSizingHorizontal": "HUG",
+            "layoutSizingVertical": "HUG",
+            "characters": "Clear",
+            "styleIds": {
+              "text": "S:aadd35693a6398d184e76e0fbd48ad58ec37f1ba"
+            },
+            "boundVariables": {
+              "fills": [
+                "VariableID:6:25"
+              ],
+              "fontSize": [
+                "VariableID:131:6795"
+              ],
+              "fontStyle": [
+                "VariableID:131:6793"
+              ],
+              "fontFamily": [
+                "VariableID:131:6791"
+              ],
+              "lineHeight": [
+                "VariableID:131:6810"
+              ]
+            },
+            "fill": "fill_m9fp8n",
+            "textStyle": "text_xzt2p0"
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "VariableID:6:23": {
+        "name": "Color/Text/Secondary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-text-secondary)"
+        }
+      },
+      "VariableID:131:6795": {
+        "name": "FontSize/Caption",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-size-caption)"
+        }
+      },
+      "VariableID:131:6793": {
+        "name": "FontStyle/Medium",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-style-medium)"
+        }
+      },
+      "VariableID:131:6791": {
+        "name": "FontFamily/DmSans",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-family-dmsans)"
+        }
+      },
+      "VariableID:131:6810": {
+        "name": "LineHeight/Medium",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-medium)"
+        }
+      },
+      "VariableID:6:25": {
+        "name": "Color/Accent/Primary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-accent-primary)"
+        }
+      }
+    },
+    "globalVars": {
+      "styles": {
+        "fill_n83i9z": [
+          {
+            "type": "SOLID",
+            "color": "#9DA7A3"
+          }
+        ],
+        "text_xzt2p0": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Medium",
+          "fontSize": 11,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 500
+          },
+          "lineHeight": {
+            "value": 16,
+            "unit": "PIXELS"
+          },
+          "letterSpacing": {
+            "value": 0.4000000059604645,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_m9fp8n": [
+          {
+            "type": "SOLID",
+            "color": "#419C7C"
+          }
+        ]
+      }
+    },
+    "metrics": {
+      "nodeCount": 3,
+      "maxDepth": 2,
+      "styleCount": 3,
+      "tokenCount": 6,
+      "inlineSizeKb": 2.06,
+      "dedupedSizeKb": 1.75
+    }
+  }
+}

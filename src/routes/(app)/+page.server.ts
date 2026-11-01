@@ -1,0 +1,70 @@
+import { error } from '@sveltejs/kit';
+import { dev } from '$app/env';
+import type { PageServerLoad } from './$types';
+
+import {
+	formatWeeklyListeningStats,
+	toCatalogTrack,
+	toMixCollection,
+	toMixTracks,
+	toPlaylistCollection
+} from '#lib/data/home';
+import { createApiClient, requireUser } from '#lib/server/api';
+import { loadHomeData } from '#lib/server/home';
+import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
+
+export const load: PageServerLoad = async ({ locals, url, fetch }) => {
+	if (dev && url.searchParams.get('homeState') === 'no-login') {
+		const home = createHomeLayoutFixture();
+		return {
+			home: {
+				...home,
+				stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
+				recentTracks: [],
+				mixes: [],
+				playlists: [],
+				featured: null,
+				initialPlayback: null
+			}
+		};
+	}
+
+	if (dev && url.searchParams.get('homeState') === 'empty') {
+		return {
+			home: {
+				...createHomeLayoutFixture(),
+				stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
+				recentTracks: [],
+				mixes: [],
+				playlists: [],
+				featured: null,
+				initialPlayback: null
+			}
+		};
+	}
+
+	if (isLayoutPreviewEnabled() && !locals.user) {
+		return { home: createHomeLayoutFixture() };
+	}
+
+	const user = requireUser(locals, url);
+	const api = createApiClient({ fetch, accessToken: locals.accessToken });
+	const home = await loadHomeData({ api, userId: user.sub });
+
+	try {
+		return {
+			home: {
+				featured: isLayoutPreviewEnabled() ? createHomeLayoutFixture().featured : null,
+				initialPlayback: null,
+				stats: formatWeeklyListeningStats(home.listeningStats),
+				recentTracks: home.recentTracks.map(toCatalogTrack),
+				mixes: home.mixes.map((mix) => ({ ...toMixCollection(mix), tracks: toMixTracks(mix) })),
+				playlists: home.playlists.map(toPlaylistCollection)
+			}
+		};
+	} catch (cause) {
+		const detail = dev && cause instanceof Error ? ` ${cause.message}` : '';
+		error(502, `Los datos de Home no son válidos.${detail}`);
+	}
+};

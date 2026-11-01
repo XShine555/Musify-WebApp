@@ -1,0 +1,5352 @@
+{
+  "figwrightSnapshot": 2,
+  "nodeId": "339:9319",
+  "capturedAt": "2026-10-25T23:59:38.955Z",
+  "context": {
+    "nodes": [
+      {
+        "id": "339:9319",
+        "name": "Playlist/SongsTable",
+        "type": "FRAME",
+        "x": 0,
+        "y": 320,
+        "width": 1604,
+        "height": 729,
+        "cornerRadius": 16,
+        "layout": {
+          "mode": "VERTICAL",
+          "paddingTop": 16,
+          "paddingRight": 0,
+          "paddingBottom": 16,
+          "paddingLeft": 0,
+          "itemSpacing": 0,
+          "primaryAxisAlignItems": "MIN",
+          "counterAxisAlignItems": "MIN",
+          "layoutWrap": "NO_WRAP"
+        },
+        "layoutSizingHorizontal": "FIXED",
+        "layoutSizingVertical": "FILL",
+        "layoutGrow": 1,
+        "clipsContent": true,
+        "boundVariables": {
+          "topLeftRadius": [
+            "VariableID:6:40"
+          ],
+          "topRightRadius": [
+            "VariableID:6:40"
+          ],
+          "bottomLeftRadius": [
+            "VariableID:6:40"
+          ],
+          "bottomRightRadius": [
+            "VariableID:6:40"
+          ],
+          "fills": [
+            "VariableID:6:20"
+          ]
+        },
+        "fill": "fill_1gi56b1",
+        "children": [
+          {
+            "id": "339:9320",
+            "name": "Table/Header",
+            "type": "FRAME",
+            "x": 0,
+            "y": 16,
+            "width": 1604,
+            "height": 40,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FIXED",
+            "layoutSizingVertical": "FIXED",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9321",
+                "name": "Column/#",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 40,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9322",
+                    "name": "#",
+                    "type": "TEXT",
+                    "visible": false,
+                    "x": 34.5,
+                    "y": 11,
+                    "width": 12,
+                    "height": 18,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "characters": "#",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6793"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6811"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1y89vlt"
+                  }
+                ]
+              },
+              {
+                "id": "339:9323",
+                "name": "Column/Título",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 40,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:32"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9324",
+                    "name": "Title",
+                    "type": "TEXT",
+                    "x": 16,
+                    "y": 11,
+                    "width": 27,
+                    "height": 18,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Title",
+                    "styleIds": {
+                      "text": "S:73d201cc28b099680c64369684b2c6c583d35352"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6790"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6793"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6811"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1my50vu"
+                  },
+                  {
+                    "id": "339:9325",
+                    "name": "Sort/Title",
+                    "type": "FRAME",
+                    "x": 51,
+                    "y": 13,
+                    "width": 9,
+                    "height": 14,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "339:9326",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 1.5,
+                        "y": 2.0999755859375,
+                        "width": 7,
+                        "height": 10,
+                        "fills": [],
+                        "strokeWeight": 1,
+                        "strokeAlign": "CENTER",
+                        "strokeCap": "ROUND",
+                        "strokeJoin": "ROUND",
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "stroke": "stroke_183mhnt"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9327",
+                "name": "Column/Álbum",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 40,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:32"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9328",
+                    "name": "Album",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 11,
+                    "width": 40,
+                    "height": 18,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Album",
+                    "styleIds": {
+                      "text": "S:73d201cc28b099680c64369684b2c6c583d35352"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6790"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6793"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6811"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1my50vu"
+                  },
+                  {
+                    "id": "339:9329",
+                    "name": "Sort/Album",
+                    "type": "FRAME",
+                    "x": 48,
+                    "y": 13,
+                    "width": 9,
+                    "height": 14,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "339:9330",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 1.5,
+                        "y": 2.0999755859375,
+                        "width": 7,
+                        "height": 10,
+                        "fills": [],
+                        "strokeWeight": 1,
+                        "strokeAlign": "CENTER",
+                        "strokeCap": "ROUND",
+                        "strokeJoin": "ROUND",
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "stroke": "stroke_183mhnt"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9331",
+                "name": "Column/Añadido",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 40,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9332",
+                    "name": "Added",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 11,
+                    "width": 41,
+                    "height": 18,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Added",
+                    "styleIds": {
+                      "text": "S:73d201cc28b099680c64369684b2c6c583d35352"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6790"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6793"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6811"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1my50vu"
+                  }
+                ]
+              },
+              {
+                "id": "339:9333",
+                "name": "Column/Duración",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 40,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:32"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9334",
+                    "name": "Duration",
+                    "type": "TEXT",
+                    "x": 57,
+                    "y": 11,
+                    "width": 53,
+                    "height": 18,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Duration",
+                    "styleIds": {
+                      "text": "S:73d201cc28b099680c64369684b2c6c583d35352"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6790"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6793"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6811"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1my50vu"
+                  },
+                  {
+                    "id": "339:9335",
+                    "name": "Sort/Duration",
+                    "type": "FRAME",
+                    "x": 118,
+                    "y": 13,
+                    "width": 9,
+                    "height": 14,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "339:9336",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 1.5,
+                        "y": 2.0999755859375,
+                        "width": 7,
+                        "height": 10,
+                        "fills": [],
+                        "strokeWeight": 1,
+                        "strokeAlign": "CENTER",
+                        "strokeCap": "ROUND",
+                        "strokeJoin": "ROUND",
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "stroke": "stroke_183mhnt"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9337",
+                "name": "Column/Acciones",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 40,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true
+              }
+            ]
+          },
+          {
+            "id": "339:9338",
+            "name": "PlaylistSong/Luces de la Ciudad",
+            "type": "FRAME",
+            "x": 0,
+            "y": 56,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9339",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9340",
+                    "name": "1",
+                    "type": "TEXT",
+                    "x": 37.5,
+                    "y": 26,
+                    "width": 5,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "1",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9341",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9342",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9343",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9344",
+                        "name": "Luces de la Ciudad",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 135,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Luces de la Ciudad",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9345",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9346",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9347",
+                    "name": "Horizontes",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 70,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Horizontes",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9348",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9349",
+                    "name": "Today",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 39,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Today",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9350",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9351",
+                    "name": "3:42",
+                    "type": "TEXT",
+                    "x": 78,
+                    "y": 26,
+                    "width": 28,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "3:42",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9352",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9353",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9354",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "I339:9354;225:19163",
+                            "name": "Iconify/ant-design/close-outlined",
+                            "type": "FRAME",
+                            "x": 0,
+                            "y": 0,
+                            "width": 16,
+                            "height": 16,
+                            "layoutSizingHorizontal": "FIXED",
+                            "layoutSizingVertical": "FIXED",
+                            "clipsContent": true,
+                            "fill": "fill_16zfsl5",
+                            "children": [
+                              {
+                                "id": "I339:9354;225:19164",
+                                "name": "Vector",
+                                "type": "VECTOR",
+                                "x": 4.666666507720947,
+                                "y": 4.666666507720947,
+                                "width": 6.666666507720947,
+                                "height": 6.666666507720947,
+                                "constraints": {
+                                  "horizontal": "SCALE",
+                                  "vertical": "SCALE"
+                                },
+                                "boundVariables": {
+                                  "fills": [
+                                    "VariableID:6:29"
+                                  ]
+                                },
+                                "fill": "fill_n83i9z"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "339:9355",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9356",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9357",
+            "name": "PlaylistSong/Ecos",
+            "type": "FRAME",
+            "x": 0,
+            "y": 128,
+            "width": 1604,
+            "height": 72,
+            "cornerRadius": 12,
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "boundVariables": {
+              "topLeftRadius": [
+                "VariableID:6:39"
+              ],
+              "topRightRadius": [
+                "VariableID:6:39"
+              ],
+              "bottomLeftRadius": [
+                "VariableID:6:39"
+              ],
+              "bottomRightRadius": [
+                "VariableID:6:39"
+              ],
+              "fills": [
+                "VariableID:104:969"
+              ]
+            },
+            "fill": "fill_1ywifxc",
+            "children": [
+              {
+                "id": "339:9803",
+                "name": "Hover background",
+                "type": "RECTANGLE",
+                "visible": false,
+                "x": 0,
+                "y": 8,
+                "width": 1604,
+                "height": 71,
+                "cornerRadius": 8,
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "layoutPositioning": "ABSOLUTE",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:104:969"
+                  ]
+                },
+                "fill": "fill_1ywifxc"
+              },
+              {
+                "id": "339:9358",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9359",
+                    "name": "2",
+                    "type": "TEXT",
+                    "x": 35.5,
+                    "y": 26,
+                    "width": 9,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "2",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9360",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9361",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9362",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9363",
+                        "name": "Ecos",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 34,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Ecos",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9364",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9365",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9366",
+                    "name": "Ecos",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 32,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Ecos",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9367",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9368",
+                    "name": "Yesterday",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 64,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Yesterday",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9369",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9370",
+                    "name": "4:11",
+                    "type": "TEXT",
+                    "x": 81.5,
+                    "y": 26,
+                    "width": 21,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "4:11",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9371",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9372",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9373",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9374",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9375",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9376",
+            "name": "PlaylistSong/Flores en Marte",
+            "type": "FRAME",
+            "x": 0,
+            "y": 200,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9377",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9378",
+                    "name": "3",
+                    "type": "TEXT",
+                    "x": 35.5,
+                    "y": 26,
+                    "width": 9,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "3",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9379",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9380",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9381",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9382",
+                        "name": "Flores en Marte",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 110,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Flores en Marte",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9383",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9384",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9385",
+                    "name": "Jardín de Cristal",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 106,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Jardín de Cristal",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9386",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9387",
+                    "name": "Apr 12, 2024",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 80,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Apr 12, 2024",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9388",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9389",
+                    "name": "3:15",
+                    "type": "TEXT",
+                    "x": 79.5,
+                    "y": 26,
+                    "width": 25,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "3:15",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9390",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9391",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9392",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9393",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9394",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9395",
+            "name": "PlaylistSong/Noche Eterna",
+            "type": "FRAME",
+            "x": 0,
+            "y": 272,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9396",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9397",
+                    "name": "4",
+                    "type": "TEXT",
+                    "x": 35.5,
+                    "y": 26,
+                    "width": 9,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "4",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9398",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9399",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9400",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9401",
+                        "name": "Noche Eterna",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 96,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Noche Eterna",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9402",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9403",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9404",
+                    "name": "Noche Eterna",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 88,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Noche Eterna",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9405",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9406",
+                    "name": "10 abr 2024",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 77,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "10 abr 2024",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9407",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9408",
+                    "name": "5:12",
+                    "type": "TEXT",
+                    "x": 80,
+                    "y": 26,
+                    "width": 24,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "5:12",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9409",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9410",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9411",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9412",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9413",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9414",
+            "name": "PlaylistSong/Cenizas",
+            "type": "FRAME",
+            "x": 0,
+            "y": 344,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9415",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9416",
+                    "name": "5",
+                    "type": "TEXT",
+                    "x": 35.5,
+                    "y": 26,
+                    "width": 9,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "5",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9417",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9418",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9419",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9420",
+                        "name": "Cenizas",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 56,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Cenizas",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9421",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9422",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9423",
+                    "name": "Cenizas",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 51,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Cenizas",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9424",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9425",
+                    "name": "7 abr 2024",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 71,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "7 abr 2024",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9426",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9427",
+                    "name": "4:05",
+                    "type": "TEXT",
+                    "x": 77,
+                    "y": 26,
+                    "width": 30,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "4:05",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9428",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9429",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9430",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9431",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9432",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9433",
+            "name": "PlaylistSong/Marea",
+            "type": "FRAME",
+            "x": 0,
+            "y": 416,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9434",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9435",
+                    "name": "6",
+                    "type": "TEXT",
+                    "x": 35.5,
+                    "y": 26,
+                    "width": 9,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "6",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9436",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9437",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9438",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9439",
+                        "name": "Marea",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 44,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Marea",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9440",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9441",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9442",
+                    "name": "Marea",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 40,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Marea",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9443",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9444",
+                    "name": "2 abr 2024",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 71,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "2 abr 2024",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9445",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9446",
+                    "name": "3:27",
+                    "type": "TEXT",
+                    "x": 78.5,
+                    "y": 26,
+                    "width": 27,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "3:27",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9447",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9448",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9449",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9450",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9451",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9452",
+            "name": "PlaylistSong/Vuelvo a Ser",
+            "type": "FRAME",
+            "x": 0,
+            "y": 488,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9453",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9454",
+                    "name": "7",
+                    "type": "TEXT",
+                    "x": 36,
+                    "y": 26,
+                    "width": 8,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "7",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9455",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9456",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9457",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9458",
+                        "name": "Vuelvo a Ser",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 87,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Vuelvo a Ser",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9459",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9460",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9461",
+                    "name": "Vuelvo a Ser",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 80,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Vuelvo a Ser",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9462",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9463",
+                    "name": "28 mar 2024",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 83,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "28 mar 2024",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9464",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9465",
+                    "name": "3:08",
+                    "type": "TEXT",
+                    "x": 77,
+                    "y": 26,
+                    "width": 30,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "3:08",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9466",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9467",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9468",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9469",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9470",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "339:9471",
+            "name": "PlaylistSong/Horizontes",
+            "type": "FRAME",
+            "x": 0,
+            "y": 560,
+            "width": 1604,
+            "height": 72,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 0,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP"
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "children": [
+              {
+                "id": "339:9472",
+                "name": "Cell/Number",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 64,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9473",
+                    "name": "8",
+                    "type": "TEXT",
+                    "x": 35.5,
+                    "y": 26,
+                    "width": 9,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "8",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9474",
+                "name": "Cell/Title",
+                "type": "FRAME",
+                "x": 64,
+                "y": 0,
+                "width": 576,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 16,
+                  "paddingBottom": 0,
+                  "paddingLeft": 16,
+                  "itemSpacing": 16,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "boundVariables": {
+                  "itemSpacing": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingLeft": [
+                    "VariableID:6:34"
+                  ],
+                  "paddingRight": [
+                    "VariableID:6:34"
+                  ]
+                },
+                "children": [
+                  {
+                    "id": "339:9475",
+                    "name": "Cover/ImagePlaceholder",
+                    "type": "RECTANGLE",
+                    "x": 16,
+                    "y": 12,
+                    "width": 48,
+                    "height": 48,
+                    "cornerRadius": 8,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:104:968"
+                      ]
+                    },
+                    "fill": "fill_1xrhr29"
+                  },
+                  {
+                    "id": "339:9476",
+                    "name": "SongDetails",
+                    "type": "FRAME",
+                    "x": 80,
+                    "y": 15.5,
+                    "width": 460,
+                    "height": 41,
+                    "fills": [],
+                    "layout": {
+                      "mode": "VERTICAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 2,
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9477",
+                        "name": "Horizontes",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 0,
+                        "width": 76,
+                        "height": 21,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Horizontes",
+                        "styleIds": {
+                          "text": "S:31ad6487b1e759e3965bd24df1159e87830d849c"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:22"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6798"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6793"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6813"
+                          ]
+                        },
+                        "fill": "fill_a14anc",
+                        "textStyle": "text_1ip2ybw"
+                      },
+                      {
+                        "id": "339:9478",
+                        "name": "Alex Rivera",
+                        "type": "TEXT",
+                        "x": 0,
+                        "y": 23,
+                        "width": 66,
+                        "height": 18,
+                        "layoutSizingHorizontal": "HUG",
+                        "layoutSizingVertical": "HUG",
+                        "characters": "Alex Rivera",
+                        "styleIds": {
+                          "text": "S:c3d017e49f4e8357230b69b760bcf57c50142ec2"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:6:23"
+                          ],
+                          "letterSpacing": [
+                            "VariableID:131:6823"
+                          ],
+                          "fontSize": [
+                            "VariableID:131:6790"
+                          ],
+                          "fontStyle": [
+                            "VariableID:131:6792"
+                          ],
+                          "fontFamily": [
+                            "VariableID:131:6791"
+                          ],
+                          "lineHeight": [
+                            "VariableID:131:6811"
+                          ]
+                        },
+                        "fill": "fill_n83i9z",
+                        "textStyle": "text_hmws3q"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "339:9479",
+                "name": "Cell/Album",
+                "type": "FRAME",
+                "x": 640,
+                "y": 0,
+                "width": 608,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "FIXED",
+                "layoutGrow": 1,
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9480",
+                    "name": "Horizontes",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 70,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Horizontes",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9481",
+                "name": "Cell/Added",
+                "type": "FRAME",
+                "visible": false,
+                "x": 1000,
+                "y": 0,
+                "width": 248,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9482",
+                    "name": "Mar 18, 2024",
+                    "type": "TEXT",
+                    "x": 0,
+                    "y": 26,
+                    "width": 82,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Mar 18, 2024",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9483",
+                "name": "Cell/Duration",
+                "type": "FRAME",
+                "x": 1248,
+                "y": 0,
+                "width": 184,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9484",
+                    "name": "4:36",
+                    "type": "TEXT",
+                    "x": 77.5,
+                    "y": 26,
+                    "width": 29,
+                    "height": 20,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "4:36",
+                    "styleIds": {
+                      "text": "S:1a1270a343069c5661667e96dcd5714f5a8241d0"
+                    },
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontSize": [
+                        "VariableID:131:6797"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ],
+                      "lineHeight": [
+                        "VariableID:131:6812"
+                      ]
+                    },
+                    "fill": "fill_n83i9z",
+                    "textStyle": "text_1av4204"
+                  }
+                ]
+              },
+              {
+                "id": "339:9485",
+                "name": "Cell/Actions",
+                "type": "FRAME",
+                "x": 1432,
+                "y": 0,
+                "width": 172,
+                "height": 72,
+                "fills": [],
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "children": [
+                  {
+                    "id": "339:9486",
+                    "name": "Action/RemoveFromPlaylist",
+                    "type": "FRAME",
+                    "visible": false,
+                    "x": 70,
+                    "y": 20,
+                    "width": 32,
+                    "height": 32,
+                    "fills": [],
+                    "layout": {
+                      "mode": "HORIZONTAL",
+                      "paddingTop": 0,
+                      "paddingRight": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "itemSpacing": 0,
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "layoutWrap": "NO_WRAP"
+                    },
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "children": [
+                      {
+                        "id": "339:9487",
+                        "name": "Icon/Close",
+                        "type": "INSTANCE",
+                        "visible": false,
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layout": {
+                          "mode": "HORIZONTAL",
+                          "paddingTop": 0,
+                          "paddingRight": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "itemSpacing": 0,
+                          "primaryAxisAlignItems": "CENTER",
+                          "counterAxisAlignItems": "CENTER",
+                          "layoutWrap": "NO_WRAP"
+                        },
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "mainComponentId": "225:19162",
+                        "mainComponent": {
+                          "id": "225:19162",
+                          "name": "Icon/Close - Small",
+                          "key": "1dcd4d65bdbbff7327238bc6b8a21c1923209570"
+                        },
+                        "deduped": true,
+                        "fill": "fill_16zfsl5"
+                      },
+                      {
+                        "id": "339:9488",
+                        "name": "Iconify/ant-design/close-outlined",
+                        "type": "FRAME",
+                        "x": 8,
+                        "y": 8,
+                        "width": 16,
+                        "height": 16,
+                        "layoutSizingHorizontal": "FIXED",
+                        "layoutSizingVertical": "FIXED",
+                        "clipsContent": true,
+                        "fill": "fill_16zfsl5",
+                        "children": [
+                          {
+                            "id": "339:9489",
+                            "name": "Vector",
+                            "type": "VECTOR",
+                            "x": 2.598529100418091,
+                            "y": 2.598529100418091,
+                            "width": 10.80294132232666,
+                            "height": 10.80294132232666,
+                            "constraints": {
+                              "horizontal": "SCALE",
+                              "vertical": "SCALE"
+                            },
+                            "boundVariables": {
+                              "fills": [
+                                "VariableID:6:29"
+                              ]
+                            },
+                            "fill": "fill_n83i9z"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "VariableID:6:40": {
+        "name": "Radius/Large",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-radius-lg)"
+        }
+      },
+      "VariableID:6:20": {
+        "name": "Color/Bg/Surface",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-bg-surface)"
+        }
+      },
+      "VariableID:6:34": {
+        "name": "Spacing/Medium",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-spacing-md)"
+        }
+      },
+      "VariableID:6:23": {
+        "name": "Color/Text/Secondary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-text-secondary)"
+        }
+      },
+      "VariableID:131:6823": {
+        "name": "LetterSpacing/Normal",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-letter-spacing-normal)"
+        }
+      },
+      "VariableID:131:6793": {
+        "name": "FontStyle/Medium",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-style-medium)"
+        }
+      },
+      "VariableID:131:6791": {
+        "name": "FontFamily/DmSans",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-family-dmsans)"
+        }
+      },
+      "VariableID:131:6811": {
+        "name": "LineHeight/HeadingSmall",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-heading-small)"
+        }
+      },
+      "VariableID:6:32": {
+        "name": "Spacing/ExtraSmall",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-spacing-xs)"
+        }
+      },
+      "VariableID:131:6790": {
+        "name": "FontSize/Label",
+        "type": "FLOAT"
+      },
+      "VariableID:131:6797": {
+        "name": "FontSize/Small",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-size-small)"
+        }
+      },
+      "VariableID:131:6792": {
+        "name": "FontStyle/Regular",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-style-regular)"
+        }
+      },
+      "VariableID:131:6812": {
+        "name": "LineHeight/Large",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-large)"
+        }
+      },
+      "VariableID:104:968": {
+        "name": "Color/Bg/ImagePlaceHolder",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-bg-image-placeholder)"
+        }
+      },
+      "VariableID:6:22": {
+        "name": "Color/Text/Primary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-text-primary)"
+        }
+      },
+      "VariableID:131:6798": {
+        "name": "FontSize/Navigation",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-size-navigation)"
+        }
+      },
+      "VariableID:131:6813": {
+        "name": "LineHeight/Size21",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-size21)"
+        }
+      },
+      "VariableID:6:29": {
+        "name": "Color/Icon/Secondary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-icon-secondary)"
+        }
+      },
+      "VariableID:6:39": {
+        "name": "Radius/Medium",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-radius-md)"
+        }
+      },
+      "VariableID:104:969": {
+        "name": "Color/Bg/Hover",
+        "type": "COLOR"
+      }
+    },
+    "globalVars": {
+      "styles": {
+        "fill_1gi56b1": [
+          {
+            "type": "SOLID",
+            "color": "#101012"
+          }
+        ],
+        "fill_n83i9z": [
+          {
+            "type": "SOLID",
+            "color": "#9DA7A3"
+          }
+        ],
+        "text_1y89vlt": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Medium",
+          "fontSize": 14,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 500
+          },
+          "lineHeight": {
+            "value": 18,
+            "unit": "PIXELS"
+          }
+        },
+        "text_1my50vu": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Medium",
+          "fontSize": 13,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 500
+          },
+          "lineHeight": {
+            "value": 18,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_16zfsl5": [
+          {
+            "type": "SOLID",
+            "color": "#FFFFFF",
+            "visible": false
+          }
+        ],
+        "stroke_183mhnt": [
+          {
+            "type": "SOLID",
+            "color": "#69736F"
+          }
+        ],
+        "text_1av4204": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Regular",
+          "fontSize": 14,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 400
+          },
+          "lineHeight": {
+            "value": 20,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_1xrhr29": [
+          {
+            "type": "SOLID",
+            "color": "#222227"
+          }
+        ],
+        "fill_a14anc": [
+          {
+            "type": "SOLID",
+            "color": "#DEDFD9"
+          }
+        ],
+        "text_1ip2ybw": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Medium",
+          "fontSize": 15,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 500
+          },
+          "lineHeight": {
+            "value": 21,
+            "unit": "PIXELS"
+          }
+        },
+        "text_hmws3q": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Regular",
+          "fontSize": 13,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 400
+          },
+          "lineHeight": {
+            "value": 18,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_1ywifxc": [
+          {
+            "type": "SOLID",
+            "color": "#161619"
+          }
+        ]
+      }
+    },
+    "metrics": {
+      "nodeCount": 174,
+      "maxDepth": 7,
+      "styleCount": 12,
+      "tokenCount": 20,
+      "inlineSizeKb": 92.33,
+      "dedupedSizeKb": 74.51
+    }
+  }
+}

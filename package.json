@@ -1,0 +1,62 @@
+{
+	"name": "web-app",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"engines": {
+		"node": ">=24.0.0"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"preview:layout": "node scripts/preview-layout.mjs",
+		"prepare": "svelte-kit sync",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"start": "node --env-file-if-exists=.env build/index.js",
+		"test": "vitest run",
+		"test:smoke": "vite build --mode test && node scripts/smoke.mjs",
+		"format": "prettier --write .",
+		"lint": "prettier --check .",
+		"gen:api": "node scripts/generate-api.mjs",
+		"test:discovery": "vite build --mode test && node scripts/discovery-smoke.mjs"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "^6.0.0",
+		"@sveltejs/kit": "^3.0.0",
+		"@sveltejs/vite-plugin-svelte": "^7.2.0",
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^24.19.1",
+		"prettier": "^3.9.9",
+		"prettier-plugin-svelte": "^4.1.1",
+		"svelte": "^5.57.1",
+		"svelte-check": "^4.6.0",
+		"tailwindcss": "^4.3.3",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.0",
+		"vitest": "^5.0.3"
+	},
+	"imports": {
+		"#lib/api/schema": "./src/lib/api/schema.d.ts",
+		"#lib/api/playback-schema": "./src/lib/api/playback-schema.d.ts",
+		"#lib/icons/*": "./src/lib/icons/*.ts",
+		"#lib/music/*": "./src/lib/music/*.ts",
+		"#lib/player/session.svelte.ts": "./src/lib/player/session.svelte.ts",
+		"#lib/player/*": "./src/lib/player/*.ts",
+		"#lib/upload/storage": "./src/lib/upload/storage.ts",
+		"#lib/data/*": "./src/lib/data/*.ts",
+		"#lib/server/*": "./src/lib/server/*.ts",
+		"#lib/types/*": "./src/lib/types/*.ts",
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*",
+		"#route-types/*": "./.svelte-kit/types/src/routes/*/$types.d.ts"
+	},
+	"dependencies": {
+		"@iconify-icons/ant-design": "^2.0.1",
+		"@iconify/svelte": "^5.2.2",
+		"jose": "^6.2.12",
+		"openapi-fetch": "^0.17.0",
+		"openid-client": "^6.8.8"
+	}
+}

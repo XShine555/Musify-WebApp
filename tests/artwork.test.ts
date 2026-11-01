@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+
+import { proxyArtwork } from '../src/lib/server/artwork';
+import { toMixCollection, toMixTracks, toPlaylistCollection } from '../src/lib/data/home';
+
+describe('Artwork delivery', () => {
+	it('keeps user credentials server-side, validates size, and streams private image bytes', async () => {
+		let requestedUrl = '';
+		let requestOptions: RequestInit | undefined;
+		const result = await proxyArtwork({
+			baseUrl: 'https://api.example/prefix/',
+			accessToken: 'private-token',
+			kind: 'tracks',
+			id: 'track-one',
+			size: 'invalid',
+			fetch: async (input, options) => {
+				requestedUrl = String(input);
+				requestOptions = options;
+				return new Response(new Uint8Array([1, 2, 3]), {
+					headers: { 'Content-Type': 'image/webp' }
+				});
+			}
+		});
+
+		expect(requestedUrl).toBe('https://api.example/prefix/tracks/track-one/cover?size=medium');
+		expect(new Headers(requestOptions?.headers).get('authorization')).toBe('Bearer private-token');
+		expect(requestOptions?.redirect).toBe('error');
+		expect(result.headers.get('cache-control')).toBe('private, no-store');
+		expect(result.headers.get('authorization')).toBeNull();
+		expect([...new Uint8Array(await result.arrayBuffer())]).toEqual([1, 2, 3]);
+	});
+
+	it('preserves missing-artwork responses and rejects active document content', async () => {
+		const options = {
+			baseUrl: 'https://api.example',
+			accessToken: null,
+			kind: 'playlists' as const,
+			id: 'playlist-one',
+			size: 'small'
+		};
+		const missing = await proxyArtwork({
+			...options,
+			fetch: async () => new Response(null, { status: 404 })
+		});
+		expect(missing.status).toBe(404);
+		expect(missing.headers.get('cache-control')).toBe('private, no-store');
+		await expect(
+			proxyArtwork({
+				...options,
+				fetch: async () =>
+					new Response('<html>', {
+						headers: { 'Content-Type': 'text/html' }
+					})
+			})
+		).rejects.toMatchObject({ status: 502 });
+	});
+});
+
+describe('Home artwork and mix adapters', () => {
+	it('uses the real first mix track for artwork and queue data without inventing a mix-cover API', () => {
+		const mix = {
+			id: 'mix-one',
+			title: 'Real mix',
+			subtitle: null,
+			itemCount: 1,
+			items: [
+				{
+					trackId: 'track-one',
+					title: 'Track',
+					artist: null,
+					durationSeconds: '120',
+					listensCount: 2
+				}
+			]
+		};
+		expect(toMixCollection(mix).coverSrc).toBe('/api/tracks/track-one/cover?size=medium');
+		expect(toMixTracks(mix)[0]).toMatchObject({
+			id: 'track-one',
+			artist: '',
+			durationSeconds: 120
+		});
+		expect(toMixCollection({ ...mix, items: [] }).coverSrc).toBeUndefined();
+	});
+
+	it('routes playlist images through the independent BFF, without storage keys or tokens', () => {
+		const playlist = {
+			id: 'playlist-one',
+			name: 'Real playlist',
+			description: null,
+			smallImageKeyName: 'private-storage-key',
+			mediumImageKeyName: null,
+			largeImageKeyName: null,
+			visibility: 'Private' as const,
+			createdAt: '',
+			updatedAt: '',
+			coverTrackIds: []
+		};
+		expect(toPlaylistCollection(playlist).coverSrc).toBe(
+			'/api/playlists/playlist-one/cover?size=medium'
+		);
+	});
+});

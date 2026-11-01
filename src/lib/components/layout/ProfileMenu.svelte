@@ -1,0 +1,161 @@
+<script lang="ts">
+	import Icon from '@iconify/svelte';
+
+	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import { logoutIcon, personOutlineIcon, settingsOutlineIcon } from '#lib/icons/google-material';
+
+	type Props = {
+		displayName: string;
+		initials: string;
+		profileHref: string;
+		profilePending?: boolean;
+	};
+
+	let { displayName, initials, profileHref, profilePending = false }: Props = $props();
+	const menuId = $props.id();
+	let isOpen = $state(false);
+	let rootElement: HTMLDivElement;
+	let triggerElement: HTMLButtonElement;
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && isOpen) {
+			event.preventDefault();
+			isOpen = false;
+			triggerElement.focus();
+		}
+	}
+
+	$effect(() => {
+		if (!isOpen) {
+			return;
+		}
+
+		function closeWhenOutside(event: PointerEvent | FocusEvent) {
+			if (event.target instanceof Node && !rootElement.contains(event.target)) {
+				isOpen = false;
+			}
+		}
+
+		document.addEventListener('pointerdown', closeWhenOutside);
+		document.addEventListener('focusin', closeWhenOutside);
+		return () => {
+			document.removeEventListener('pointerdown', closeWhenOutside);
+			document.removeEventListener('focusin', closeWhenOutside);
+		};
+	});
+</script>
+
+<svelte:window onkeydown={handleKeydown} />
+
+<div class="profile-menu" bind:this={rootElement}>
+	<button
+		class="trigger"
+		type="button"
+		aria-expanded={isOpen}
+		aria-controls={menuId}
+		bind:this={triggerElement}
+		onclick={() => (isOpen = !isOpen)}
+	>
+		<Avatar {initials} />
+		<span>{displayName}</span>
+	</button>
+	{#if isOpen}
+		<nav class="menu" id={menuId} aria-label="Cuenta">
+			<a
+				href={profilePending ? undefined : profileHref}
+				aria-disabled={profilePending || undefined}
+				tabindex={profilePending ? -1 : undefined}
+				onclick={() => (isOpen = false)}
+			>
+				<Icon icon={personOutlineIcon} width="18" height="18" aria-hidden="true" />
+				<span>Perfil</span>
+			</a>
+			<button type="button" disabled>
+				<Icon icon={settingsOutlineIcon} width="18" height="18" aria-hidden="true" />
+				<span>Opciones</span>
+			</button>
+			<form method="POST" action="/auth/logout">
+				<button type="submit">
+					<Icon icon={logoutIcon} width="18" height="18" aria-hidden="true" />
+					<span>Cerrar sesión</span>
+				</button>
+			</form>
+		</nav>
+	{/if}
+</div>
+
+<style>
+	.profile-menu {
+		position: relative;
+		flex-shrink: 0;
+		z-index: 3;
+	}
+	.trigger {
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-medium);
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--musify-color-text-primary);
+		font: inherit;
+		font-size: var(--musify-font-size-small);
+		font-weight: 500;
+		line-height: 18px;
+		cursor: pointer;
+	}
+	.menu {
+		position: absolute;
+		top: calc(100% + var(--musify-spacing-extra-small));
+		right: 0;
+		box-sizing: border-box;
+		width: 200px;
+		padding: var(--musify-spacing-extra-small);
+		border: 1px solid var(--musify-color-border-subtle);
+		border-radius: var(--musify-radius-medium);
+		background: var(--musify-color-bg-dropdown);
+		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);
+	}
+	.menu a,
+	.menu button {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-small);
+		width: 100%;
+		min-height: 40px;
+		padding: 0 var(--musify-spacing-small);
+		border: 0;
+		border-radius: var(--musify-radius-small);
+		background: transparent;
+		color: var(--musify-color-text-primary);
+		font: inherit;
+		font-size: var(--musify-font-size-small);
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.menu a :global(svg),
+	.menu button :global(svg) {
+		flex: 0 0 18px;
+		color: var(--musify-color-icon-secondary);
+	}
+	.menu a:not([aria-disabled]):hover,
+	.menu button:not(:disabled):hover {
+		background: var(--musify-color-bg-raised);
+	}
+	.menu button:disabled,
+	.menu a[aria-disabled] {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+	.trigger:focus-visible,
+	.menu a:focus-visible,
+	.menu button:focus-visible {
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 2px;
+	}
+	form {
+		margin: 0;
+	}
+</style>

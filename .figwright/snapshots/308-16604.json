@@ -1,0 +1,896 @@
+{
+  "figwrightSnapshot": 2,
+  "nodeId": "308:16604",
+  "capturedAt": "2026-10-25T20:37:54.198Z",
+  "context": {
+    "nodes": [
+      {
+        "id": "308:16604",
+        "name": "Toolbar/SearchAndFilters",
+        "type": "FRAME",
+        "x": 0,
+        "y": 0,
+        "width": 1604,
+        "height": 72,
+        "fills": [],
+        "layout": {
+          "mode": "HORIZONTAL",
+          "paddingTop": 0,
+          "paddingRight": 16,
+          "paddingBottom": 0,
+          "paddingLeft": 16,
+          "itemSpacing": 16,
+          "primaryAxisAlignItems": "MIN",
+          "counterAxisAlignItems": "CENTER",
+          "layoutWrap": "NO_WRAP",
+          "strokesIncludedInLayout": true
+        },
+        "layoutSizingHorizontal": "FIXED",
+        "layoutSizingVertical": "FIXED",
+        "clipsContent": true,
+        "children": [
+          {
+            "id": "308:16605",
+            "name": "Buscar en tus canciones…",
+            "type": "FRAME",
+            "x": 16,
+            "y": 14,
+            "width": 680,
+            "height": 44,
+            "cornerRadius": 8,
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 16,
+              "paddingBottom": 0,
+              "paddingLeft": 16,
+              "itemSpacing": 12,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP",
+              "strokesIncludedInLayout": true
+            },
+            "layoutSizingHorizontal": "FIXED",
+            "layoutSizingVertical": "FIXED",
+            "clipsContent": true,
+            "boundVariables": {
+              "fills": [
+                "VariableID:141:1013"
+              ]
+            },
+            "fill": "fill_si2q37",
+            "children": [
+              {
+                "id": "308:16606",
+                "name": "Icon/Search",
+                "type": "INSTANCE",
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "mainComponentId": "141:8617",
+                "mainComponent": {
+                  "id": "141:8617",
+                  "name": "Icon/Search",
+                  "key": "db1cbd39f0c6a5c10e1143a878334fc29385827c"
+                },
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "I308:16606;182:13847",
+                    "name": "Iconify/ant-design/search-outlined",
+                    "type": "FRAME",
+                    "x": 0,
+                    "y": 0,
+                    "width": 24,
+                    "height": 24,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "I308:16606;182:13848",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 2.625,
+                        "y": 2.625,
+                        "width": 18.75008201599121,
+                        "height": 18.75008201599121,
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:141:1021"
+                          ]
+                        },
+                        "fill": "fill_13h4cma"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "308:16607",
+                "name": "Search your songs…",
+                "type": "TEXT",
+                "x": 52,
+                "y": 13,
+                "width": 612,
+                "height": 18,
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "HUG",
+                "layoutGrow": 1,
+                "characters": "Search your songs…",
+                "textAutoResize": "HEIGHT",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:141:1015"
+                  ],
+                  "letterSpacing": [
+                    "VariableID:131:6823"
+                  ],
+                  "fontSize": [
+                    "VariableID:131:6790"
+                  ],
+                  "fontStyle": [
+                    "VariableID:131:6792"
+                  ],
+                  "fontFamily": [
+                    "VariableID:131:6791"
+                  ],
+                  "lineHeight": [
+                    "VariableID:131:6811"
+                  ]
+                },
+                "fill": "fill_lqikoc",
+                "textStyle": "text_hmws3q"
+              }
+            ]
+          },
+          {
+            "id": "308:16608",
+            "name": "Todos los géneros",
+            "type": "FRAME",
+            "x": 712,
+            "y": 14,
+            "width": 280,
+            "height": 44,
+            "cornerRadius": 8,
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 16,
+              "paddingBottom": 0,
+              "paddingLeft": 16,
+              "itemSpacing": 12,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP",
+              "strokesIncludedInLayout": true
+            },
+            "layoutSizingHorizontal": "FIXED",
+            "layoutSizingVertical": "FIXED",
+            "clipsContent": true,
+            "boundVariables": {
+              "fills": [
+                "VariableID:141:1013"
+              ]
+            },
+            "fill": "fill_si2q37",
+            "children": [
+              {
+                "id": "308:16609",
+                "name": "Iconify/ant-design/tags-outlined",
+                "type": "FRAME",
+                "visible": false,
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "308:16610",
+                    "name": "Vector",
+                    "type": "VECTOR",
+                    "x": 3.172874927520752,
+                    "y": 1.5063259601593018,
+                    "width": 17.733963012695312,
+                    "height": 20.994260787963867,
+                    "constraints": {
+                      "horizontal": "SCALE",
+                      "vertical": "SCALE"
+                    },
+                    "fill": "fill_n83i9z"
+                  }
+                ]
+              },
+              {
+                "id": "308:16611",
+                "name": "Icon/Hash",
+                "type": "INSTANCE",
+                "visible": false,
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "mainComponentId": "141:8652",
+                "mainComponent": {
+                  "id": "141:8652",
+                  "name": "Icon/Hash",
+                  "key": "f0b44681c48567d093fe9634803546275efe0bd2"
+                },
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "I308:16611;182:15706",
+                    "name": "Iconify/ant-design/number-outlined",
+                    "type": "FRAME",
+                    "x": 0,
+                    "y": 0,
+                    "width": 24,
+                    "height": 24,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "I308:16611;182:15707",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 3.375,
+                        "y": 3.375,
+                        "width": 17.25,
+                        "height": 17.25,
+                        "strokeWeight": 0.5,
+                        "strokeAlign": "INSIDE",
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:141:1021"
+                          ],
+                          "strokes": [
+                            "VariableID:141:1021"
+                          ]
+                        },
+                        "fill": "fill_13h4cma",
+                        "stroke": "fill_13h4cma"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "308:16612",
+                "name": "All genres",
+                "type": "TEXT",
+                "x": 16,
+                "y": 13,
+                "width": 212,
+                "height": 18,
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "HUG",
+                "layoutGrow": 1,
+                "characters": "All genres",
+                "textAutoResize": "HEIGHT",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:141:1015"
+                  ],
+                  "letterSpacing": [
+                    "VariableID:131:6823"
+                  ],
+                  "fontSize": [
+                    "VariableID:131:6790"
+                  ],
+                  "fontStyle": [
+                    "VariableID:131:6792"
+                  ],
+                  "fontFamily": [
+                    "VariableID:131:6791"
+                  ],
+                  "lineHeight": [
+                    "VariableID:131:6811"
+                  ]
+                },
+                "fill": "fill_lqikoc",
+                "textStyle": "text_hmws3q"
+              },
+              {
+                "id": "308:16613",
+                "name": "Icon/ChevronDown",
+                "type": "INSTANCE",
+                "x": 240,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "mainComponentId": "141:8663",
+                "mainComponent": {
+                  "id": "141:8663",
+                  "name": "Icon/ChevronDown",
+                  "key": "0472ab9d11a9995cf1e54b9eada916e60bce4818"
+                },
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "I308:16613;182:16094",
+                    "name": "Iconify/ant-design/down-outlined",
+                    "type": "FRAME",
+                    "x": 0,
+                    "y": 0,
+                    "width": 24,
+                    "height": 24,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "I308:16613;182:16095",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 3.0934531688690186,
+                        "y": 6,
+                        "width": 17.812206268310547,
+                        "height": 12,
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:141:1021"
+                          ]
+                        },
+                        "fill": "fill_13h4cma"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "308:16614",
+            "name": "Todos los estados",
+            "type": "FRAME",
+            "x": 1008,
+            "y": 14,
+            "width": 280,
+            "height": 44,
+            "cornerRadius": 8,
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 16,
+              "paddingBottom": 0,
+              "paddingLeft": 16,
+              "itemSpacing": 12,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP",
+              "strokesIncludedInLayout": true
+            },
+            "layoutSizingHorizontal": "FIXED",
+            "layoutSizingVertical": "FIXED",
+            "clipsContent": true,
+            "boundVariables": {
+              "fills": [
+                "VariableID:141:1013"
+              ]
+            },
+            "fill": "fill_si2q37",
+            "children": [
+              {
+                "id": "308:16615",
+                "name": "Iconify/ant-design/check-circle-outlined",
+                "type": "FRAME",
+                "visible": false,
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "308:16616",
+                    "name": "Vector",
+                    "type": "VECTOR",
+                    "x": 7.429390907287598,
+                    "y": 8.2734375,
+                    "width": 9.140331268310547,
+                    "height": 7.452638626098633,
+                    "constraints": {
+                      "horizontal": "SCALE",
+                      "vertical": "SCALE"
+                    },
+                    "fill": "fill_n83i9z"
+                  },
+                  {
+                    "id": "308:16617",
+                    "name": "Vector",
+                    "type": "VECTOR",
+                    "x": 1.5,
+                    "y": 1.5,
+                    "width": 21,
+                    "height": 21,
+                    "constraints": {
+                      "horizontal": "SCALE",
+                      "vertical": "SCALE"
+                    },
+                    "fill": "fill_n83i9z"
+                  }
+                ]
+              },
+              {
+                "id": "308:16618",
+                "name": "Icon/Heart",
+                "type": "INSTANCE",
+                "visible": false,
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "mainComponentId": "141:8650",
+                "mainComponent": {
+                  "id": "141:8650",
+                  "name": "Icon/Heart",
+                  "key": "53a8af63eaa2b67d7b5faa34497a6d42c89e0d1d"
+                },
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "I308:16618;182:15674",
+                    "name": "Iconify/ant-design/heart-outlined",
+                    "type": "FRAME",
+                    "x": 0,
+                    "y": 0,
+                    "width": 24,
+                    "height": 24,
+                    "layoutSizingHorizontal": "FIXED",
+                    "layoutSizingVertical": "FIXED",
+                    "clipsContent": true,
+                    "fill": "fill_16zfsl5",
+                    "children": [
+                      {
+                        "id": "I308:16618;182:15675",
+                        "name": "Vector",
+                        "type": "VECTOR",
+                        "x": 1.875,
+                        "y": 2.929670572280884,
+                        "width": 20.2476806640625,
+                        "height": 18.138883590698242,
+                        "constraints": {
+                          "horizontal": "SCALE",
+                          "vertical": "SCALE"
+                        },
+                        "boundVariables": {
+                          "fills": [
+                            "VariableID:141:1021"
+                          ]
+                        },
+                        "fill": "fill_13h4cma"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "308:16619",
+                "name": "All statuses",
+                "type": "TEXT",
+                "x": 16,
+                "y": 13,
+                "width": 212,
+                "height": 18,
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "HUG",
+                "layoutGrow": 1,
+                "characters": "All statuses",
+                "textAutoResize": "HEIGHT",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:141:1015"
+                  ],
+                  "letterSpacing": [
+                    "VariableID:131:6823"
+                  ],
+                  "fontSize": [
+                    "VariableID:131:6790"
+                  ],
+                  "fontStyle": [
+                    "VariableID:131:6792"
+                  ],
+                  "fontFamily": [
+                    "VariableID:131:6791"
+                  ],
+                  "lineHeight": [
+                    "VariableID:131:6811"
+                  ]
+                },
+                "fill": "fill_lqikoc",
+                "textStyle": "text_hmws3q"
+              },
+              {
+                "id": "308:16620",
+                "name": "Icon/ChevronDown",
+                "type": "INSTANCE",
+                "x": 240,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "mainComponentId": "141:8663",
+                "mainComponent": {
+                  "id": "141:8663",
+                  "name": "Icon/ChevronDown",
+                  "key": "0472ab9d11a9995cf1e54b9eada916e60bce4818"
+                },
+                "deduped": true,
+                "fill": "fill_16zfsl5"
+              }
+            ]
+          },
+          {
+            "id": "308:16621",
+            "name": "Más recientes",
+            "type": "FRAME",
+            "x": 1304,
+            "y": 14,
+            "width": 284,
+            "height": 44,
+            "cornerRadius": 8,
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 16,
+              "paddingBottom": 0,
+              "paddingLeft": 16,
+              "itemSpacing": 12,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "CENTER",
+              "layoutWrap": "NO_WRAP",
+              "strokesIncludedInLayout": true
+            },
+            "layoutSizingHorizontal": "FIXED",
+            "layoutSizingVertical": "FIXED",
+            "clipsContent": true,
+            "boundVariables": {
+              "fills": [
+                "VariableID:141:1013"
+              ]
+            },
+            "fill": "fill_si2q37",
+            "children": [
+              {
+                "id": "308:16622",
+                "name": "Iconify/ant-design/clock-circle-outlined",
+                "type": "FRAME",
+                "visible": false,
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "308:16623",
+                    "name": "Vector",
+                    "type": "VECTOR",
+                    "x": 1.5,
+                    "y": 1.5,
+                    "width": 21,
+                    "height": 21,
+                    "constraints": {
+                      "horizontal": "SCALE",
+                      "vertical": "SCALE"
+                    },
+                    "fill": "fill_n83i9z"
+                  },
+                  {
+                    "id": "308:16624",
+                    "name": "Vector",
+                    "type": "VECTOR",
+                    "x": 11.25,
+                    "y": 6.5625,
+                    "width": 4.922496795654297,
+                    "height": 9.657018661499023,
+                    "constraints": {
+                      "horizontal": "SCALE",
+                      "vertical": "SCALE"
+                    },
+                    "fill": "fill_n83i9z"
+                  }
+                ]
+              },
+              {
+                "id": "308:16625",
+                "name": "Iconify/ant-design/sort-descending-outlined",
+                "type": "FRAME",
+                "visible": false,
+                "x": 16,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "fill": "fill_16zfsl5",
+                "children": [
+                  {
+                    "id": "308:16626",
+                    "name": "Vector",
+                    "type": "VECTOR",
+                    "x": 4.311093807220459,
+                    "y": 3.374992847442627,
+                    "width": 15.37660026550293,
+                    "height": 17.25000762939453,
+                    "constraints": {
+                      "horizontal": "SCALE",
+                      "vertical": "SCALE"
+                    },
+                    "fill": "fill_n83i9z"
+                  }
+                ]
+              },
+              {
+                "id": "308:16627",
+                "name": "Newest",
+                "type": "TEXT",
+                "x": 16,
+                "y": 13,
+                "width": 216,
+                "height": 18,
+                "layoutSizingHorizontal": "FILL",
+                "layoutSizingVertical": "HUG",
+                "layoutGrow": 1,
+                "characters": "Newest",
+                "textAutoResize": "HEIGHT",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:141:1015"
+                  ],
+                  "letterSpacing": [
+                    "VariableID:131:6823"
+                  ],
+                  "fontSize": [
+                    "VariableID:131:6790"
+                  ],
+                  "fontStyle": [
+                    "VariableID:131:6792"
+                  ],
+                  "fontFamily": [
+                    "VariableID:131:6791"
+                  ],
+                  "lineHeight": [
+                    "VariableID:131:6811"
+                  ]
+                },
+                "fill": "fill_lqikoc",
+                "textStyle": "text_hmws3q"
+              },
+              {
+                "id": "308:16628",
+                "name": "Icon/ChevronDown",
+                "type": "INSTANCE",
+                "x": 244,
+                "y": 10,
+                "width": 24,
+                "height": 24,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 0,
+                  "paddingRight": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "itemSpacing": 0,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP"
+                },
+                "layoutSizingHorizontal": "FIXED",
+                "layoutSizingVertical": "FIXED",
+                "clipsContent": true,
+                "mainComponentId": "141:8663",
+                "mainComponent": {
+                  "id": "141:8663",
+                  "name": "Icon/ChevronDown",
+                  "key": "0472ab9d11a9995cf1e54b9eada916e60bce4818"
+                },
+                "deduped": true,
+                "fill": "fill_16zfsl5"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "VariableID:141:1013": {
+        "name": "Color/Bg/Raised",
+        "type": "COLOR"
+      },
+      "VariableID:141:1021": {
+        "name": "Color/Icon/Secondary",
+        "type": "COLOR"
+      },
+      "VariableID:141:1015": {
+        "name": "Color/Text/Secondary",
+        "type": "COLOR"
+      },
+      "VariableID:131:6823": {
+        "name": "LetterSpacing/Normal",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-letter-spacing-normal)"
+        }
+      },
+      "VariableID:131:6790": {
+        "name": "FontSize/Label",
+        "type": "FLOAT"
+      },
+      "VariableID:131:6792": {
+        "name": "FontStyle/Regular",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-style-regular)"
+        }
+      },
+      "VariableID:131:6791": {
+        "name": "FontFamily/DmSans",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-family-dmsans)"
+        }
+      },
+      "VariableID:131:6811": {
+        "name": "LineHeight/HeadingSmall",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-heading-small)"
+        }
+      }
+    },
+    "globalVars": {
+      "styles": {
+        "fill_si2q37": [
+          {
+            "type": "SOLID",
+            "color": "#E0E0E0"
+          }
+        ],
+        "fill_16zfsl5": [
+          {
+            "type": "SOLID",
+            "color": "#FFFFFF",
+            "visible": false
+          }
+        ],
+        "fill_13h4cma": [
+          {
+            "type": "SOLID",
+            "color": "#666666"
+          }
+        ],
+        "fill_lqikoc": [
+          {
+            "type": "SOLID",
+            "color": "#595959"
+          }
+        ],
+        "text_hmws3q": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Regular",
+          "fontSize": 13,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 400
+          },
+          "lineHeight": {
+            "value": 18,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_n83i9z": [
+          {
+            "type": "SOLID",
+            "color": "#9DA7A3"
+          }
+        ]
+      }
+    },
+    "metrics": {
+      "nodeCount": 33,
+      "maxDepth": 5,
+      "styleCount": 6,
+      "tokenCount": 8,
+      "inlineSizeKb": 15.95,
+      "dedupedSizeKb": 12.41
+    }
+  }
+}

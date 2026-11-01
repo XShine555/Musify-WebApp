@@ -1,0 +1,47 @@
+/* User-approved styling outside the Figma variable inventory. */
+[data-theme='dark'] {
+	color-scheme: dark;
+	--musify-scrollbar-thumb: var(--musify-color-border-subtle);
+	--musify-scrollbar-track: var(--musify-color-bg-sidebar);
+}
+
+[data-theme='light'] {
+	color-scheme: light;
+	--musify-scrollbar-thumb: var(--musify-color-border-subtle);
+	--musify-scrollbar-track: var(--musify-color-bg-base);
+}
+
+[data-theme],
+[data-theme] * {
+	scrollbar-width: thin;
+	scrollbar-color: var(--musify-scrollbar-thumb) var(--musify-scrollbar-track);
+}
+
+[data-theme] [data-scrollbar='hidden'] {
+	scrollbar-width: none;
+}
+
+[data-theme] [data-scrollbar='hidden']::-webkit-scrollbar {
+	display: none;
+	width: 0;
+	height: 0;
+}
+
+@supports not (scrollbar-width: thin) {
+	[data-theme]::-webkit-scrollbar,
+	[data-theme] ::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+
+	[data-theme]::-webkit-scrollbar-track,
+	[data-theme] ::-webkit-scrollbar-track {
+		background: var(--musify-scrollbar-track);
+	}
+
+	[data-theme]::-webkit-scrollbar-thumb,
+	[data-theme] ::-webkit-scrollbar-thumb {
+		border-radius: var(--musify-radius-fully-rounded);
+		background: var(--musify-scrollbar-thumb);
+	}
+}

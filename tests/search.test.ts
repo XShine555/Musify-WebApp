@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+
+import { createTypedApiClient } from '../src/lib/server/api-client';
+import { loadSearchPage, readSearchParameters } from '../src/lib/server/search';
+import { parseSearchPage } from '../src/lib/data/search';
+
+describe('Catalog search', () => {
+	it('adapts wrapped tracks and sends the exact query and page with private credentials', async () => {
+		let request: Request | undefined;
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			accessToken: 'user-token',
+			fetch: async (input) => {
+				request = input as Request;
+
+				return Response.json({
+					pageNumber: '2',
+					totalItemCount: '25',
+					hasNextPage: false,
+					hasPreviousPage: true,
+					items: [
+						{ track: { id: 'track-one', title: 'Indie & soul', artist: null, duration: '123' } }
+					]
+				});
+			}
+		});
+		const result = await loadSearchPage({ api, query: 'indie & soul', pageNumber: 2 });
+
+		expect(result).toMatchObject({
+			pageNumber: 2,
+			totalItemCount: 25,
+			tracks: [{ id: 'track-one', artist: '', durationSeconds: 123 }]
+		});
+		expect(request?.headers.get('authorization')).toBe('Bearer user-token');
+		expect(request?.cache).toBe('no-store');
+		expect(new URL(request?.url ?? '').searchParams.get('name')).toBe('indie & soul');
+		expect(new URL(request?.url ?? '').searchParams.get('pageSize')).toBe('24');
+		expect(parseSearchPage(result)).toEqual(result);
+	});
+
+	it.each(['0', '-1', '1.5', 'Infinity', '2147483648', ''])('rejects invalid page %s', (page) => {
+		expect(() =>
+			readSearchParameters(new URL(`https://app.example/search?page=${page}`))
+		).toThrow();
+	});
+
+	it('trims input without losing special characters', () => {
+		expect(
+			readSearchParameters(new URL('https://app.example/search?query=%20indie%20%26%20soul%20'))
+		).toEqual({ query: 'indie & soul', pageNumber: 1 });
+	});
+
+	it('preserves failures and rejects malformed metadata and unwrapped tracks', async () => {
+		const apiFor = (body: unknown, status = 200) =>
+			createTypedApiClient({
+				baseUrl: 'https://api.example',
+				fetch: async () => Response.json(body, { status })
+			});
+		await expect(
+			loadSearchPage({ api: apiFor({}, 503), query: '', pageNumber: 1 })
+		).rejects.toMatchObject({ status: 503 });
+		for (const body of [
+			{
+				pageNumber: 1,
+				totalItemCount: null,
+				items: [],
+				hasNextPage: false,
+				hasPreviousPage: false
+			},
+			{
+				pageNumber: 1,
+				totalItemCount: 1,
+				items: [{ id: 'unwrapped' }],
+				hasNextPage: false,
+				hasPreviousPage: false
+			},
+			{ pageNumber: 1, totalItemCount: 1, items: [], hasNextPage: true, hasPreviousPage: false }
+		]) {
+			await expect(
+				loadSearchPage({ api: apiFor(body), query: '', pageNumber: 1 })
+			).rejects.toMatchObject({ status: 502 });
+		}
+	});
+
+	it('rejects unsafe durations in browser responses', () => {
+		expect(() =>
+			parseSearchPage({
+				query: 'song',
+				pageNumber: 1,
+				totalItemCount: 1,
+				hasNextPage: false,
+				tracks: [{ id: 'one', title: 'Song', artist: 'Artist', durationSeconds: -1 }]
+			})
+		).toThrow();
+	});
+});

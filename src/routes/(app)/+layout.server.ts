@@ -1,0 +1,28 @@
+import type { LayoutServerLoad } from './$types';
+
+import { createApiClient, requireUser } from '#lib/server/api';
+import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
+import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
+import { loadPlaylistLibrary } from '#lib/server/playlists';
+
+export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends, fetch }) => {
+	depends('app:playlists');
+	const isIllustrative = isLayoutPreviewEnabled() && !locals.user;
+	const user = isIllustrative ? { ...layoutUser } : requireUser(locals, url);
+	setHeaders({ 'Cache-Control': 'private, no-store' });
+	const fixture = isIllustrative ? createHomeLayoutFixture() : null;
+	const playlists = isIllustrative
+		? createLibraryLayoutFixture()
+		: await loadPlaylistLibrary(
+				createApiClient({ fetch, accessToken: locals.accessToken }),
+				user.sub
+			);
+
+	return {
+		user,
+		isIllustrative,
+		illustrativePlayback: fixture?.initialPlayback ?? null,
+		playlists
+	};
+};
