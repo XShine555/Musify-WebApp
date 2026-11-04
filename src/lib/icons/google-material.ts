@@ -3,18 +3,34 @@ import type { IconifyIcon } from '@iconify/svelte';
 // Iconify identifiers for the Material Symbols used by the Figma components.
 export const addIcon = 'material-symbols:add';
 export const chevronRightIcon = 'material-symbols:chevron-right-rounded';
-export const cloudUploadIcon = 'material-symbols:cloud-upload-outline-rounded';
+export const cloudUploadIcon: IconifyIcon = {
+	body: '<path d="m11 12.85l-.9.875Q9.825 14 9.413 14t-.713-.3q-.275-.275-.275-.7t.275-.7l2.6-2.6q.3-.3.7-.3t.7.3l2.6 2.6q.275.275.287.688t-.287.712q-.275.275-.687.288t-.713-.263l-.9-.875V18h5.5q1.05 0 1.775-.725T21 15.5t-.725-1.775T18.5 13H17v-2q0-2.075-1.463-3.538T12 6T8.463 7.463T7 11h-.5q-1.45 0-2.475 1.025T3 14.5t1.025 2.475T6.5 18H8q.425 0 .713.288T9 19t-.288.713T8 20H6.5q-2.275 0-3.887-1.575T1 14.575q0-1.95 1.175-3.475T5.25 9.15q.625-2.3 2.5-3.725T12 4q2.925 0 4.963 2.038T19 11q1.725.2 2.863 1.488T23 15.5q0 1.875-1.312 3.188T18.5 20H13q-.825 0-1.412-.587T11 18zm1 .15" fill="currentColor"/>',
+	width: 24,
+	height: 24
+};
 export const closeIcon: IconifyIcon = {
 	body: '<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/>',
 	width: 24,
 	height: 24
 };
-export const createNewFolderIcon = 'material-symbols:create-new-folder-outline-rounded';
+export const createNewFolderIcon: IconifyIcon = {
+	body: '<path d="M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h5.175q.4 0 .763.15t.637.425L12 6h8q.825 0 1.413.588T22 8v10q0 .825-.587 1.413T20 20zm0-2h16V8h-8.825l-2-2H4zm0 0V6zm10-4v1q0 .425.288.713T15 16t.713-.288T16 15v-1h1q.425 0 .713-.288T18 13t-.288-.712T17 12h-1v-1q0-.425-.288-.712T15 10t-.712.288T14 11v1h-1q-.425 0-.712.288T12 13t.288.713T13 14z" fill="currentColor"/>',
+	width: 24,
+	height: 24
+};
 export const deleteOutlineIcon = 'material-symbols:delete-outline-rounded';
 export const devicesOutlineIcon = 'material-symbols:desktop-windows-outline-rounded';
 export const editIcon = 'material-symbols:edit-outline-rounded';
-export const baselineExploreIcon = 'material-symbols:explore-outline-rounded';
-export const expandMoreIcon = 'material-symbols:keyboard-arrow-down-rounded';
+export const baselineExploreIcon: IconifyIcon = {
+	body: '<path d="m8.375 16.25l5.05-1.45q.5-.15.863-.513t.512-.862l1.45-5.05q.075-.275-.137-.488t-.488-.137l-5.05 1.45q-.5.15-.862.513t-.513.862l-1.45 5.05q-.075.275.138.488t.487.137M12 13.5q-.625 0-1.062-.437T10.5 12t.438-1.062T12 10.5t1.063.438T13.5 12t-.437 1.063T12 13.5m0 8.5q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m0-2q3.325 0 5.663-2.337T20 12t-2.337-5.663T12 4T6.337 6.338T4 12t2.338 5.663T12 20m0-8" fill="currentColor"/>',
+	width: 24,
+	height: 24
+};
+export const expandMoreIcon: IconifyIcon = {
+	body: '<path fill="currentColor" d="M11.625 14.913q-.175-.063-.325-.213l-4.6-4.6q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l3.9 3.9l3.9-3.9q.275-.275.7-.275t.7.275t.275.7t-.275.7l-4.6 4.6q-.15.15-.325.213t-.375.062t-.375-.062"/>',
+	width: 24,
+	height: 24
+};
 export const favoriteIcon: IconifyIcon = {
 	body: '<path d="m12 21-1.45-1.32C5.4 15.01 2 11.93 2 8.15 2 5.07 4.42 2.65 7.5 2.65c1.74 0 3.41.81 4.5 2.09a5.99 5.99 0 0 1 4.5-2.09c3.08 0 5.5 2.42 5.5 5.5 0 3.78-3.4 6.86-8.55 11.54z" fill="currentColor"/>',
 	width: 24,
@@ -25,13 +41,25 @@ export const favoriteOutlineIcon: IconifyIcon = {
 	width: 24,
 	height: 24
 };
-export const homeIcon = 'material-symbols:home-outline-rounded';
-export const baselineLibraryMusicIcon = 'material-symbols:menu-book-outline-rounded';
+export const homeIcon: IconifyIcon = {
+	body: '<path d="M6 19h3v-5q0-.425.288-.712T10 13h4q.425 0 .713.288T15 14v5h3v-9l-6-4.5L6 10zm-2 0v-9q0-.475.213-.9t.587-.7l6-4.5q.525-.4 1.2-.4t1.2.4l6 4.5q.375.275.588.7T20 10v9q0 .825-.588 1.413T18 21h-4q-.425 0-.712-.288T13 20v-5h-2v5q0 .425-.288.713T10 21H6q-.825 0-1.412-.587T4 19m8-6.75" fill="currentColor"/>',
+	width: 24,
+	height: 24
+};
+export const baselineLibraryMusicIcon: IconifyIcon = {
+	body: '<path d="M6.5 16q1.175 0 2.288.263T11 17.05V7.2q-1.025-.6-2.175-.9T6.5 6q-.9 0-1.788.175T3 6.7v9.9q.875-.3 1.738-.45T6.5 16m6.5 1.05q1.1-.525 2.213-.787T17.5 16q.9 0 1.763.15T21 16.6V6.7q-.825-.35-1.713-.525T17.5 6q-1.175 0-2.325.3T13 7.2zm-1.662 2.338q-.313-.088-.588-.238q-.975-.575-2.05-.862T6.5 18q-1.05 0-2.062.275T2.5 19.05q-.525.275-1.012-.025T1 18.15V6.1q0-.275.138-.525T1.55 5.2q1.15-.6 2.4-.9T6.5 4q1.45 0 2.838.375T12 5.5q1.275-.75 2.663-1.125T17.5 4q1.3 0 2.55.3t2.4.9q.275.125.413.375T23 6.1v12.05q0 .575-.487.875t-1.013.025q-.925-.5-1.937-.775T17.5 18q-1.125 0-2.2.288t-2.05.862q-.275.15-.587.238t-.663.087t-.663-.088M14 8.776q0-.225.163-.462T14.525 8q.725-.25 1.45-.375T17.5 7.5q.5 0 .988.063t.962.162q.225.05.388.25t.162.45q0 .425-.275.625t-.7.1q-.35-.075-.737-.112T17.5 9q-.65 0-1.275.125t-1.2.325q-.45.175-.737-.025T14 8.775m0 5.5q0-.225.163-.462t.362-.313q.725-.25 1.45-.375T17.5 13q.5 0 .988.063t.962.162q.225.05.388.25t.162.45q0 .425-.275.625t-.7.1q-.35-.075-.737-.112T17.5 14.5q-.65 0-1.275.113t-1.2.312q-.45.175-.737-.012T14 14.275m0-2.75q0-.225.163-.462t.362-.313q.725-.25 1.45-.375t1.525-.125q.5 0 .988.063t.962.162q.225.05.388.25t.162.45q0 .425-.275.625t-.7.1q-.35-.075-.737-.112t-.788-.038q-.65 0-1.275.125t-1.2.325q-.45.175-.737-.025t-.288-.65" fill="currentColor"/>',
+	width: 24,
+	height: 24
+};
 export const listEndIcon = 'material-symbols:playlist-play';
 export const listPlusIcon = 'material-symbols:format-list-bulleted-add';
 export const moreVertIcon = 'material-symbols:more-vert-rounded';
 export const notificationsNoneIcon = 'material-symbols:notifications-outline-rounded';
-export const personOutlineIcon = 'material-symbols:person-outline-rounded';
+export const personOutlineIcon: IconifyIcon = {
+	body: '<path d="M9.175 10.825Q8 9.65 8 8t1.175-2.825T12 4t2.825 1.175T16 8t-1.175 2.825T12 12t-2.825-1.175M4 18v-.8q0-.85.438-1.562T5.6 14.55q1.55-.775 3.15-1.162T12 13t3.25.388t3.15 1.162q.725.375 1.163 1.088T20 17.2v.8q0 .825-.587 1.413T18 20H6q-.825 0-1.412-.587T4 18m2 0h12v-.8q0-.275-.137-.5t-.363-.35q-1.35-.675-2.725-1.012T12 15t-2.775.338T6.5 16.35q-.225.125-.363.35T6 17.2zm7.413-8.587Q14 8.825 14 8t-.587-1.412T12 6t-1.412.588T10 8t.588 1.413T12 10t1.413-.587M12 18" fill="currentColor"/>',
+	width: 24,
+	height: 24
+};
 export const pauseIcon = 'material-symbols:pause-rounded';
 export const playActionIcon: IconifyIcon = {
 	body: '<path d="M8 5.14v13.72c0 .78.85 1.25 1.5.83l10.2-6.86a1 1 0 0 0 0-1.66L9.5 4.31c-.65-.42-1.5.05-1.5.83z" fill="currentColor"/>',
@@ -56,7 +84,11 @@ export const playerRepeatIcon: IconifyIcon = {
 	width: 24,
 	height: 24
 };
-export const searchIcon = 'material-symbols:search';
+export const searchIcon: IconifyIcon = {
+	body: '<path fill="currentColor" d="m19.6 21-6.3-6.3q-.75.6-1.725.95T9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3zM9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/>',
+	width: 24,
+	height: 24
+};
 export const shareIcon = 'material-symbols:ios-share-rounded';
 export const settingsOutlineIcon = 'material-symbols:settings-outline-rounded';
 export const logoutIcon = 'material-symbols:logout-rounded';

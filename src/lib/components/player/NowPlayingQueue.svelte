@@ -1,10 +1,10 @@
 <script lang="ts">
-	import heartIcon from '@iconify-icons/ant-design/heart-outlined';
-	import closeIcon from '@iconify-icons/ant-design/close-outlined';
+	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
+	import HeartIcon from '@iconify-svelte/material-symbols/favorite-outline-rounded';
+	import CloseIcon from '@iconify-svelte/material-symbols/close-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
 	type Props = {
@@ -17,19 +17,26 @@
 	};
 
 	let { currentTrack, tracks, isLiked, onClose, onLike, likePending = false }: Props = $props();
+	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
 </script>
 
-<aside aria-label="Now playing queue" data-scrollbar="hidden">
+<aside aria-label="Now playing queue">
 	<div class="header">
 		<h2>NOW PLAYING</h2>
-		<IconButton label="Close queue" icon={closeIcon} onclick={onClose} />
+		<IconButton label="Close queue" icon={CloseIcon} onclick={onClose} />
+	</div>
+	<div class="mobile-header">
+		<button class="mobile-back" type="button" aria-label="Back to Home" onclick={onClose}>
+			<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+		</button>
+		<div class="mobile-heading">
+			<h1>Queue</h1>
+			<p>{queueSummary}</p>
+		</div>
 	</div>
 
 	<div class="current-cover">
-		{#if currentTrack.coverSrc}<CoverImage
-				src={currentTrack.coverSrc}
-				loading="eager"
-			/>{:else}<EmptyCover type="song" />{/if}
+		<CoverImage src={currentTrack.coverSrc} loading="eager" />
 	</div>
 	<div class="current-details">
 		<div class="current-text">
@@ -38,16 +45,39 @@
 		</div>
 		<IconButton
 			label={isLiked ? 'Unlike current track' : 'Like current track'}
-			icon={heartIcon}
-			tone="accent"
+			icon={HeartIcon}
+			tone={isLiked ? 'accent' : 'secondary'}
 			aria-pressed={isLiked}
 			onclick={onLike}
 			disabled={likePending}
 		/>
 	</div>
+	<div class="mobile-now-playing-label">Now playing</div>
+	<div class="mobile-current-track">
+		<div class="mobile-current-cover">
+			<CoverImage src={currentTrack.coverSrc} loading="eager" />
+		</div>
+		<div class="mobile-current-details">
+			<h3>{currentTrack.title}</h3>
+			<p>{currentTrack.artist}</p>
+		</div>
+	</div>
 
 	<hr />
-	<h4>UP NEXT</h4>
+	<div class="up-next">
+		<h4>UP NEXT</h4>
+		<button type="button" disabled title="Clearing the queue is not available">Clear</button>
+	</div>
+	{#if tracks.length === 0}
+		<div class="empty-queue" aria-live="polite">
+			<p class="empty-title">Your queue is empty</p>
+			<p class="empty-description">Add songs to keep the music going.</p>
+		</div>
+	{/if}
+	<div class="mobile-up-next">
+		<h4>Up next</h4>
+		<button type="button" disabled title="Clearing the queue is not available">Clear</button>
+	</div>
 	{#each tracks as track (track.id)}
 		<div
 			class="queue-item"
@@ -59,9 +89,7 @@
 			data-track-cover={track.coverSrc ?? ''}
 		>
 			<div class="cover">
-				{#if track.coverSrc}<CoverImage src={track.coverSrc} />{:else}<EmptyCover
-						type="song"
-					/>{/if}
+				<CoverImage src={track.coverSrc} />
 			</div>
 			<div class="track-details">
 				<span class="title">{track.title}</span>
@@ -77,17 +105,26 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
-		width: 285px;
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		height: 100%;
 		max-height: 100%;
 		padding: var(--musify-spacing-large) var(--musify-spacing-medium);
 		border-radius: 19px;
-		background: var(--musify-color-bg-surface);
+		background: transparent;
 		overflow-y: auto;
 		overscroll-behavior-y: contain;
 	}
 
 	aside > * {
 		flex-shrink: 0;
+	}
+	.mobile-header,
+	.mobile-now-playing-label,
+	.mobile-current-track,
+	.mobile-up-next {
+		display: none;
 	}
 
 	.header,
@@ -106,7 +143,7 @@
 	}
 
 	h2 {
-		color: var(--musify-color-accent-primary);
+		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;
 		line-height: var(--musify-line-height-large);
@@ -154,6 +191,48 @@
 		line-height: var(--musify-line-height-medium);
 		letter-spacing: var(--musify-letter-spacing-wide04);
 	}
+	.up-next {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.up-next button {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--musify-color-accent-primary);
+		font: inherit;
+		font-size: var(--musify-font-size-caption);
+		font-weight: 500;
+		line-height: var(--musify-line-height-medium);
+		letter-spacing: var(--musify-letter-spacing-wide04);
+	}
+	.empty-queue {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		padding-top: 16px;
+	}
+	.empty-title,
+	.empty-description {
+		margin: 0;
+		text-align: center;
+	}
+	.empty-title {
+		color: var(--musify-color-text-primary);
+		font-size: var(--musify-font-size-extra-small);
+		font-weight: 500;
+		line-height: var(--musify-line-height-medium);
+	}
+	.empty-description {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-caption);
+		font-weight: 400;
+		line-height: var(--musify-line-height-medium);
+	}
 
 	.queue-item {
 		display: flex;
@@ -180,5 +259,199 @@
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
 		line-height: var(--musify-line-height-medium);
+	}
+
+	@container application (max-width: 1024px) {
+		aside {
+			width: 100%;
+			height: 100%;
+			max-height: none;
+			gap: 0;
+			padding: 24px;
+			border-radius: 0;
+			background: var(--musify-color-bg-base);
+		}
+
+		.header,
+		.current-cover,
+		.current-details,
+		hr,
+		.up-next {
+			display: none;
+		}
+
+		.mobile-header {
+			display: flex;
+			align-items: center;
+			gap: var(--musify-spacing-small);
+			height: 60px;
+		}
+
+		.mobile-back {
+			box-sizing: border-box;
+			display: grid;
+			flex: 0 0 48px;
+			place-items: center;
+			width: 48px;
+			height: 48px;
+			padding: 0;
+			border: 0;
+			border-radius: var(--musify-radius-fully-rounded);
+			background: transparent;
+			color: var(--musify-color-icon-secondary);
+		}
+
+		.mobile-back:hover {
+			background: var(--musify-color-bg-surface);
+		}
+
+		.mobile-back :global(svg) {
+			transform: rotate(180deg);
+		}
+
+		.mobile-heading {
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-extra-small);
+			min-width: 0;
+		}
+
+		.mobile-heading h1,
+		.mobile-heading p {
+			margin: 0;
+		}
+
+		.mobile-heading h1 {
+			color: var(--musify-color-text-primary);
+			font-size: var(--musify-font-size-heading-large);
+			font-weight: 600;
+			line-height: var(--musify-line-height-page-title);
+			letter-spacing: var(--musify-letter-spacing-tight04);
+		}
+
+		.mobile-heading p {
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-small);
+			font-weight: 400;
+			line-height: var(--musify-line-height-large);
+		}
+
+		.mobile-now-playing-label {
+			display: block;
+			margin-top: 20px;
+			margin-bottom: 13px;
+			color: var(--musify-color-text-secondary);
+			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+			font-size: var(--musify-font-size-extra-small);
+			font-weight: 400;
+			line-height: 15px;
+		}
+
+		.mobile-current-track {
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: var(--musify-spacing-medium);
+			width: 100%;
+			height: 120px;
+			padding: var(--musify-spacing-small);
+			border-radius: var(--musify-radius-large);
+			background: var(--musify-color-bg-surface);
+		}
+
+		.mobile-current-cover {
+			flex: 0 0 96px;
+			width: 96px;
+			height: 96px;
+			border-radius: var(--musify-radius-medium);
+			overflow: hidden;
+			background: var(--musify-color-bg-image-placeholder);
+		}
+
+		.mobile-current-details {
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-extra-extra-small);
+			min-width: 0;
+			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+		}
+
+		.mobile-current-details h3,
+		.mobile-current-details p {
+			margin: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.mobile-current-details h3 {
+			color: var(--musify-color-text-primary);
+			font-size: 18px;
+			font-weight: 400;
+			line-height: 22px;
+		}
+
+		.mobile-current-details p {
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-small);
+			font-weight: 400;
+			line-height: 17px;
+		}
+
+		.mobile-up-next {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			height: 22px;
+			margin-top: 32px;
+			margin-bottom: 10px;
+		}
+
+		.mobile-up-next h4 {
+			color: var(--musify-color-text-primary);
+			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+			font-size: 18px;
+			font-weight: 400;
+			line-height: 22px;
+		}
+
+		.mobile-up-next button {
+			padding: 0;
+			border: 0;
+			background: transparent;
+			color: var(--musify-color-accent-primary);
+			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+			font-size: var(--musify-font-size-small);
+			font-weight: 400;
+			line-height: 17px;
+		}
+		.empty-queue {
+			display: none;
+		}
+
+		.queue-item {
+			box-sizing: border-box;
+			flex: 0 0 72px;
+			gap: var(--musify-spacing-small);
+			height: 72px;
+			padding: var(--musify-spacing-small);
+			border-radius: var(--musify-radius-medium);
+		}
+
+		.cover {
+			width: 48px;
+			height: 48px;
+			border-radius: var(--musify-radius-small);
+		}
+
+		.title {
+			font-size: var(--musify-font-size-medium);
+			line-height: var(--musify-line-height-size21);
+		}
+
+		.artist {
+			font-size: var(--musify-font-size-label);
+			line-height: 17px;
+		}
 	}
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getContext, onMount } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
 
 	import Button from '#lib/components/ui/Button.svelte';
@@ -16,13 +17,7 @@
 	let isUploading = $state(false);
 	let controller: UploadController | null = null;
 	let fileInput: HTMLInputElement;
-	const pendingDrafts = $derived(drafts.filter((draft) => draft.stage !== 'uploaded'));
-	const canUpload = $derived(
-		!data.isIllustrative &&
-			!isUploading &&
-			Boolean(pendingDrafts.length) &&
-			pendingDrafts.every(isDraftReady)
-	);
+	const canUpload = $derived(!data.isIllustrative && !isUploading && drafts.some(isDraftReady));
 
 	$effect(() => {
 		heading.subtitle = 'Review your files before continuing.';
@@ -64,29 +59,50 @@
 	function deleteDraft(id: string) {
 		controller?.removeDraft(id);
 	}
+
+	function uploadReadyFiles() {
+		void controller?.uploadAll();
+	}
+
+	function returnToMusic() {
+		const musicHref =
+			page.url.searchParams.get('theme') === 'light' ? '/music?theme=light' : '/music';
+		void goto(musicHref);
+	}
 </script>
 
 <svelte:head><title>Upload songs - Musify</title></svelte:head>
 
-<div class="upload">
-	<div class="content" class:empty-state-page={!drafts.length}>
+<div class="upload" class:reviewing={drafts.length > 0}>
+	<div class="content" class:empty-state-page={!drafts.length} class:has-files={drafts.length > 0}>
 		<header>
 			<div>
 				<h1>Upload songs</h1>
-				<p>
+				<p class="desktop-subtitle">
 					{drafts.length
-						? 'Add files and complete the required details before uploading.'
+						? 'Add multiple songs, fill in any missing details, and publish them all at once.'
 						: 'Check each file and complete any missing details.'}
 				</p>
+				{#if !drafts.length}<p class="mobile-subtitle">Add audio files to get started.</p>{/if}
 			</div>
-			<div class="header-action">
-				<Button
-					label={drafts.length ? 'Add more files' : 'Add files'}
-					size="medium"
-					disabled={isUploading}
-					onclick={() => fileInput.click()}
-				/>
-			</div>
+			{#if drafts.length}
+				<div class="header-action">
+					<Button
+						label="Add more files"
+						variant="secondary"
+						size="medium"
+						surface="surface"
+						disabled={isUploading}
+						onclick={() => fileInput.click()}
+					/>
+					<Button
+						label="Upload all"
+						size="medium"
+						disabled={!canUpload}
+						onclick={uploadReadyFiles}
+					/>
+				</div>
+			{/if}
 		</header>
 
 		<input
@@ -103,15 +119,28 @@
 				<h2 id="added-files-heading">Files to upload</h2>
 				<p class="review-description">Check each song for missing details before uploading.</p>
 				<div class="empty-area">
-					<EmptyState
-						title="No files added yet"
-						description="Upload audio files to review and prepare them here."
-						icon={uploadIcon}
-						actionLabel="Upload songs"
-						onAction={() => fileInput.click()}
-						centered
-						badgeTone="raised"
-					/>
+					<div class="desktop-empty">
+						<EmptyState
+							title="No files added yet"
+							description="Upload audio files to review and prepare them here."
+							icon={uploadIcon}
+							actionLabel="Upload songs"
+							onAction={() => fileInput.click()}
+							centered
+							badgeTone="raised"
+						/>
+					</div>
+					<div class="mobile-empty">
+						<EmptyState
+							title="No files added yet"
+							description="Add files to start your upload."
+							icon={uploadIcon}
+							actionLabel="Upload songs"
+							onAction={() => fileInput.click()}
+							centered
+							badgeTone="raised"
+						/>
+					</div>
 				</div>
 			</section>
 		{:else}
@@ -124,9 +153,9 @@
 					{canUpload}
 					onDelete={deleteDraft}
 					onChange={(id, changes) => controller?.saveDraft(id, changes)}
-					onUpload={() => {
-						void controller?.uploadAll();
-					}}
+					onUpload={uploadReadyFiles}
+					onAddFiles={() => fileInput.click()}
+					onBack={returnToMusic}
 				/>
 			</div>
 		{/if}
@@ -144,7 +173,7 @@
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
-		padding: 17px 38px 24px;
+		padding: 17px 38px 0;
 	}
 	:global([data-theme='dark']) .upload :global(img) {
 		filter: brightness(0.9);
@@ -156,6 +185,9 @@
 		min-height: 0;
 		gap: var(--musify-spacing-medium);
 	}
+	.content.has-files {
+		gap: 24px;
+	}
 	header {
 		position: relative;
 		display: flex;
@@ -164,6 +196,11 @@
 		flex-shrink: 0;
 		height: 72px;
 		padding-bottom: var(--musify-spacing-small);
+	}
+	.content.has-files > header {
+		height: 60px;
+		align-items: center;
+		padding-bottom: 0;
 	}
 	h1,
 	p {
@@ -181,12 +218,10 @@
 		color: var(--musify-color-text-secondary);
 	}
 	.header-action {
-		position: absolute;
-		top: 0;
-		right: 0;
-	}
-	.header-action :global(button) {
-		border-radius: var(--musify-radius-small);
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-medium);
+		flex-shrink: 0;
 	}
 	.review {
 		display: flex;
@@ -225,5 +260,52 @@
 	.empty-area :global(.empty-state) {
 		height: 100%;
 		min-height: 0;
+	}
+	.desktop-empty {
+		width: 100%;
+		height: 100%;
+	}
+	.mobile-subtitle,
+	.mobile-empty {
+		display: none;
+	}
+
+	@container application (max-width: 768px) {
+		.upload {
+			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+		}
+		.empty-state-page .desktop-subtitle,
+		.empty-state-page .header-action,
+		.review-empty h2,
+		.review-empty .review-description,
+		.desktop-empty {
+			display: none;
+		}
+		.has-files > header {
+			display: none;
+		}
+		.upload.reviewing {
+			padding: 0;
+			overflow: visible;
+		}
+		.mobile-subtitle {
+			display: block;
+		}
+		.mobile-empty {
+			display: block;
+			width: 100%;
+			height: 100%;
+		}
+		.review-empty {
+			flex: 1 1 auto;
+			min-height: 0;
+		}
+		.mobile-empty :global(.empty-state) {
+			padding: 0;
+			gap: var(--musify-spacing-medium);
+		}
+		.mobile-empty :global(button) {
+			width: 100%;
+		}
 	}
 </style>

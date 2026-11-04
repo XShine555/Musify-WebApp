@@ -34,12 +34,12 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		width: 100%;
-		min-height: 44px;
-		padding: var(--musify-spacing-compact) var(--musify-spacing-medium);
+		min-height: 40px;
+		padding: var(--musify-spacing-extra-small) var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-medium);
 		color: var(--musify-color-text-secondary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
-		font-size: var(--musify-font-size-navigation);
+		font-size: var(--musify-font-size-small);
 		font-weight: 500;
 		line-height: var(--musify-line-height-large);
 		letter-spacing: var(--musify-letter-spacing-normal);
@@ -47,7 +47,7 @@
 	}
 
 	a[aria-current='page'] {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-hover);
 		color: var(--musify-color-text-primary);
 	}
 
@@ -63,7 +63,7 @@
 	}
 
 	a[aria-current='page'] .icon {
-		color: var(--musify-color-text-primary);
+		color: var(--musify-color-icon-secondary);
 	}
 
 	.icon :global(svg [stroke-width]) {

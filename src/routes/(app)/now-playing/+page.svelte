@@ -1,0 +1,480 @@
+<script lang="ts">
+	import { getContext } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
+	import PauseIcon from '@iconify-svelte/material-symbols/pause-rounded';
+
+	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
+	import {
+		playArrowIcon,
+		playerRepeatIcon,
+		playerShuffleIcon,
+		skipNextIcon,
+		skipPreviousIcon
+	} from '#lib/icons/google-material';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+	import type { PageProps } from '#route-types/(app)/now-playing';
+
+	let { data }: PageProps = $props();
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const snapshot = $derived(playback.snapshot);
+	const initialPlayback = $derived(data.illustrativePlayback);
+	const currentTrack = $derived(
+		snapshot?.queue[snapshot.currentIndex] ?? initialPlayback?.tracks[0] ?? null
+	);
+	const upcomingTracks = $derived(
+		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
+	);
+	const durationSeconds = $derived(
+		snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0
+	);
+	const isLiked = $derived(
+		Boolean(currentTrack && playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))
+	);
+	let positionSeconds = $state(0);
+
+	$effect(() => {
+		positionSeconds = snapshot?.positionSeconds ?? initialPlayback?.positionSeconds ?? 0;
+	});
+
+	function formatTime(seconds: number): string {
+		const wholeSeconds = Math.max(0, Math.floor(seconds));
+		return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`;
+	}
+
+	function goBack() {
+		if (
+			typeof window !== 'undefined' &&
+			window.history.length > 1 &&
+			document.referrer.startsWith(window.location.origin)
+		) {
+			window.history.back();
+		} else {
+			void goto('/');
+		}
+	}
+
+	function togglePlayback() {
+		if (snapshot?.isPlaying) {
+			playback.controller?.pause();
+		} else {
+			void playback.controller?.resume();
+		}
+	}
+
+	function moveTrack(offset: number) {
+		playback.library?.cancelPlaylist();
+		if (data.isIllustrative && snapshot?.queue.length) {
+			const index =
+				(snapshot.currentIndex + offset + snapshot.queue.length) % snapshot.queue.length;
+			playback.controller?.prepareQueue(snapshot.queue, index);
+			return;
+		}
+
+		if (offset > 0) {
+			void playback.controller?.next();
+		} else {
+			void playback.controller?.previous();
+		}
+	}
+
+	function seek(seconds: number) {
+		if (data.isIllustrative && snapshot) {
+			playback.controller?.prepareQueue(snapshot.queue, snapshot.currentIndex, seconds);
+		} else {
+			playback.controller?.seek(seconds);
+		}
+	}
+
+	function toggleLike() {
+		if (currentTrack && !data.isIllustrative) {
+			void playback.library?.toggleLike(currentTrack.id);
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{currentTrack ? `${currentTrack.title} · Now playing` : 'Now playing'} | Musify</title>
+</svelte:head>
+
+<section class="now-playing-screen" aria-label="Now playing">
+	<header class="back-navigation">
+		<button type="button" aria-label="Go back" onclick={goBack}>
+			<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+		</button>
+	</header>
+
+	<div class="track-stage">
+		<div class="artwork">
+			<CoverImage src={currentTrack?.coverSrc} loading="eager" type="song" />
+		</div>
+		{#if currentTrack}
+			<div class="track-metadata">
+				<h1>{currentTrack.title}</h1>
+				<p>{currentTrack.artist}</p>
+			</div>
+		{/if}
+	</div>
+
+	{#if currentTrack}
+		<section class="mobile-controls" aria-label="Playback controls">
+			<div class="song-progress">
+				<span>{formatTime(positionSeconds)}</span>
+				<div class="progress-range">
+					<RangeSlider
+						label="Playback position"
+						max={Math.max(1, durationSeconds)}
+						step={0.1}
+						disabled={!currentTrack}
+						bind:value={positionSeconds}
+						oninput={(event) => seek(event.currentTarget.valueAsNumber)}
+					/>
+				</div>
+				<span>{formatTime(durationSeconds)}</span>
+			</div>
+			<div class="mobile-buttons">
+				<IconButton
+					label="Shuffle"
+					icon={playerShuffleIcon}
+					aria-pressed={snapshot?.isShuffling ?? false}
+					disabled={!currentTrack}
+					onclick={() => playback.controller?.setShuffle(!snapshot?.isShuffling)}
+				/>
+				<IconButton
+					label="Previous track"
+					icon={skipPreviousIcon}
+					disabled={!currentTrack}
+					onclick={() => moveTrack(-1)}
+				/>
+				<IconButton
+					label={snapshot?.isPlaying ? 'Pause' : 'Play'}
+					icon={snapshot?.isPlaying ? PauseIcon : playArrowIcon}
+					variant="play"
+					aria-pressed={snapshot?.isPlaying ?? false}
+					disabled={!currentTrack || data.isIllustrative}
+					onclick={togglePlayback}
+				/>
+				<IconButton
+					label="Next track"
+					icon={skipNextIcon}
+					disabled={!currentTrack}
+					onclick={() => moveTrack(1)}
+				/>
+				<IconButton
+					label="Repeat"
+					icon={playerRepeatIcon}
+					aria-pressed={snapshot?.isRepeating ?? false}
+					disabled={!currentTrack}
+					onclick={() => playback.controller?.setRepeat(!snapshot?.isRepeating)}
+				/>
+			</div>
+		</section>
+
+		<section class="mobile-queue" aria-label="Up next">
+			<h2>Up next</h2>
+			{#if upcomingTracks.length === 0}
+				<p class="queue-empty">Your queue is empty</p>
+			{:else}
+				<div class="queue-list">
+					{#each upcomingTracks as track (track.id)}
+						<div
+							class="queue-item"
+							data-context-menu-kind="track"
+							data-track-id={track.id}
+							data-track-title={track.title}
+							data-track-artist={track.artist}
+							data-track-duration="0"
+							data-track-cover={track.coverSrc ?? ''}
+						>
+							<div class="queue-cover"><CoverImage src={track.coverSrc} /></div>
+							<div class="queue-details">
+								<span class="queue-title">{track.title}</span>
+								<span class="queue-artist">{track.artist}</span>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</section>
+	{/if}
+</section>
+
+<style>
+	.now-playing-screen {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		min-height: 100%;
+		background: var(--musify-color-bg-base);
+	}
+
+	.back-navigation {
+		box-sizing: border-box;
+		display: flex;
+		flex: 0 0 64px;
+		align-items: center;
+		padding: 24px 24px 0;
+	}
+
+	.back-navigation button {
+		box-sizing: border-box;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--musify-radius-fully-rounded);
+		background: transparent;
+		color: var(--musify-color-icon-secondary);
+		cursor: pointer;
+	}
+
+	.back-navigation button:hover {
+		background: var(--musify-color-bg-surface);
+	}
+
+	.back-navigation button:focus-visible {
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 2px;
+	}
+
+	.back-navigation :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.track-stage {
+		box-sizing: border-box;
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 20px;
+		min-height: 0;
+		padding: 0 32px 24px;
+	}
+
+	.artwork {
+		flex: 0 1 auto;
+		width: min(480px, calc(100vw - 64px), calc(100dvh - 360px));
+		min-width: 240px;
+		max-width: 100%;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: 13px;
+		background: var(--musify-color-bg-image-placeholder);
+	}
+
+	.track-metadata {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		max-width: 100%;
+		text-align: center;
+	}
+
+	h1,
+	p {
+		margin: 0;
+	}
+
+	.track-metadata h1 {
+		max-width: min(70vw, 600px);
+		overflow: hidden;
+		color: var(--musify-color-text-primary);
+		font-size: var(--musify-font-size-hero);
+		font-weight: 600;
+		line-height: var(--musify-line-height-size44);
+		letter-spacing: -0.8px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.track-metadata p {
+		max-width: min(70vw, 600px);
+		overflow: hidden;
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-medium);
+		line-height: 24px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.mobile-controls,
+	.mobile-queue {
+		display: none;
+	}
+
+	@container application (min-width: 769px) and (max-width: 1024px) {
+		.artwork {
+			width: min(420px, calc(100vw - 64px), calc(100dvh - 340px));
+			min-width: 220px;
+		}
+
+		.track-metadata h1 {
+			font-size: var(--musify-font-size-page-title);
+			line-height: var(--musify-line-height-page-title);
+			letter-spacing: -0.8px;
+		}
+	}
+
+	@container application (max-width: 768px) {
+		.now-playing-screen {
+			min-height: 100%;
+			padding: 24px 24px 24px;
+		}
+
+		.back-navigation {
+			flex: 0 0 48px;
+			min-height: 48px;
+			padding: 0;
+		}
+
+		.back-navigation button {
+			width: 48px;
+			height: 48px;
+			flex: 0 0 48px;
+		}
+
+		.track-stage {
+			flex: 0 0 max(410px, calc(100dvh - 180px));
+			gap: 16px;
+			min-height: 410px;
+			padding: 0;
+		}
+
+		.artwork {
+			flex: 0 0 auto;
+			width: min(300px, 100%, calc(100dvh - 500px));
+			min-width: 180px;
+		}
+
+		.track-metadata h1 {
+			max-width: calc(100vw - 48px);
+			font-size: var(--musify-font-size-heading-medium);
+			line-height: var(--musify-line-height-size28);
+			letter-spacing: -0.2px;
+		}
+
+		.track-metadata p {
+			max-width: calc(100vw - 48px);
+			font-size: var(--musify-font-size-small);
+			line-height: var(--musify-line-height-large);
+		}
+
+		.mobile-controls {
+			display: flex;
+			flex-direction: column;
+			gap: 20px;
+		}
+
+		.song-progress {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-caption);
+			font-weight: 500;
+			line-height: 16px;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.progress-range {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+
+		.mobile-buttons {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: clamp(16px, 7vw, 28px);
+			min-height: 48px;
+		}
+
+		.mobile-buttons :global(button:not([data-variant='play'])) {
+			width: 24px;
+			height: 24px;
+		}
+
+		.mobile-queue {
+			display: block;
+			flex: 0 0 auto;
+			margin-top: 32px;
+			padding-bottom: 12px;
+		}
+
+		.mobile-queue h2 {
+			margin: 0 0 10px;
+			color: var(--musify-color-text-primary);
+			font-size: 18px;
+			font-weight: 400;
+			line-height: 22px;
+		}
+
+		.queue-list {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.queue-item {
+			box-sizing: border-box;
+			display: flex;
+			flex: 0 0 72px;
+			align-items: center;
+			gap: var(--musify-spacing-small);
+			min-width: 0;
+			height: 72px;
+			padding: var(--musify-spacing-small);
+			border-radius: var(--musify-radius-medium);
+		}
+
+		.queue-cover {
+			flex: 0 0 48px;
+			width: 48px;
+			height: 48px;
+			overflow: hidden;
+			border-radius: var(--musify-radius-small);
+			background: var(--musify-color-bg-image-placeholder);
+		}
+
+		.queue-details {
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-extra-extra-small);
+			min-width: 0;
+		}
+
+		.queue-title,
+		.queue-artist {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.queue-title {
+			color: var(--musify-color-text-primary);
+			font-size: var(--musify-font-size-medium);
+			font-weight: 500;
+			line-height: var(--musify-line-height-size21);
+		}
+
+		.queue-artist {
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-label);
+			line-height: 17px;
+		}
+
+		.queue-empty {
+			margin: 8px 0 0;
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-small);
+		}
+	}
+</style>

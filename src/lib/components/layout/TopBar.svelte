@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 
-	import bellIcon from '@iconify-icons/ant-design/bell-outlined';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import BellIcon from '@iconify-svelte/material-symbols/notifications-outline-rounded';
+	import { searchIcon } from '#lib/icons/google-material';
 
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
@@ -26,6 +26,7 @@
 		profilePending?: boolean;
 		searchPending?: boolean;
 		showActions?: boolean;
+		showSearchOnMobile?: boolean;
 		onSearch?: (query: string) => void;
 	};
 
@@ -45,6 +46,7 @@
 		profilePending = pendingActions,
 		searchPending = pendingActions,
 		showActions = true,
+		showSearchOnMobile = false,
 		onSearch
 	}: Props = $props();
 	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -87,8 +89,13 @@
 		<p>{subtitle}</p>
 	</div>
 
-	{#if showActions}
-		<form method="GET" action={searchAction} onsubmit={submitSearch}>
+	{#if showActions || showSearchOnMobile}
+		<form
+			class:mobile-search-only={!showActions}
+			method="GET"
+			action={searchAction}
+			onsubmit={submitSearch}
+		>
 			<SearchField
 				label={searchLabel}
 				icon={searchIcon}
@@ -99,9 +106,12 @@
 				disabled={searchPending}
 			/>
 		</form>
+	{/if}
+
+	{#if showActions}
 		<IconButton
 			label={notificationsLabel}
-			icon={bellIcon}
+			icon={BellIcon}
 			variant="notification"
 			onclick={onNotifications}
 			disabled={pendingActions}
@@ -171,6 +181,10 @@
 		text-decoration: none;
 	}
 
+	form.mobile-search-only {
+		display: none;
+	}
+
 	@container application (max-width: 1280px) and (min-width: 769px) {
 		header {
 			gap: var(--musify-spacing-small);
@@ -192,6 +206,29 @@
 
 		.profile {
 			flex-shrink: 0;
+		}
+	}
+
+	@container application (max-width: 768px) {
+		header {
+			justify-content: center;
+			height: 72px;
+			gap: 0;
+			padding: 13px 24px;
+		}
+
+		.greeting,
+		header > :global(button),
+		header > .profile {
+			display: none;
+		}
+
+		form {
+			width: 100%;
+		}
+
+		form.mobile-search-only {
+			display: block;
 		}
 	}
 </style>

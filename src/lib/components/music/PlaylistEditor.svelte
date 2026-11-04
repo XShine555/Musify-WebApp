@@ -3,6 +3,7 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import CloseIcon from '@iconify-svelte/material-symbols/close';
 	import {
 		describePlaylistCover,
 		validateDescriptionChange,
@@ -128,7 +129,7 @@
 				type="button"
 				aria-label="Close playlist editor"
 				disabled={busy}
-				onclick={onClose}>×</button
+				onclick={onClose}><CloseIcon width="24" height="24" /></button
 			>
 		</header>
 
@@ -149,7 +150,12 @@
 				onclick={() => coverInput.click()}
 			>
 				{#if coverSrc}<CoverImage src={coverSrc} type="playlist" />{:else}
-					<span>Add cover</span><span class="cover-hint">JPG or PNG - Up to 10 MB</span>
+					<span>Add cover</span>
+					<span class="cover-hint"
+						><span class="desktop-cover-hint">JPG or PNG - Up to 10 MB</span><span
+							class="mobile-cover-hint">JPG/PNG · 10 MB max</span
+						></span
+					>
 				{/if}
 			</button>
 			<div class="fields">
@@ -192,11 +198,7 @@
 		</div>
 
 		<footer>
-			{#if isIllustrative}
-				<p class="save-message" role="status">
-					Preview playlists cannot be saved. Sign in to edit a real playlist.
-				</p>
-			{:else if saveErrorMessage}
+			{#if saveErrorMessage}
 				<p class="save-message error" role="alert">{saveErrorMessage}</p>
 			{/if}
 			<Button label="Cancel" size="medium" variant="secondary" disabled={busy} onclick={onClose} />
@@ -215,10 +217,10 @@
 		box-sizing: border-box;
 	}
 	dialog {
-		width: 840px;
-		height: 520px;
-		max-width: none;
-		max-height: none;
+		width: min(840px, calc(100vw - 48px));
+		height: min(520px, calc(100dvh - 48px));
+		max-width: calc(100vw - 48px);
+		max-height: calc(100dvh - 48px);
 		padding: var(--musify-spacing-large) var(--musify-spacing-extra-large);
 		border: 0;
 		border-radius: var(--musify-radius-large);
@@ -258,9 +260,9 @@
 		position: absolute;
 		right: 0;
 		top: -2px;
+		display: grid;
+		place-items: center;
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-heading-large);
-		line-height: var(--musify-line-height-size28);
 	}
 	.content {
 		display: grid;
@@ -288,6 +290,9 @@
 		font-size: var(--musify-font-size-small);
 		font-weight: 400;
 		line-height: var(--musify-line-height-large);
+	}
+	.mobile-cover-hint {
+		display: none;
 	}
 	.fields {
 		display: flex;
@@ -373,7 +378,7 @@
 	footer {
 		display: flex;
 		justify-content: flex-end;
-		gap: 33px;
+		gap: var(--musify-spacing-medium);
 		margin-top: 37px;
 		padding-right: 2px;
 	}
@@ -386,5 +391,116 @@
 	}
 	.save-message.error {
 		color: var(--musify-color-status-error);
+	}
+
+	@media (max-width: 904px), (max-height: 568px) {
+		dialog {
+			box-sizing: border-box;
+			display: flex;
+			flex-direction: column;
+			width: min(480px, calc(100vw - 32px));
+			height: min(720px, calc(100dvh - 32px));
+			max-width: calc(100vw - 32px);
+			max-height: calc(100dvh - 32px);
+			padding: var(--musify-spacing-large);
+		}
+		form {
+			display: flex;
+			flex: 1 1 auto;
+			flex-direction: column;
+			min-height: 0;
+		}
+		header {
+			flex: 0 0 auto;
+		}
+		header p {
+			margin-top: var(--musify-spacing-small);
+		}
+		.content {
+			display: flex;
+			flex: 0 1 auto;
+			flex-direction: column;
+			min-height: 0;
+			overflow-y: auto;
+			gap: var(--musify-spacing-medium);
+			margin-top: var(--musify-spacing-small);
+		}
+		.cover-picker {
+			align-self: center;
+			width: 120px;
+			height: 120px;
+			border-radius: var(--musify-radius-medium);
+		}
+		.cover-hint {
+			font-size: var(--musify-font-size-caption);
+			line-height: var(--musify-line-height-medium);
+		}
+		.desktop-cover-hint {
+			display: none;
+		}
+		.mobile-cover-hint {
+			display: inline;
+		}
+		.fields {
+			gap: var(--musify-spacing-medium);
+		}
+		label {
+			gap: var(--musify-spacing-extra-small);
+		}
+		input {
+			height: 48px;
+			padding: var(--musify-spacing-small) var(--musify-spacing-medium);
+		}
+		textarea {
+			height: 84px;
+			padding: var(--musify-spacing-medium);
+		}
+		.visibility {
+			display: grid;
+			flex: 0 0 auto;
+			grid-template-columns: 44px minmax(0, 1fr);
+			grid-template-rows: 24px 20px;
+			align-items: center;
+			column-gap: var(--musify-spacing-small);
+			row-gap: var(--musify-spacing-large);
+			margin-top: var(--musify-spacing-large);
+		}
+		.visibility > div {
+			display: contents;
+		}
+		.visibility-label {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.visibility-label + p {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			margin-top: 0;
+		}
+		.switch {
+			grid-column: 1;
+			grid-row: 1;
+			margin-top: 0;
+		}
+		footer {
+			gap: var(--musify-spacing-extra-small);
+			flex: 0 0 auto;
+			margin-top: auto;
+			padding-top: var(--musify-spacing-small);
+			padding-right: 0;
+		}
+		footer :global(button) {
+			min-height: 48px;
+			height: 48px;
+			min-width: 0;
+			padding-right: var(--musify-spacing-small);
+			padding-left: var(--musify-spacing-small);
+		}
+		footer :global(button[data-variant='secondary']) {
+			flex: 1 1 0;
+		}
+		footer :global(button[type='submit']) {
+			flex: 1;
+		}
 	}
 </style>

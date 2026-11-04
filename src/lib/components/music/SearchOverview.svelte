@@ -1,11 +1,10 @@
 <script lang="ts">
+	import PlayIcon from '@iconify-svelte/material-symbols/play-arrow';
 	import AlbumGallery from '#lib/components/music/AlbumGallery.svelte';
 	import PlaylistGallery from '#lib/components/music/PlaylistGallery.svelte';
 	import SongResults from '#lib/components/music/SongResults.svelte';
 	import UserResults from '#lib/components/music/UserResults.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
 	import type { AlbumCard } from '#lib/data/albums';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { CatalogTrack } from '#lib/types/music';
@@ -26,13 +25,15 @@
 		theme,
 		categoryHref,
 		playbackUnavailable,
-		onSelect
+		onSelect,
+		showAdditionalSections = true
 	}: {
 		results: Results;
 		theme: 'dark' | 'light';
 		categoryHref: (category: string) => string;
 		playbackUnavailable: boolean;
 		onSelect: (id: string) => void;
+		showAdditionalSections?: boolean;
 	} = $props();
 
 	function formatResultCount(count: number, singular: string) {
@@ -44,85 +45,91 @@
 	{#if results.topResult}<section>
 			<h3>Top result</h3>
 			<div class="top-result">
-				<span class="cover" aria-hidden="true"
-					>{#if results.topResult.coverSrc}<CoverImage
-							src={results.topResult.coverSrc}
-						/>{:else}<EmptyCover type="song" />{/if}</span
-				>
+				<span class="cover" aria-hidden="true">
+					<CoverImage src={results.topResult.coverSrc} />
+				</span>
 				<div class="top-details">
 					<span class="type">SONG</span>
 					<h4>{results.topResult.title}</h4>
 					<p>{results.topResult.artist}</p>
 				</div>
-				<Button
-					label="Play"
-					size="medium"
+				<button
+					class="play-control"
+					type="button"
+					aria-label={'Play ' + results.topResult.title}
 					disabled={playbackUnavailable}
-					onclick={() => onSelect(results.topResult!.id)}
-				/>
+					onclick={() => {
+						const topResult = results.topResult;
+						if (topResult) onSelect(topResult.id);
+					}}
+				>
+					<PlayIcon width="20" height="20" />
+				</button>
 			</div>
 		</section>{/if}
-	{#if results.trackCount > 0}
-		<section class="result-section">
-			<div class="section-heading">
-				<div class="heading-copy">
-					<h3>Songs</h3>
-					<p class="result-count">
-						{formatResultCount(results.trackCount + (results.topResult ? 1 : 0), 'song')}
-					</p>
+	{#if showAdditionalSections}
+		{#if results.trackCount > 0}
+			<section class="result-section">
+				<div class="section-heading">
+					<div class="heading-copy">
+						<h3>Songs</h3>
+						<p class="result-count">
+							{formatResultCount(results.trackCount + (results.topResult ? 1 : 0), 'song')}
+						</p>
+					</div>
+					{#if results.trackCount > results.tracks.length}<a
+							class="see-all"
+							href={categoryHref('songs')}>See all</a
+						>{/if}
 				</div>
-				{#if results.trackCount > results.tracks.length}<a
-						class="see-all"
-						href={categoryHref('songs')}>See all</a
-					>{/if}
-			</div>
-			<SongResults tracks={results.tracks} {playbackUnavailable} {onSelect} />
-		</section>
-	{/if}
-	{#if results.albumCount > 0}
-		<section class="result-section">
-			<div class="section-heading">
-				<div class="heading-copy">
-					<h3>Albums</h3>
-					<p class="result-count">{formatResultCount(results.albumCount, 'album')}</p>
+				<SongResults tracks={results.tracks} {playbackUnavailable} {onSelect} />
+			</section>
+		{/if}
+		{#if results.albumCount > 0}
+			<section class="result-section">
+				<div class="section-heading">
+					<div class="heading-copy">
+						<h3>Albums</h3>
+						<p class="result-count">{formatResultCount(results.albumCount, 'album')}</p>
+					</div>
+					{#if results.albumCount > results.albums.length}<a
+							class="see-all"
+							href={categoryHref('albums')}>See all</a
+						>{/if}
 				</div>
-				{#if results.albumCount > results.albums.length}<a
-						class="see-all"
-						href={categoryHref('albums')}>See all</a
-					>{/if}
-			</div>
-			<AlbumGallery albums={results.albums} />
-		</section>
-	{/if}
-	{#if results.playlistCount > 0}
-		<section class="result-section">
-			<div class="section-heading">
-				<div class="heading-copy">
-					<h3>Playlists</h3>
-					<p class="result-count">{formatResultCount(results.playlistCount, 'playlist')}</p>
+				<AlbumGallery albums={results.albums} />
+			</section>
+		{/if}
+		{#if results.playlistCount > 0}
+			<section class="result-section">
+				<div class="section-heading">
+					<div class="heading-copy">
+						<h3>Playlists</h3>
+						<p class="result-count">{formatResultCount(results.playlistCount, 'playlist')}</p>
+					</div>
+					{#if results.playlistCount > results.playlists.length}<a
+							class="see-all"
+							href={categoryHref('playlists')}>See all</a
+						>{/if}
 				</div>
-				{#if results.playlistCount > results.playlists.length}<a
-						class="see-all"
-						href={categoryHref('playlists')}>See all</a
-					>{/if}
-			</div>
-			<PlaylistGallery playlists={results.playlists} {theme} ownerPrefix />
-		</section>
-	{/if}
-	{#if results.userCount > 0}
-		<section class="result-section">
-			<div class="section-heading">
-				<div class="heading-copy">
-					<h3>Users</h3>
-					<p class="result-count">{formatResultCount(results.userCount, 'user')}</p>
+				<PlaylistGallery playlists={results.playlists} {theme} ownerPrefix />
+			</section>
+		{/if}
+		{#if results.userCount > 0}
+			<section class="result-section">
+				<div class="section-heading">
+					<div class="heading-copy">
+						<h3>Users</h3>
+						<p class="result-count">{formatResultCount(results.userCount, 'user')}</p>
+					</div>
+					{#if results.userCount > results.users.length}<a
+							class="see-all"
+							href={categoryHref('users')}>See all</a
+						>{/if}
 				</div>
-				{#if results.userCount > results.users.length}<a
-						class="see-all"
-						href={categoryHref('users')}>See all</a
-					>{/if}
-			</div>
-			<UserResults users={results.users} {theme} />
-		</section>
+				<UserResults users={results.users} {theme} />
+			</section>
+		{/if}
 	{/if}
 </div>
 
@@ -180,10 +187,17 @@
 		align-items: center;
 		gap: var(--musify-spacing-large);
 		height: 180px;
-		padding: var(--musify-spacing-medium) var(--musify-spacing-extra-large)
-			var(--musify-spacing-medium) var(--musify-spacing-medium);
+		padding: var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
+	}
+	.top-result:focus-within {
+		background: var(--musify-color-bg-raised);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.top-result:hover {
+			background: var(--musify-color-bg-raised);
+		}
 	}
 	.cover {
 		display: block;
@@ -211,11 +225,81 @@
 		font-size: var(--musify-font-size-page-title);
 		font-weight: 600;
 		line-height: 42px;
+		text-align: left;
 	}
 	p {
 		margin: 0;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
 		line-height: var(--musify-line-height-size21);
+	}
+	.play-control {
+		position: relative;
+		display: grid;
+		flex: 0 0 48px;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--musify-color-text-on-accent);
+		cursor: pointer;
+	}
+	.play-control::before {
+		position: absolute;
+		inset: 4px;
+		border-radius: 50%;
+		background: var(--musify-color-accent-primary);
+		content: '';
+	}
+	.play-control :global(svg) {
+		position: relative;
+		z-index: 1;
+	}
+	@container application (max-width: 768px) {
+		.overview > section:not(.result-section) {
+			gap: var(--musify-spacing-extra-small);
+		}
+		.top-result {
+			height: 148px;
+			padding: var(--musify-spacing-medium);
+			gap: 0;
+			justify-content: space-between;
+		}
+		.cover {
+			flex-basis: 100px;
+			height: 100px;
+		}
+		.top-details {
+			flex: 0 1 120px;
+			min-height: 96px;
+			justify-content: center;
+		}
+		.type {
+			font-size: var(--musify-font-size-extra-small);
+		}
+		h4 {
+			font-size: 28px;
+			line-height: 34px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.top-details p {
+			font-size: var(--musify-font-size-small);
+			line-height: 18px;
+		}
+	}
+
+	@container application (min-width: 396px) and (max-width: 768px) {
+		.top-result {
+			justify-content: flex-start;
+			gap: var(--musify-spacing-large);
+		}
+		.top-details {
+			flex: 1 1 auto;
+		}
 	}
 </style>

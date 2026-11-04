@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import { describeUploadFile } from '#lib/data/upload';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import type { Genre, GenreOption } from '#lib/data/upload';
@@ -10,21 +10,21 @@
 
 	type Props = {
 		draft: UploadDraft;
+		author: string;
 		index: number;
 		count: number;
 		genres: readonly GenreOption[];
 		busy: boolean;
 		onClose: () => void;
+		onDelete: () => void;
 		onChange: (changes: Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>) => void;
 	};
-	type DraftChanges = Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>;
-
-	let { draft, index, count, genres, busy, onClose, onChange }: Props = $props();
+	let { draft, author, index, count, genres, busy, onClose, onDelete, onChange }: Props = $props();
 	let title = $state(untrack(() => draft.title));
 	let cover = $state<File | null>(untrack(() => draft.cover));
 	let tags = $state<Genre[]>(untrack(() => [...draft.tags]));
 	let isExplicit = $state(untrack(() => draft.isExplicit));
-	let coverSrc = $state<string | undefined>();
+	let coverSrc = $state(untrack(() => draft.coverSrc));
 	let previewUrl: string | undefined;
 	let coverInput: HTMLInputElement;
 	let titleInput: HTMLInputElement;
@@ -34,7 +34,7 @@
 			URL.revokeObjectURL(previewUrl);
 		}
 		previewUrl = file ? URL.createObjectURL(file) : undefined;
-		coverSrc = previewUrl;
+		coverSrc = previewUrl ?? draft.coverSrc;
 	}
 
 	onMount(() => {
@@ -56,7 +56,6 @@
 			describeUploadFile(file, 'picture');
 			cover = file;
 			updateCoverPreview(file);
-			persistDraftChanges({ cover: file });
 		} catch (failure) {
 			window.alert(failure instanceof Error ? failure.message : 'Invalid cover.');
 		}
@@ -78,31 +77,29 @@
 		const option = genres.find((option) => option.genre === select.value);
 		if (option && canSelectGenre(option)) {
 			tags = [...tags, option.genre];
-			persistDraftChanges({ tags });
 		}
 		select.value = '';
 	}
 
 	function removeGenre(genre: Genre) {
 		tags = tags.filter((tag) => tag !== genre);
-		persistDraftChanges({ tags });
 	}
 
 	function toggleExplicit() {
 		isExplicit = !isExplicit;
-		persistDraftChanges({ isExplicit });
 	}
 
 	function updateTitle(event: Event) {
 		title = (event.currentTarget as HTMLInputElement).value;
-		persistDraftChanges({ title });
 	}
 
-	function persistDraftChanges(changes: Partial<DraftChanges> = {}) {
+	function saveChanges(event: SubmitEvent) {
+		event.preventDefault();
 		titleInput.setCustomValidity('');
 
 		try {
-			onChange({ title, cover, tags, isExplicit, ...changes });
+			onChange({ title, cover, tags, isExplicit });
+			onClose();
 		} catch (failure) {
 			titleInput.setCustomValidity(
 				failure instanceof Error ? failure.message : 'Invalid song details.'
@@ -110,13 +107,9 @@
 			titleInput.reportValidity();
 		}
 	}
-
-	function preventSubmit(event: SubmitEvent) {
-		event.preventDefault();
-	}
 </script>
 
-<form onsubmit={preventSubmit} aria-labelledby="song-editor-heading">
+<form onsubmit={saveChanges} aria-label="Edit uploaded song">
 	<div class="heading">
 		<div class="heading-row">
 			<h2 id="song-editor-heading">Edit song</h2>
@@ -127,6 +120,11 @@
 			<button type="button" disabled={busy} onclick={onClose}>Close</button>
 		</div>
 	</div>
+	<header class="mobile-heading">
+		<button type="button" onclick={onClose}>Cancel</button>
+		<h2 id="mobile-file-details-heading">File details</h2>
+		<span aria-hidden="true"></span>
+	</header>
 
 	<input
 		bind:this={coverInput}
@@ -144,10 +142,9 @@
 		onclick={() => coverInput.click()}
 		>{#if coverSrc}<CoverImage src={coverSrc} />{:else}Add cover{/if}</button
 	>
-
 	<div class="fields">
 		<label class="field"
-			><span>TITLE</span><input
+			><span>Song title</span><input
 				bind:this={titleInput}
 				bind:value={title}
 				aria-label="Song title"
@@ -156,16 +153,24 @@
 				oninput={updateTitle}
 			/></label
 		>
+		<div class="field mobile-artists">
+			<span>Artists</span>
+			<div class="artist-control">
+				<span>{author}</span>
+				<button type="button" disabled title="Additional artists are not supported by the API">
+					+ Add
+				</button>
+			</div>
+		</div>
 		<div class="field">
-			<span id="genres-label">GENRES</span>
+			<span id="genres-label">Genres</span>
 			<div class="genres">
-				{#each tags as genre (genre)}<button
-						class="genre-pill"
-						type="button"
+				{#each tags as genre (genre)}<GenrePill
+						label={genre}
+						variant="neutral-rounded"
 						disabled={busy}
-						aria-label={`Remove ${genreDisplayName(genre)} genre`}
-						onclick={() => removeGenre(genre)}>{genreDisplayName(genre)}</button
-					>{/each}
+						onRemove={() => removeGenre(genre)}
+					/>{/each}
 				<select
 					aria-labelledby="genres-label"
 					disabled={busy || !genres.some(canSelectGenre)}
@@ -179,7 +184,7 @@
 			</div>
 		</div>
 		<div class="field">
-			<span>EXPLICIT CONTENT</span>
+			<span>Explicit content</span>
 			<div class="explicit-setting">
 				<p id="explicit-description">
 					Specify whether the song contains explicit language or content.
@@ -198,6 +203,12 @@
 			</div>
 		</div>
 	</div>
+	<footer class="mobile-footer">
+		<button class="mobile-save" type="submit" disabled={busy}>Save changes</button>
+		<button class="mobile-remove" type="button" disabled={busy} onclick={onDelete}
+			>Remove file</button
+		>
+	</footer>
 </form>
 
 <style>
@@ -218,6 +229,11 @@
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 		box-shadow: -12px 8px 32px #00000059;
+	}
+	.mobile-heading,
+	.mobile-artists,
+	.mobile-footer {
+		display: none;
 	}
 	h2,
 	p {
@@ -309,22 +325,19 @@
 		border-radius: 10px;
 		background: var(--musify-color-bg-raised);
 	}
-	.genre-pill {
+	.genres :global(.genre-pill[data-variant='neutral-rounded']) {
 		padding: var(--musify-spacing-extra-extra-small) var(--musify-spacing-extra-small);
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-elevated);
-		color: var(--musify-color-accent-primary);
-		font-size: var(--musify-font-size-label);
-		font-weight: 400;
-		line-height: var(--musify-line-height-heading-small);
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-primary);
+		padding-right: var(--musify-spacing-small);
 	}
 	select {
 		appearance: none;
 		border: 0;
 		padding: 0;
 		width: 48px;
+		color: var(--musify-color-text-secondary);
 		background: transparent;
-		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;
@@ -359,5 +372,134 @@
 		height: 22px;
 		border-radius: 11px;
 		background: var(--musify-color-text-primary);
+	}
+	@container application (max-width: 768px) {
+		form {
+			position: fixed;
+			inset: 0;
+			z-index: 110;
+			align-self: stretch;
+			width: auto;
+			height: 100%;
+			min-height: 0;
+			padding: 0 var(--musify-spacing-large) var(--musify-spacing-extra-large);
+			overflow-y: auto;
+			border-radius: 0;
+			background: var(--musify-color-bg-base);
+			box-shadow: none;
+			gap: 0;
+		}
+		.heading {
+			display: none;
+		}
+		.mobile-heading {
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: 56px minmax(0, 1fr) 56px;
+			align-items: center;
+			flex: 0 0 80px;
+			width: calc(100% + 48px);
+			margin: 0 -24px;
+			padding: 0 24px;
+		}
+		.mobile-heading h2 {
+			margin: 0;
+			text-align: center;
+			font-size: var(--musify-font-size-heading-small);
+			line-height: var(--musify-line-height-metric);
+		}
+		.mobile-heading button {
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-label);
+			text-align: left;
+		}
+		.cover-picker {
+			flex: 0 0 128px;
+			width: 128px;
+			height: 128px;
+			margin-top: 39px;
+			border-radius: var(--musify-radius-large);
+			background: var(--musify-color-bg-surface);
+		}
+		.fields {
+			box-sizing: border-box;
+			width: 100%;
+			margin-top: var(--musify-spacing-extra-large);
+			gap: var(--musify-spacing-medium);
+			padding: var(--musify-spacing-medium);
+			border-radius: var(--musify-radius-large);
+			background: var(--musify-color-bg-surface);
+		}
+		.field > span {
+			font-size: var(--musify-font-size-label);
+			font-weight: 400;
+			line-height: var(--musify-line-height-heading-small);
+			text-transform: none;
+		}
+		input,
+		.genres,
+		.artist-control,
+		.explicit-setting {
+			box-sizing: border-box;
+			min-height: 48px;
+			border-radius: 10px;
+			background: var(--musify-color-bg-raised);
+		}
+		input {
+			padding: 0 var(--musify-spacing-medium);
+		}
+		.mobile-artists {
+			display: flex;
+		}
+		.artist-control {
+			display: flex;
+			align-items: center;
+			gap: var(--musify-spacing-small);
+			padding: 0 var(--musify-spacing-small);
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-extra-small);
+		}
+		.artist-control > span {
+			padding: 6px 12px;
+			border-radius: var(--musify-radius-small);
+			background: var(--musify-color-bg-raised);
+		}
+		.artist-control button {
+			color: var(--musify-color-text-primary);
+			font-size: var(--musify-font-size-small);
+		}
+		.genres {
+			padding: 0 var(--musify-spacing-small);
+			background: var(--musify-color-bg-surface);
+		}
+		.explicit-setting {
+			padding: 0 var(--musify-spacing-medium);
+		}
+		.mobile-footer {
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-extra-small);
+			width: 100%;
+			margin-top: auto;
+			padding-top: var(--musify-spacing-medium);
+		}
+		.mobile-save,
+		.mobile-remove {
+			width: 100%;
+			height: 48px;
+			border-radius: var(--musify-radius-fully-rounded);
+			font-size: var(--musify-font-size-navigation);
+			font-weight: 500;
+		}
+		.mobile-save {
+			background: var(--musify-color-accent-primary);
+			color: var(--musify-color-text-on-accent);
+		}
+		.mobile-remove {
+			background: var(--musify-color-status-error);
+			color: var(--musify-color-text-on-accent);
+			font-size: var(--musify-font-size-label);
+			line-height: var(--musify-line-height-heading-small);
+		}
 	}
 </style>

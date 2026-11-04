@@ -6,7 +6,7 @@ export const PLAYBACK_CONTEXT = Symbol('playback');
 export class PlaybackSession {
 	snapshot = $state<PlaybackState | null>(null);
 	controller: PlaybackController | null = null;
-	isQueueOpen = $state(true);
+	isQueueOpen = $state(false);
 	library: LibraryController | null = null;
 	librarySnapshot = $state<LibraryState | null>(null);
 

@@ -2,8 +2,9 @@
 	import { getContext } from 'svelte';
 
 	import { page } from '$app/state';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import type { IconifyIcon } from '@iconify/svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import SearchOverview from '#lib/components/music/SearchOverview.svelte';
 	import SongResults from '#lib/components/music/SongResults.svelte';
 	import UserResults from '#lib/components/music/UserResults.svelte';
@@ -26,6 +27,17 @@
 	let scrollRegion = $state<HTMLDivElement>();
 	let endMarker = $state<HTMLDivElement>();
 	let pendingRequest: AbortController | null = null;
+	const searchIcon: IconifyIcon = {
+		width: 24,
+		height: 24,
+		body: [
+			'<path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16',
+			'q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3',
+			't4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3z',
+			'M9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5',
+			'T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/>'
+		].join('')
+	};
 
 	const userCount = $derived(data.userSearch?.totalItemCount ?? data.overview?.userCount ?? 0);
 	const theme = $derived(page.url.searchParams.get('theme') === 'light' ? 'light' : 'dark');
@@ -42,7 +54,9 @@
 			return `${resultsLabel} for “${data.search.query}”`;
 		}
 
-		return data.search.genre ? `${resultsLabel} in ${genreDisplayName(data.search.genre)}` : resultsLabel;
+		return data.search.genre
+			? `${resultsLabel} in ${genreDisplayName(data.search.genre)}`
+			: resultsLabel;
 	});
 	const resultCounts = $derived({
 		all: data.overview
@@ -61,10 +75,29 @@
 		playlists: data.overview?.playlistCount ?? 0,
 		users: data.userSearch?.totalItemCount ?? data.overview?.userCount ?? 0
 	});
-	const hasNoResults = $derived(
-		(data.search.query.trim().length > 0 && resultCounts.all === 0) ||
-			(data.category === 'songs' && Boolean(data.search.genre) && data.search.totalItemCount === 0)
-	);
+	const hasNoResults = $derived.by(() => {
+		if (
+			data.category === 'songs' &&
+			Boolean(data.search.genre) &&
+			data.search.totalItemCount === 0
+		) {
+			return true;
+		}
+
+		if (!data.search.query.trim()) {
+			return false;
+		}
+
+		if (data.category === 'all') {
+			return !data.overview?.topResult;
+		}
+
+		if (data.category === 'users') {
+			return userCount === 0;
+		}
+
+		return resultCounts.all === 0;
+	});
 	const hasNoGenreResults = $derived(
 		data.category === 'songs' && Boolean(data.search.genre) && data.search.totalItemCount === 0
 	);
@@ -86,7 +119,6 @@
 		{ label: 'Playlists', category: 'playlists' },
 		{ label: 'Users', category: 'users' }
 	] as const;
-	const visibleFilters = $derived(filters.filter(({ category }) => resultCounts[category] > 0));
 
 	$effect(() => {
 		const search = data.search;
@@ -240,8 +272,8 @@
 
 <svelte:head><title>Search - Musify</title></svelte:head>
 
-<div class="search-page" bind:this={scrollRegion}>
-	<div class="content">
+<div class="search-page" data-category={data.category} bind:this={scrollRegion}>
+	<div class="content" class:empty-results={hasNoResults}>
 		<header class="results-header">
 			<h2>
 				{data.category === 'all' ? 'Search' : data.category === 'users' ? 'Users' : 'Songs'}
@@ -268,13 +300,16 @@
 		{:else}
 			{#if !data.search.genre}
 				<div class="filters" aria-label="Search categories">
-					{#each visibleFilters as filter (filter.category)}
-						{#if filter.category === 'all' || filter.category === 'songs' || filter.category === 'users'}<a
+					{#each filters as filter (filter.category)}
+						{#if resultCounts[filter.category] > 0 && (filter.category === 'all' || filter.category === 'songs' || filter.category === 'users')}<a
 								class="filter"
 								class:active={data.category === filter.category}
 								aria-current={data.category === filter.category ? 'page' : undefined}
-								href={categoryHref(filter.category)}>{filter.label}</a
-							>{:else}<button type="button" disabled>{filter.label}</button>{/if}
+								href={categoryHref(filter.category)}
+								><GenrePill label={filter.label} variant="neutral" /></a
+							>{:else}<button type="button" class="filter" disabled
+								><GenrePill label={filter.label} variant="neutral" /></button
+							>{/if}
 					{/each}
 				</div>
 			{/if}
@@ -289,11 +324,21 @@
 					{theme}
 					{categoryHref}
 					playbackUnavailable={data.isIllustrative}
+					showAdditionalSections={false}
 					onSelect={selectTrack}
 				/>{:else}
-				<section class="results" aria-label="Song results" aria-busy={isLoading}>
+				<section
+					class="results"
+					class:song-list={data.category === 'songs'}
+					aria-label="Song results"
+					aria-busy={isLoading}
+				>
 					<SongResults {tracks} playbackUnavailable={data.isIllustrative} onSelect={selectTrack} />
-					<div class="end-marker" bind:this={endMarker} aria-hidden="true"></div>
+					{#if hasNextResultsPage}<div
+							class="end-marker"
+							bind:this={endMarker}
+							aria-hidden="true"
+						></div>{/if}
 				</section>
 			{/if}
 		{/if}
@@ -343,27 +388,93 @@
 	}
 	.filters button,
 	.filter {
-		padding: 6px var(--musify-spacing-small);
+		display: inline-flex;
+		align-items: center;
+		padding: 0;
 		border: 0;
-		text-decoration: none;
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
+		border-radius: var(--musify-radius-small);
+		background: transparent;
+		color: inherit;
 		font-family: inherit;
+		text-decoration: none;
+	}
+	.filters :global(.genre-pill[data-variant='neutral']) {
+		box-sizing: border-box;
+		height: 32px;
+		padding: 6px 10px 6px 12px;
+		background: var(--musify-color-bg-surface);
+		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;
 		line-height: var(--musify-line-height-large);
 	}
-	.filter.active {
-		background: var(--musify-color-text-primary);
-		color: var(--musify-color-text-on-accent);
+	.filter.active :global(.genre-pill[data-variant='neutral']) {
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-primary);
+	}
+	.filters button:disabled {
+		cursor: default;
 	}
 	.results {
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 	}
+	.results.song-list :global(.songs) {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 389px), 1fr));
+	}
+	.results.song-list :global(.empty-cover .icon) {
+		display: none;
+	}
+	.results.song-list :global(.empty-cover) {
+		border-radius: var(--musify-radius-small);
+	}
 	.end-marker {
 		height: 1px;
+	}
+
+	@container application (max-width: 768px) {
+		.search-page {
+			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+		}
+		.content > .filters + :global(.overview) {
+			margin-block-start: calc(0px - var(--musify-spacing-extra-small));
+		}
+		.filters {
+			height: auto;
+			min-height: 0;
+			align-content: flex-start;
+			flex-wrap: wrap;
+			gap: var(--musify-spacing-extra-small) var(--musify-spacing-small);
+		}
+		.filters :global(.genre-pill[data-variant='neutral']) {
+			padding-right: var(--musify-spacing-compact);
+		}
+		.search-page[data-category='songs'] .filters {
+			min-height: 84px;
+		}
+		.search-page[data-category='songs'] .filters :global(.genre-pill[data-variant='neutral']) {
+			height: 38px;
+		}
+		.content.empty-results {
+			gap: var(--musify-spacing-large);
+		}
+		.content.empty-results .filters {
+			display: none;
+		}
+		.content.empty-results :global(.empty-state) {
+			height: 304px;
+		}
+		.results.song-list :global(.songs) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.results.song-list :global(button) {
+			height: 88px;
+		}
+		.results.song-list :global(.cover) {
+			flex-basis: 64px;
+			width: 64px;
+			height: 64px;
+		}
 	}
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { Playlist } from '#lib/data/playlists';
 
 	type Props = {
@@ -40,11 +39,7 @@
 			onclick={() => onSelect(playlist.id)}
 		>
 			<span class="artwork" aria-hidden="true">
-				{#if playlist.coverSrc}
-					<CoverImage src={playlist.coverSrc} type="playlist" />
-				{:else}
-					<EmptyCover type="playlist" />
-				{/if}
+				<CoverImage src={playlist.coverSrc} type="playlist" />
 			</span>
 			<span class="name">{playlist.name}</span>
 		</button>

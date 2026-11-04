@@ -1,0 +1,2291 @@
+{
+  "figwrightSnapshot": 9,
+  "nodeId": "44:2066",
+  "capturedAt": "2026-11-02T17:31:09.148Z",
+  "context": {
+    "nodes": [
+      {
+        "id": "44:2066",
+        "name": "Explore/Content",
+        "type": "FRAME",
+        "x": 38,
+        "y": 111,
+        "width": 1604,
+        "height": 290,
+        "fills": [],
+        "layout": {
+          "mode": "VERTICAL",
+          "paddingTop": 0,
+          "paddingRight": 0,
+          "paddingBottom": 0,
+          "paddingLeft": 0,
+          "itemSpacing": 16,
+          "primaryAxisAlignItems": "MIN",
+          "counterAxisAlignItems": "MIN",
+          "layoutWrap": "NO_WRAP",
+          "strokesIncludedInLayout": true
+        },
+        "constraints": {
+          "horizontal": "STRETCH",
+          "vertical": "MIN"
+        },
+        "clipsContent": true,
+        "boundVariables": {
+          "itemSpacing": [
+            "VariableID:6:34"
+          ]
+        },
+        "children": [
+          {
+            "id": "44:2067",
+            "name": "Explore/Header",
+            "type": "FRAME",
+            "x": 0,
+            "y": 0,
+            "width": 1604,
+            "height": 60,
+            "fills": [],
+            "layout": {
+              "mode": "VERTICAL",
+              "paddingTop": 0,
+              "paddingRight": 1239,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 8,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "MIN",
+              "layoutWrap": "NO_WRAP",
+              "strokesIncludedInLayout": true
+            },
+            "layoutSizingHorizontal": "FILL",
+            "layoutSizingVertical": "FIXED",
+            "layoutAlign": "STRETCH",
+            "clipsContent": true,
+            "boundVariables": {
+              "itemSpacing": [
+                "VariableID:6:32"
+              ],
+              "paddingTop": [
+                "VariableID:114:9987"
+              ]
+            },
+            "children": [
+              {
+                "id": "44:2068",
+                "name": "Explore",
+                "type": "TEXT",
+                "x": 0,
+                "y": 0,
+                "width": 111,
+                "height": 32,
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "characters": "Explore",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:6:22"
+                  ],
+                  "letterSpacing": [
+                    "VariableID:131:6823"
+                  ],
+                  "fontSize": [
+                    "VariableID:131:6805"
+                  ],
+                  "fontStyle": [
+                    "VariableID:131:6794"
+                  ],
+                  "fontFamily": [
+                    "VariableID:131:6791"
+                  ],
+                  "lineHeight": [
+                    "VariableID:131:6817"
+                  ]
+                },
+                "fill": "fill_a14anc",
+                "textStyle": "text_y710u2"
+              },
+              {
+                "id": "44:2069",
+                "name": "DiscoverSongsToMatchYourMood",
+                "type": "TEXT",
+                "x": 0,
+                "y": 40,
+                "width": 238,
+                "height": 20,
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "characters": "Discover songs to match your mood.",
+                "boundVariables": {
+                  "fills": [
+                    "VariableID:6:23"
+                  ],
+                  "letterSpacing": [
+                    "VariableID:131:6823"
+                  ],
+                  "fontSize": [
+                    "VariableID:131:6797"
+                  ],
+                  "fontStyle": [
+                    "VariableID:131:6792"
+                  ],
+                  "fontFamily": [
+                    "VariableID:131:6791"
+                  ],
+                  "lineHeight": [
+                    "VariableID:131:6812"
+                  ]
+                },
+                "fill": "fill_1ltykwq",
+                "textStyle": "text_1av4204"
+              }
+            ]
+          },
+          {
+            "id": "44:2339",
+            "name": "Explore/Genres",
+            "type": "FRAME",
+            "x": 0,
+            "y": 76,
+            "width": 620,
+            "height": 214,
+            "fills": [],
+            "layout": {
+              "mode": "HORIZONTAL",
+              "paddingTop": 0,
+              "paddingRight": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "itemSpacing": 16,
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "MIN",
+              "layoutWrap": "WRAP",
+              "counterAxisSpacing": 16,
+              "strokesIncludedInLayout": true
+            },
+            "layoutSizingHorizontal": "FIXED",
+            "layoutSizingVertical": "HUG",
+            "clipsContent": true,
+            "boundVariables": {
+              "itemSpacing": [
+                "VariableID:6:34"
+              ],
+              "counterAxisSpacing": [
+                "VariableID:6:34"
+              ]
+            },
+            "children": [
+              {
+                "id": "44:2340",
+                "name": "Genre/Indie",
+                "type": "INSTANCE",
+                "x": 0,
+                "y": 0,
+                "width": 52,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Indie"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "fill": "fill_ile25u",
+                "children": [
+                  {
+                    "id": "I44:2340;33:1436",
+                    "name": "Genre",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 6,
+                    "width": 30,
+                    "height": 18,
+                    "layoutSizingHorizontal": "HUG",
+                    "layoutSizingVertical": "HUG",
+                    "characters": "Indie",
+                    "boundVariables": {
+                      "fills": [
+                        "VariableID:6:23"
+                      ],
+                      "letterSpacing": [
+                        "VariableID:131:6823"
+                      ],
+                      "fontStyle": [
+                        "VariableID:131:6792"
+                      ],
+                      "fontFamily": [
+                        "VariableID:131:6791"
+                      ]
+                    },
+                    "componentPropertyReferences": {
+                      "characters": "Genre#33:0"
+                    },
+                    "fill": "fill_1ltykwq",
+                    "textStyle": "text_hmws3q"
+                  }
+                ]
+              },
+              {
+                "id": "44:2342",
+                "name": "Genre/Ambient",
+                "type": "INSTANCE",
+                "x": 68,
+                "y": 0,
+                "width": 74,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Ambient"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Ambient"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2344",
+                "name": "Genre/Pop",
+                "type": "INSTANCE",
+                "x": 158,
+                "y": 0,
+                "width": 46,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Pop"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Pop"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2346",
+                "name": "Genre/AlternativeRock",
+                "type": "INSTANCE",
+                "x": 220,
+                "y": 0,
+                "width": 118,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Alternative rock"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Alternative rock"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2348",
+                "name": "Genre/Electronic",
+                "type": "INSTANCE",
+                "x": 354,
+                "y": 0,
+                "width": 83,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Electronic"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Electronic"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2350",
+                "name": "Genre/DreamPop",
+                "type": "INSTANCE",
+                "x": 453,
+                "y": 0,
+                "width": 89,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Dream pop"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Dream pop"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2352",
+                "name": "Genre/Synthpop",
+                "type": "INSTANCE",
+                "x": 0,
+                "y": 46,
+                "width": 81,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Synthpop"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Synthpop"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2354",
+                "name": "Genre/House",
+                "type": "INSTANCE",
+                "x": 97,
+                "y": 46,
+                "width": 60,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "House"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "House"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2356",
+                "name": "Genre/Jazz",
+                "type": "INSTANCE",
+                "x": 173,
+                "y": 46,
+                "width": 48,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Jazz"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Jazz"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2358",
+                "name": "Genre/HipHop",
+                "type": "INSTANCE",
+                "x": 237,
+                "y": 46,
+                "width": 69,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Hip hop"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Hip hop"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2360",
+                "name": "Genre/RB",
+                "type": "INSTANCE",
+                "x": 322,
+                "y": 46,
+                "width": 48,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "R&B"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "R&B"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "44:2362",
+                "name": "Genre/LatinUrban",
+                "type": "INSTANCE",
+                "x": 386,
+                "y": 46,
+                "width": 90,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Latin urban"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Latin urban"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10215",
+                "name": "Genre/Lofi",
+                "type": "INSTANCE",
+                "x": 492,
+                "y": 46,
+                "width": 51,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Lo-fi"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Lo-fi"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10217",
+                "name": "Genre/Rock",
+                "type": "INSTANCE",
+                "x": 559,
+                "y": 46,
+                "width": 52,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Rock"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Rock"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10219",
+                "name": "Genre/Classical",
+                "type": "INSTANCE",
+                "x": 0,
+                "y": 92,
+                "width": 75,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Classical"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Classical"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10221",
+                "name": "Genre/Soul",
+                "type": "INSTANCE",
+                "x": 91,
+                "y": 92,
+                "width": 48,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Soul"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Soul"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10223",
+                "name": "Genre/Funk",
+                "type": "INSTANCE",
+                "x": 155,
+                "y": 92,
+                "width": 51,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Funk"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Funk"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10225",
+                "name": "Genre/Blues",
+                "type": "INSTANCE",
+                "x": 222,
+                "y": 92,
+                "width": 55,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Blues"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Blues"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10227",
+                "name": "Genre/Reggae",
+                "type": "INSTANCE",
+                "x": 293,
+                "y": 92,
+                "width": 66,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Reggae"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Reggae"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10229",
+                "name": "Genre/Disco",
+                "type": "INSTANCE",
+                "x": 375,
+                "y": 92,
+                "width": 56,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Disco"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Disco"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10231",
+                "name": "Genre/Techno",
+                "type": "INSTANCE",
+                "x": 447,
+                "y": 92,
+                "width": 66,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Techno"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Techno"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10233",
+                "name": "Genre/Trance",
+                "type": "INSTANCE",
+                "x": 529,
+                "y": 92,
+                "width": 63,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Trance"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Trance"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10235",
+                "name": "Genre/Drumbass",
+                "type": "INSTANCE",
+                "x": 0,
+                "y": 138,
+                "width": 100,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Drum & bass"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Drum & bass"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10237",
+                "name": "Genre/Dubstep",
+                "type": "INSTANCE",
+                "x": 116,
+                "y": 138,
+                "width": 74,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Dubstep"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Dubstep"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10239",
+                "name": "Genre/Metal",
+                "type": "INSTANCE",
+                "x": 206,
+                "y": 138,
+                "width": 56,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Metal"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Metal"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10241",
+                "name": "Genre/Punk",
+                "type": "INSTANCE",
+                "x": 278,
+                "y": 138,
+                "width": 52,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Punk"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Punk"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10243",
+                "name": "Genre/Folk",
+                "type": "INSTANCE",
+                "x": 346,
+                "y": 138,
+                "width": 46,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Folk"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Folk"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10245",
+                "name": "Genre/Country",
+                "type": "INSTANCE",
+                "x": 408,
+                "y": 138,
+                "width": 72,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Country"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Country"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10247",
+                "name": "Genre/Reggaeton",
+                "type": "INSTANCE",
+                "x": 496,
+                "y": 138,
+                "width": 86,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Reggaeton"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Reggaeton"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              },
+              {
+                "id": "283:10249",
+                "name": "Genre/Afrobeat",
+                "type": "INSTANCE",
+                "x": 0,
+                "y": 184,
+                "width": 75,
+                "height": 30,
+                "cornerRadius": 8,
+                "layout": {
+                  "mode": "HORIZONTAL",
+                  "paddingTop": 6,
+                  "paddingRight": 10,
+                  "paddingBottom": 6,
+                  "paddingLeft": 12,
+                  "itemSpacing": 8,
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "CENTER",
+                  "layoutWrap": "NO_WRAP",
+                  "strokesIncludedInLayout": true
+                },
+                "layoutSizingHorizontal": "HUG",
+                "layoutSizingVertical": "HUG",
+                "clipsContent": false,
+                "boundVariables": {
+                  "paddingLeft": [
+                    "VariableID:6:33"
+                  ],
+                  "fills": [
+                    "VariableID:6:21"
+                  ]
+                },
+                "componentProperties": {
+                  "Genre#33:0": {
+                    "type": "TEXT",
+                    "value": "Afrobeat"
+                  }
+                },
+                "mainComponentId": "33:1435",
+                "mainComponent": {
+                  "id": "33:1435",
+                  "name": "Genre/Pill",
+                  "key": "381a37f1c0836ea9ebdf54aaef83645f47540ffc"
+                },
+                "deduped": true,
+                "textOverrides": [
+                  {
+                    "name": "Genre",
+                    "characters": "Afrobeat"
+                  }
+                ],
+                "propertyOverrides": [
+                  {
+                    "name": "Genre",
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "color": "#B8BDC1"
+                      }
+                    ]
+                  }
+                ],
+                "fill": "fill_ile25u"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "VariableID:6:34": {
+        "name": "Spacing/Medium",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-spacing-md)"
+        }
+      },
+      "VariableID:6:32": {
+        "name": "Spacing/ExtraSmall",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-spacing-xs)"
+        }
+      },
+      "VariableID:114:9987": {
+        "name": "Spacing/None",
+        "type": "FLOAT"
+      },
+      "VariableID:6:22": {
+        "name": "Color/Text/Primary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-text-primary)"
+        }
+      },
+      "VariableID:131:6823": {
+        "name": "LetterSpacing/Normal",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-letter-spacing-normal)"
+        }
+      },
+      "VariableID:131:6805": {
+        "name": "FontSize/PageTitle",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-size-page-title)"
+        }
+      },
+      "VariableID:131:6794": {
+        "name": "FontStyle/SemiBold",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-style-semibold)"
+        }
+      },
+      "VariableID:131:6791": {
+        "name": "FontFamily/DmSans",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-family-dmsans)"
+        }
+      },
+      "VariableID:131:6817": {
+        "name": "LineHeight/PageTitle",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-page-title)"
+        }
+      },
+      "VariableID:6:23": {
+        "name": "Color/Text/Secondary",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-text-secondary)"
+        }
+      },
+      "VariableID:131:6797": {
+        "name": "FontSize/Small",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-size-small)"
+        }
+      },
+      "VariableID:131:6792": {
+        "name": "FontStyle/Regular",
+        "type": "STRING",
+        "codeSyntax": {
+          "WEB": "var(--musify-font-style-regular)"
+        }
+      },
+      "VariableID:131:6812": {
+        "name": "LineHeight/Large",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-line-height-large)"
+        }
+      },
+      "VariableID:6:33": {
+        "name": "Spacing/Small",
+        "type": "FLOAT",
+        "codeSyntax": {
+          "WEB": "var(--musify-spacing-sm)"
+        }
+      },
+      "VariableID:6:21": {
+        "name": "Color/Bg/Raised",
+        "type": "COLOR",
+        "codeSyntax": {
+          "WEB": "var(--musify-color-bg-raised)"
+        }
+      }
+    },
+    "globalVars": {
+      "styles": {
+        "fill_a14anc": [
+          {
+            "type": "SOLID",
+            "color": "#DEDFD9"
+          }
+        ],
+        "text_y710u2": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "SemiBold",
+          "fontSize": 32,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 600
+          },
+          "lineHeight": {
+            "value": 32,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_1ltykwq": [
+          {
+            "type": "SOLID",
+            "color": "#B8BDC1"
+          }
+        ],
+        "text_1av4204": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Regular",
+          "fontSize": 14,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 400
+          },
+          "lineHeight": {
+            "value": 20,
+            "unit": "PIXELS"
+          }
+        },
+        "fill_ile25u": [
+          {
+            "type": "SOLID",
+            "color": "#1D1D22"
+          }
+        ],
+        "text_hmws3q": {
+          "fontFamily": "DM Sans",
+          "fontStyle": "Regular",
+          "fontSize": 13,
+          "fontVariationSettings": {
+            "opsz": 14,
+            "wght": 400
+          },
+          "lineHeight": {
+            "value": 18,
+            "unit": "PIXELS"
+          }
+        }
+      }
+    },
+    "metrics": {
+      "nodeCount": 36,
+      "maxDepth": 4,
+      "styleCount": 6,
+      "tokenCount": 15,
+      "inlineSizeKb": 34.27,
+      "dedupedSizeKb": 29.43
+    }
+  }
+}

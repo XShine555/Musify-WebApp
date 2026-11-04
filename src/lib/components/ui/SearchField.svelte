@@ -7,7 +7,7 @@
 		label: string;
 		icon: IconifyIcon;
 		value?: string;
-		variant?: 'default' | 'table';
+		variant?: 'default' | 'table' | 'music';
 	};
 
 	let { label, icon, value = $bindable(''), variant = 'default', ...attributes }: Props = $props();
@@ -61,6 +61,7 @@
 		font-weight: 400;
 		line-height: var(--musify-line-height-large);
 		letter-spacing: var(--musify-letter-spacing-normal);
+		text-align: left;
 	}
 	input[type='search']::-webkit-search-cancel-button,
 	input[type='search']::-webkit-search-decoration,
@@ -91,6 +92,16 @@
 	}
 
 	label[data-variant='table'] input {
+		font-size: var(--musify-font-size-label);
+		line-height: var(--musify-line-height-heading-small);
+	}
+
+	label[data-variant='music'] {
+		height: 44px;
+		border-radius: var(--musify-radius-small);
+	}
+
+	label[data-variant='music'] input {
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
 	}

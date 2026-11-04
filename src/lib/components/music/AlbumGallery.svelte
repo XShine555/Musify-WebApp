@@ -91,8 +91,7 @@
 	.create:focus-visible {
 		background: var(--musify-color-bg-hover);
 	}
-	.create .cover,
-	.create .title {
-		color: var(--musify-color-accent-primary);
+	.create .cover {
+		color: var(--musify-color-icon-secondary);
 	}
 </style>

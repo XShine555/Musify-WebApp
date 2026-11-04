@@ -27,6 +27,7 @@
 		{#each exploreLayoutGenres as item (item.label)}
 			<GenrePill
 				label={item.label}
+				variant="neutral"
 				href={item.genre && data.genres.some((available) => available.genre === item.genre)
 					? genreHref(item.genre)
 					: undefined}
@@ -69,5 +70,15 @@
 		gap: var(--musify-spacing-medium);
 		width: min(620px, 100%);
 		margin-top: var(--musify-spacing-medium);
+	}
+	@container application (max-width: 768px) {
+		.explore-page {
+			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+		}
+
+		.genres :global(.genre-pill) {
+			box-sizing: border-box;
+			min-width: 48px;
+		}
 	}
 </style>

@@ -14,6 +14,7 @@
 		playlists: readonly Playlist[];
 		isIllustrative: boolean;
 		enableContextMenu: boolean;
+		mobile?: boolean;
 	};
 	type MenuPosition = { left: number; top: number; submenuSide: 'left' | 'right' };
 
@@ -25,7 +26,7 @@
 	const MENU_GAP = 8;
 	const VIEWPORT_GUTTER = 8;
 
-	let { album, playlists, isIllustrative, enableContextMenu }: Props = $props();
+	let { album, playlists, isIllustrative, enableContextMenu, mobile = false }: Props = $props();
 	let menuPosition = $state<MenuPosition | null>(null);
 	let isPlaylistPickerOpen = $state(false);
 	let playlistPickerCloseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -204,7 +205,24 @@
 	</span>
 {/snippet}
 
-{#if enableContextMenu}
+{#if mobile}
+	<article
+		class="mobile-card"
+		aria-label={`${album.title}, ${album.trackCount} ${album.trackCount === 1 ? 'song' : 'songs'}`}
+	>
+		<span class="mobile-cover" aria-hidden="true">
+			{#if album.coverSrc}<CoverImage src={album.coverSrc} type="album" />{:else}<EmptyCover
+					type="album"
+				/>{/if}
+		</span>
+		<span class="mobile-details">
+			<span class="mobile-title">{album.title}</span>
+			<span class="mobile-count"
+				>{album.trackCount} {album.trackCount === 1 ? 'song' : 'songs'}</span
+			>
+		</span>
+	</article>
+{:else if enableContextMenu}
 	<button
 		class="card"
 		class:context-enabled={enableContextMenu}
@@ -307,8 +325,58 @@
 		font: inherit;
 		text-align: left;
 	}
+	.mobile-card {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-small);
+		width: 100%;
+		min-height: 88px;
+		padding: var(--musify-spacing-small);
+		border-radius: var(--musify-radius-medium);
+		background: var(--musify-color-bg-surface);
+	}
+	.mobile-cover {
+		display: flex;
+		flex: 0 0 64px;
+		align-items: center;
+		justify-content: center;
+		width: 64px;
+		height: 64px;
+		overflow: hidden;
+		border-radius: var(--musify-radius-small);
+		background: var(--musify-color-bg-raised);
+	}
+	.mobile-details {
+		display: flex;
+		min-width: 0;
+		flex: 1;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-extra-small);
+	}
+	.mobile-title {
+		overflow: hidden;
+		font-size: var(--musify-font-size-heading-small);
+		font-weight: 600;
+		line-height: var(--musify-line-height-metric);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.mobile-count {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-small);
+		line-height: var(--musify-line-height-large);
+	}
 	.card.context-enabled {
 		cursor: context-menu;
+	}
+	.card.context-enabled:focus-visible {
+		background: var(--musify-color-bg-hover);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.card.context-enabled:hover {
+			background: var(--musify-color-bg-hover);
+		}
 	}
 	.card:focus-visible {
 		outline: 2px solid var(--musify-color-accent-primary);

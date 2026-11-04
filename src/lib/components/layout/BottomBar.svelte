@@ -34,8 +34,7 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		height: 80px;
 		padding: 12px 0 16px;
-		border-top: 1px solid var(--musify-color-border-subtle);
-		background: var(--musify-color-bg-player);
+		background: var(--musify-color-bg-surface);
 	}
 
 	a {
@@ -51,6 +50,9 @@
 	}
 
 	a[aria-current='page'] {
-		color: var(--musify-color-accent-primary);
+		color: var(--musify-color-text-primary);
+	}
+	a :global(svg) {
+		color: var(--musify-color-icon-secondary);
 	}
 </style>

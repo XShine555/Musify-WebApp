@@ -7,15 +7,18 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	if (isLayoutPreviewEnabled() && !locals.user) {
 		return {
 			tracks: [
-				['Space Song', 'Beach House', 320],
-				['Aurora', 'Alex', 198],
-				['Golden', 'Harry Styles', 208],
-				['Midnight City', 'M83', 243],
-				['Levitation', 'Beach House', 324]
-			].map(([title, artist, duration], index) => ({
+				['Hello', 243],
+				['I Really Want to Stay at Your House', 247],
+				['Substance', 214],
+				["Day 'N' Nite", 221],
+				['PERFuMITO NUEVO', 198],
+				['Yung Lean – Ginseng Strip 2002', 143],
+				['BZRP Music Sessions #56/66', 186],
+				['Raging Wolf', 166]
+			].map(([title, duration], index) => ({
 				id: 'album-track-sample-' + index,
 				title: String(title),
-				artist: String(artist),
+				artist: 'ZITADEL Admin',
 				durationSeconds: Number(duration)
 			}))
 		};

@@ -1,16 +1,5 @@
 export function createAlbumsLayoutFixture() {
-	return [
-		["Hurry Up, We're Dreaming", 'M83'],
-		['Depression Cherry', 'Beach House'],
-		['Un Verano Sin Ti', 'Bad Bunny'],
-		['Fine Line', 'Harry Styles']
-	].map(([title, artist], index) => ({
-		id: 'album-sample-' + index,
-		title,
-		artist,
-		ownerUserId: '1',
-		trackCount: 0
-	}));
+	return [];
 }
 
 export function createProfileLayoutFixture(userId: string) {

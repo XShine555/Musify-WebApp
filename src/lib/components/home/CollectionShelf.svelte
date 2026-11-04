@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { MusicCollection } from '#lib/types/music';
 
 	type Props = {
@@ -46,11 +45,7 @@
 					aria-label={collection.title}
 				>
 					<span class="cover" aria-hidden="true">
-						{#if collection.coverSrc}
-							<CoverImage src={collection.coverSrc} type="playlist" />
-						{:else}
-							<EmptyCover type="playlist" />
-						{/if}
+						<CoverImage src={collection.coverSrc} type="playlist" />
 					</span>
 					<span class="title">{collection.title}</span>
 					<span class="subtitle">{collection.subtitle ?? ''}</span>
@@ -128,6 +123,15 @@
 		text-align: left;
 	}
 
+	button:not(:disabled):focus-visible {
+		background: var(--musify-color-bg-hover);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		button:not(:disabled):hover {
+			background: var(--musify-color-bg-hover);
+		}
+	}
+
 	.cover {
 		flex: 0 0 185px;
 		width: 185px;
@@ -157,6 +161,35 @@
 	@container application (max-width: 1024px) {
 		[data-variant='mixes'] .items {
 			column-gap: var(--musify-spacing-medium);
+		}
+	}
+
+	@container application (max-width: 768px) {
+		.items {
+			column-gap: var(--musify-spacing-medium);
+		}
+
+		button {
+			flex-basis: calc((100% - var(--musify-spacing-medium)) / 2);
+			width: calc((100% - var(--musify-spacing-medium)) / 2);
+		}
+
+		[data-variant='mixes'] button {
+			height: 250px;
+		}
+
+		[data-variant='playlists'] button {
+			height: 218px;
+		}
+
+		.cover {
+			flex: 0 0 auto;
+			width: 100%;
+			aspect-ratio: 1;
+		}
+
+		.subtitle {
+			width: 100%;
 		}
 	}
 </style>

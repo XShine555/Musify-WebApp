@@ -1,18 +1,15 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
+	import MusicNoteIcon from '@iconify-svelte/material-symbols/music-note';
+	import { favoriteIcon } from '#lib/icons/google-material';
 
 	type Props = {
-		type: 'song' | 'album' | 'playlist';
+		type: 'song' | 'album' | 'playlist' | 'favorite';
 	};
 
 	let { type }: Props = $props();
 	// Iconify Material Design Icons data: mdi:music-note, mdi:album, mdi:playlist-music.
 	const icons = {
-		song: {
-			width: 24,
-			height: 24,
-			body: '<path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55c-2.21 0-4 1.79-4 4s1.79 4 4 4s4-1.79 4-4V7h4V3z"/>'
-		},
 		album: {
 			width: 24,
 			height: 24,
@@ -22,13 +19,18 @@
 			width: 24,
 			height: 24,
 			body: '<path fill="currentColor" d="M15 6H3v2h12zm0 4H3v2h12zM3 16h8v-2H3zM17 6v8.18c-.31-.11-.65-.18-1-.18a3 3 0 0 0-3 3a3 3 0 0 0 3 3a3 3 0 0 0 3-3V8h3V6z"/>'
-		}
+		},
+		favorite: favoriteIcon
 	};
 </script>
 
 <span class="empty-cover" aria-hidden="true">
-	<span class="icon">
-		<Icon icon={icons[type]} width="100%" height="100%" />
+	<span class="icon" class:favorite-icon={type === 'favorite'}>
+		{#if type === 'song'}
+			<MusicNoteIcon width="100%" height="100%" />
+		{:else}
+			<Icon icon={icons[type]} width="100%" height="100%" />
+		{/if}
 	</span>
 </span>
 
@@ -49,6 +51,11 @@
 		display: block;
 		width: min(56px, 35%);
 		aspect-ratio: 1;
+		color: var(--musify-color-text-primary);
+	}
+
+	.icon.favorite-icon {
+		width: min(56px, 35.7142857%);
 		color: var(--musify-color-text-primary);
 	}
 

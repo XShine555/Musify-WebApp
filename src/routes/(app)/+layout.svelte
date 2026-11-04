@@ -3,17 +3,9 @@
 	import { page } from '$app/state';
 	import { goto, invalidate } from '$app/navigation';
 	import Icon from '@iconify/svelte';
-	import homeIcon from '@iconify-icons/ant-design/home-outlined';
-	import compassIcon from '@iconify-icons/ant-design/compass-outlined';
-	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
-	import copyPlusIcon from '@iconify-icons/ant-design/folder-add-outlined';
-	import libraryIcon from '@iconify-icons/ant-design/read-outlined';
-	import heartIcon from '@iconify-icons/ant-design/heart-outlined';
-	import userRoundIcon from '@iconify-icons/ant-design/user-outlined';
 	import playIcon from '@iconify-icons/ant-design/caret-right-outlined';
-	import playNextIcon from '@iconify-icons/ant-design/step-forward-outlined';
-	import queueIcon from '@iconify-icons/ant-design/unordered-list-outlined';
-	import folderIcon from '@iconify-icons/ant-design/folder-open-outlined';
+	import PlayNextIcon from '@iconify-svelte/material-symbols/format-list-bulleted-add';
+	import QueueIcon from '@iconify-svelte/material-symbols/playlist-play';
 	import rightIcon from '@iconify-icons/ant-design/right-outlined';
 	import deleteIcon from '@iconify-icons/ant-design/delete-outlined';
 	import shareIcon from '@iconify-icons/ant-design/share-alt-outlined';
@@ -23,6 +15,7 @@
 	import BottomBar from '#lib/components/layout/BottomBar.svelte';
 	import TopBar from '#lib/components/layout/TopBar.svelte';
 	import PlayerBar from '#lib/components/player/PlayerBar.svelte';
+	import NowPlayingQueue from '#lib/components/player/NowPlayingQueue.svelte';
 	import PlaylistPicker from '#lib/components/music/PlaylistPicker.svelte';
 	import PlaylistDeletionConfirmation from '#lib/components/music/PlaylistDeletionConfirmation.svelte';
 	import { deletePlaylist, PlaylistDeletionError } from '#lib/playlists/delete.ts';
@@ -30,13 +23,24 @@
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { LayoutProps } from '#route-types/(app)';
 	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
+	import {
+		homeIcon,
+		baselineExploreIcon as compassIcon,
+		cloudUploadIcon as uploadIcon,
+		createNewFolderIcon as copyPlusIcon,
+		baselineLibraryMusicIcon as libraryIcon,
+		favoriteOutlineIcon as heartIcon,
+		personOutlineIcon as userRoundIcon
+	} from '#lib/icons/google-material';
 
 	const CONTEXT_MENU_WIDTH = 240;
-	const CONTEXT_MENU_HEIGHT = 122;
+	const CONTEXT_MENU_HEIGHT = 218;
+	const CONTEXT_MENU_ROW_HEIGHT = 40;
+	const CONTEXT_MENU_VERTICAL_CHROME = 18;
 	const CONTEXT_PICKER_WIDTH = 240;
 	const CONTEXT_PICKER_HEIGHT = 192;
-	const CONTEXT_PLAYLIST_PICKER_TOP = 79;
-	const CONTEXT_PLAYLIST_MENU_HEIGHT = 194;
+	const CONTEXT_PLAYLIST_PICKER_TOP = 169;
+	const CONTEXT_PLAYLIST_MENU_HEIGHT = 218;
 	const CONTEXT_MENU_GAP = 8;
 	const CONTEXT_MENU_GUTTER = 8;
 
@@ -63,6 +67,11 @@
 			page.url.pathname === '/' &&
 			page.url.searchParams.get('homeState') === 'no-login'
 	);
+	const isEmptyHomePreview = $derived(
+		data.isIllustrative &&
+			page.url.pathname === '/' &&
+			['empty', 'no-login'].includes(page.url.searchParams.get('homeState') ?? '')
+	);
 	const isExplore = $derived(page.url.pathname === '/explore');
 	const exploreHref = $derived(theme === 'light' ? '/explore?theme=light' : '/explore');
 	const isSearch = $derived(page.url.pathname === '/search');
@@ -81,6 +90,7 @@
 	const isCreatedSongs = $derived(Boolean(page.data.createdSongs));
 	const isLibrary = $derived(page.url.pathname === '/library');
 	const isPlaylist = $derived(page.url.pathname.startsWith('/playlists/'));
+	const isNowPlaying = $derived(page.url.pathname === '/now-playing');
 	const activePlaylistId = $derived(isPlaylist ? page.params.id : undefined);
 	const greeting = $derived.by(() => {
 		if (isNoLoginPreview) {
@@ -139,6 +149,9 @@
 	const initialPlayback = $derived(page.data.home?.initialPlayback ?? data.illustrativePlayback);
 	const currentTrack = $derived(
 		snapshot?.queue[snapshot.currentIndex] ?? initialPlayback?.tracks[0] ?? null
+	);
+	const upcomingTracks = $derived(
+		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
 	const isContextTrackLiked = $derived.by(() => {
 		return (
@@ -244,7 +257,7 @@
 			label: 'Playlists',
 			href: libraryHref,
 			icon: libraryIcon,
-			active: isLibrary || isPlaylist || isCreatedSongs
+			active: isLibrary || isPlaylist || isCreatedSongs || isMusic || isFavorites
 		},
 		{
 			id: 'profile',
@@ -358,7 +371,10 @@
 					Math.min(CONTEXT_PICKER_HEIGHT, pickerHeight) + CONTEXT_PLAYLIST_PICKER_TOP
 				)
 			: kind === 'playlist'
-				? Math.min(CONTEXT_PLAYLIST_MENU_HEIGHT, playlistMenuRows * 36 + 14)
+				? Math.min(
+						CONTEXT_PLAYLIST_MENU_HEIGHT,
+						playlistMenuRows * CONTEXT_MENU_ROW_HEIGHT + CONTEXT_MENU_VERTICAL_CHROME
+					)
 				: CONTEXT_MENU_HEIGHT;
 		const canOpenBelow =
 			event.clientY + CONTEXT_MENU_GAP + menuHeight <= window.innerHeight - CONTEXT_MENU_GUTTER;
@@ -438,6 +454,18 @@
 		if (item.kind === 'track') {
 			if (action === 'play' && !data.isIllustrative && item.track.playbackAvailable !== false) {
 				void playback.controller?.playQueue([item.track]);
+			} else if (
+				action === 'play-next' &&
+				!data.isIllustrative &&
+				item.track.playbackAvailable !== false
+			) {
+				playback.controller?.playNext([item.track]);
+			} else if (
+				action === 'queue' &&
+				!data.isIllustrative &&
+				item.track.playbackAvailable !== false
+			) {
+				playback.controller?.addToQueue([item.track]);
 			} else if (action === 'favorite' && !data.isIllustrative) {
 				void playback.library?.toggleLike(item.track.id);
 			}
@@ -579,7 +607,36 @@
 
 <svelte:window oncontextmenu={handleContextMenu} />
 
-<AppShell {theme} scrollMode="regions" hasPlayer={Boolean(currentTrack)}>
+{#snippet queueContent()}
+	{#if currentTrack}
+		<NowPlayingQueue
+			{currentTrack}
+			tracks={upcomingTracks}
+			isLiked={Boolean(playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))}
+			likePending={data.isIllustrative ||
+				!playback.librarySnapshot?.likedTrackIds ||
+				Boolean(playback.librarySnapshot?.pendingLikeId)}
+			onClose={() => {
+				playback.isQueueOpen = false;
+			}}
+			onLike={() => {
+				if (!data.isIllustrative) {
+					void playback.library?.toggleLike(currentTrack.id);
+				}
+			}}
+		/>
+	{/if}
+{/snippet}
+
+<AppShell
+	queue={currentTrack ? queueContent : undefined}
+	queueOpen={playback.isQueueOpen}
+	{theme}
+	scrollMode={isNowPlaying ? 'page' : 'regions'}
+	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview}
+	isHome={page.url.pathname === '/'}
+	nowPlaying={isNowPlaying}
+>
 	{#snippet sidebar()}
 		<SideBar
 			{activeHref}
@@ -606,6 +663,7 @@
 			searchPending={false}
 			profilePending={false}
 			showActions={!isCreatedSongs}
+			showSearchOnMobile={isCreatedSongs}
 			searchQuery={page.url.searchParams.get('query') ?? ''}
 			onSearch={(query) => {
 				void goto(`/search?${new URLSearchParams({ query, theme })}`);
@@ -633,6 +691,7 @@
 				Boolean(playback.librarySnapshot?.pendingLikeId)}
 			pendingActions
 			playbackUnavailable={data.isIllustrative}
+			nowPlayingHref={theme === 'light' ? '/now-playing?theme=light' : '/now-playing'}
 			actions={{
 				onPlay: togglePlayback,
 				onPrevious: () => moveTrack(-1),
@@ -690,6 +749,30 @@
 				class="menu-action"
 				role="menuitem"
 				type="button"
+				disabled={data.isIllustrative || contextMenuItem.track.playbackAvailable === false}
+				onpointerenter={closeContextPlaylistPicker}
+				onfocus={closeContextPlaylistPicker}
+				onclick={() => runContextMenuAction('play-next')}
+			>
+				<PlayNextIcon width="18" height="18" aria-hidden="true" />
+				<span>Play next</span>
+			</button>
+			<button
+				class="menu-action"
+				role="menuitem"
+				type="button"
+				disabled={data.isIllustrative || contextMenuItem.track.playbackAvailable === false}
+				onpointerenter={closeContextPlaylistPicker}
+				onfocus={closeContextPlaylistPicker}
+				onclick={() => runContextMenuAction('queue')}
+			>
+				<QueueIcon width="18" height="18" aria-hidden="true" />
+				<span>Add to queue</span>
+			</button>
+			<button
+				class="menu-action"
+				role="menuitem"
+				type="button"
 				disabled={data.isIllustrative || !playback.librarySnapshot?.likedTrackIds}
 				onpointerenter={closeContextPlaylistPicker}
 				onfocus={closeContextPlaylistPicker}
@@ -709,7 +792,6 @@
 				onfocus={openContextPlaylistPicker}
 				onclick={openContextPlaylistPicker}
 			>
-				<Icon icon={folderIcon} width="18" height="18" aria-hidden="true" />
 				<span>Add song to a playlist</span>
 				<Icon icon={rightIcon} width="16" height="16" aria-hidden="true" />
 			</button>
@@ -732,7 +814,7 @@
 					disabled={data.isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
 					onclick={() => runContextMenuAction('play-next')}
 				>
-					<Icon icon={playNextIcon} width="18" height="18" aria-hidden="true" />
+					<PlayNextIcon width="18" height="18" aria-hidden="true" />
 					<span>Play next</span>
 				</button>
 				<button
@@ -742,7 +824,7 @@
 					disabled={data.isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
 					onclick={() => runContextMenuAction('queue')}
 				>
-					<Icon icon={queueIcon} width="18" height="18" aria-hidden="true" />
+					<QueueIcon width="18" height="18" aria-hidden="true" />
 					<span>Add to queue</span>
 				</button>
 			{/if}
@@ -807,11 +889,12 @@
 		flex-direction: column;
 		width: 240px;
 		gap: 0;
-		padding: 6px;
+		padding: var(--musify-spacing-extra-small);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		border: 1px solid var(--musify-color-border-subtle);
-		border-radius: var(--musify-radius-large);
+		border-radius: var(--musify-radius-medium);
 		background-color: var(--musify-color-bg-dropdown);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
 	}
 	.global-context-menu.submenu-left :global(.picker) {
 		left: auto;
@@ -820,19 +903,19 @@
 	.menu-action {
 		box-sizing: border-box;
 		display: flex;
-		flex: 0 0 36px;
+		flex: 0 0 40px;
 		align-items: center;
-		gap: 12px;
+		gap: var(--musify-spacing-small);
 		width: 100%;
-		padding: 10px 8px;
+		padding: 0 var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-small);
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font: inherit;
-		font-size: var(--musify-font-size-extra-small);
+		font-size: var(--musify-font-size-small);
 		font-weight: 500;
-		line-height: var(--musify-line-height-medium);
+		line-height: var(--musify-line-height-heading-small);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -851,7 +934,7 @@
 	}
 	.menu-action:disabled {
 		cursor: not-allowed;
-		opacity: 0.48;
+		opacity: 0.4;
 	}
 	.visually-hidden {
 		position: absolute;

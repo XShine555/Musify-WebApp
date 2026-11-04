@@ -8,7 +8,9 @@
 		description?: string | null;
 		titleContent?: Snippet;
 		descriptionContent?: Snippet;
+		showDescription?: boolean;
 		coverSrc?: string;
+		coverType?: 'playlist' | 'favorite';
 		count: number;
 		durationSeconds: number;
 		visibility: string;
@@ -20,7 +22,9 @@
 		description,
 		titleContent,
 		descriptionContent,
+		showDescription = true,
 		coverSrc,
+		coverType = 'playlist',
 		count,
 		durationSeconds,
 		visibility,
@@ -38,11 +42,11 @@
 				aria-label="Change playlist cover"
 				onclick={onEditCover}
 			>
-				{#if coverSrc}<CoverImage src={coverSrc} type="playlist" />{/if}
+				<CoverImage src={coverSrc} type={coverType} />
 				<span aria-hidden="true">Change cover</span>
 			</button>
-		{:else if coverSrc}
-			<CoverImage src={coverSrc} type="playlist" />
+		{:else}
+			<CoverImage src={coverSrc} type={coverType} />
 		{/if}
 	</div>
 	<div class="info">
@@ -50,9 +54,9 @@
 		<h1>
 			{#if titleContent}{@render titleContent()}{:else}{title}{/if}
 		</h1>
-		{#if descriptionContent}
+		{#if showDescription && descriptionContent}
 			<div class="description">{@render descriptionContent()}</div>
-		{:else if description?.trim()}
+		{:else if showDescription && description?.trim()}
 			<p class="description">{description}</p>
 		{/if}
 		<div class="metadata">
@@ -158,5 +162,41 @@
 		justify-content: center;
 		align-self: stretch;
 		padding-block: 24px;
+	}
+	@container application (max-width: 768px) {
+		header {
+			min-height: 112px;
+			gap: var(--musify-spacing-medium);
+		}
+		.cover {
+			flex-basis: 96px;
+			width: 96px;
+			height: 96px;
+		}
+		.info {
+			gap: var(--musify-spacing-extra-small);
+		}
+		h1 {
+			font-size: var(--musify-font-size-heading-large);
+			line-height: var(--musify-line-height-page-title);
+		}
+		.description {
+			display: none;
+		}
+		.metadata {
+			gap: 0;
+			font-size: var(--musify-font-size-small);
+			line-height: var(--musify-line-height-large);
+		}
+		.metadata span:nth-child(2) {
+			display: none;
+		}
+		.metadata span + span {
+			padding-left: 0;
+			border: 0;
+		}
+		.metadata span:last-child::before {
+			content: ' · ';
+		}
 	}
 </style>

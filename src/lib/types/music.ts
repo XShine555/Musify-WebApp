@@ -1,4 +1,4 @@
-import type { components } from '../api/schema';
+import type { components } from '#lib/api/schema';
 
 export interface PlaybackTrack {
 	id: string;
@@ -16,6 +16,7 @@ export interface ManagedTrack extends CatalogTrack {
 	audioStatus: components['schemas']['ProcessingStatus'];
 	genres: string[];
 	albumTitle?: string;
+	createdAt?: string;
 }
 
 export interface MusicCollection {

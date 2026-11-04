@@ -1,7 +1,6 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
-	import closeIcon from '@iconify-icons/ant-design/close-outlined';
+	import AddIcon from '@iconify-svelte/material-symbols/add';
+	import CloseIcon from '@iconify-svelte/material-symbols/close';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
@@ -22,6 +21,21 @@
 	let { draft, genres, author, busy, onDelete, onChange }: Props = $props();
 	let coverInput: HTMLInputElement;
 	const status = $derived(uploadStatus(draft));
+	const statusLabel = $derived(
+		draft.stage === 'uploaded'
+			? 'Uploaded'
+			: draft.stage === 'uploading'
+				? 'Processing'
+				: draft.stage === 'failed'
+					? 'Error'
+					: !draft.title.trim()
+						? 'Missing title'
+						: !draft.cover
+							? 'Missing cover'
+							: !draft.tags.length
+								? 'Missing genres'
+								: 'Ready'
+	);
 	const disabled = $derived(
 		busy || draft.stage === 'uploaded' || draft.stage === 'uploading' || draft.isCreationUncertain
 	);
@@ -85,7 +99,7 @@
 			aria-label={`Change cover for ${draft.title}`}
 			{disabled}
 			onclick={() => coverInput.click()}
-			>{#if draft.coverSrc}<CoverImage src={draft.coverSrc} />{/if}</button
+			><CoverImage src={draft.coverSrc} /></button
 		></td
 	>
 	<td
@@ -93,7 +107,7 @@
 			class="title-input"
 			value={draft.title}
 			aria-label={`Title for ${draft.audio.name}`}
-			placeholder="Song name…"
+			placeholder="Enter song title…"
 			maxlength="200"
 			{disabled}
 			oninput={(event) => saveChanges({ title: event.currentTarget.value })}
@@ -107,32 +121,19 @@
 				aria-label="Add author"
 				disabled
 				title="Additional authors are not supported by the API"
-				><Icon icon={plusIcon} width="14" height="14" /></button
+				><AddIcon width="14" height="14" /></button
 			>
 		</div></td
-	>
-	<td
-		><StatusBadge
-			label={status.label}
-			tone={draft.stage === 'failed'
-				? 'error'
-				: status.tone === 'incomplete'
-					? 'pending'
-					: status.tone === 'uploading'
-						? 'processing'
-						: 'ready'}
-		/>{#if draft.error}<span class="sr-only" role="alert">{draft.error}</span>{/if}</td
 	>
 	<td
 		><div class="tags">
 			{#each draft.tags as genre (genre)}<GenrePill
 					label={genre}
+					variant="neutral-rounded"
 					{disabled}
 					onRemove={() => removeGenre(genre)}
-				/>{/each}<label class="add-genre" class:empty={!draft.tags.length}
-				><Icon icon={plusIcon} width="14" height="14" />{#if !draft.tags.length}<span
-						>Add genres</span
-					>{/if}<select
+				/>{/each}<label class="add-genre"
+				><AddIcon width="14" height="14" /><select
 					aria-label={`Add genre to ${draft.title || draft.audio.name}`}
 					disabled={disabled || !genres.some(canAddGenre)}
 					value=""
@@ -146,13 +147,26 @@
 			>
 		</div></td
 	>
+	<td
+		><StatusBadge
+			label={statusLabel}
+			tone={draft.stage === 'failed'
+				? 'error'
+				: status.tone === 'incomplete'
+					? 'pending'
+					: status.tone === 'uploading'
+						? 'processing'
+						: 'ready'}
+			variant="plain"
+		/>{#if draft.error}<span class="sr-only" role="alert">{draft.error}</span>{/if}</td
+	>
 	<td class="center"
 		><button
 			class="icon-action"
 			type="button"
 			aria-label={`Remove ${draft.title || draft.audio.name}`}
 			{disabled}
-			onclick={onDelete}><Icon icon={closeIcon} width="16" height="16" /></button
+			onclick={onDelete}><CloseIcon width="16" height="16" /></button
 		></td
 	>
 </tr>
@@ -161,22 +175,42 @@
 	tr {
 		height: 72px;
 	}
-	tr:hover,
-	tr:focus-within,
 	td {
 		box-sizing: border-box;
 		height: 72px;
-		padding: 0 12px 0 0;
-		border-bottom: 1px solid var(--musify-color-border-subtle);
+		padding: 0;
+		border: 0;
+		background: transparent;
 		text-align: left;
 	}
 	td:first-child {
-		padding-left: 64px;
-		padding-right: 0;
+		padding-left: 32px;
 	}
-	.center {
+	td:nth-child(2) {
+		padding-left: 12px;
+	}
+	td:nth-child(3),
+	td:nth-child(4),
+	td:nth-child(5) {
+		padding-left: 16px;
+		text-align: right;
+	}
+	td.center {
+		padding-right: 48px;
+		padding-left: 48px;
 		text-align: center;
-		padding-right: 64px;
+	}
+	tr:hover > td,
+	tr:focus-within > td {
+		background: var(--musify-color-bg-hover);
+	}
+	tr:hover > td:first-child,
+	tr:focus-within > td:first-child {
+		border-radius: 12px 0 0 12px;
+	}
+	tr:hover > td:last-child,
+	tr:focus-within > td:last-child {
+		border-radius: 0 12px 12px 0;
 	}
 	button {
 		border: 0;
@@ -198,8 +232,10 @@
 	}
 	.title-input {
 		box-sizing: border-box;
-		width: calc(100% - 16px);
+		width: 100%;
+		min-width: 0;
 		height: 36px;
+		overflow: hidden;
 		border: 0;
 		border-radius: var(--musify-radius-small);
 		padding: 0 12px;
@@ -208,16 +244,27 @@
 		font: inherit;
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.title-input::placeholder {
 		color: var(--musify-color-text-secondary);
 	}
+	tr:hover .title-input,
+	tr:focus-within .title-input {
+		background: var(--musify-color-bg-elevated);
+	}
 	.tags {
 		display: flex;
 		align-items: center;
+		justify-content: flex-end;
+		width: 100%;
 		min-width: 0;
 		overflow-x: auto;
 		gap: 8px;
+	}
+	.tags :global(.genre-pill[data-variant='neutral-rounded']) {
+		padding-right: var(--musify-spacing-small);
 	}
 	.author {
 		max-width: 100%;
@@ -232,11 +279,17 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
-		height: 28px;
+		width: 32px;
+		height: 32px;
+		flex: 0 0 32px;
 		padding: 0;
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
+	}
+	.tags .icon-action {
+		width: 20px;
+		height: 20px;
+		flex-basis: 20px;
 	}
 	.add-genre {
 		position: relative;
@@ -244,12 +297,10 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		height: 28px;
-		min-width: 24px;
+		width: 20px;
+		height: 20px;
+		min-width: 20px;
 		color: var(--musify-color-text-secondary);
-	}
-	.add-genre.empty {
-		padding: 0 12px;
 	}
 	.add-genre select {
 		position: absolute;
@@ -264,11 +315,36 @@
 		outline: 2px solid var(--musify-color-accent-primary);
 		outline-offset: 2px;
 	}
+	:global(.status[data-variant='plain']) {
+		min-height: 32px;
+		padding-top: 7px;
+		padding-bottom: 7px;
+	}
 	.sr-only {
 		position: absolute;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+	@container upload-table (max-width: 1600px) {
+		td:first-child {
+			padding-left: clamp(12px, 2cqi, 32px);
+		}
+		td:nth-child(3),
+		td:nth-child(4),
+		td:nth-child(5) {
+			padding-left: clamp(8px, 1cqi, 16px);
+		}
+		td.center {
+			padding-right: clamp(0px, 2cqi, 24px);
+			padding-left: clamp(0px, 2cqi, 24px);
+		}
+	}
+	@container upload-table (max-width: 800px) {
+		td.center {
+			padding-right: 0;
+			padding-left: 0;
+		}
 	}
 </style>

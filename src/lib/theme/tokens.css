@@ -14,7 +14,7 @@
 	--musify-neutral-800: #101012;
 	--musify-neutral-750: #161619;
 	--musify-neutral-700: #2a2a30;
-	--musify-neutral-400: #9da7a3;
+	--musify-neutral-400: #b8bdc1;
 	--musify-neutral-50: #f7f8f4;
 	--musify-lime-500: #419c7c;
 	--musify-lime-300: #e8ffa8;
@@ -57,7 +57,9 @@
 	--musify-font-style-semi-bold: 'SemiBold';
 	--musify-font-size-caption: 11px;
 	--musify-font-size-extra-small: 12px;
+	--musify-font-size-body-compact: 12px;
 	--musify-font-size-small: 14px;
+	--musify-font-size-table-header: 14px;
 	--musify-font-size-navigation: 15px;
 	--musify-font-size-medium: 16px;
 	--musify-font-size-heading-small: 18px;
@@ -120,6 +122,7 @@
 	--musify-color-accent-primary: var(--musify-lime-500);
 	--musify-color-accent-soft: var(--musify-lime-300);
 	--musify-color-border-subtle: var(--musify-neutral-700);
+	--musify-color-scrollbar: var(--musify-color-border-subtle);
 	--musify-color-icon-primary: var(--musify-neutral-50);
 	--musify-color-icon-secondary: var(--musify-neutral-400);
 	--musify-color-icon-accent: var(--musify-lime-500);
@@ -202,6 +205,7 @@
 	--musify-color-accent-primary: #237a5a;
 	--musify-color-accent-soft: #e3f2eb;
 	--musify-color-border-subtle: #d4d4d4;
+	--musify-color-scrollbar: var(--musify-color-border-subtle);
 	--musify-color-icon-primary: #262626;
 	--musify-color-icon-secondary: #666666;
 	--musify-color-icon-accent: #237a5a;

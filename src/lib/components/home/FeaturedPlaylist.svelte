@@ -4,7 +4,6 @@
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { CatalogTrack, MusicCollection } from '#lib/types/music';
 
 	type Props = {
@@ -37,11 +36,7 @@
 	<div class="overview">
 		<div class="information">
 			<div class="cover" aria-hidden="true">
-				{#if playlist.coverSrc}
-					<CoverImage src={playlist.coverSrc} type="playlist" />
-				{:else}
-					<EmptyCover type="playlist" />
-				{/if}
+				<CoverImage src={playlist.coverSrc} type="playlist" />
 			</div>
 
 			<div class="description">
@@ -89,11 +84,7 @@
 						disabled={playbackUnavailable}
 					>
 						<span class="track-cover" aria-hidden="true">
-							{#if track.coverSrc}
-								<CoverImage src={track.coverSrc} />
-							{:else}
-								<EmptyCover type="song" />
-							{/if}
+							<CoverImage src={track.coverSrc} />
 						</span>
 						<span class="track-details">
 							<span class="track-title">{track.title}</span>

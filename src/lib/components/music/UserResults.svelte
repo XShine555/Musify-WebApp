@@ -34,6 +34,14 @@
 		color: var(--musify-color-text-primary);
 		text-decoration: none;
 	}
+	a:focus-visible {
+		background: var(--musify-color-bg-hover);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		a:hover {
+			background: var(--musify-color-bg-hover);
+		}
+	}
 	.avatar {
 		display: block;
 		flex: 0 0 64px;

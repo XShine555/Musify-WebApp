@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTypedApiClient } from '../src/lib/server/api-client';
-import { loadCreatedSongs, loadUserMusic } from '../src/lib/server/music';
-import { describeProcessingStatus } from '../src/lib/data/music';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { loadCreatedSongs, loadUserMusic } from '#lib/server/music';
+import { describeProcessingStatus } from '#lib/data/music';
 
 const userId = '9007199254740993';
 const song = {
@@ -16,6 +16,25 @@ const song = {
 };
 
 describe('Uploaded and published songs', () => {
+	it.each(['2026-10-28T23:45:00Z', undefined, 'invalid-date'])(
+		'preserves an available upload date without inventing a missing date (%s)',
+		async (createdAt) => {
+			const api = createTypedApiClient({
+				baseUrl: 'https://api.example',
+				fetch: async () =>
+					Response.json({
+						pageNumber: 1,
+						hasNextPage: false,
+						items: [{ ...song, createdAt }]
+					})
+			});
+
+			const [track] = await loadUserMusic(api, userId);
+
+			expect(track.createdAt).toBe(createdAt === '2026-10-28T23:45:00Z' ? createdAt : undefined);
+		}
+	);
+
 	it('collects all pages privately, preserves large IDs and excludes songs owned by others', async () => {
 		const requests: Request[] = [];
 		const api = createTypedApiClient({

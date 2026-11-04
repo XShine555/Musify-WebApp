@@ -1,6 +1,5 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import closeIcon from '@iconify-icons/ant-design/close-outlined';
+	import CloseIcon from '@iconify-svelte/material-symbols/close';
 	import { genreDisplayName } from '#lib/data/genre-display';
 
 	let {
@@ -8,12 +7,14 @@
 		href,
 		onRemove,
 		toneOverride,
+		variant = 'default',
 		disabled = false
 	}: {
 		label: string;
 		href?: string;
 		onRemove?: () => void;
 		toneOverride?: 'blue';
+		variant?: 'default' | 'neutral' | 'neutral-rounded';
 		disabled?: boolean;
 	} = $props();
 	const displayLabel = $derived(genreDisplayName(label));
@@ -62,14 +63,17 @@
 </script>
 
 {#if href}
-	<a class="genre-pill" data-tone={tone} {href}>{displayLabel}</a>
+	<a class="genre-pill" data-tone={tone} data-variant={variant} {href}>{displayLabel}</a>
 {:else}
-	<span class="genre-pill" data-tone={tone}
+	<span class="genre-pill" data-tone={tone} data-variant={variant}
 		>{displayLabel}{#if onRemove}<button
 				type="button"
 				{disabled}
 				aria-label={`Remove ${displayLabel} genre`}
-				onclick={onRemove}><Icon icon={closeIcon} width="12" height="12" /></button
+				onclick={onRemove}><CloseIcon
+					width={variant === 'neutral-rounded' ? '10' : '12'}
+					height={variant === 'neutral-rounded' ? '10' : '12'}
+				/></button
 			>{/if}</span
 	>
 {/if}
@@ -125,6 +129,17 @@
 	.genre-pill[data-tone='yellow'] {
 		background: var(--musify-color-genre-yellow-background);
 		color: var(--musify-color-genre-yellow-text);
+	}
+
+	.genre-pill[data-variant='neutral'],
+	.genre-pill[data-variant='neutral-rounded'] {
+		padding-right: var(--musify-spacing-compact);
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-secondary);
+	}
+
+	.genre-pill[data-variant='neutral-rounded'] {
+		border-radius: var(--musify-radius-fully-rounded);
 	}
 	button {
 		display: inline-flex;

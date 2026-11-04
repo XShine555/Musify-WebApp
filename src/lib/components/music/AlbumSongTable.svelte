@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
+	import AddIcon from '@iconify-svelte/material-symbols/add';
 	import closeIcon from '@iconify-icons/ant-design/close-outlined';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { CatalogTrack } from '#lib/types/music';
@@ -28,16 +28,18 @@
 				aria-label={`${action} ${track.title} ${action === 'Add' ? 'to' : 'from'} album`}
 				onclick={() => onSelect(track.id)}
 			>
-				<span class="cover" aria-hidden="true">
-					{#if track.coverSrc}<CoverImage src={track.coverSrc} />{/if}
-				</span>
+				<span class="cover" aria-hidden="true"><CoverImage src={track.coverSrc} /></span>
 				<span class="details">
 					<span class="title">{track.title}</span>
 					<span class="artist">{track.artist}</span>
 				</span>
-				<span class="row-action" aria-hidden="true"
-					><Icon icon={action === 'Add' ? plusIcon : closeIcon} width="16" height="16" /></span
-				>
+				<span class="row-action" aria-hidden="true">
+					{#if action === 'Add'}
+						<AddIcon width="16" height="16" />
+					{:else}
+						<Icon icon={closeIcon} width="16" height="16" />
+					{/if}
+				</span>
 			</button>
 		</div>
 	{/each}
@@ -45,8 +47,11 @@
 
 <style>
 	.song-table {
-		flex: 1;
+		flex: 0 1 auto;
 		min-height: 0;
+		max-height: 544px;
+		margin-right: calc(-1 * var(--album-scrollbar-center-offset));
+		padding-right: var(--album-scrollbar-center-offset);
 		overflow: auto;
 	}
 	[role='listitem'] {
@@ -57,7 +62,8 @@
 		position: absolute;
 		z-index: -1;
 		inset: 0;
-		background: var(--musify-color-bg-elevated);
+		border-radius: var(--musify-radius-small);
+		background: var(--musify-color-bg-hover);
 		content: '';
 		opacity: 0;
 		pointer-events: none;
@@ -72,7 +78,7 @@
 		height: var(--musify-table-row-height);
 		padding: 0 var(--musify-spacing-medium);
 		border: 0;
-		border-bottom: 1px solid var(--musify-color-border-subtle);
+		border-radius: var(--musify-radius-small);
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font: inherit;
@@ -111,6 +117,7 @@
 		min-width: 0;
 		flex-direction: column;
 		gap: 3px;
+		transform: translateY(1px);
 	}
 	.title {
 		font-size: var(--musify-font-size-navigation);

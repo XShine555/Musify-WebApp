@@ -76,4 +76,29 @@
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight02);
 	}
+
+	@container application (max-width: 768px) {
+		.created-songs {
+			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+		}
+		.created-songs a {
+			text-decoration: none;
+		}
+		.created-songs :global(.songs) {
+			gap: var(--musify-spacing-extra-small);
+		}
+		.created-songs :global(.songs button) {
+			height: 56px;
+			padding: var(--musify-spacing-small) var(--musify-spacing-extra-small);
+			gap: var(--musify-spacing-extra-small);
+		}
+		.created-songs :global(.songs button:nth-child(5)) {
+			margin-top: var(--musify-spacing-extra-small);
+		}
+		.created-songs :global(.songs .cover) {
+			flex-basis: 32px;
+			width: 32px;
+			height: 32px;
+		}
+	}
 </style>

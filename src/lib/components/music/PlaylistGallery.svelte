@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 
 	type Props = {
@@ -23,10 +22,7 @@
 			href={`/playlists/${encodeURIComponent(playlist.id)}${theme === 'light' ? '?theme=light' : ''}`}
 		>
 			<span class="cover" aria-hidden="true">
-				{#if playlist.coverSrc}<CoverImage
-						src={playlist.coverSrc}
-						type="playlist"
-					/>{:else}<EmptyCover type="playlist" />{/if}
+				<CoverImage src={playlist.coverSrc} type="playlist" />
 			</span>
 			<span class="details">
 				<span class="title">{playlist.name}</span>
@@ -61,6 +57,14 @@
 		color: var(--musify-color-text-primary);
 		text-decoration: none;
 		overflow: hidden;
+	}
+	.card:focus-visible {
+		background: var(--musify-color-bg-hover);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.card:hover {
+			background: var(--musify-color-bg-hover);
+		}
 	}
 	.cover {
 		width: 185px;

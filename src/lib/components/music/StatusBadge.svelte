@@ -1,11 +1,18 @@
 <script lang="ts">
 	let {
 		label,
-		tone = 'ready'
-	}: { label: string; tone?: 'ready' | 'pending' | 'error' | 'processing' } = $props();
+		tone = 'ready',
+		variant = 'default'
+	}: {
+		label: string;
+		tone?: 'ready' | 'pending' | 'error' | 'processing';
+		variant?: 'default' | 'plain';
+	} = $props();
 </script>
 
-<span class="status" data-tone={tone}><span class="dot" aria-hidden="true"></span>{label}</span>
+<span class="status" data-tone={tone} data-variant={variant}
+	><span class="dot" aria-hidden="true"></span>{label}</span
+>
 
 <style>
 	.status {
@@ -44,5 +51,10 @@
 		flex: 0 0 8px;
 		border-radius: 50%;
 		background: currentColor;
+	}
+
+	.status[data-variant='plain'] {
+		min-height: 30px;
+		background: transparent;
 	}
 </style>

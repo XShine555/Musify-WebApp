@@ -23,6 +23,7 @@
 
 	type Props = {
 		label: string;
+		variant?: 'default' | 'music';
 		options?: readonly DropdownOption[];
 		value?: string;
 		disabled?: boolean;
@@ -41,6 +42,7 @@
 
 	let {
 		label,
+		variant = 'default',
 		options = [],
 		value = $bindable(''),
 		disabled = false,
@@ -59,14 +61,31 @@
 	let rootElement = $state<HTMLDivElement>();
 	let triggerElement = $state<HTMLButtonElement>();
 	let menuElement = $state<HTMLDivElement>();
-	let optionsHaveScrollbar = $state(false);
+	let optionsClientHeight = $state(0);
+	let optionsScrollHeight = $state(0);
+	let optionsScrollTop = $state(0);
 	let activeOptionIndex = $state(-1);
 	let selectMenuOpen = $state(false);
+	let scrollbarDragStart: { pointerY: number; scrollTop: number } | null = null;
 	const menuId = $derived(`dropdown-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
 	const selectedOptionIndex = $derived(options.findIndex((option) => option.value === value));
 	const selectedOption = $derived(options[selectedOptionIndex]);
 	const displayValue = $derived(selectedOption?.label ?? options[0]?.label ?? '');
 	const isOpen = $derived(mode === 'actions' ? open : selectMenuOpen);
+	const scrollbarThumbHeight = $derived(
+		optionsScrollHeight > 0
+			? Math.min(
+					optionsClientHeight,
+					Math.max(20, (optionsClientHeight * optionsClientHeight) / optionsScrollHeight)
+				)
+			: 0
+	);
+	const scrollbarThumbTop = $derived(
+		optionsScrollHeight > optionsClientHeight && optionsClientHeight > 0
+			? (optionsScrollTop / (optionsScrollHeight - optionsClientHeight)) *
+					(optionsClientHeight - scrollbarThumbHeight)
+			: 0
+	);
 
 	function findEnabledOption(startIndex: number, direction: 1 | -1) {
 		for (let step = 0; step < options.length; step += 1) {
@@ -193,6 +212,45 @@
 		closeMenu();
 	}
 
+	function updateOptionsScrollMetrics() {
+		if (!menuElement) {
+			return;
+		}
+
+		optionsClientHeight = menuElement.clientHeight;
+		optionsScrollHeight = menuElement.scrollHeight;
+		optionsScrollTop = menuElement.scrollTop;
+	}
+
+	function startScrollbarDrag(event: PointerEvent) {
+		if (!menuElement) {
+			return;
+		}
+
+		event.preventDefault();
+		scrollbarDragStart = { pointerY: event.clientY, scrollTop: menuElement.scrollTop };
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+	}
+
+	function dragScrollbarThumb(event: PointerEvent) {
+		if (!scrollbarDragStart || !menuElement) {
+			return;
+		}
+
+		const scrollRange = optionsScrollHeight - optionsClientHeight;
+		const thumbTravel = optionsClientHeight - scrollbarThumbHeight;
+		if (scrollRange > 0 && thumbTravel > 0) {
+			menuElement.scrollTop =
+				scrollbarDragStart.scrollTop +
+				((event.clientY - scrollbarDragStart.pointerY) / thumbTravel) * scrollRange;
+			updateOptionsScrollMetrics();
+		}
+	}
+
+	function stopScrollbarDrag() {
+		scrollbarDragStart = null;
+	}
+
 	$effect(() => {
 		if (!isOpen) {
 			return;
@@ -217,28 +275,30 @@
 		options;
 		const element = mode === 'select' && isOpen ? menuElement : undefined;
 		if (!element) {
-			optionsHaveScrollbar = false;
+			optionsClientHeight = 0;
+			optionsScrollHeight = 0;
+			optionsScrollTop = 0;
 			return;
 		}
 
-		const updateScrollbarSpace = () => {
-			optionsHaveScrollbar = element.scrollHeight > element.clientHeight;
-		};
-		const resizeObserver = new ResizeObserver(updateScrollbarSpace);
-		const mutationObserver = new MutationObserver(updateScrollbarSpace);
+		const resizeObserver = new ResizeObserver(updateOptionsScrollMetrics);
+		const mutationObserver = new MutationObserver(updateOptionsScrollMetrics);
 		resizeObserver.observe(element);
 		mutationObserver.observe(element, { childList: true, subtree: true, characterData: true });
-		updateScrollbarSpace();
+		element.addEventListener('scroll', updateOptionsScrollMetrics);
+		updateOptionsScrollMetrics();
 
 		return () => {
 			resizeObserver.disconnect();
 			mutationObserver.disconnect();
+			element.removeEventListener('scroll', updateOptionsScrollMetrics);
 		};
 	});
 </script>
 
 <div
 	class="dropdown"
+	data-variant={variant}
 	class:is-open={isOpen}
 	class:action-dropdown={mode === 'actions'}
 	bind:this={rootElement}
@@ -312,8 +372,7 @@
 			<div class="menu">
 				<div
 					class="options dropdown-menu"
-					class:has-scrollbar={optionsHaveScrollbar}
-					data-scrollbar="visible"
+					data-scrollbar="hidden"
 					id={menuId}
 					role="listbox"
 					aria-label={label}
@@ -337,6 +396,19 @@
 						</button>
 					{/each}
 				</div>
+				{#if optionsScrollHeight > optionsClientHeight}
+					<div class="scrollbar-track" aria-hidden="true">
+						<div
+							class="scrollbar-thumb"
+							style:height="{scrollbarThumbHeight}px"
+							style:top="{scrollbarThumbTop}px"
+							onpointerdown={startScrollbarDrag}
+							onpointermove={dragScrollbarThumb}
+							onpointerup={stopScrollbarDrag}
+							onpointercancel={stopScrollbarDrag}
+						></div>
+					</div>
+				{/if}
 			</div>
 		{/if}
 	{/if}
@@ -475,8 +547,9 @@
 		left: 0;
 		z-index: 1;
 		display: flex;
-		flex-direction: column;
-		gap: 0;
+		flex-direction: row;
+		align-items: stretch;
+		gap: var(--musify-spacing-extra-small);
 		width: 100%;
 		padding: var(--musify-spacing-extra-small);
 		border: 1px solid var(--musify-color-border-subtle);
@@ -485,13 +558,34 @@
 		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);
 	}
 	.options {
+		flex: 1 1 auto;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		max-height: 240px;
 		overflow-y: auto;
 	}
-	.options.has-scrollbar {
-		padding-right: var(--musify-spacing-extra-small);
+	.scrollbar-track {
+		position: relative;
+		flex: 0 0 6px;
+		border-radius: 3px;
+		background:
+			linear-gradient(var(--musify-scrollbar-track), var(--musify-scrollbar-track)),
+			var(--musify-color-bg-surface);
+	}
+	.scrollbar-thumb {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 6px;
+		min-height: 20px;
+		border-radius: 3px;
+		background: var(--musify-color-icon-secondary);
+		cursor: grab;
+		touch-action: none;
+	}
+	.scrollbar-thumb:active {
+		cursor: grabbing;
 	}
 	.option {
 		box-sizing: border-box;
@@ -530,5 +624,15 @@
 	.option:disabled {
 		cursor: not-allowed;
 		opacity: 0.4;
+	}
+
+	.dropdown[data-variant='music'] .trigger {
+		border-radius: var(--musify-radius-medium);
+		font-size: var(--musify-font-size-label);
+		line-height: var(--musify-line-height-heading-small);
+	}
+
+	.dropdown[data-variant='music'] .options {
+		max-height: min(320px, 50vh);
 	}
 </style>

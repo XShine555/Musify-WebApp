@@ -1,17 +1,22 @@
 <script lang="ts">
-	import heartIcon from '@iconify-icons/ant-design/heart-outlined';
-	import listIcon from '@iconify-icons/ant-design/unordered-list-outlined';
-	import monitorIcon from '@iconify-icons/ant-design/desktop-outlined';
-	import repeatIcon from '@iconify-icons/ant-design/redo-outlined';
-	import shuffleIcon from '@iconify-icons/ant-design/retweet-outlined';
-	import skipBackIcon from '@iconify-icons/ant-design/step-backward-outlined';
-	import skipForwardIcon from '@iconify-icons/ant-design/step-forward-outlined';
-	import volumeIcon from '@iconify-icons/ant-design/sound-outlined';
-	import playIcon from '@iconify-icons/ant-design/caret-right-outlined';
+	import HeartIcon from '@iconify-svelte/material-symbols/favorite-outline-rounded';
+	import FilledHeartIcon from '@iconify-svelte/material-symbols/favorite';
+	import ListIcon from '@iconify-svelte/material-symbols/queue-music';
+	import MonitorIcon from '@iconify-svelte/material-symbols/desktop-windows-outline-rounded';
+	import VolumeOffIcon from '@iconify-svelte/material-symbols/volume-off-rounded';
+	import VolumeDownIcon from '@iconify-svelte/material-symbols/volume-down-rounded';
+	import VolumeUpIcon from '@iconify-svelte/material-symbols/volume-up';
+	import PauseIcon from '@iconify-svelte/material-symbols/pause-rounded';
+	import {
+		playArrowIcon,
+		playerRepeatIcon,
+		playerShuffleIcon,
+		skipNextIcon,
+		skipPreviousIcon
+	} from '#lib/icons/google-material';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
@@ -43,6 +48,7 @@
 		pendingActions?: boolean;
 		likePending?: boolean;
 		playbackUnavailable?: boolean;
+		nowPlayingHref?: string;
 	};
 
 	let {
@@ -58,8 +64,26 @@
 		isShuffling = false,
 		pendingActions = false,
 		likePending = pendingActions,
-		playbackUnavailable = false
+		playbackUnavailable = false,
+		nowPlayingHref = '/now-playing'
 	}: Props = $props();
+
+	const volumeIcon = $derived.by(() => {
+		if (isMuted || volume <= 0) {
+			return VolumeOffIcon;
+		}
+
+		return volume <= 0.5 ? VolumeDownIcon : VolumeUpIcon;
+	});
+
+	function handleVolumeInput(event: Event & { currentTarget: HTMLInputElement }) {
+		const nextVolume = event.currentTarget.valueAsNumber;
+		actions.onVolume(nextVolume);
+
+		if (isMuted && nextVolume > 0) {
+			actions.onMute();
+		}
+	}
 
 	function formatTime(seconds: number): string {
 		const wholeSeconds = Math.max(0, Math.floor(seconds));
@@ -72,19 +96,21 @@
 
 <footer aria-label="Playback controls">
 	<div class="current-track">
-		<div class="cover">
-			{#if track?.coverSrc}<CoverImage src={track.coverSrc} loading="eager" />{:else}<EmptyCover
-					type="song"
-				/>{/if}
-		</div>
+		{#if track}
+			<a class="cover" href={nowPlayingHref} aria-label="Open now playing">
+				<CoverImage src={track.coverSrc} loading="eager" />
+			</a>
+		{:else}
+			<div class="cover"></div>
+		{/if}
 		<div class="details">
 			<span class="title">{track?.title ?? ''}</span>
 			<span class="artist">{track?.artist ?? ''}</span>
 		</div>
 		<IconButton
 			label={isLiked ? 'Unlike track' : 'Like track'}
-			icon={heartIcon}
-			tone="accent"
+			icon={isLiked ? FilledHeartIcon : HeartIcon}
+			tone={isLiked ? 'accent' : 'secondary'}
 			aria-pressed={isLiked}
 			onclick={actions.onLike}
 			disabled={likePending || !track}
@@ -95,20 +121,20 @@
 		<div class="buttons">
 			<IconButton
 				label="Shuffle"
-				icon={shuffleIcon}
+				icon={playerShuffleIcon}
 				aria-pressed={isShuffling}
 				disabled={!track}
 				onclick={actions.onShuffle}
 			/>
 			<IconButton
 				label="Previous track"
-				icon={skipBackIcon}
+				icon={skipPreviousIcon}
 				disabled={!track}
 				onclick={actions.onPrevious}
 			/>
 			<IconButton
 				label={isPlaying ? 'Pause' : 'Play'}
-				icon={playIcon}
+				icon={isPlaying ? PauseIcon : playArrowIcon}
 				variant="play"
 				aria-pressed={isPlaying}
 				disabled={!track || playbackUnavailable}
@@ -116,27 +142,31 @@
 			/>
 			<IconButton
 				label="Next track"
-				icon={skipForwardIcon}
+				icon={skipNextIcon}
 				disabled={!track}
 				onclick={actions.onNext}
 			/>
 			<IconButton
 				label="Repeat"
-				icon={repeatIcon}
+				icon={playerRepeatIcon}
 				aria-pressed={isRepeating}
 				disabled={!track}
 				onclick={actions.onRepeat}
 			/>
 		</div>
-		<div class="progress">
+		<div
+			class="progress"
+			style:--time-width={`${Math.max(4, formatTime(durationSeconds).length)}ch`}
+		>
 			<span>{formatTime(positionSeconds)}</span>
 			<div class="progress-range">
 				<RangeSlider
 					label="Playback position"
 					max={durationSeconds}
+					step={0.1}
 					disabled={!track}
 					bind:value={positionSeconds}
-					onchange={(event) => actions.onSeek(event.currentTarget.valueAsNumber)}
+					oninput={(event) => actions.onSeek(event.currentTarget.valueAsNumber)}
 				/>
 			</div>
 			<span>{formatTime(durationSeconds)}</span>
@@ -146,7 +176,7 @@
 	<div class="device">
 		<IconButton
 			label="Playback device"
-			icon={monitorIcon}
+			icon={MonitorIcon}
 			disabled={pendingActions}
 			onclick={actions.onDevice}
 		/>
@@ -154,6 +184,7 @@
 			label={isMuted ? 'Unmute' : 'Mute'}
 			icon={volumeIcon}
 			aria-pressed={isMuted}
+			style="color: var(--musify-color-icon-secondary)"
 			onclick={actions.onMute}
 		/>
 		<div class="volume-range">
@@ -162,11 +193,11 @@
 				variant="volume"
 				max={1}
 				step={0.01}
-				bind:value={volume}
-				oninput={(event) => actions.onVolume(event.currentTarget.valueAsNumber)}
+				value={isMuted ? 0 : volume}
+				oninput={handleVolumeInput}
 			/>
 		</div>
-		<IconButton label="Open queue" icon={listIcon} disabled={!track} onclick={actions.onQueue} />
+		<IconButton label="Open queue" icon={ListIcon} disabled={!track} onclick={actions.onQueue} />
 	</div>
 </footer>
 
@@ -178,10 +209,16 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--musify-spacing-large);
-		height: 96px;
-		padding: var(--musify-spacing-small) var(--musify-spacing-triple-extra-large)
-			var(--musify-spacing-small) var(--musify-spacing-large);
-		background: var(--musify-color-bg-player);
+		min-height: 100%;
+		padding: 20px var(--musify-spacing-triple-extra-large) 20px var(--musify-spacing-large);
+		background: var(--musify-color-bg-base);
+		font-optical-sizing: none;
+		font-variation-settings: 'opsz' 14;
+		letter-spacing: var(--musify-letter-spacing-normal);
+	}
+
+	footer :global(button:not(:disabled)) {
+		cursor: pointer;
 	}
 
 	.current-track,
@@ -193,36 +230,58 @@
 	}
 
 	.current-track {
+		flex: 0 1 17.1875rem;
 		gap: var(--musify-spacing-small);
+		min-width: 0;
 	}
 
 	.cover {
-		width: 60px;
-		height: 60px;
+		display: block;
+		flex: 0 0 56px;
+		width: 56px;
+		height: 56px;
 		overflow: hidden;
-		border-radius: 10px;
+		border-radius: var(--musify-spacing-compact);
 		background: var(--musify-color-bg-image-placeholder);
+	}
+
+	.cover[href] {
+		color: inherit;
+		cursor: pointer;
+	}
+	.cover[href]:focus-visible {
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 3px;
 	}
 
 	.details {
 		display: flex;
 		flex-direction: column;
+		flex: 0 1 auto;
 		gap: var(--musify-spacing-minimal);
-		width: 98px;
+		max-width: 100%;
+		/* Keep the Figma text width as a minimum while longer titles can grow. */
+		min-width: 98px;
 		overflow: hidden;
 		white-space: nowrap;
 	}
 
 	.title {
-		font-size: var(--musify-font-size-navigation);
+		overflow: hidden;
+		font-size: var(--musify-font-size-small);
 		font-weight: 500;
-		line-height: var(--musify-line-height-size21);
+		line-height: var(--musify-line-height-large);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.artist {
+		overflow: hidden;
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-extra-small);
-		line-height: var(--musify-line-height-medium);
+		font-size: var(--musify-font-size-caption);
+		line-height: normal;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.playback {
@@ -230,32 +289,158 @@
 		flex-direction: column;
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
-		width: 346px;
-		flex-shrink: 0;
+		flex: 0 1 24.75rem;
+		min-width: 216px;
 	}
 
 	.buttons {
-		gap: var(--musify-spacing-extra-large);
+		gap: var(--musify-spacing-large);
+	}
+
+	.buttons :global(button:not([data-variant='play'])) {
+		width: 20px;
+		height: 20px;
+	}
+
+	.buttons :global(button:not([data-variant='play']) svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.buttons :global(button[data-variant='play']) {
+		width: 40px;
+		height: 40px;
+		color: var(--musify-color-text-on-accent);
+	}
+
+	.buttons :global(button[data-variant='play'] svg) {
+		width: 20px;
+		height: 20px;
+		transform: none;
 	}
 
 	.progress {
 		gap: var(--musify-spacing-medium);
+		width: 100%;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
 		font-weight: 500;
 		line-height: 14px;
+		font-variant-numeric: tabular-nums;
+	}
+	.progress > span {
+		/* Reserve time columns for the track duration, not the changing elapsed value. */
+		flex: 0 0 var(--time-width);
+	}
+	.progress > span:last-child {
+		text-align: right;
 	}
 
 	.progress-range {
-		width: 272px;
-		flex-shrink: 0;
+		flex: 1;
+		min-width: 0;
 	}
 
 	.device {
+		flex: 0 1 235px;
+		min-width: 124px;
 		gap: var(--musify-spacing-medium);
+		padding-right: 4px;
 	}
 
 	.volume-range {
-		width: 115px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	@container application (min-width: 769px) and (max-width: 1024px) {
+		footer {
+			padding-right: 20px;
+		}
+	}
+
+	@container application (max-width: 768px) {
+		footer {
+			justify-content: space-between;
+			gap: 0;
+			padding: var(--musify-spacing-small);
+		}
+
+		.current-track {
+			flex: 1;
+			gap: var(--musify-spacing-extra-small);
+			min-width: 0;
+		}
+
+		.cover {
+			flex: 0 0 48px;
+			height: 48px;
+		}
+
+		.details {
+			max-width: none;
+			min-width: 0;
+		}
+		.title {
+			font-size: var(--musify-font-size-small);
+			line-height: var(--musify-line-height-large);
+		}
+		.artist {
+			font-size: var(--musify-font-size-caption);
+			line-height: var(--musify-line-height-medium);
+		}
+
+		.current-track :global(button) {
+			width: 48px;
+			height: 48px;
+		}
+
+		.playback {
+			flex: 0 0 auto;
+			align-items: center;
+			min-width: 0;
+		}
+
+		.buttons {
+			justify-content: space-between;
+			gap: var(--musify-spacing-extra-small);
+		}
+
+		.buttons :global(button[data-variant='play']) {
+			position: relative;
+			width: 48px;
+			height: 48px;
+			background: transparent;
+		}
+		.buttons :global(button[data-variant='play']::before) {
+			content: '';
+			position: absolute;
+			inset: 4px;
+			border-radius: 50%;
+			background: var(--musify-color-accent-primary);
+		}
+		.buttons :global(button[data-variant='play'] svg) {
+			width: 20px;
+			height: 20px;
+			position: relative;
+		}
+
+		.buttons :global(button:not([data-variant='play']) svg) {
+			width: 16px;
+			height: 16px;
+		}
+
+		.buttons :global(button:nth-child(1)),
+		.buttons :global(button:nth-child(5)),
+		.progress,
+		.device {
+			display: none;
+		}
+
+		.buttons :global(button:nth-child(2)),
+		.buttons :global(button:nth-child(4)) {
+			width: 48px;
+			height: 48px;
+		}
 	}
 </style>

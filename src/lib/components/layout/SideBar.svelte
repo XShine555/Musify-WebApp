@@ -79,14 +79,15 @@
 		min-height: 0;
 		padding: var(--musify-spacing-large) var(--musify-spacing-medium);
 		overflow: auto;
-		background: var(--musify-color-bg-sidebar);
+		background: var(--musify-color-bg-base);
+		border-right: 1px solid var(--musify-color-border-subtle);
 	}
 
 	.desktop,
 	nav {
 		display: flex;
 		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
+		gap: var(--musify-spacing-small);
 	}
 
 	.brand {
@@ -94,7 +95,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		padding-bottom: var(--musify-spacing-small);
-		font-size: var(--musify-font-size-heading-large);
+		font-size: var(--musify-font-size-heading-medium);
 		font-weight: 600;
 		line-height: 34px;
 		letter-spacing: var(--musify-letter-spacing-normal);
@@ -117,14 +118,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
-		padding-block: var(--musify-spacing-extra-small);
+		padding-block: 0;
 	}
 
 	.playlist-link {
 		box-sizing: border-box;
 		display: flex;
 		min-width: 0;
-		min-height: 44px;
+		min-height: 40px;
 		align-items: center;
 		padding-inline: var(--musify-spacing-medium);
 		padding-block: 6px;
@@ -139,6 +140,11 @@
 	.playlist-link:hover {
 		background: var(--musify-color-bg-hover);
 		color: var(--musify-color-text-primary);
+	}
+
+	.playlist-link[aria-current='page'] {
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-secondary);
 	}
 
 	.playlist-name {

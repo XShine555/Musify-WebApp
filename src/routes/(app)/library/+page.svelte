@@ -1,5 +1,6 @@
 <script lang="ts">
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
+	import Icon from '@iconify/svelte';
 	import { beforeNavigate, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -47,6 +48,12 @@
 			</div>
 		{/if}
 	</header>
+	<nav class="mobile-shortcuts" aria-label="Library shortcuts">
+		<a href={theme === 'light' ? '/music?theme=light' : '/music'}>My songs</a>
+		<a href={theme === 'light' ? '/albums?theme=light' : '/albums'}>Albums</a>
+		<a href={theme === 'light' ? '/liked?theme=light' : '/liked'}>Favorites</a>
+		<a href={theme === 'light' ? '/upload?theme=light' : '/upload'}>Upload music</a>
+	</nav>
 	{#if data.library.length === 0}
 		<div class="empty-area">
 			<EmptyState
@@ -63,6 +70,14 @@
 		</div>
 	{:else}
 		<PlaylistGallery playlists={data.library} {theme} />
+		<button
+			class="mobile-create"
+			type="button"
+			aria-label="Create playlist"
+			onclick={() => (editorOpen = true)}
+		>
+			<Icon icon={plusIcon} width="24" height="24" />
+		</button>
 	{/if}
 
 	{#if editorOpen}
@@ -97,6 +112,17 @@
 		flex: 1 0 480px;
 		align-items: center;
 		justify-content: center;
+		min-width: 0;
+		border-radius: var(--musify-radius-extra-large);
+		background: var(--musify-color-bg-surface);
+	}
+	.empty-area :global(.empty-state) {
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		padding: var(--musify-spacing-extra-large);
+		gap: 20px;
+		justify-content: center;
 	}
 	header {
 		position: relative;
@@ -124,5 +150,71 @@
 		position: absolute;
 		right: 2px;
 		top: 20px;
+	}
+	.mobile-shortcuts,
+	.mobile-create {
+		display: none;
+	}
+
+	@container application (max-width: 768px) {
+		.library {
+			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+		}
+		.create-action {
+			display: none;
+		}
+		.mobile-shortcuts {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--musify-spacing-extra-small);
+		}
+		.mobile-shortcuts a {
+			display: grid;
+			place-items: center;
+			height: 48px;
+			border-radius: var(--musify-radius-fully-rounded);
+			background: var(--musify-color-bg-surface);
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-label);
+			font-weight: 500;
+			line-height: var(--musify-line-height-heading-small);
+			text-decoration: none;
+		}
+		.library :global(.gallery .card) {
+			flex-basis: calc((100% - var(--musify-spacing-medium)) / 2);
+			min-width: 0;
+			min-height: 240px;
+		}
+		.library :global(.gallery .cover) {
+			width: 100%;
+			height: auto;
+			aspect-ratio: 1;
+		}
+		.library .empty-area {
+			flex: 0 0 372px;
+			height: 372px;
+			margin-top: var(--musify-spacing-extra-small);
+		}
+		.empty-area :global(.empty-state) {
+			padding: var(--musify-spacing-extra-large);
+		}
+		.empty-area :global(.empty-state > button) {
+			min-height: 48px;
+			height: 48px;
+		}
+		.mobile-create {
+			position: sticky;
+			bottom: var(--musify-spacing-medium);
+			align-self: flex-end;
+			display: grid;
+			place-items: center;
+			flex: 0 0 56px;
+			width: 56px;
+			margin-top: auto;
+			border: 0;
+			border-radius: var(--musify-radius-large);
+			background: var(--musify-color-accent-primary);
+			color: var(--musify-color-text-on-accent);
+		}
 	}
 </style>

@@ -1,6 +1,6 @@
 import type { CatalogTrack } from '../types/music';
 
-export const layoutUser = { sub: 'layout-sample', name: 'Alex', email: '', picture: '' };
+export const layoutUser = { sub: 'layout-sample', name: 'ZITADEL Admin', email: '', picture: '' };
 
 export function createHomeLayoutFixture() {
 	const tracks: CatalogTrack[] = [
@@ -29,6 +29,13 @@ export function createHomeLayoutFixture() {
 		subtitle: 'Your playlist'
 	}));
 
+	const initialTrack: CatalogTrack = {
+		id: 'raging-wolf',
+		title: 'Raging Wolf',
+		artist: 'ZITADEL Admin',
+		durationSeconds: 166
+	};
+
 	return {
 		stats: { newSongs: '24', listeningTime: '8h 35m', streak: '7 days' },
 		recentTracks: tracks,
@@ -43,6 +50,6 @@ export function createHomeLayoutFixture() {
 			metadata: '7 songs · 27 minutes',
 			mostPlayedTracks: tracks.slice(0, 5)
 		},
-		initialPlayback: { tracks: tracks.slice(0, 7), positionSeconds: 84, volume: 0.67 }
+		initialPlayback: { tracks: [initialTrack], positionSeconds: 19, volume: 0.67 }
 	};
 }

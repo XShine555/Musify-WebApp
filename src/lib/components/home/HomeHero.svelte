@@ -22,7 +22,7 @@
 	}: Props = $props();
 </script>
 
-<section class="hero" aria-label="Your day, your rhythm">
+<section class="hero" class:anonymous={anonymousPreview} aria-label="Your day, your rhythm">
 	<div class="introduction" class:no-actions={!showActions}>
 		<h2>{anonymousPreview ? 'Descubre tu próxima canción.' : 'Your day, your rhythm.'}</h2>
 		<p class="description">
@@ -68,7 +68,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-extra-large);
 		height: 242px;
-		padding: var(--musify-spacing-large);
+		padding: var(--musify-spacing-extra-large);
 		border-radius: var(--musify-radius-extra-large);
 		overflow: hidden;
 		color: var(--musify-color-text-primary);
@@ -103,6 +103,7 @@
 
 	.description {
 		max-width: 455px;
+		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
 		font-weight: 500;
 		line-height: normal;
@@ -115,10 +116,13 @@
 		gap: var(--musify-spacing-small) var(--musify-spacing-large);
 		padding-top: var(--musify-spacing-medium);
 	}
+	.actions :global(button) {
+		font-size: var(--musify-font-size-small);
+	}
 
 	a {
 		color: inherit;
-		font-size: var(--musify-font-size-label);
+		font-size: var(--musify-font-size-small);
 		font-weight: 500;
 		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
@@ -141,7 +145,7 @@
 
 	dt {
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-caption);
+		font-size: var(--musify-font-size-small);
 		font-weight: 400;
 		line-height: var(--musify-line-height-medium);
 	}
@@ -150,5 +154,21 @@
 		font-size: var(--musify-font-size-metric);
 		font-weight: 500;
 		line-height: var(--musify-line-height-page-title);
+	}
+
+	@container application (max-width: 1024px) and (min-width: 769px) {
+		.hero {
+			height: auto;
+			min-height: 240px;
+		}
+	}
+
+	@container application (max-width: 768px) {
+		.hero.anonymous {
+			height: 254px;
+		}
+		.statistics {
+			display: none;
+		}
 	}
 </style>

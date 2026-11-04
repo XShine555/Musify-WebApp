@@ -23,24 +23,62 @@
 		...attributes
 	}: Props = $props();
 
+	let pointerStartX = $state<number | null>(null);
+	let isDragging = $state(false);
+
+	function startPointerInteraction(event: PointerEvent) {
+		pointerStartX = event.clientX;
+		isDragging = false;
+	}
+
+	function movePointerInteraction(event: PointerEvent) {
+		if (pointerStartX !== null && Math.abs(event.clientX - pointerStartX) > 3) {
+			isDragging = true;
+		}
+	}
+
+	function endPointerInteraction() {
+		pointerStartX = null;
+		isDragging = false;
+	}
+
 	const fillPercentage = $derived(
 		max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0
 	);
 </script>
 
-<div data-variant={variant} style:--fill-percentage={`${fillPercentage}%`}>
+<div
+	data-variant={variant}
+	data-dragging={isDragging}
+	style:--fill-percentage={`${fillPercentage}%`}
+	style:--thumb-position={`${fillPercentage}cqw`}
+>
 	<span class="track" aria-hidden="true">
 		<span class="fill"></span>
 	</span>
 	{#if variant === 'progress'}
 		<span class="thumb" aria-hidden="true"></span>
 	{/if}
-	<input {...attributes} type="range" aria-label={label} {min} {max} {step} bind:value />
+	<input
+		{...attributes}
+		type="range"
+		aria-label={label}
+		{min}
+		{max}
+		{step}
+		bind:value
+		onpointerdown={startPointerInteraction}
+		onpointermove={movePointerInteraction}
+		onpointerup={endPointerInteraction}
+		onpointercancel={endPointerInteraction}
+		onlostpointercapture={endPointerInteraction}
+	/>
 </div>
 
 <style>
 	div {
 		position: relative;
+		container-type: inline-size;
 		width: 100%;
 		height: 12px;
 	}
@@ -65,17 +103,38 @@
 
 	.thumb {
 		position: absolute;
-		left: clamp(6px, var(--fill-percentage), calc(100% - 6px));
+		z-index: 1;
+		top: 0;
+		left: -6px;
+		display: block;
 		width: 12px;
 		height: 12px;
-		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-color-accent-primary);
-		transform: translateX(-50%);
+		/* Move a composited layer so fractional positions do not repaint the circle. */
+		transform: translate3d(var(--thumb-position), 0, 0);
+		will-change: transform;
 		pointer-events: none;
+		border-radius: 50%;
+		background: var(--musify-color-accent-primary);
 	}
 
 	div[data-variant='volume'] .fill {
 		background: var(--musify-color-text-primary);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		div[data-variant='progress'] .fill {
+			transition: width 250ms linear;
+		}
+
+		div[data-variant='progress'] .thumb {
+			transition: transform 250ms linear;
+		}
+
+		/* Animate clicks, but keep dragging directly aligned with the pointer. */
+		div[data-variant='progress'][data-dragging='true'] .fill,
+		div[data-variant='progress'][data-dragging='true'] .thumb {
+			transition: none;
+		}
 	}
 
 	input {
@@ -87,6 +146,11 @@
 		padding: 0;
 		appearance: none;
 		background: transparent;
+		cursor: pointer;
+	}
+
+	input:disabled {
+		cursor: default;
 	}
 
 	input::-webkit-slider-runnable-track {
@@ -95,7 +159,8 @@
 	}
 
 	input::-webkit-slider-thumb {
-		width: 12px;
+		/* A zero-width native thumb maps the pointer to the full visual track. */
+		width: 0;
 		height: 12px;
 		margin-top: -4px;
 		appearance: none;
@@ -108,7 +173,7 @@
 	}
 
 	input::-moz-range-thumb {
-		width: 12px;
+		width: 0;
 		height: 12px;
 		border: 0;
 		background: transparent;

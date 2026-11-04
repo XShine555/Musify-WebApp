@@ -2,6 +2,14 @@
 
 Audit date: 2026-10-09. Connected file: **Musify - MusicWebApp**.
 
+## Explore and Music refresh - 2026-11-02
+
+Fresh design contexts, component/icon joins and screenshots were inspected for Explore desktop `44:2064`, its content `44:2066`, mobile content `441:25351`, Music desktop `349:5700`, header `349:5731`, toolbar `349:6121`, table header `349:6139`, rows `349:6166` / `349:6168`, and mobile `441:27505`. Empty states use `186:5385` and `441:27012`; the filter menu uses `I432:33350;334:19439`. Motion inventories are complete and report no animations. Figwright still warns that its plugin is older than the server, so browser verification supplements these reads.
+
+Explore retains its 620 px desktop and 342 px mobile wrapping genre group, with 30 px neutral pills and 16 px gaps. Music now separates its two 200 x 44 px dropdowns from the 480 x 44 px song search, uses the 26 px Uploaded songs heading, and renders the 1604 x 705 px table panel. Column proportions follow the source's 128 / 266.125 / 208.375 / 208.375 / 208.375 / 208.375 / 208.375 / 168 px widths. Rows are 72 px tall, growing to 92 px for two wrapped genre lines; covers are 48 px. Author/genre pills are neutral and rounded, statuses have no background, and edit/delete controls appear on hover or keyboard focus. Existing components are reused with explicit presentation variants. Navigation and search use local Google Material icon data.
+
+Added displays the existing API's track creation timestamp in UTC; unavailable or malformed dates stay blank. This is an uploaded-song date, never a favorite-added timestamp. Real artwork and metadata remain live content instead of being replaced with Figma samples. Editing remains a local visual state: saving existing songs and adding authors/genres stay inactive until their existing API integration is available; Cancel and Escape close the editor. Home and queue scrollbar visibility and the user's player refinements remain independent requirements.
+
 ## User-authorized brand alignment
 
 The desktop SideBar uses `symbol-centered.svg`; the original dark/light exports remain unchanged as references. The user requested more even geometry and separation. The centered asset keeps the 36 x 27 viewBox and gradient color range, and uses four equal-width bars on a regular 5-unit pitch, centered at y=13.5, with a 5-unit gap before the separate play mark. Both themes use this shared asset because the exported theme variants have identical geometry and colors. This redraw is not claimed as an unchanged Figma export. The inspected tablet accent square remains separate.
@@ -117,8 +125,8 @@ Token naming keeps `sidebar` and `placeholder` as complete words, including when
 
 | Figma component           | Node ID   | Returned contract                                            | Planned ownership                                         |
 | ------------------------- | --------- | ------------------------------------------------------------ | --------------------------------------------------------- |
-| NavigationItem            | `8:172`   | Text label; State: Active or Default                         | `Src/lib/`                                      |
-| Button                    | `8:8`     | Text label; Style: Primary or Secondary; State: Default only | `Src/lib/`                                          |
+| NavigationItem            | `8:172`   | Text label; State: Active or Default                         | `Src/lib/`                                                |
+| Button                    | `8:8`     | Text label; Style: Primary or Secondary; State: Default only | `Src/lib/`                                                |
 | Switch/PlaylistVisibility | `46:2692` | Component set found; property inspection pending             | Feature-specific presentation; placement after inspection |
 | UploadStatus              | `20:355`  | Component set found; property inspection pending             | Upload presentation                                       |
 | SongStatus                | `22:911`  | Component set found; property inspection pending             | Shared music presentation if actual reuse is confirmed    |
@@ -287,8 +295,8 @@ Shared controls and the reusable shell sections are implemented. The user-select
 
 ## First reusable components — 2026-10-09
 
-| Component      | Dark source                                  | Light source                                             | Implementation                            |
-| -------------- | -------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- |
+| Component      | Dark source                                  | Light source                                             | Implementation                                    |
+| -------------- | -------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
 | Button         | Set `8:8`, primary `8:4`, secondary `8:6`    | Set `141:8584`, primary `141:8585`, secondary `141:8587` | `Src/lib/components/ui/Button.svelte`             |
 | NavigationItem | Set `8:172`, active `8:164`, default `8:168` | Set `141:8577`, active `141:8578`, default `141:8581`    | `Src/lib/components/layout/NavigationItem.svelte` |
 

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import closeIcon from '@iconify-icons/ant-design/close-outlined';
+	import CloseIcon from '@iconify-svelte/material-symbols/close';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
@@ -13,6 +12,7 @@
 		tracks: readonly CatalogTrack[];
 		removalPending: boolean;
 		collectionKind?: 'favorites' | 'playlist';
+		activeTrackId?: string | null;
 		playbackUnavailable?: boolean;
 		query?: string;
 		onSelect: (index: number) => void;
@@ -22,6 +22,7 @@
 		tracks,
 		removalPending,
 		collectionKind = 'favorites',
+		activeTrackId = null,
 		playbackUnavailable = false,
 		query = $bindable(''),
 		onSelect,
@@ -50,101 +51,189 @@
 </script>
 
 <div class="collection-table">
-	<div class="filters">
+	<div class="mobile-list">
 		<SearchField
 			label="Search collection songs"
-			placeholder={collectionKind === 'favorites'
-				? 'Search your favorite songs…'
-				: 'Search songs in this playlist…'}
+			placeholder="Search this playlist..."
 			icon={searchIcon}
 			variant="table"
 			bind:value={query}
-			oninput={() => (pageNumber = 1)}
 		/>
-		<SelectField
-			label="Filter by genre"
-			disabled
-			title="Genre information is unavailable for this collection"
-			><option value="">All genres</option></SelectField
-		>
-		<SelectField
-			label="Filter by added date"
-			disabled
-			title="Added dates are not available from the API"
-			><option value="">Date added</option></SelectField
-		>
-		<SelectField label="Sort songs" bind:value={sort} onchange={() => (pageNumber = 1)}
-			><option value="recent">Most recent</option><option value="title">Title A-Z</option><option
-				value="duration">Duration</option
-			></SelectField
-		>
+		<div class="mobile-items">
+			{#each tracks as track, index (track.id)}
+				<button
+					type="button"
+					data-context-menu-kind="track"
+					data-track-id={track.id}
+					data-track-title={track.title}
+					data-track-artist={track.artist}
+					data-track-duration={track.durationSeconds}
+					data-track-cover={track.coverSrc ?? ''}
+					data-playback-available={!playbackUnavailable}
+					disabled={playbackUnavailable}
+					onclick={() => onSelect(index)}
+				>
+					<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
+					<span class="mobile-details"><span>{track.title}</span><small>{track.artist}</small></span
+					>
+				</button>
+			{/each}
+		</div>
 	</div>
-	<div class="table-scroll">
-		<table aria-label={collectionKind === 'playlist' ? 'Playlist songs' : 'Favorite songs'}>
-			<colgroup
-				><col class="number-column" /><col class="title-column" /><col class="album-column" /><col
-					class="added-column"
-				/><col class="duration-column" /><col class="actions-column" /></colgroup
+	<div class="desktop-table">
+		<div class="filters">
+			<SearchField
+				label="Search collection songs"
+				placeholder={collectionKind === 'favorites'
+					? 'Search your favorite songs…'
+					: 'Search songs in this playlist…'}
+				icon={searchIcon}
+				variant="table"
+				bind:value={query}
+				oninput={() => (pageNumber = 1)}
+			/>
+			<SelectField
+				label="Filter by genre"
+				disabled
+				title="Genre information is unavailable for this collection"
+				><option value="">All genres</option></SelectField
 			>
-			<thead
-				><tr
-					><th scope="col">#</th><th scope="col" class="title">Title</th><th
-						scope="col"
-						class="album">Album</th
-					><th scope="col" class="added">Added</th><th scope="col">Duration</th><th scope="col"
-						>Actions</th
-					></tr
-				></thead
+			<SelectField
+				label="Filter by added date"
+				disabled
+				title="Added dates are not available from the API"
+				><option value="">Date added</option></SelectField
 			>
-			<tbody>
-				{#each visibleTracks as { track, index }, rowIndex (track.id)}
-					<tr>
-						<td>{(currentPage - 1) * 8 + rowIndex + 1}</td>
-						<td class="title"
-							><button
-								class="song"
-								type="button"
-								data-context-menu-kind="track"
-								data-track-id={track.id}
-								data-track-title={track.title}
-								data-track-artist={track.artist}
-								data-track-duration={track.durationSeconds}
-								data-track-cover={track.coverSrc ?? ''}
-								data-playback-available={!playbackUnavailable}
-								disabled={playbackUnavailable}
-								aria-label={`Play ${track.title} by ${track.artist}`}
-								onclick={() => onSelect(index)}
-								><span class="cover"
-									>{#if track.coverSrc}<CoverImage src={track.coverSrc} />{/if}</span
-								><span class="details"
-									><span class="song-title">{track.title}</span><span class="artist"
-										>{track.artist}</span
-									></span
-								></button
-							></td
-						>
-						<td class="album" aria-label="Album unavailable"></td>
-						<td class="added" aria-label="Added date unavailable"></td>
-						<td>{formatDuration(track.durationSeconds)}</td>
-						<td
-							><button
-								class="remove"
-								type="button"
-								aria-label={`Remove ${track.title} from ${collectionKind}`}
-								disabled={removalPending}
-								onclick={() => onRemove(track.id)}
-								><Icon icon={closeIcon} width="16" height="16" /></button
-							></td
-						>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+			<SelectField label="Sort songs" bind:value={sort} onchange={() => (pageNumber = 1)}
+				><option value="recent">Most recent</option><option value="title">Title A-Z</option><option
+					value="duration">Duration</option
+				></SelectField
+			>
+		</div>
+		<div class="table-scroll">
+			<table aria-label={collectionKind === 'playlist' ? 'Playlist songs' : 'Favorite songs'}>
+				<colgroup
+					><col class="number-column" /><col class="title-column" /><col class="album-column" /><col
+						class="added-column"
+					/><col class="duration-column" /><col class="actions-column" /></colgroup
+				>
+				<thead
+					><tr
+						><th scope="col">#</th><th scope="col" class="title">Title</th><th
+							scope="col"
+							class="album">Album</th
+						><th scope="col" class="added">Added</th><th scope="col">Duration</th><th scope="col"
+							>Actions</th
+						></tr
+					></thead
+				>
+				<tbody>
+					{#each visibleTracks as { track, index }, rowIndex (track.id)}
+						<tr class:active={track.id === activeTrackId}>
+							<td>{(currentPage - 1) * 8 + rowIndex + 1}</td>
+							<td class="title"
+								><button
+									class="song"
+									type="button"
+									data-context-menu-kind="track"
+									data-track-id={track.id}
+									data-track-title={track.title}
+									data-track-artist={track.artist}
+									data-track-duration={track.durationSeconds}
+									data-track-cover={track.coverSrc ?? ''}
+									data-playback-available={!playbackUnavailable}
+									disabled={playbackUnavailable}
+									aria-label={`Play ${track.title} by ${track.artist}`}
+									onclick={() => onSelect(index)}
+									><span class="cover"><CoverImage src={track.coverSrc} /></span><span class="details"
+										><span class="song-title">{track.title}</span><span class="artist"
+											>{track.artist}</span
+										></span
+									></button
+								></td
+							>
+							<td class="album" aria-label="Album unavailable">-</td>
+							<td class="added" aria-label="Added date unavailable"></td>
+							<td>{formatDuration(track.durationSeconds)}</td>
+							<td
+								><button
+									class="remove"
+									type="button"
+									aria-label={`Remove ${track.title} from ${collectionKind}`}
+									disabled={removalPending}
+									onclick={() => onRemove(track.id)}><CloseIcon width="16" height="16" /></button
+								></td
+							>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		{#if tracks.length > 8}<TablePagination total={tracks.length} bind:page={pageNumber} />{/if}
 	</div>
-	<TablePagination total={tracks.length} bind:page={pageNumber} />
 </div>
 
 <style>
+	.mobile-list {
+		display: none;
+	}
+	.desktop-table {
+		display: contents;
+	}
+	@container application (max-width: 768px) {
+		.desktop-table {
+			display: none;
+		}
+		.mobile-list {
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-small);
+		}
+		.mobile-items {
+			overflow: hidden;
+			border-radius: var(--musify-radius-large);
+			background: var(--musify-color-bg-surface);
+		}
+		.mobile-items button {
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: var(--musify-spacing-medium);
+			width: 100%;
+			height: 80px;
+			padding: var(--musify-spacing-small) var(--musify-spacing-medium);
+			border: 0;
+			background: transparent;
+			color: var(--musify-color-text-primary);
+			font: inherit;
+			text-align: left;
+		}
+		.mobile-cover {
+			flex: 0 0 48px;
+			height: 48px;
+			overflow: hidden;
+			border-radius: var(--musify-radius-small);
+			background: var(--musify-color-bg-image-placeholder);
+		}
+		.mobile-details {
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+			font-size: var(--musify-font-size-small);
+			line-height: var(--musify-line-height-large);
+		}
+		.mobile-details span,
+		.mobile-details small {
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+		.mobile-details small {
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-extra-small);
+			line-height: var(--musify-line-height-medium);
+		}
+	}
 	.collection-table {
 		overflow: hidden;
 		border-radius: var(--musify-radius-large);
@@ -162,12 +251,15 @@
 		padding: 0 16px;
 	}
 	.table-scroll {
+		min-width: 0;
+		margin-inline: var(--musify-spacing-medium);
 		overflow-x: auto;
 	}
 	table {
 		width: 100%;
-		min-width: 960px;
-		border-collapse: collapse;
+		min-width: 0;
+		border-collapse: separate;
+		border-spacing: 0;
 		table-layout: fixed;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
@@ -199,7 +291,7 @@
 	}
 	th {
 		height: 40px;
-		background: var(--musify-color-bg-raised);
+		background: transparent;
 		font-size: var(--musify-font-size-label);
 		font-weight: 400;
 	}
@@ -207,14 +299,31 @@
 		height: 72px;
 		border-bottom: 1px solid var(--musify-color-border-subtle);
 	}
-	tbody tr:hover,
-	tbody tr:focus-within {
+	tbody tr:hover td,
+	tbody tr:focus-within td {
 		background: var(--musify-color-bg-elevated);
+	}
+	tbody tr:hover td:first-child,
+	tbody tr:focus-within td:first-child {
+		border-top-left-radius: var(--musify-radius-small);
+		border-bottom-left-radius: var(--musify-radius-small);
+	}
+	tbody tr:hover td:last-child,
+	tbody tr:focus-within td:last-child {
+		border-top-right-radius: var(--musify-radius-small);
+		border-bottom-right-radius: var(--musify-radius-small);
 	}
 	.title,
 	.album,
 	.added {
 		text-align: left;
+	}
+	.album,
+	.added,
+	tbody td:nth-child(5) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.title {
 		padding-inline: 16px;
@@ -245,6 +354,7 @@
 	.details {
 		display: flex;
 		flex-direction: column;
+		flex: 1 1 0;
 		gap: 2px;
 		min-width: 0;
 	}

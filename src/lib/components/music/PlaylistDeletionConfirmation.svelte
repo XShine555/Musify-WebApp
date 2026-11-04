@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CloseIcon from '@iconify-svelte/material-symbols/close';
 	import Button from '#lib/components/ui/Button.svelte';
 
 	type Props = {
@@ -22,9 +23,13 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="backdrop" role="presentation" onclick={(event) => {
-	if (event.target === event.currentTarget && !isBusy) onClose();
-}}>
+<div
+	class="backdrop"
+	role="presentation"
+	onclick={(event) => {
+		if (event.target === event.currentTarget && !isBusy) onClose();
+	}}
+>
 	<div
 		class="modal"
 		role="alertdialog"
@@ -32,39 +37,39 @@
 		aria-labelledby="playlist-deletion-heading"
 		aria-describedby="playlist-deletion-description"
 	>
-	<section>
-		<header>
-			<h2 id="playlist-deletion-heading">Delete {playlistName}?</h2>
-			<button
-				class="close"
-				type="button"
-				aria-label="Close delete playlist dialog"
-				disabled={isBusy}
-				onclick={onClose}>×</button
-			>
-		</header>
+		<section>
+			<header>
+				<h2 id="playlist-deletion-heading">Delete {playlistName}?</h2>
+				<button
+					class="close"
+					type="button"
+					aria-label="Close delete playlist dialog"
+					disabled={isBusy}
+					onclick={onClose}><CloseIcon width="24" height="24" /></button
+				>
+			</header>
 
-		<p id="playlist-deletion-description">
-			Are you sure you want to delete this playlist? This action cannot be undone.
-		</p>
+			<p id="playlist-deletion-description">
+				Are you sure you want to delete this playlist? This action cannot be undone.
+			</p>
 
-		{#if errorMessage}
-			<p class="error" role="alert">{errorMessage}</p>
-		{/if}
+			{#if errorMessage}
+				<p class="error" role="alert">{errorMessage}</p>
+			{/if}
 
-		<footer>
-			<Button
-				label="Cancel"
-				size="medium"
-				variant="secondary"
-				disabled={isBusy}
-				onclick={onClose}
-			/>
-			<button class="delete" type="button" disabled={isBusy || isUncertain} onclick={onConfirm}
-				>{isBusy ? 'Deleting...' : 'Delete playlist'}</button
-			>
-		</footer>
-	</section>
+			<footer>
+				<Button
+					label="Cancel"
+					size="medium"
+					variant="secondary"
+					disabled={isBusy}
+					onclick={onClose}
+				/>
+				<button class="delete" type="button" disabled={isBusy || isUncertain} onclick={onConfirm}
+					>{isBusy ? 'Deleting...' : 'Delete playlist'}</button
+				>
+			</footer>
+		</section>
 	</div>
 </div>
 
@@ -81,7 +86,7 @@
 	.modal {
 		box-sizing: border-box;
 		width: 480px;
-		max-width: calc(100vw - 32px);
+		max-width: calc(100vw - 48px);
 		padding: var(--musify-spacing-large) var(--musify-spacing-extra-large);
 		border: 0;
 		border-radius: var(--musify-radius-large);
@@ -120,13 +125,13 @@
 		font: inherit;
 	}
 	.close {
+		display: grid;
+		place-items: center;
 		flex-shrink: 0;
 		border: 0;
 		padding: 0;
 		background: transparent;
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-heading-large);
-		line-height: var(--musify-line-height-size28);
 	}
 	footer {
 		display: flex;

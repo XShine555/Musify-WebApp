@@ -7,9 +7,7 @@
 	import HomeHero from '#lib/components/home/HomeHero.svelte';
 	import RecentSongs from '#lib/components/home/RecentSongs.svelte';
 	import CollectionShelf from '#lib/components/home/CollectionShelf.svelte';
-	import FeaturedPlaylist from '#lib/components/home/FeaturedPlaylist.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import NowPlayingQueue from '#lib/components/player/NowPlayingQueue.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -18,15 +16,6 @@
 		data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login'
 	);
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	const snapshot = $derived(playback.snapshot);
-	const currentTrack = $derived(
-		snapshot?.queue[snapshot.currentIndex] ?? data.home.initialPlayback?.tracks[0] ?? null
-	);
-	const upcomingTracks = $derived(
-		snapshot?.queue.slice(snapshot.currentIndex + 1) ??
-			data.home.initialPlayback?.tracks.slice(1) ??
-			[]
-	);
 	const hasHomeContent = $derived(
 		data.home.recentTracks.length > 0 ||
 			data.home.mixes.length > 0 ||
@@ -74,35 +63,23 @@
 <svelte:head><title>Home - Musify</title></svelte:head>
 
 <div class="page-content">
-	<div class="discovery" data-scrollbar="hidden">
-		<HomeHero
-			stats={homeStats}
-			anonymousPreview={isNoLoginPreview}
-			exploreHref={page.url.searchParams.get('theme') === 'light'
-				? '/explore?theme=light'
-				: '/explore'}
-			showActions={hasHomeContent}
-			onListen={listenNow}
-			canListen={!data.isIllustrative &&
-				(data.home.recentTracks.length > 0 || data.home.mixes.some((mix) => mix.tracks.length > 0))}
-		/>
+	<div class="discovery">
+		<div class="hero-section" class:empty={!hasHomeContent}>
+			<HomeHero
+				stats={homeStats}
+				anonymousPreview={isNoLoginPreview}
+				exploreHref={page.url.searchParams.get('theme') === 'light'
+					? '/explore?theme=light'
+					: '/explore'}
+				showActions={hasHomeContent}
+				onListen={listenNow}
+				canListen={!data.isIllustrative &&
+					(data.home.recentTracks.length > 0 ||
+						data.home.mixes.some((mix) => mix.tracks.length > 0))}
+			/>
+		</div>
 		{#if hasHomeContent}
 			<RecentSongs tracks={data.home.recentTracks} onSelect={selectTrack} />
-
-			{#if data.home.featured}
-				<FeaturedPlaylist
-					playbackUnavailable
-					playlist={data.home.featured.playlist}
-					metadata={data.home.featured.metadata}
-					mostPlayedTracks={data.home.featured.mostPlayedTracks}
-					onPlay={() => selectTrack(data.home.recentTracks[0].id)}
-					onShuffle={() =>
-						selectTrack(
-							data.home.recentTracks[Math.floor(Math.random() * data.home.recentTracks.length)].id
-						)}
-					onSelectTrack={selectTrack}
-				/>
-			{/if}
 			<CollectionShelf
 				collections={data.home.mixes}
 				variant="mixes"
@@ -122,47 +99,30 @@
 			/>
 		{:else}
 			{#if isNoLoginPreview}
-				<EmptyState
-					title="No podemos guardar tus gustos"
-					description="No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
-					icon={searchIcon}
-					actionLabel="Iniciar sesión"
-					actionHref="/auth/login?returnTo=%2F"
-				/>
+				<div class="home-no-login">
+					<EmptyState
+						title="No podemos guardar tus gustos"
+						description="No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
+						icon={searchIcon}
+						actionLabel="Iniciar sesión"
+						actionHref="/auth/login?returnTo=%2F"
+					/>
+				</div>
 			{:else}
-				<EmptyState
-					title="You haven't explored anything yet."
-					description="Discover new music and find something you'll love."
-					icon={searchIcon}
-					actionLabel="Explore music"
-					actionHref={page.url.searchParams.get('theme') === 'light'
-						? '/explore?theme=light'
-						: '/explore'}
-				/>
+				<div class="home-empty">
+					<EmptyState
+						title="You haven't explored anything yet."
+						description="Discover new music and find something you'll love."
+						icon={searchIcon}
+						actionLabel="Explore music"
+						actionHref={page.url.searchParams.get('theme') === 'light'
+							? '/explore?theme=light'
+							: '/explore'}
+					/>
+				</div>
 			{/if}
 		{/if}
 	</div>
-
-	{#if playback.isQueueOpen && currentTrack}
-		<div class="queue">
-			<NowPlayingQueue
-				{currentTrack}
-				tracks={upcomingTracks}
-				isLiked={Boolean(playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))}
-				likePending={data.isIllustrative ||
-					!playback.librarySnapshot?.likedTrackIds ||
-					Boolean(playback.librarySnapshot?.pendingLikeId)}
-				onClose={() => {
-					playback.isQueueOpen = false;
-				}}
-				onLike={() => {
-					if (!data.isIllustrative) {
-						void playback.library?.toggleLike(currentTrack.id);
-					}
-				}}
-			/>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -170,8 +130,8 @@
 		box-sizing: border-box;
 		display: flex;
 		align-items: flex-start;
-		gap: 27px;
-		padding: 17px 40px 32px 38px;
+		gap: 38px;
+		padding: 17px 38px 0;
 		width: 100%;
 		height: 100%;
 		min-height: 0;
@@ -179,29 +139,66 @@
 	}
 
 	.discovery {
+		box-sizing: border-box;
 		display: flex;
-		flex: 1;
+		flex: 0 1 calc(100% + var(--musify-page-gutter));
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-large);
 		min-width: 0;
+		margin-right: calc(-1 * var(--musify-page-gutter));
 		height: 100%;
 		min-height: 0;
 		overflow: auto;
 		overscroll-behavior: contain;
-	}
-
-	.queue {
-		flex: 0 0 285px;
-		height: 100%;
-		min-height: 0;
+		padding-bottom: var(--musify-spacing-extra-large);
 	}
 
 	@container application (max-width: 1024px) {
 		.page-content {
-			padding: 17px 32px 32px;
+			padding: 17px 38px 0 32px;
 		}
-		.queue {
+	}
+	@container application (max-width: 1024px) and (min-width: 769px) {
+		.page-content {
+			padding-top: 26px;
+		}
+	}
+
+	@container application (max-width: 768px) {
+		.page-content {
+			padding: 16px 24px 0;
+		}
+
+		.hero-section {
 			display: none;
+		}
+
+		.hero-section.empty {
+			display: block;
+		}
+		.home-empty :global(.empty-state) {
+			padding-inline: 0;
+		}
+		.home-empty :global(.empty-state h2) {
+			font-size: var(--musify-font-size-large);
+		}
+		.home-empty :global(.empty-state p) {
+			text-wrap: pretty;
+		}
+		.home-empty :global(.empty-state button) {
+			min-height: 48px;
+		}
+		.home-no-login :global(.empty-state) {
+			height: auto;
+			min-height: 320px;
+			padding: var(--musify-spacing-large);
+			gap: var(--musify-spacing-medium);
+		}
+		.home-no-login :global(.empty-state h2) {
+			font-size: var(--musify-font-size-large);
+		}
+		.home-no-login :global(.empty-state button) {
+			min-height: 48px;
 		}
 	}
 </style>

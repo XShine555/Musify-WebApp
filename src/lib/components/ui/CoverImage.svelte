@@ -1,25 +1,30 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 
 	type Props = {
-		src: string;
+		src?: string;
 		loading?: 'lazy' | 'eager';
-		type?: 'song' | 'album' | 'playlist';
+		type?: 'song' | 'album' | 'playlist' | 'favorite';
 	};
 
 	let { src, loading = 'lazy', type = 'song' }: Props = $props();
 	let hasFailed = $state(false);
+	let imageElement = $state<HTMLImageElement>();
 
 	$effect(() => {
 		src;
-		hasFailed = false;
+		const currentImage = untrack(() => imageElement);
+		hasFailed = Boolean(currentImage?.complete && currentImage.naturalWidth === 0);
 	});
 </script>
 
-{#if hasFailed}
+{#if !src || hasFailed}
 	<EmptyCover {type} />
 {:else}
 	<img
+		bind:this={imageElement}
 		{src}
 		{loading}
 		alt=""

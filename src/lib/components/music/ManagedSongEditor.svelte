@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import { GENRES } from '#lib/data/upload';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import type { ManagedTrack } from '#lib/types/music';
@@ -119,12 +120,11 @@
 			<span id="genres-label">GENRES *</span>
 			<div class="genres">
 				{#each genres as genre (genre)}
-					<button
-						class="genre-pill"
-						type="button"
-						aria-label={`Remove ${genreDisplayName(genre)} genre`}
-						onclick={() => removeGenre(genre)}>{genreDisplayName(genre)}</button
-					>
+					<GenrePill
+						label={genre}
+						variant="neutral-rounded"
+						onRemove={() => removeGenre(genre)}
+					/>
 				{/each}
 				<select
 					aria-labelledby="genres-label"
@@ -291,27 +291,22 @@
 		gap: var(--musify-spacing-extra-small);
 		padding: var(--musify-spacing-extra-small);
 		border-radius: 10px;
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-surface);
 	}
 
-	.genre-pill {
-		padding: var(--musify-spacing-extra-extra-small) var(--musify-spacing-extra-small);
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-elevated);
+	.genres :global(.genre-pill[data-variant='neutral-rounded']) {
+		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-label);
-		font-weight: 400;
-		line-height: var(--musify-line-height-heading-small);
-		cursor: pointer;
+		padding-right: var(--musify-spacing-small);
 	}
 
 	select {
 		appearance: none;
 		width: 48px;
 		padding: 0;
+		color: var(--musify-color-text-secondary);
 		border: 0;
 		background: transparent;
-		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;

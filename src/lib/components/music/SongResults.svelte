@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
@@ -27,9 +26,7 @@
 			aria-label={`Play ${track.title} by ${track.artist}`}
 		>
 			<span class="cover" aria-hidden="true">
-				{#if track.coverSrc}<CoverImage src={track.coverSrc} />{:else}<EmptyCover
-						type="song"
-					/>{/if}
+				<CoverImage src={track.coverSrc} />
 			</span>
 			<span class="details"
 				><span class="title">{track.title}</span><span class="artist">{track.artist}</span></span
@@ -59,6 +56,14 @@
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
+	}
+	button:not(:disabled):focus-visible {
+		background: var(--musify-color-bg-raised);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		button:not(:disabled):hover {
+			background: var(--musify-color-bg-raised);
+		}
 	}
 	.cover {
 		display: block;
@@ -90,5 +95,18 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
+	}
+	@container application (max-width: 768px) {
+		.songs {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		button {
+			height: 72px;
+		}
+		.cover {
+			flex-basis: 48px;
+			width: 48px;
+			height: 48px;
+		}
 	}
 </style>

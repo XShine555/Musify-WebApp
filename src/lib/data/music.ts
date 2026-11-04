@@ -1,6 +1,6 @@
-import type { components } from '../api/schema';
-import type { ManagedTrack } from '../types/music';
-import { toCatalogTrack } from './home';
+import type { components } from '#lib/api/schema';
+import type { ManagedTrack } from '#lib/types/music';
+import { toCatalogTrack } from '#lib/data/home';
 
 export function toManagedTrack(
 	track: components['schemas']['TrackApplicationResponse']
@@ -13,7 +13,17 @@ export function toManagedTrack(
 		throw new Error('Musify returned invalid song processing metadata.');
 	}
 
-	return { ...toCatalogTrack(track), audioStatus: track.audioStatus, genres: [...track.tags] };
+	const createdAt =
+		typeof track.createdAt === 'string' && Number.isFinite(Date.parse(track.createdAt))
+			? track.createdAt
+			: undefined;
+
+	return {
+		...toCatalogTrack(track),
+		audioStatus: track.audioStatus,
+		genres: [...track.tags],
+		createdAt
+	};
 }
 
 export function describeProcessingStatus(status: ManagedTrack['audioStatus']) {

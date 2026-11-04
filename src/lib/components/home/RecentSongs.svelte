@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
 	type Props = {
@@ -38,13 +37,7 @@
 					onclick={() => onSelect(track.id)}
 					aria-label={`Play ${track.title} by ${track.artist}`}
 				>
-					<span class="cover" aria-hidden="true">
-						{#if track.coverSrc}
-							<CoverImage src={track.coverSrc} />
-						{:else}
-							<EmptyCover type="song" />
-						{/if}
-					</span>
+					<span class="cover" aria-hidden="true"><CoverImage src={track.coverSrc} /></span>
 					<span class="details">
 						<span class="title">{track.title}</span>
 						<span class="artist">{track.artist}</span>
@@ -76,12 +69,12 @@
 
 	h2 {
 		width: 224px;
-		height: 35.15418243408203px;
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-heading-medium);
 		font-weight: 600;
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight02);
+		height: 28px;
 	}
 
 	p {
@@ -93,9 +86,9 @@
 	}
 
 	.items {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--musify-spacing-large) var(--musify-spacing-small);
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 389px), 389px));
+		gap: var(--musify-spacing-medium);
 	}
 
 	button {
@@ -103,20 +96,31 @@
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
-		width: 272px;
-		height: 55px;
-		padding: 0;
+		width: 100%;
+		max-width: 389px;
+		height: 88px;
+		padding: var(--musify-spacing-small);
 		border: 0;
-		background: transparent;
+		border-radius: var(--musify-radius-medium);
+		background: var(--musify-color-bg-surface);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		text-align: left;
 	}
 
+	button:focus-visible {
+		background: var(--musify-color-bg-raised);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		button:hover {
+			background: var(--musify-color-bg-raised);
+		}
+	}
+
 	.cover {
-		flex: 0 0 55px;
-		height: 55px;
-		border-radius: 10px;
+		flex: 0 0 64px;
+		height: 64px;
+		border-radius: var(--musify-radius-small);
 		overflow: hidden;
 		background: var(--musify-color-bg-image-placeholder);
 	}
@@ -129,15 +133,15 @@
 	}
 
 	.title {
-		font-size: var(--musify-font-size-label);
+		font-size: var(--musify-font-size-medium);
 		font-weight: 500;
-		line-height: var(--musify-line-height-heading-small);
+		line-height: var(--musify-line-height-size21);
 	}
 
 	.artist {
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-caption);
-		line-height: var(--musify-line-height-medium);
+		font-size: var(--musify-font-size-label);
+		line-height: 17px;
 	}
 
 	.title,
@@ -148,14 +152,33 @@
 	}
 
 	@container application (max-width: 1024px) {
-		h2 {
-			height: 28px;
+		.items {
+			column-gap: var(--musify-spacing-extra-large);
 		}
+
 		p {
 			height: 17px;
 		}
+	}
+
+	@container application (max-width: 768px) {
+		p {
+			height: 21.343612670898438px;
+		}
 		.items {
-			gap: var(--musify-spacing-medium) var(--musify-spacing-extra-large);
+			column-gap: 0;
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		button {
+			width: 100%;
+			max-width: none;
+			height: 72px;
+		}
+
+		.cover {
+			flex-basis: 48px;
+			height: 48px;
 		}
 	}
 </style>
