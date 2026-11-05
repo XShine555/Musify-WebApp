@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 
-import type { components } from '../api/schema';
-import { toManagedTrack } from '../data/music';
-import { collectLibraryItems } from './library';
-import { unwrapApiResponse, type createTypedApiClient } from './api-client';
+import type { components } from '#lib/api/schema';
+import { toManagedTrack } from '#lib/data/music';
+import { collectLibraryItems } from '#lib/server/library';
+import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
 
 type ApiClient = ReturnType<typeof createTypedApiClient>;
 type TrackPage = components['schemas']['PaginatedResponseOfTrackApplicationResponse'];

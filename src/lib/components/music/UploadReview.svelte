@@ -1,5 +1,6 @@
 <script lang="ts">
-	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
+	import Icon from '@iconify/svelte';
+	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
@@ -141,7 +142,7 @@
 	<section class="mobile-review" aria-label="Review uploaded files">
 		<header class="mobile-header">
 			<button class="back" type="button" aria-label="Back to Music" onclick={onBack}>
-				<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+				<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
 			</button>
 			<div>
 				<h1>Review files</h1>
@@ -207,7 +208,7 @@
 	<div class="mobile-delete-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-title">
 		<section class="delete-confirmation">
 			<h2 id="remove-title">Remove this file?</h2>
-			<p class="delete-file-name">
+			<p>
 				{deleteConfirmationDraft.title || deleteConfirmationDraft.audio.name}
 			</p>
 			<p>Remove it from this upload.</p>
@@ -345,9 +346,6 @@
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
-	}
-	.delete-file-name {
-		margin-top: 0 !important;
 	}
 	.confirm-remove,
 	.keep-file {

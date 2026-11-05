@@ -1,6 +1,6 @@
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import type { Cookies } from '@sveltejs/kit';
-import type { Session } from '../types/auth';
+import type { Session } from '#lib/types/auth';
 
 export const SESSION_COOKIE = 'musify_web_app_session';
 export const SESSION_TTL = 7 * 24 * 60 * 60;

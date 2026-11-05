@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/tracks/[id]/cover';
 
 import { proxyArtwork } from '#lib/server/artwork';
 import { getApiBaseUrl } from '#lib/server/config';

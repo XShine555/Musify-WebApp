@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/tracks';
 import { createApiClient, unwrapApiResponse } from '#lib/server/api';
 
 export const GET: RequestHandler = async ({ locals, url, fetch }) => {

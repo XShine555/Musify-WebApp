@@ -2,6 +2,8 @@
 	import { tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import rightIcon from '@iconify-icons/ant-design/right-outlined';
+	import playNextIcon from '@iconify-icons/material-symbols/format-list-bulleted-add';
+	import queueIcon from '@iconify-icons/material-symbols/playlist-add';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
@@ -18,21 +20,15 @@
 	};
 	type MenuPosition = { left: number; top: number; submenuSide: 'left' | 'right' };
 
-	const MENU_WIDTH = 240;
-	const MENU_HEIGHT = 122;
-	const PICKER_WIDTH = 240;
-	const PICKER_HEIGHT = 192;
-	const PICKER_TOP = 79;
-	const MENU_GAP = 8;
-	const VIEWPORT_GUTTER = 8;
-
 	let { album, playlists, isIllustrative, enableContextMenu, mobile = false }: Props = $props();
 	let menuPosition = $state<MenuPosition | null>(null);
 	let isPlaylistPickerOpen = $state(false);
 	let playlistPickerCloseTimer: ReturnType<typeof setTimeout> | null = null;
+	let playlistPickerTop = $state(0);
 	let pendingPlaylistId = $state<string | null>(null);
 	let liveMessage = $state('');
 	let menuElement: HTMLDivElement | undefined = $state();
+	let playlistPickerElement: HTMLDivElement | undefined = $state();
 	let cardElement: HTMLElement | undefined = $state();
 
 	$effect(() => {
@@ -68,32 +64,77 @@
 		};
 	});
 
-	function calculateMenuPosition(clientX: number, clientY: number): MenuPosition {
-		const canOpenToRight =
-			clientX + MENU_WIDTH + MENU_GAP + PICKER_WIDTH <= window.innerWidth - VIEWPORT_GUTTER;
-		const submenuSide = canOpenToRight ? 'right' : 'left';
-		const pickerRows = Math.min(playlists.length, 4);
-		const pickerHeight = pickerRows * 42 + Math.max(0, pickerRows - 1) * 2 + 18;
-		const menuHeight = Math.max(MENU_HEIGHT, Math.min(PICKER_HEIGHT, pickerHeight) + PICKER_TOP);
-		const maximumLeft =
-			window.innerWidth - MENU_WIDTH - PICKER_WIDTH - MENU_GAP - VIEWPORT_GUTTER * 2;
-		const left = canOpenToRight
-			? Math.max(VIEWPORT_GUTTER, Math.min(clientX, maximumLeft))
-			: Math.max(VIEWPORT_GUTTER + PICKER_WIDTH + MENU_GAP, clientX - MENU_WIDTH);
-		const top = Math.max(
-			VIEWPORT_GUTTER,
-			Math.min(clientY, window.innerHeight - menuHeight - VIEWPORT_GUTTER)
+	function updateMenuPosition() {
+		const menuBounds = menuElement?.getBoundingClientRect();
+		if (!menuElement || !menuBounds) {
+			return;
+		}
+
+		const menuStyles = getComputedStyle(menuElement);
+		const menuGap = Number.parseFloat(menuStyles.getPropertyValue('--musify-context-menu-gap'));
+		const viewportGutter = Number.parseFloat(
+			menuStyles.getPropertyValue('--musify-menu-viewport-gutter')
+		);
+		const pickerBounds = isPlaylistPickerOpen
+			? playlistPickerElement?.getBoundingClientRect()
+			: undefined;
+		let submenuSide: MenuPosition['submenuSide'] = 'right';
+		let left = Math.max(
+			viewportGutter,
+			Math.min(menuBounds.left, window.innerWidth - menuBounds.width - viewportGutter)
+		);
+		let top = Math.max(
+			viewportGutter,
+			Math.min(menuBounds.top, window.innerHeight - menuBounds.height - viewportGutter)
 		);
 
-		return { left, top, submenuSide };
+		if (pickerBounds) {
+			const rightSpace = window.innerWidth - viewportGutter - menuBounds.right;
+			const leftSpace = menuBounds.left - viewportGutter;
+			const requiredPickerSpace = menuGap + pickerBounds.width;
+			submenuSide = rightSpace >= requiredPickerSpace || rightSpace >= leftSpace ? 'right' : 'left';
+
+			if (submenuSide === 'right') {
+				const maximumLeft =
+					window.innerWidth - viewportGutter - menuBounds.width - requiredPickerSpace;
+				left =
+					maximumLeft >= viewportGutter
+						? Math.max(viewportGutter, Math.min(menuBounds.left, maximumLeft))
+						: Math.max(
+								viewportGutter,
+								Math.min(menuBounds.left, window.innerWidth - menuBounds.width - viewportGutter)
+							);
+			} else {
+				const minimumLeft = viewportGutter + requiredPickerSpace;
+				const maximumLeft = window.innerWidth - viewportGutter - menuBounds.width;
+				left =
+					minimumLeft <= maximumLeft
+						? Math.max(minimumLeft, Math.min(menuBounds.left, maximumLeft))
+						: Math.max(viewportGutter, Math.min(menuBounds.left, maximumLeft));
+			}
+
+			const pickerTopOffset = pickerBounds.top - menuBounds.top;
+			const contentTopOffset = Math.min(0, pickerTopOffset);
+			const contentBottomOffset = Math.max(
+				menuBounds.height,
+				pickerTopOffset + pickerBounds.height
+			);
+			const minimumTop = viewportGutter - contentTopOffset;
+			const maximumTop = window.innerHeight - viewportGutter - contentBottomOffset;
+			top = Math.max(minimumTop, Math.min(menuBounds.top, maximumTop));
+		}
+
+		menuPosition = { left, top, submenuSide };
 	}
 
 	async function openMenu(clientX: number, clientY: number, focusMenuItem = false) {
 		clearPlaylistPickerCloseTimer();
-		menuPosition = calculateMenuPosition(clientX, clientY);
+		menuPosition = { left: clientX, top: clientY, submenuSide: 'right' };
 		isPlaylistPickerOpen = false;
+		await tick();
+		updateMenuPosition();
+
 		if (focusMenuItem) {
-			await tick();
 			menuElement?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
 		}
 	}
@@ -156,10 +197,14 @@
 		}, 120);
 	}
 
-	function openPlaylistPicker() {
+	async function openPlaylistPicker() {
 		clearPlaylistPickerCloseTimer();
 		if (playlists.length && pendingPlaylistId === null) {
+			const playlistTrigger = menuElement?.querySelector<HTMLElement>('.playlist-action');
+			playlistPickerTop = playlistTrigger?.offsetTop ?? 0;
 			isPlaylistPickerOpen = true;
+			await tick();
+			updateMenuPosition();
 		}
 	}
 
@@ -243,8 +288,7 @@
 
 {#if menuPosition}
 	<div
-		class="menu-positioner"
-		class:submenu-left={menuPosition.submenuSide === 'left'}
+		class="menu-positioner music-context-menu-positioner"
 		role="presentation"
 		onpointerenter={clearPlaylistPickerCloseTimer}
 		onpointerleave={schedulePlaylistPickerClose}
@@ -254,26 +298,11 @@
 	>
 		<div class="context-menu" role="menu" tabindex="-1" aria-label={`Acciones para ${album.title}`}>
 			<button class="menu-row unavailable" role="menuitem" type="button" disabled>
-				<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
-					<path
-						d="M2.25 9h6M2.25 4.5H12M2.25 13.5H12M13.5 6.75v4.5M11.25 9h4.5"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-					/>
-				</svg>
+				<Icon icon={playNextIcon} width="18" height="18" aria-hidden="true" />
 				<span>Reproducir a continuación</span>
 			</button>
 			<button class="menu-row unavailable" role="menuitem" type="button" disabled>
-				<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
-					<path
-						d="M2.25 9h9.75M2.25 4.5H12M2.25 13.5H7.5M10.5 4.5v9m0-1.5 1.5 3"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					/>
-				</svg>
+				<Icon icon={queueIcon} width="18" height="18" aria-hidden="true" />
 				<span>Añadir a la cola</span>
 			</button>
 			<button
@@ -295,8 +324,13 @@
 		{#if isPlaylistPickerOpen}
 			<PlaylistPicker
 				{playlists}
+				ariaLabel="Añadir álbum a una playlist"
+				anchorPosition={menuPosition}
 				{isIllustrative}
 				{pendingPlaylistId}
+				pickerTop={playlistPickerTop}
+				placement={menuPosition.submenuSide}
+				bind:pickerElement={playlistPickerElement}
 				onPointerEnter={clearPlaylistPickerCloseTimer}
 				onPointerLeave={schedulePlaylistPickerClose}
 				onSelect={addAlbumToPlaylist}
@@ -305,7 +339,7 @@
 	</div>
 {/if}
 
-<span class="visually-hidden" aria-live="polite">{liveMessage}</span>
+<span class="musify-visually-hidden" aria-live="polite">{liveMessage}</span>
 
 <style>
 	.card {
@@ -414,18 +448,12 @@
 	.menu-positioner {
 		position: fixed;
 		z-index: 1000;
-		width: 240px;
-	}
-	.menu-positioner.submenu-left :global(.picker) {
-		left: auto;
-		right: calc(100% + 8px);
 	}
 	.context-menu {
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		width: 240px;
-		height: 122px;
 		gap: 0;
 		padding: 6px;
 		border: 1px solid var(--musify-color-border-subtle);
@@ -476,15 +504,5 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-		clip-path: inset(50%);
 	}
 </style>

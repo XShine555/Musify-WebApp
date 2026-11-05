@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import type { PageServerLoad } from './$types';
+import type { PageServerLoad } from '#route-types/(app)/playlists/[id]';
 
 import { createApiClient, requireUser } from '#lib/server/api';
 import { isLayoutPreviewEnabled } from '#lib/server/config';

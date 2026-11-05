@@ -1,33 +1,13 @@
 import type { components } from '#lib/api/schema.d.ts';
 import type { CatalogTrack, MusicCollection } from '#lib/types/music';
+import {
+	formatTrackDuration,
+	requireMusicText as requireText,
+	requireNonnegativeMusicNumber as requireNonnegativeNumber,
+	toCatalogTrack
+} from '#lib/data/tracks';
 
 type ApiSchemas = components['schemas'];
-
-function requireText(value: unknown, field: string, allowEmpty = false): string {
-	if (typeof value !== 'string' || (!allowEmpty && !value.trim())) {
-		throw new Error(`Musify returned an invalid ${field}.`);
-	}
-
-	return value;
-}
-
-function requireNonnegativeNumber(value: number | string, field: string): number {
-	if (typeof value !== 'number' && typeof value !== 'string') {
-		throw new Error(`Musify returned an invalid ${field}.`);
-	}
-
-	if (typeof value === 'string' && !value.trim()) {
-		throw new Error(`Musify returned an invalid ${field}.`);
-	}
-
-	const numericValue = Number(value);
-
-	if (!Number.isFinite(numericValue) || numericValue < 0) {
-		throw new Error(`Musify returned an invalid ${field}.`);
-	}
-
-	return numericValue;
-}
 
 export function formatWeeklyListeningStats(stats: ApiSchemas['ListeningStatsResponse']) {
 	const newSongs = requireNonnegativeNumber(stats.tracksThisWeek, 'tracksThisWeek');
@@ -45,20 +25,6 @@ export function formatWeeklyListeningStats(stats: ApiSchemas['ListeningStatsResp
 		newSongs: String(newSongs),
 		listeningTime: `${hours}h ${minutes}m`,
 		streak: `${streakDays} ${streakDays === 1 ? 'day' : 'days'}`
-	};
-}
-
-export function toCatalogTrack(
-	track: Pick<ApiSchemas['TrackApplicationResponse'], 'id' | 'title' | 'artist' | 'duration'>
-): CatalogTrack {
-	const id = requireText(track.id, 'track ID');
-
-	return {
-		id,
-		title: requireText(track.title, 'track title'),
-		artist: requireText(track.artist ?? '', 'track artist', true),
-		coverSrc: `/api/tracks/${encodeURIComponent(id)}/cover?size=medium`,
-		durationSeconds: requireNonnegativeNumber(track.duration, 'track duration')
 	};
 }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
-	import AddIcon from '@iconify-svelte/material-symbols/add';
-	import CloseIcon from '@iconify-svelte/material-symbols/close';
+	import Icon from '@iconify/svelte';
+	import addIcon from '@iconify-icons/material-symbols/add';
+	import closeIcon from '@iconify-icons/material-symbols/close';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
@@ -98,8 +99,7 @@
 			type="button"
 			aria-label={`Change cover for ${draft.title}`}
 			{disabled}
-			onclick={() => coverInput.click()}
-			><CoverImage src={draft.coverSrc} /></button
+			onclick={() => coverInput.click()}><CoverImage src={draft.coverSrc} /></button
 		></td
 	>
 	<td
@@ -121,7 +121,7 @@
 				aria-label="Add author"
 				disabled
 				title="Additional authors are not supported by the API"
-				><AddIcon width="14" height="14" /></button
+				><Icon icon={addIcon} width="14" height="14" /></button
 			>
 		</div></td
 	>
@@ -133,7 +133,7 @@
 					{disabled}
 					onRemove={() => removeGenre(genre)}
 				/>{/each}<label class="add-genre"
-				><AddIcon width="14" height="14" /><select
+				><Icon icon={addIcon} width="14" height="14" /><select
 					aria-label={`Add genre to ${draft.title || draft.audio.name}`}
 					disabled={disabled || !genres.some(canAddGenre)}
 					value=""
@@ -166,7 +166,7 @@
 			type="button"
 			aria-label={`Remove ${draft.title || draft.audio.name}`}
 			{disabled}
-			onclick={onDelete}><CloseIcon width="16" height="16" /></button
+			onclick={onDelete}><Icon icon={closeIcon} width="16" height="16" /></button
 		></td
 	>
 </tr>

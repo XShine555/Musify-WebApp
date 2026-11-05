@@ -3,11 +3,9 @@
 	import type { IconifyIcon } from '@iconify/svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
-	type IconComponent = new (...args: any[]) => any;
-
 	type Props = Omit<HTMLButtonAttributes, 'children' | 'aria-label'> & {
 		label: string;
-		icon: IconifyIcon | IconComponent;
+		icon: IconifyIcon;
 		tone?: 'secondary' | 'accent' | 'danger';
 		variant?:
 			| 'inline'
@@ -30,12 +28,7 @@
 </script>
 
 <button {...attributes} {type} aria-label={label} data-variant={variant} data-tone={tone}>
-	{#if typeof icon === 'function'}
-		{@const MaterialIcon = icon}
-		<MaterialIcon width="24" height="24" aria-hidden="true" />
-	{:else}
-		<Icon {icon} width="24" height="24" stroke-width="1.8" aria-hidden="true" />
-	{/if}
+	<Icon {icon} width="24" height="24" aria-hidden="true" />
 </button>
 
 <style>
@@ -107,9 +100,5 @@
 	}
 	button[aria-pressed='true']:not([data-variant='play']):not([data-variant='playlist-play']) {
 		color: var(--musify-color-icon-accent);
-	}
-
-	button :global(svg [stroke-width]) {
-		stroke-width: 1.8px;
 	}
 </style>

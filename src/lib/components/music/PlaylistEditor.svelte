@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import Icon from '@iconify/svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import CloseIcon from '@iconify-svelte/material-symbols/close';
+	import closeIcon from '@iconify-icons/material-symbols/close';
 	import {
 		describePlaylistCover,
 		validateDescriptionChange,
@@ -37,12 +38,19 @@
 	const coverSrc = $derived(coverPreview ?? original?.coverSrc);
 
 	onMount(() => {
+		const trigger = document.activeElement;
 		dialog.showModal();
 
 		return () => {
 			abortController.abort();
 			dialog.close();
 			onBusy(false);
+
+			void tick().then(() => {
+				if (trigger instanceof HTMLElement && trigger.isConnected) {
+					trigger.focus();
+				}
+			});
 		};
 	});
 
@@ -129,7 +137,7 @@
 				type="button"
 				aria-label="Close playlist editor"
 				disabled={busy}
-				onclick={onClose}><CloseIcon width="24" height="24" /></button
+				onclick={onClose}><Icon icon={closeIcon} width="24" height="24" /></button
 			>
 		</header>
 

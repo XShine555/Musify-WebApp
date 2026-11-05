@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { proxyArtwork } from '../src/lib/server/artwork';
-import { toMixCollection, toMixTracks, toPlaylistCollection } from '../src/lib/data/home';
+import { proxyArtwork } from '#lib/server/artwork';
+import { toMixCollection, toMixTracks, toPlaylistCollection } from '#lib/data/home';
 
 describe('Artwork delivery', () => {
 	it('keeps user credentials server-side, validates size, and streams private image bytes', async () => {

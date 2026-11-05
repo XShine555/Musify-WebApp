@@ -71,25 +71,15 @@
 
 	/* Reserve a gutter around the 6px rail instead of placing it against the content. */
 	[data-theme]
-		:is(
-			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content),
-			.discovery
-		) {
+		:is(main[data-scroll-mode='page'], main[data-scroll-mode='regions'] > :not(.page-content)) {
 		scrollbar-gutter: stable;
 		padding-right: 0;
-	}
-
-	[data-theme] .queue-content > aside {
-		scrollbar-gutter: stable;
 	}
 
 	[data-theme]
 		:is(
 			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content),
-			.discovery,
-			.queue-content > aside
+			main[data-scroll-mode='regions'] > :not(.page-content)
 		)::-webkit-scrollbar {
 		width: var(--musify-page-gutter);
 	}
@@ -97,16 +87,12 @@
 	[data-theme]
 		:is(
 			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content),
-			.discovery,
-			.queue-content > aside
+			main[data-scroll-mode='regions'] > :not(.page-content)
 		)::-webkit-scrollbar-track,
 	[data-theme]
 		:is(
 			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content),
-			.discovery,
-			.queue-content > aside
+			main[data-scroll-mode='regions'] > :not(.page-content)
 		)::-webkit-scrollbar-thumb {
 		/* The Figma desktop rail sits 18px into the 38px gutter, leaving 14px outside. */
 		border-right: 14px solid transparent;
@@ -124,28 +110,17 @@
 		margin-bottom: var(--musify-spacing-extra-small);
 	}
 
-	[data-theme] :is(.discovery, .queue-content > aside)::-webkit-scrollbar-track {
-		margin-top: 0;
-		margin-bottom: var(--musify-spacing-extra-small);
-	}
-
 	@container application (max-width: 1024px) {
 		[data-theme]
 			:is(
 				main[data-scroll-mode='page'],
-				main[data-scroll-mode='regions'] > :not(.page-content),
-				.discovery,
-				.queue-content > aside
-			)
-			::-webkit-scrollbar-track,
+				main[data-scroll-mode='regions'] > :not(.page-content)
+			)::-webkit-scrollbar-track,
 		[data-theme]
 			:is(
 				main[data-scroll-mode='page'],
-				main[data-scroll-mode='regions'] > :not(.page-content),
-				.discovery,
-				.queue-content > aside
-			)
-			::-webkit-scrollbar-thumb {
+				main[data-scroll-mode='regions'] > :not(.page-content)
+			)::-webkit-scrollbar-thumb {
 			border-right: 7px solid transparent;
 			border-left: 11px solid transparent;
 			border-radius: 14px 10px 10px 14px / 3px;

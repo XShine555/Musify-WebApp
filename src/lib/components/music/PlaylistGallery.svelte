@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { PlaylistSummary } from '#lib/data/playlists';
+	import { themeHref } from '#lib/theme/navigation';
 
 	type Props = {
 		playlists: readonly (PlaylistSummary & { ownerLabel?: string })[];
@@ -19,7 +20,7 @@
 			data-playlist-name={playlist.name}
 			data-playlist-track-count={playlist.trackCount}
 			data-playlist-owned={!playlist.ownerLabel}
-			href={`/playlists/${encodeURIComponent(playlist.id)}${theme === 'light' ? '?theme=light' : ''}`}
+			href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
 		>
 			<span class="cover" aria-hidden="true">
 				<CoverImage src={playlist.coverSrc} type="playlist" />

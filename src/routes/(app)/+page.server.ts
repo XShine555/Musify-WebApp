@@ -1,14 +1,14 @@
 import { error } from '@sveltejs/kit';
 import { dev } from '$app/env';
-import type { PageServerLoad } from './$types';
+import type { PageServerLoad } from '#route-types/(app)';
 
 import {
 	formatWeeklyListeningStats,
-	toCatalogTrack,
 	toMixCollection,
 	toMixTracks,
 	toPlaylistCollection
 } from '#lib/data/home';
+import { toCatalogTrack } from '#lib/data/tracks';
 import { createApiClient, requireUser } from '#lib/server/api';
 import { loadHomeData } from '#lib/server/home';
 import { isLayoutPreviewEnabled } from '#lib/server/config';

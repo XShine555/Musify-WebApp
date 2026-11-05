@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/tracks/[id]/stream';
 
 import { parseTrackStream } from '#lib/data/playback';
 import { createApiClient, unwrapApiResponse } from '#lib/server/api';

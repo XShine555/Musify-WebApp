@@ -43,6 +43,7 @@
 	class:now-playing={nowPlaying}
 	class:queue-fullscreen-open={Boolean(queue) && queueOpen}
 	data-theme={theme}
+	data-app-shell
 >
 	<div class="body">
 		<div class="sidebar">{@render sidebar()}</div>

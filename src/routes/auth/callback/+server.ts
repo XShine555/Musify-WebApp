@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/auth/callback';
 import { getAuthSettings } from '#lib/server/config';
 import { FLOW_COOKIES, getOidcConfig, toSessionUser } from '#lib/server/oidc';
 import { createSessionCodec, writeSessionCookie } from '#lib/server/session';

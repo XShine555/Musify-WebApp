@@ -1,4 +1,4 @@
-import type { CatalogTrack } from '../types/music';
+import type { CatalogTrack } from '#lib/types/music';
 
 export type LibraryState = {
 	likedTrackIds: readonly string[] | null;

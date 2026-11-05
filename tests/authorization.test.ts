@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import * as oidc from 'openid-client';
 import { describe, expect, it } from 'vitest';
 
-import { createAuthorizationUrl } from '../src/lib/server/authorization';
+import { createAuthorizationUrl } from '#lib/server/authorization';
 
 const configuration = new oidc.Configuration(
 	{

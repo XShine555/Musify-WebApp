@@ -5,6 +5,7 @@
 	import SongResults from '#lib/components/music/SongResults.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]/songs';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -27,10 +28,8 @@
 <svelte:head><title>Created songs - Musify</title></svelte:head>
 
 <div class="created-songs">
-	<a
-		href={'/user/' +
-			encodeURIComponent(page.params.id!) +
-			(page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '')}>Back to profile</a
+	<a href={themeHref(`/user/${encodeURIComponent(page.params.id ?? '')}`, resolveTheme(page.url))}
+		>Back to profile</a
 	>
 	<section aria-labelledby="songs-heading">
 		<h2 id="songs-heading">

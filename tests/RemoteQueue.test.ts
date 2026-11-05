@@ -23,6 +23,31 @@ function snapshot(version: number): QueueSnapshot {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Server queue synchronization', () => {
+	it('forwards higher-version context changes over SSE to its application callback', async () => {
+		vi.stubGlobal('EventSource', TestEvents);
+		const initial = snapshot(1);
+		initial.state.context = { type: 'Playlist', id: '11111111-1111-4111-8111-111111111111' };
+		const applied: QueueSnapshot[] = [];
+		const errors = vi.fn();
+		const queue = new RemoteQueue(
+			async () => Response.json(initial),
+			async (value) => {
+				applied.push(value);
+			},
+			errors
+		);
+
+		await vi.waitFor(() => expect(queue.snapshot?.state.context).toEqual(initial.state.context));
+		const updated = snapshot(2);
+		updated.state.context = { type: 'Favorites' };
+		TestEvents.latest.emit(updated);
+		await vi.waitFor(() => expect(queue.snapshot?.state.context).toEqual(updated.state.context));
+
+		expect(applied.map((item) => item.version)).toEqual([1, 2]);
+		expect(errors).not.toHaveBeenCalled();
+		queue.dispose();
+	});
+
 	it('retries a lost response with the same command ID and version', async () => {
 		vi.stubGlobal('EventSource', TestEvents);
 		const requests: string[] = [];

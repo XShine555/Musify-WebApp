@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/search';
 
 import { createApiClient } from '#lib/server/api';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';

@@ -2,10 +2,10 @@ import {
 	describePlaylistCover,
 	validateDescriptionChange,
 	validatePlaylistMetadata
-} from '../data/playlists';
-import type { Playlist, PlaylistDraft } from '../data/playlists';
-import { isUploadIntentId } from '../data/upload';
-import { uploadToStorage } from '../upload/storage';
+} from '#lib/data/playlists';
+import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
+import { isUploadIntentId } from '#lib/data/upload';
+import { uploadToStorage } from '#lib/upload/storage';
 
 export class PlaylistSaveError extends Error {
 	constructor(

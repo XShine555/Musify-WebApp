@@ -1,15 +1,15 @@
 import { error } from '@sveltejs/kit';
 
-import type { components } from '../api/schema';
+import type { components } from '#lib/api/schema';
 import {
 	describeUploadFile,
 	isUploadIntentId,
 	parseGenreOptions,
 	parseUploadReservation,
 	validateUploadMetadata
-} from '../data/upload';
-import type { createTypedApiClient } from './api-client';
-import { unwrapApiResponse } from './api-client';
+} from '#lib/data/upload';
+import type { createTypedApiClient } from '#lib/server/api-client';
+import { unwrapApiResponse } from '#lib/server/api-client';
 
 type ApiClient = ReturnType<typeof createTypedApiClient>;
 type ReservationRequest = components['schemas']['RequestTrackUploadUrlsRequest'];

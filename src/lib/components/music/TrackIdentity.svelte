@@ -1,0 +1,92 @@
+<script lang="ts">
+	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import type { PlaybackTrack } from '#lib/types/music';
+
+	type Props = {
+		track: PlaybackTrack;
+		density?: 'compact' | 'card';
+	};
+
+	let { track, density = 'card' }: Props = $props();
+</script>
+
+<span class="identity" class:compact={density === 'compact'}>
+	<span class="cover" aria-hidden="true"><CoverImage src={track.coverSrc} /></span>
+	<span class="details">
+		<span class="title">{track.title}</span>
+		<span class="artist">{track.artist}</span>
+	</span>
+</span>
+
+<style>
+	.identity {
+		box-sizing: border-box;
+		display: flex;
+		flex: 1 1 0;
+		align-items: center;
+		gap: var(--musify-spacing-small);
+		min-width: 0;
+		color: var(--musify-color-text-primary);
+		text-align: left;
+	}
+	.cover {
+		box-sizing: border-box;
+		display: block;
+		flex: 0 0 64px;
+		width: 64px;
+		height: 64px;
+		overflow: hidden;
+		border-radius: var(--musify-radius-small);
+		background: var(--musify-color-bg-image-placeholder);
+	}
+	.details {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-extra-small);
+		min-width: 0;
+	}
+	.title,
+	.artist {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.title {
+		font-size: var(--musify-font-size-medium);
+		font-weight: 500;
+		line-height: var(--musify-line-height-size21);
+	}
+	.artist {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-label);
+		line-height: 17px;
+	}
+	.identity.compact {
+		gap: var(--musify-spacing-medium);
+	}
+	.compact .cover {
+		flex-basis: 48px;
+		width: 48px;
+		height: 48px;
+	}
+	.compact .details {
+		gap: 2px;
+	}
+	.compact .title {
+		font-size: var(--musify-font-size-navigation);
+		line-height: var(--musify-line-height-size21);
+	}
+	.compact .artist {
+		font-size: var(--musify-font-size-extra-small);
+		line-height: var(--musify-line-height-heading-small);
+	}
+	@container application (max-width: 1024px) {
+		:not(.compact) > .cover {
+			flex-basis: 48px;
+			width: 48px;
+			height: 48px;
+		}
+	}
+</style>

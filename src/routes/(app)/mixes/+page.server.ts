@@ -1,15 +1,16 @@
 import { redirect } from '@sveltejs/kit';
-import type { PageServerLoad } from './$types';
+import type { PageServerLoad } from '#route-types/(app)/mixes';
 
+import { resolveTheme, themeHref } from '#lib/theme/navigation';
 import { createApiClient, requireUser, unwrapApiResponse } from '#lib/server/api';
 import { isLayoutPreviewEnabled } from '#lib/server/config';
 import { createMixesLayoutFixture } from '#lib/server/home-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
-	const themeQuery = url.searchParams.get('theme') === 'light' ? '?theme=light' : '';
+	const theme = resolveTheme(url);
 	const openFirstMix = (mixId?: string) => {
-		if (mixId) redirect(307, `/mixes/${encodeURIComponent(mixId)}${themeQuery}`);
-		redirect(307, `/${themeQuery}`);
+		if (mixId) redirect(307, themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme));
+		redirect(307, themeHref('/', theme));
 	};
 
 	if (isLayoutPreviewEnabled() && !locals.user) {

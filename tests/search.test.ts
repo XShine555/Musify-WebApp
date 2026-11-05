@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTypedApiClient } from '../src/lib/server/api-client';
-import { loadSearchPage, readSearchParameters } from '../src/lib/server/search';
-import { parseSearchPage } from '../src/lib/data/search';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { loadSearchPage, readSearchParameters } from '#lib/server/search';
+import { parseSearchPage } from '#lib/data/search';
 
 describe('Catalog search', () => {
 	it('adapts wrapped tracks and sends the exact query and page with private credentials', async () => {

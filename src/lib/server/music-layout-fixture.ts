@@ -1,5 +1,5 @@
-import type { CatalogTrack, ManagedTrack } from '../types/music';
-import { createFavoritesLayoutFixture } from './favorites-layout-fixture';
+import type { CatalogTrack, ManagedTrack } from '#lib/types/music';
+import { createFavoritesLayoutFixture } from '#lib/server/favorites-layout-fixture';
 
 // Display-only content from Figma 13:973 and 55:3990; never send these IDs to the API.
 export function createMusicLayoutFixture(): ManagedTrack[] {

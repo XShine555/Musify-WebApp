@@ -16,20 +16,20 @@ moving them into tool-incompatible directories:
   remains owned by the separate Deploy repository.
 - Repository filters and contributor guidance: `.gitignore`, `AGENTS.md`,
   `CHAT.md`, and `README.md`.
-- Project-owned directories: `Docs/` (including the local ignored `Plans/` archive),
-  `Scripts/`, `Src/`, `Static/`, and `Tests/`.
+- Project-owned directories: `docs/` (including the historical `Plans/` archive),
+  `scripts/`, `src/`, `static/`, and `tests/`.
 
 Generated or installed directories such as `.svelte-kit/` and `node_modules/`
 are runtime artifacts and should remain excluded from version control.
 
 ## Naming boundary
 
-The source root is PascalCase as `Src/` and is configured through SvelteKit's
-`files.src` option. Other project-owned directories outside it use PascalCase too,
-such as `Docs/`, `Scripts/`, and `Tests/`. Inside `Src/`, follow Svelte and
-SvelteKit conventions:
+The source root is the lowercase `src/` directory discovered by SvelteKit's
+default configuration in `vite.config.ts`. Project-owned directories use lowercase
+names except for tool-required component and route names. Inside `src/`, follow
+Svelte and SvelteKit conventions:
 
-- Inside `Src/`, keep SvelteKit framework directories such as `lib/` and `routes/` lowercase.
+- Inside `src/`, keep SvelteKit framework directories such as `lib/` and `routes/` lowercase.
 - Use lowercase kebab-case for route directories, library directories, TypeScript
   modules, stylesheets, and asset filenames.
 - Use lowerCamelCase for dynamic route parameters, such as `[id]`, `[albumId]`,
@@ -41,10 +41,10 @@ SvelteKit conventions:
   the hook filenames `hooks.ts` and `hooks.server.ts`.
 - Keep standard filenames such as `app.html`, `app.d.ts`, and `schema.d.ts` in
   their conventional lowercase form. File extensions remain lowercase.
-- Name project-owned directories outside `Src/` in PascalCase. SvelteKit assets
-  use `Static/` through the configured `files.assets` option; protocol-required
+- Name project-owned directories in lowercase. SvelteKit assets use `static/`
+  through SvelteKit's default asset setting; protocol-required
   names such as `robots.txt` retain their standard spelling.
-- Preserve tool-required names outside `Src/`, including `package.json`,
+- Preserve tool-required names outside `src/`, including `package.json`,
   `Dockerfile`, `compose.yaml`, `tsconfig.json`, `vite.config.ts`,
   `vitest.config.ts`, lockfiles, `README.md`, and dotfiles.
 
@@ -52,14 +52,14 @@ SvelteKit conventions:
 
 ```text
 WebApp/
-├─ Docs/
-│  ├─ Architecture.md
+├─ docs/
+│  ├─ architecture.md
 │  ├─ PendingWork.md
 │  ├─ README.md
-│  └─ Plans/                    # Local ignored planning archive
-├─ Scripts/
-├─ Tests/
-├─ Src/
+│  └─ Plans/                    # Historical planning archive
+├─ scripts/
+├─ tests/
+├─ src/
 │  ├─ app.d.ts
 │  ├─ app.html
 │  ├─ env.ts
@@ -89,7 +89,7 @@ WebApp/
 │     ├─ health/
 │     ├─ +layout.svelte
 │     └─ +layout.server.ts
-└─ Static/
+└─ static/
 ```
 
 The route-group folder `(app)` does not add a public URL segment. Route
@@ -99,7 +99,7 @@ component or empty feature scaffolds.
 
 ## Route compatibility
 
-`Src/hooks.ts` resolves known case variants to the lowercase route tree without
+`src/hooks.ts` resolves known case variants to the lowercase route tree without
 redirecting. It preserves the browser URL, query string, method, and request
 body, so older PascalCase links and registered OIDC callback URLs remain
 accepted. New links and integrations should use lowercase canonical paths.
@@ -113,18 +113,17 @@ identifier patterns where their segment counts overlap.
   remain PascalCase, for example
   `#lib/components/music/PlaylistEditor.svelte`.
 - `#route-types` imports include the complete lowercase route path (and
-  `(app)` route group where applicable). The installed SvelteKit version still
-  supports the `files.src` option, although it is deprecated. Generated
+  `(app)` route group where applicable). Generated
   declarations live under `.svelte-kit/types/src/routes/` and must not be edited.
-- `Scripts/GenerateApi.mjs` writes the generated OpenAPI contract to
-  `Src/lib/api/schema.d.ts`. Regenerate it rather than editing it manually.
-- `Docs/`, `Scripts/`, and `Tests/` remain PascalCase outside `Src/`; package
-  commands and test discovery must use those exact paths.
+- `scripts/generate-api.mjs` writes the generated OpenAPI contract to
+  `src/lib/api/schema.d.ts`. Regenerate it rather than editing it manually.
+- `docs/`, `scripts/`, and `tests/` are lowercase; package commands and test
+  discovery use those paths.
 
 ## Validation notes
 
 Route and module renames can be hidden by case-insensitive filesystems. Validate
 the generated SvelteKit route types and imports on a case-sensitive environment
 before treating the migration as portable. Preserve the ownership boundaries in
-`../Architecture.md`; this naming update does not change feature behavior or
+`../architecture.md`; this naming update does not change feature behavior or
 component responsibilities.

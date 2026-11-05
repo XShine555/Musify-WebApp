@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { favoriteIcon, favoriteOutlineIcon } from '#lib/icons/google-material';
+	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
+	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 
 	type Props = {

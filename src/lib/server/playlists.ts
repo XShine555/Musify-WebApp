@@ -151,26 +151,19 @@ export async function updatePlaylist(
 	} catch (failure) {
 		error(400, failure instanceof Error ? failure.message : 'Invalid description change.');
 	}
-	let response = unwrapApiResponse(
+	const updateBody = {
+		newName: metadata.name,
+		newDescription: metadata.description,
+		newVisibility: metadata.visibility,
+		newPictureIntentId: metadata.pictureIntentId
+	};
+	const response = unwrapApiResponse(
 		await api.PUT('/playlists/{id}', {
 			params: { path: { id: playlistId } },
 			cache: 'no-store',
-			body: {
-				name: metadata.name,
-				description: metadata.description,
-				visibility: metadata.visibility
-			}
+			body: updateBody
 		})
 	);
-	if (metadata.pictureIntentId !== null) {
-		response = unwrapApiResponse(
-			await api.PUT('/playlists/{id}/picture', {
-				params: { path: { id: playlistId } },
-				body: { pictureIntentId: metadata.pictureIntentId },
-				cache: 'no-store'
-			})
-		);
-	}
 
 	const updated = readPlaylist(response);
 

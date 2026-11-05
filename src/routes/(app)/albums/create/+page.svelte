@@ -2,15 +2,17 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte';
-	import CloudUploadOutlineRounded from '@iconify-svelte/material-symbols/cloud-upload-outline-rounded';
-	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
+	import cloudUploadOutlineRoundedIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
+	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import AlbumSongTable from '#lib/components/music/AlbumSongTable.svelte';
+	import AlbumTrackSelection from '#lib/components/music/AlbumTrackSelection.svelte';
 	import { describePlaylistCover } from '#lib/data/playlists';
 	import { saveAlbum, AlbumSaveError } from '#lib/albums/save.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums/create';
 
 	let { data }: PageProps = $props();
@@ -25,12 +27,9 @@
 	let message = $state('');
 	let mobileStep = $state<1 | 2>(1);
 	let mobileSelectionInitialized = $state(false);
-	const albumsHref = $derived(
-		'/albums' + (page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '')
-	);
-	const uploadHref = $derived(
-		'/upload' + (page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '')
-	);
+	const theme = $derived(resolveTheme(page.url));
+	const albumsHref = $derived(themeHref('/albums', theme));
+	const uploadHref = $derived(themeHref('/upload', theme));
 	const available = $derived(
 		data.tracks.filter(
 			(track) =>
@@ -218,7 +217,7 @@
 	<div class="mobile-creation no-songs">
 		<header class="mobile-nav">
 			<a class="back-link" href={albumsHref} aria-label="Back to albums">
-				<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+				<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
 			</a>
 			<h2>Create album</h2>
 			<span></span>
@@ -250,7 +249,7 @@
 					onclick={() => (mobileStep = 1)}
 					aria-label="Back"
 				>
-					<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+					<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
 				</button>
 				<h2>Choose songs</h2>
 				<span></span>
@@ -267,7 +266,8 @@
 							onchange={chooseCover}
 							disabled={isSaving || isLocked}
 						/>
-						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<CloudUploadOutlineRounded
+						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<Icon
+								icon={cloudUploadOutlineRoundedIcon}
 								class="mobile-cover-icon"
 								width="24"
 								height="24"
@@ -292,47 +292,20 @@
 					</div>
 					<p>You can edit these details later.</p>
 				</div>
-				<button type="button" class="mobile-submit" onclick={chooseSongs}
-					>Choose songs</button
-				>
+				<button type="button" class="mobile-submit" onclick={chooseSongs}>Choose songs</button>
 			{:else}
-				<div class="mobile-select">
-					<p>Step 2 of 2 · {addedIds.length} {addedIds.length === 1 ? 'song' : 'songs'} selected</p>
-					<label class="mobile-search"
-						><Icon icon={searchIcon} width="20" height="20" /><input
-							bind:value={query}
-							placeholder="Search songs"
-							aria-label="Search songs"
-						/></label
-					>
-					<div class="mobile-track-list">
-						{#each data.tracks.filter((track) => `${track.title} ${track.artist}`
-								.toLowerCase()
-								.includes(query.toLowerCase())) as track (track.id)}
-							<label class="mobile-track"
-								><span class="mobile-track-cover"></span><span class="mobile-track-title"
-									>{track.title}</span
-								><input
-									type="checkbox"
-									checked={addedIds.includes(track.id)}
-									disabled={isSaving || isLocked}
-									onchange={(event) => {
-										addedIds = event.currentTarget.checked
-											? [...addedIds, track.id]
-											: addedIds.filter((id) => id !== track.id);
-									}}
-								/></label
-							>
-						{/each}
-					</div>
-				</div>
+				<AlbumTrackSelection
+					tracks={data.tracks}
+					selectedIds={addedIds}
+					bind:query
+					disabled={isSaving || isLocked}
+					onSelectionChange={(ids) => (addedIds = ids)}
+				/>
 				{#if message}<p role="status">{message}</p>{/if}
 				<button
 					type="submit"
 					class="mobile-submit"
-					disabled={
-						isSaving || isLocked || (!data.isIllustrative && (!cover || !title.trim()))
-					}
+					disabled={isSaving || isLocked || (!data.isIllustrative && (!cover || !title.trim()))}
 					>Create album</button
 				>
 			{/if}
@@ -711,8 +684,7 @@
 			min-height: 0;
 			padding: 0 var(--musify-spacing-large) var(--musify-spacing-extra-large);
 		}
-		.mobile-details,
-		.mobile-select {
+		.mobile-details {
 			display: flex;
 			flex: 1;
 			flex-direction: column;
@@ -720,8 +692,7 @@
 			min-height: 0;
 			overflow-y: auto;
 		}
-		.mobile-details p,
-		.mobile-select p {
+		.mobile-details p {
 			margin: 0;
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-small);
@@ -786,8 +757,7 @@
 			line-height: 18px;
 		}
 		.mobile-fields input,
-		.mobile-fields textarea,
-		.mobile-search {
+		.mobile-fields textarea {
 			box-sizing: border-box;
 			width: 100%;
 			border: 0;
@@ -827,87 +797,6 @@
 		}
 		.mobile-submit:disabled {
 			opacity: 0.6;
-		}
-		.mobile-select {
-			gap: var(--musify-spacing-extra-small);
-			padding-top: 16px;
-		}
-		.mobile-search {
-			display: flex;
-			align-items: center;
-			gap: var(--musify-spacing-small);
-			flex: 0 0 48px;
-			background: var(--musify-color-bg-surface);
-			color: var(--musify-color-icon-secondary);
-		}
-		.mobile-search input {
-			min-width: 0;
-			flex: 1;
-			border: 0;
-			background: transparent;
-			color: var(--musify-color-text-primary);
-			font: inherit;
-		}
-		.mobile-track-list {
-			display: flex;
-			flex-direction: column;
-			gap: var(--musify-spacing-extra-small);
-			padding: var(--musify-spacing-extra-small) 0;
-		}
-		.mobile-track {
-			box-sizing: border-box;
-			display: flex;
-			align-items: center;
-			gap: var(--musify-spacing-small);
-			min-height: 56px;
-			padding: var(--musify-spacing-extra-small);
-			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-surface);
-		}
-		.mobile-track-cover {
-			flex: 0 0 40px;
-			height: 40px;
-			overflow: hidden;
-			border-radius: var(--musify-radius-small);
-			background: var(--musify-color-bg-image-placeholder);
-		}
-		.mobile-track-title {
-			flex: 1;
-			min-width: 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			font-size: var(--musify-font-size-small);
-		}
-		.mobile-track input {
-			appearance: none;
-			position: relative;
-			box-sizing: border-box;
-			width: 20px;
-			height: 20px;
-			margin: 0 2px 0 0;
-			border: 0;
-			border-radius: 4px;
-			background: #2a2a30;
-			cursor: pointer;
-		}
-		.mobile-track input:checked {
-			background: var(--musify-color-accent-primary);
-		}
-		.mobile-track input:checked::after {
-			position: absolute;
-			top: 4px;
-			left: 6px;
-			width: 6px;
-			height: 8px;
-			border: solid #050506;
-			border-width: 0 2px 2px 0;
-			content: '';
-			transform: rotate(45deg);
-		}
-		.mobile-track input:focus-visible {
-			outline: 2px solid var(--musify-color-accent-primary);
-			outline-offset: 2px;
 		}
 		.create-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);

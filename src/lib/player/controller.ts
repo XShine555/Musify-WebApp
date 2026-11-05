@@ -1,7 +1,7 @@
-import { createStreamUrl, parseTrackStream } from '../data/playback';
-import type { CatalogTrack } from '../types/music';
+import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
+import type { CatalogTrack } from '#lib/types/music';
 
-import { ListenTracker } from './listen-tracker';
+import { ListenTracker } from '#lib/player/listen-tracker';
 
 type AudioPort = Pick<
 	HTMLAudioElement,

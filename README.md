@@ -22,7 +22,7 @@ Unit tests, compiled-server authorization/origin checks and Chrome uploads again
 
 ### Development Home
 
-Music is available at `/music`, including owned uploads, local search, processing filters and playback of completed songs. Upload navigation preserves the theme. CreatedSongs is available directly at `/user/[id]/songs`, with the actual creator's completed owned songs and the existing song cards; profile navigation remains pending. In development fixture mode both views retain inspected Figma examples with audio and mutations disabled. See [pending-work.md](docs/pending-work.md) for editing, deletion and missing design variants.
+Music is available at `/music`, including owned uploads, local search, processing filters and playback of completed songs. Upload navigation preserves the theme. CreatedSongs is available directly at `/user/[id]/songs`, with the actual creator's completed owned songs and the existing song cards; profile navigation remains pending. In development fixture mode both views retain inspected Figma examples with audio and mutations disabled. See [PendingWork.md](docs/PendingWork.md) for editing, deletion and missing design variants.
 
 Run `npm run preview:layout` and continue working at `http://127.0.0.1:5184/#home`. This now starts the **SvelteKit application itself**, using the same Home route, persistent layout, components, and playback integration as the product. There is no separate standalone preview page to complete. `?theme=light` selects the light theme. Home and queue retain independent scrolling with hidden scrollbars.
 
@@ -93,7 +93,7 @@ The `musify_web_app_*` cookies do not overwrite the previous client's `mf_*` coo
 Configure `API_BASE_URL`, normally `http://localhost:5111`. Example server `load`:
 
 ```ts
-import type { PageServerLoad } from './$types';
+import type { PageServerLoad } from '#route-types/(app)';
 
 import { createApiClient, requireUser, unwrapApiResponse } from '#lib/server/api';
 
@@ -162,7 +162,7 @@ The standalone WebApp image needs neither secrets nor files from the old `web-pl
 
 ## Remaining work
 
-See [pending work and delivery gates](docs/pending-work.md) for the current list of missing capabilities, backend limitations, design gaps, and integration checks. Playlist editing and song removal are available; the next independent phase is Music / CreatedSongs. Keep this register updated as capabilities are implemented or blocked.
+See [pending work and delivery gates](docs/PendingWork.md) for the current list of missing capabilities, backend limitations, design gaps, and integration checks. Playlist editing and song removal are available; the next independent phase is Music / CreatedSongs. Keep this register updated as capabilities are implemented or blocked.
 
 Song search is available from the top search field: enter a title and press Enter. The `/search` route implements Figma's Search - AllSongs screen, loads more results while scrolling, and plays the loaded results through the persistent player. Moving between Home and Search preserves audio and queue state. At port 5184 without a session, it filters the 24 source sample songs for layout review and never requests sample audio. With configured services and a valid session, it uses real catalog data. All now presents the inspected mixed-results screen; Songs provides the full paginated list. Albums, Playlists and Users category screens remain inactive until their designs are supplied.
 
@@ -182,4 +182,4 @@ For the client connected to the existing local API/Zitadel stack in Docker, use 
 
 Explore is available at `/explore`, owned Albums at `/albums`, new-album creation at `/albums/create`, and public profiles at `/user/[id]`. The existing development preview at port 5184 keeps the complete source layouts. A real session loads API data instead of fixtures. Profile/CreatedSongs navigation and follow/unfollow are connected. New albums require a JPEG/PNG cover and may include completed owned uploads; draft Add/Remove controls prepare the selection before creation. Unknown or partial creation results lock the form to prevent duplicates.
 
-Mixed Search reads supported song, album and user queries and filters public playlists locally across the bounded collection. No real top-result ranking or absent role/count/artist metadata is fabricated. Album detail/edit/delete flows and the other search category screens need designs. See [pending-work.md](docs/pending-work.md) for the complete remaining work. Run `npm run test:discovery` for compiled-server checks; real API/Zitadel/storage validation remains separate.
+Mixed Search reads supported song, album and user queries and filters public playlists locally across the bounded collection. No real top-result ranking or absent role/count/artist metadata is fabricated. Album detail/edit/delete flows and the other search category screens need designs. See [PendingWork.md](docs/PendingWork.md) for the complete remaining work. Run `npm run test:discovery` for compiled-server checks; real API/Zitadel/storage validation remains separate.

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createServer as createSocketServer } from 'node:net';
-import { createSessionCodec, SESSION_COOKIE } from '../src/lib/server/session.ts';
+import { createSessionCodec, SESSION_COOKIE } from '#lib/server/session';
 
 function appFetch(input, options = {}) {
 	const headers = new Headers(options.headers);
@@ -670,10 +670,11 @@ try {
 				assert.ok(!html.includes(session.accessToken));
 				assert.ok(!html.includes(session.idToken));
 			}
-			const uploadHtml = await (
-				await appFetch(`${origin}/upload`, { headers: libraryHeaders })
-			).text();
-			assert.ok(uploadHtml.includes('Add your files'));
+			const uploadResponse = await appFetch(`${origin}/upload`, { headers: libraryHeaders });
+			assert.equal(uploadResponse.status, 200);
+			const uploadHtml = await uploadResponse.text();
+			assert.ok(uploadHtml.includes('Files to upload'));
+			assert.ok(uploadHtml.includes('aria-label="Choose songs"'));
 			assert.ok(!uploadHtml.includes(session.accessToken));
 			const reservationBody = JSON.stringify({
 				audioFileType: 'wav',

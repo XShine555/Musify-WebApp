@@ -2,8 +2,9 @@
 	import { tick } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
+	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
+	import expandMoreIcon from '@iconify-icons/material-symbols/expand-more';
 	import type { IconifyIcon } from '@iconify/svelte';
-	import { expandMoreIcon } from '#lib/icons/google-material';
 
 	type DropdownOption = {
 		value: string;
@@ -13,7 +14,7 @@
 	type DropdownAction = {
 		value: string;
 		label: string;
-		icon?: string | IconifyIcon;
+		icon?: IconifyIcon;
 		disabled?: boolean;
 		submenu?: boolean;
 		expanded?: boolean;
@@ -355,12 +356,7 @@
 						{/if}
 						<span>{action.label}</span>
 						{#if action.submenu}
-							<Icon
-								icon="material-symbols:chevron-right-rounded"
-								width="16"
-								height="16"
-								aria-hidden="true"
-							/>
+							<Icon icon={chevronRightRoundedIcon} width="16" height="16" aria-hidden="true" />
 						{/if}
 					</button>
 				{/each}
@@ -400,6 +396,7 @@
 					<div class="scrollbar-track" aria-hidden="true">
 						<div
 							class="scrollbar-thumb"
+							role="presentation"
 							style:height="{scrollbarThumbHeight}px"
 							style:top="{scrollbarThumbTop}px"
 							onpointerdown={startScrollbarDrag}

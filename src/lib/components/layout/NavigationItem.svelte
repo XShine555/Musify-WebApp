@@ -21,9 +21,7 @@
 	tabindex={disabled ? -1 : undefined}
 	aria-current={state === 'active' ? 'page' : undefined}
 >
-	<span class="icon"
-		><Icon {icon} width="24" height="24" stroke-width="1.8" aria-hidden="true" /></span
-	>
+	<span class="icon"><Icon {icon} width="24" height="24" aria-hidden="true" /></span>
 	<span>{label}</span>
 </a>
 
@@ -64,9 +62,5 @@
 
 	a[aria-current='page'] .icon {
 		color: var(--musify-color-icon-secondary);
-	}
-
-	.icon :global(svg [stroke-width]) {
-		stroke-width: 1.8px;
 	}
 </style>

@@ -1,19 +1,17 @@
 <script lang="ts">
-	import HeartIcon from '@iconify-svelte/material-symbols/favorite-outline-rounded';
-	import FilledHeartIcon from '@iconify-svelte/material-symbols/favorite';
-	import ListIcon from '@iconify-svelte/material-symbols/queue-music';
-	import MonitorIcon from '@iconify-svelte/material-symbols/desktop-windows-outline-rounded';
-	import VolumeOffIcon from '@iconify-svelte/material-symbols/volume-off-rounded';
-	import VolumeDownIcon from '@iconify-svelte/material-symbols/volume-down-rounded';
-	import VolumeUpIcon from '@iconify-svelte/material-symbols/volume-up';
-	import PauseIcon from '@iconify-svelte/material-symbols/pause-rounded';
-	import {
-		playArrowIcon,
-		playerRepeatIcon,
-		playerShuffleIcon,
-		skipNextIcon,
-		skipPreviousIcon
-	} from '#lib/icons/google-material';
+	import favoriteOutlineRoundedIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
+	import queueMusicIcon from '@iconify-icons/material-symbols/queue-music';
+	import desktopWindowsOutlineRoundedIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
+	import volumeOffRoundedIcon from '@iconify-icons/material-symbols/volume-off-rounded';
+	import volumeDownRoundedIcon from '@iconify-icons/material-symbols/volume-down-rounded';
+	import volumeUpIcon from '@iconify-icons/material-symbols/volume-up';
+	import pauseRoundedIcon from '@iconify-icons/material-symbols/pause-rounded';
+	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
+	import repeatRoundedIcon from '@iconify-icons/material-symbols/repeat-rounded';
+	import shuffleRoundedIcon from '@iconify-icons/material-symbols/shuffle-rounded';
+	import skipNextIcon from '@iconify-icons/material-symbols/skip-next-rounded';
+	import skipPreviousIcon from '@iconify-icons/material-symbols/skip-previous-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
@@ -70,10 +68,10 @@
 
 	const volumeIcon = $derived.by(() => {
 		if (isMuted || volume <= 0) {
-			return VolumeOffIcon;
+			return volumeOffRoundedIcon;
 		}
 
-		return volume <= 0.5 ? VolumeDownIcon : VolumeUpIcon;
+		return volume <= 0.5 ? volumeDownRoundedIcon : volumeUpIcon;
 	});
 
 	function handleVolumeInput(event: Event & { currentTarget: HTMLInputElement }) {
@@ -109,7 +107,7 @@
 		</div>
 		<IconButton
 			label={isLiked ? 'Unlike track' : 'Like track'}
-			icon={isLiked ? FilledHeartIcon : HeartIcon}
+			icon={isLiked ? favoriteIcon : favoriteOutlineRoundedIcon}
 			tone={isLiked ? 'accent' : 'secondary'}
 			aria-pressed={isLiked}
 			onclick={actions.onLike}
@@ -121,7 +119,7 @@
 		<div class="buttons">
 			<IconButton
 				label="Shuffle"
-				icon={playerShuffleIcon}
+				icon={shuffleRoundedIcon}
 				aria-pressed={isShuffling}
 				disabled={!track}
 				onclick={actions.onShuffle}
@@ -134,7 +132,7 @@
 			/>
 			<IconButton
 				label={isPlaying ? 'Pause' : 'Play'}
-				icon={isPlaying ? PauseIcon : playArrowIcon}
+				icon={isPlaying ? pauseRoundedIcon : playArrowIcon}
 				variant="play"
 				aria-pressed={isPlaying}
 				disabled={!track || playbackUnavailable}
@@ -148,7 +146,7 @@
 			/>
 			<IconButton
 				label="Repeat"
-				icon={playerRepeatIcon}
+				icon={repeatRoundedIcon}
 				aria-pressed={isRepeating}
 				disabled={!track}
 				onclick={actions.onRepeat}
@@ -176,7 +174,7 @@
 	<div class="device">
 		<IconButton
 			label="Playback device"
-			icon={MonitorIcon}
+			icon={desktopWindowsOutlineRoundedIcon}
 			disabled={pendingActions}
 			onclick={actions.onDevice}
 		/>
@@ -197,7 +195,12 @@
 				oninput={handleVolumeInput}
 			/>
 		</div>
-		<IconButton label="Open queue" icon={ListIcon} disabled={!track} onclick={actions.onQueue} />
+		<IconButton
+			label="Open queue"
+			icon={queueMusicIcon}
+			disabled={!track}
+			onclick={actions.onQueue}
+		/>
 	</div>
 </footer>
 

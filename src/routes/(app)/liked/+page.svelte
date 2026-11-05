@@ -5,19 +5,22 @@
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import heartIcon from '@iconify-icons/ant-design/heart-filled';
 	import Icon from '@iconify/svelte';
-	import PlayIcon from '@iconify-svelte/material-symbols/play-arrow';
+	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
+	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
+	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import CollectionHeader from '#lib/components/music/CollectionHeader.svelte';
 	import SongTable from '#lib/components/music/SongTable.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import { favoriteIcon, favoriteOutlineIcon } from '#lib/icons/google-material';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/liked';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const theme = $derived(resolveTheme(page.url));
 	let query = $state('');
 	let previousMembership: string | null = null;
 
@@ -82,29 +85,30 @@
 
 <svelte:head><title>Favorites - Musify</title></svelte:head>
 
-	<div class="favorites">
-		<div class="mobile-favorites">
-			<header class="mobile-header">
-				<div class="mobile-art"><Icon icon={favoriteIcon} width="40" height="40" /></div>
-				<div class="mobile-info">
-					<span class="mobile-label">PLAYLIST</span>
-					<h1>Favorites</h1>
-					<p>Your saved songs.</p>
-					<span class="mobile-meta"
-						>{tracks.length}
-						{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length} · {Math.floor(durationSeconds / 60)} min {durationSeconds %
-							60} s · Private{/if}</span
-					>
-				</div>
-			</header>
-			{#if tracks.length}
+<div class="favorites">
+	<div class="mobile-favorites">
+		<header class="mobile-header">
+			<div class="mobile-art"><Icon icon={favoriteIcon} width="40" height="40" /></div>
+			<div class="mobile-info">
+				<span class="mobile-label">PLAYLIST</span>
+				<h1>Favorites</h1>
+				<p>Your saved songs.</p>
+				<span class="mobile-meta"
+					>{tracks.length}
+					{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length}
+						· {Math.floor(durationSeconds / 60)} min {durationSeconds % 60} s · Private{/if}</span
+				>
+			</div>
+		</header>
+		{#if tracks.length}
 			<div class="mobile-controls">
 				<button
 					class="mobile-play"
 					type="button"
 					aria-label="Play favorites"
 					disabled={data.isIllustrative}
-					onclick={() => selectTrack(0)}><PlayIcon width="24" height="24" /></button
+					onclick={() => selectTrack(0)}
+					><Icon icon={playArrowIcon} width="24" height="24" /></button
 				>
 				<div class="mobile-search">
 					<SearchField
@@ -148,87 +152,85 @@
 					</div>
 				{/each}
 			</div>
+		{:else}
+			<section class="mobile-empty-panel" aria-label="No favorite songs">
+				<EmptyState
+					title="No favorites yet"
+					description="Save songs to find them here."
+					icon={favoriteOutlineIcon}
+					actionLabel="Explore music"
+					actionHref={themeHref('/explore', theme)}
+					actionSize="medium"
+					contentSized
+					centered
+					badgeTone="raised"
+				/>
+			</section>
+		{/if}
+	</div>
+	<div class="desktop-favorites">
+		<CollectionHeader
+			title="Favorites"
+			description="Your favorite songs in one playlist"
+			coverType="favorite"
+			count={tracks.length}
+			{durationSeconds}
+			visibility="Private"
+		/>
+		{#if tracks.length}
+			<div class="desktop-controls">
+				<button
+					class="desktop-play"
+					type="button"
+					aria-label="Play favorites"
+					disabled={data.isIllustrative}
+					onclick={() => selectTrack(0)}
+					><Icon icon={playArrowIcon} width="24" height="24" /></button
+				>
+				<div class="desktop-search">
+					<SearchField
+						label="Search favorite songs"
+						placeholder="Search your liked songs…"
+						icon={searchIcon}
+						variant="table"
+						bind:value={query}
+					/>
+				</div>
+			</div>
+		{/if}
+
+		<section class="songs" class:empty={!tracks.length} aria-label="Favorite songs">
+			{#if tracks.length}
+				<div class="song-list">
+					<SongTable
+						tracks={filteredTracks}
+						collectionKind="favorites"
+						showToolbar={false}
+						{activeTrackId}
+						playbackUnavailable={data.isIllustrative}
+						{removalPending}
+						onSelect={selectTrack}
+						onRemove={removeTrack}
+					/>
+				</div>
 			{:else}
-				<section class="mobile-empty-panel" aria-label="No favorite songs">
+				<div class="empty-area">
 					<EmptyState
 						title="No favorites yet"
-						description="Save songs to find them here."
-						icon={favoriteOutlineIcon}
+						description="Save the songs you love and they’ll show up here."
+						icon={searchIcon}
 						actionLabel="Explore music"
-						actionHref={page.url.searchParams.get('theme') === 'light'
-							? '/explore?theme=light'
-							: '/explore'}
+						actionHref={themeHref('/explore', theme)}
 						actionSize="medium"
 						contentSized
 						centered
 						badgeTone="raised"
 					/>
-				</section>
-			{/if}
-		</div>
-		<div class="desktop-favorites">
-			<CollectionHeader
-				title="Favorites"
-				description="Your favorite songs in one playlist"
-				coverType="favorite"
-				count={tracks.length}
-				{durationSeconds}
-				visibility="Private"
-			/>
-			{#if tracks.length}
-				<div class="desktop-controls">
-					<button
-						class="desktop-play"
-						type="button"
-						aria-label="Play favorites"
-						disabled={data.isIllustrative}
-						onclick={() => selectTrack(0)}><PlayIcon width="24" height="24" /></button
-					>
-					<div class="desktop-search">
-						<SearchField
-							label="Search favorite songs"
-							placeholder="Search your liked songs…"
-							icon={searchIcon}
-							variant="table"
-							bind:value={query}
-						/>
-					</div>
 				</div>
 			{/if}
-
-			<section class="songs" class:empty={!tracks.length} aria-label="Favorite songs">
-				{#if tracks.length}
-					<div class="song-list">
-						<SongTable
-							tracks={filteredTracks}
-							bind:query
-							{activeTrackId}
-							playbackUnavailable={data.isIllustrative}
-							{removalPending}
-							onSelect={selectTrack}
-							onRemove={removeTrack}
-						/>
-					</div>
-				{:else}
-					<div class="empty-area">
-						<EmptyState
-							title="No favorites yet"
-							description="Save the songs you love and they’ll show up here."
-							icon={searchIcon}
-							actionLabel="Explore music"
-							actionHref={page.url.searchParams.get('theme') === 'light'
-								? '/explore?theme=light'
-								: '/explore'}
-							actionSize="medium"
-							contentSized
-							centered
-							badgeTone="raised"
-						/>
-					</div>
-			{/if}
-			</section>
-		</div>
+		</section>
 	</div>
+</div>
 
 <style>
 	.favorites {
@@ -299,90 +301,6 @@
 		padding: var(--musify-spacing-extra-extra-large);
 		gap: 20px;
 	}
-	.desktop-favorites :global(.filters) {
-		display: none;
-	}
-	.desktop-favorites :global(.collection-table) {
-		padding-block: var(--musify-spacing-small);
-	}
-	.desktop-favorites :global(.number-column) {
-		width: 4%;
-	}
-	.desktop-favorites :global(.title-column) {
-		width: 36%;
-	}
-	.desktop-favorites :global(.album-column) {
-		width: 38%;
-	}
-	.desktop-favorites :global(.added-column) {
-		display: none;
-	}
-	.desktop-favorites :global(.duration-column) {
-		width: 11.5%;
-	}
-	.desktop-favorites :global(.actions-column) {
-		width: 10.5%;
-	}
-	.desktop-favorites :global(.added) {
-		display: none;
-	}
-	.desktop-favorites :global(table) {
-		border-collapse: separate;
-		border-spacing: 0;
-	}
-	.desktop-favorites :global(thead th) {
-		background: transparent;
-		font-weight: 500;
-		line-height: var(--musify-line-height-heading-small);
-	}
-	.desktop-favorites :global(tbody td) {
-		border-bottom: 0;
-	}
-	.desktop-favorites :global(tbody td:first-child) {
-		padding-left: var(--musify-spacing-medium);
-	}
-	.desktop-favorites :global(.artist) {
-		line-height: var(--musify-line-height-heading-small);
-	}
-	.desktop-favorites :global(tbody tr.active td) {
-		background: var(--musify-color-bg-raised);
-	}
-	.desktop-favorites :global(tbody tr.active td:first-child) {
-		border-top-left-radius: var(--musify-radius-medium);
-		border-bottom-left-radius: var(--musify-radius-medium);
-	}
-	.desktop-favorites :global(tbody tr.active td:last-child) {
-		border-top-right-radius: var(--musify-radius-medium);
-		border-bottom-right-radius: var(--musify-radius-medium);
-	}
-	.desktop-favorites :global(tbody tr:hover),
-	.desktop-favorites :global(tbody tr:focus-within) {
-		background: transparent;
-	}
-	.desktop-favorites :global(tbody tr:hover td),
-	.desktop-favorites :global(tbody tr:focus-within td) {
-		background: var(--musify-color-bg-hover);
-	}
-	.desktop-favorites :global(tbody tr:hover td:first-child),
-	.desktop-favorites :global(tbody tr:focus-within td:first-child) {
-		border-top-left-radius: var(--musify-radius-small);
-	}
-	.desktop-favorites :global(tbody tr:hover td:last-child),
-	.desktop-favorites :global(tbody tr:focus-within td:last-child) {
-		border-top-right-radius: var(--musify-radius-small);
-	}
-	.desktop-favorites :global(thead th:first-child),
-	.desktop-favorites :global(thead th:last-child) {
-		font-size: 0;
-	}
-	.desktop-favorites :global(.remove) {
-		opacity: 0;
-	}
-	.desktop-favorites :global(tbody tr:hover .remove),
-	.desktop-favorites :global(tbody tr:focus-within .remove) {
-		opacity: 1;
-	}
-
 	@container application (max-width: 1024px) {
 		.favorites {
 			display: flex;

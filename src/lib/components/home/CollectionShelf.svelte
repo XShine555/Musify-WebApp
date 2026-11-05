@@ -9,12 +9,7 @@
 		disabled?: boolean;
 	};
 
-	let {
-		collections,
-		variant,
-		onSelect,
-		disabled = false
-	}: Props = $props();
+	let { collections, variant, onSelect, disabled = false }: Props = $props();
 
 	const title = $derived(variant === 'mixes' ? 'Made for you' : 'Return to your playlists');
 	const subtitle = $derived(
@@ -35,12 +30,14 @@
 			{#each collections as collection (collection.id)}
 				<button
 					type="button"
-					data-context-menu-kind={variant === 'playlists' ? 'playlist' : undefined}
+					data-context-menu-kind={variant === 'playlists' ? 'playlist' : 'mix'}
 					data-playlist-id={variant === 'playlists' ? collection.id : undefined}
 					data-playlist-name={variant === 'playlists' ? collection.title : undefined}
 					data-playlist-track-count={variant === 'playlists' ? collection.trackCount : undefined}
 					data-playlist-owned={variant === 'playlists' ? 'true' : undefined}
-					disabled={disabled}
+					data-mix-id={variant === 'mixes' ? collection.id : undefined}
+					data-mix-title={variant === 'mixes' ? collection.title : undefined}
+					{disabled}
 					onclick={() => onSelect(collection.id)}
 					aria-label={collection.title}
 				>

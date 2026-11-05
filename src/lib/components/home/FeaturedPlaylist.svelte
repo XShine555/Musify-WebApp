@@ -4,6 +4,7 @@
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { CatalogTrack, MusicCollection } from '#lib/types/music';
 
 	type Props = {
@@ -25,11 +26,6 @@
 		onSelectTrack,
 		playbackUnavailable = false
 	}: Props = $props();
-
-	function formatDuration(durationSeconds: number) {
-		const wholeSeconds = Math.max(0, Math.floor(durationSeconds));
-		return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`;
-	}
 </script>
 
 <section class="featured" aria-label="Featured playlist">
@@ -90,7 +86,7 @@
 							<span class="track-title">{track.title}</span>
 							<span class="artist">{track.artist}</span>
 						</span>
-						<span class="duration">{formatDuration(track.durationSeconds)}</span>
+						<span class="duration">{formatTrackDuration(track.durationSeconds)}</span>
 					</button>
 				</li>
 			{/each}

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/playlists/[id]/tracks/[trackId]';
 
 import { createApiClient } from '#lib/server/api';
 import { removePlaylistTrack } from '#lib/server/playlists';

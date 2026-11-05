@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/likes/toggle';
 
 import { createApiClient, unwrapApiResponse } from '#lib/server/api';
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createStreamUrl, parseTrackStream } from '../src/lib/data/playback';
-import { PlaybackController, type PlaybackState } from '../src/lib/player/controller';
-import { ListenTracker } from '../src/lib/player/listen-tracker';
+import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
+import { PlaybackController, type PlaybackState } from '#lib/player/controller';
+import { ListenTracker } from '#lib/player/listen-tracker';
 
 class TestAudio extends EventTarget {
 	src = '';

@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/uploads/[operation]';
 
 import { createApiClient } from '#lib/server/api';
 import { createUploadedTrack, reserveTrackUpload } from '#lib/server/upload';

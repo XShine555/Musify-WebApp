@@ -1,5 +1,6 @@
 <script lang="ts">
-	import CloseIcon from '@iconify-svelte/material-symbols/close';
+	import Icon from '@iconify/svelte';
+	import closeIcon from '@iconify-icons/material-symbols/close';
 	import Button from '#lib/components/ui/Button.svelte';
 
 	type Props = {
@@ -45,7 +46,7 @@
 					type="button"
 					aria-label="Close delete playlist dialog"
 					disabled={isBusy}
-					onclick={onClose}><CloseIcon width="24" height="24" /></button
+					onclick={onClose}><Icon icon={closeIcon} width="24" height="24" /></button
 				>
 			</header>
 

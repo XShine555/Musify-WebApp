@@ -1,4 +1,4 @@
-import { isUploadIntentId } from '../data/upload';
+import { isUploadIntentId } from '#lib/data/upload';
 
 export class PlaylistRemovalError extends Error {
 	constructor(

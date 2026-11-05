@@ -3,14 +3,30 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
-:root[data-input-modality='pointer'] :focus {
+.musify-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+.music-context-menu-positioner {
+	--musify-context-menu-gap: 8px;
+	--musify-menu-viewport-gutter: 8px;
+}
+
+:root[data-input-modality='pointer'] [data-app-shell] :focus {
 	outline: none;
 }
 
-:root[data-input-modality='pointer'] .cover-picker {
+:root[data-input-modality='pointer'] [data-app-shell] .cover-picker {
 	outline: none;
 }
 
-button:not(:disabled) {
+:where([data-app-shell]) button:not(:disabled) {
 	cursor: pointer;
 }

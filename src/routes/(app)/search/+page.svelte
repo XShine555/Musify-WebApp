@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 
 	import { page } from '$app/state';
-	import type { IconifyIcon } from '@iconify/svelte';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import SearchOverview from '#lib/components/music/SearchOverview.svelte';
@@ -11,6 +11,7 @@
 	import { parseSearchPage, parseSearchUserPage, type SearchUser } from '#lib/data/search';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/search';
 
@@ -27,20 +28,8 @@
 	let scrollRegion = $state<HTMLDivElement>();
 	let endMarker = $state<HTMLDivElement>();
 	let pendingRequest: AbortController | null = null;
-	const searchIcon: IconifyIcon = {
-		width: 24,
-		height: 24,
-		body: [
-			'<path fill="currentColor" d="m19.6 21l-6.3-6.3q-.75.6-1.725.95T9.5 16',
-			'q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3',
-			't4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l6.3 6.3z',
-			'M9.5 14q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5',
-			'T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/>'
-		].join('')
-	};
-
 	const userCount = $derived(data.userSearch?.totalItemCount ?? data.overview?.userCount ?? 0);
-	const theme = $derived(page.url.searchParams.get('theme') === 'light' ? 'light' : 'dark');
+	const theme = $derived(resolveTheme(page.url));
 	const categoryResultSubtitle = $derived.by(() => {
 		if (data.category === 'all') {
 			return data.search.query ? `Results for “${data.search.query}”` : '';
@@ -294,7 +283,7 @@
 					: 'Try a different search or check your spelling.'}
 				icon={searchIcon}
 				actionLabel="Explore music"
-				actionHref={theme === 'light' ? '/explore?theme=light' : '/explore'}
+				actionHref={themeHref('/explore', theme)}
 				centered
 			/>
 		{:else}

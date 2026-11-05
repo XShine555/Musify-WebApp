@@ -1,8 +1,9 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
+	import logoutIcon from '@iconify-icons/material-symbols/logout-rounded';
+	import personOutlineIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 
 	import Avatar from '#lib/components/ui/Avatar.svelte';
-	import { logoutIcon, personOutlineIcon } from '#lib/icons/google-material';
 
 	type Props = {
 		displayName: string;

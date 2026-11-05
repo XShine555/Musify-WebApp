@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import type { RequestHandler } from '#route-types/api/likes';
 
 import { createApiClient } from '#lib/server/api';
 import { loadLikedTrackIds } from '#lib/server/library';

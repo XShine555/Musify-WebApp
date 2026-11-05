@@ -1,7 +1,9 @@
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import AddIcon from '@iconify-svelte/material-symbols/add';
+	import addIcon from '@iconify-icons/material-symbols/add';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -11,9 +13,9 @@
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 	import SongVisualEditor from '#lib/components/music/SongVisualEditor.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { searchIcon } from '#lib/icons/google-material';
 	import type { ManagedTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/music';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	let { data }: PageProps = $props();
 	let query = $state('');
@@ -45,7 +47,7 @@
 	);
 
 	function openUpload() {
-		void goto(page.url.searchParams.get('theme') === 'light' ? '/upload?theme=light' : '/upload');
+		void goto(themeHref('/upload', resolveTheme(page.url)));
 	}
 </script>
 
@@ -135,7 +137,7 @@
 	</section>
 	{#if hasTracks}
 		<button class="mobile-upload" type="button" aria-label="Upload songs" onclick={openUpload}
-			><AddIcon width="24" height="24" /></button
+			><Icon icon={addIcon} width="24" height="24" /></button
 		>
 	{/if}
 </div>

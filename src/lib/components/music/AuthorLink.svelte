@@ -1,16 +1,14 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { themeHref, type Theme } from '#lib/theme/navigation';
 
 	type Props = {
 		name: string;
 		userId?: string;
+		theme: Theme;
 		illustrative?: boolean;
 	};
 
-	let { name, userId, illustrative = false }: Props = $props();
-	const isIllustrative = $derived(
-		illustrative || ('isIllustrative' in page.data && page.data.isIllustrative === true)
-	);
+	let { name, userId, theme, illustrative = false }: Props = $props();
 
 	const href = $derived.by(() => {
 		let profileId = userId;
@@ -22,16 +20,11 @@
 			profileId = undefined;
 		}
 
-		if (!profileId && isIllustrative) {
+		if (!profileId && illustrative) {
 			profileId = `preview-${encodeURIComponent(name)}`;
 		}
 
-		if (!profileId) {
-			return null;
-		}
-
-		const theme = page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '';
-		return `/user/${encodeURIComponent(profileId)}${theme}`;
+		return profileId ? themeHref(`/user/${encodeURIComponent(profileId)}`, theme) : null;
 	});
 </script>
 

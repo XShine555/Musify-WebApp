@@ -1,13 +1,15 @@
 <script lang="ts">
-	import EditIcon from '@iconify-svelte/material-symbols/edit-outline-rounded';
-	import DeleteIcon from '@iconify-svelte/material-symbols/delete-outline-rounded';
-	import AddIcon from '@iconify-svelte/material-symbols/add-rounded';
+	import Icon from '@iconify/svelte';
+	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
+	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
+	import addIcon from '@iconify-icons/material-symbols/add-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import StatusBadge from '#lib/components/music/StatusBadge.svelte';
 	import TablePagination from '#lib/components/music/TablePagination.svelte';
 	import { describeProcessingStatus } from '#lib/data/music';
+	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { ManagedTrack } from '#lib/types/music';
 
 	type Props = {
@@ -47,10 +49,6 @@
 		onEdit(track);
 	}
 
-	function formatDuration(seconds: number) {
-		return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-	}
-
 	function formatAddedDate(createdAt: string | undefined) {
 		if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
 			return '';
@@ -78,7 +76,7 @@
 					><th scope="col">Cover</th><th scope="col">Title</th><th scope="col">Authors</th><th
 						scope="col">Genres</th
 					><th scope="col">Status</th><th scope="col">Added</th><th scope="col">Duration</th><th
-						scope="col"><span class="visually-hidden">Actions</span></th
+						scope="col"><span class="musify-visually-hidden">Actions</span></th
 					></tr
 				>
 			</thead>
@@ -121,7 +119,7 @@
 										aria-label="Add author"
 										disabled
 										title="Author editing is not supported by the API"
-										><AddIcon width="14" height="14" /></button
+										><Icon icon={addIcon} width="14" height="14" /></button
 									>{/if}
 							</div></td
 						>
@@ -136,7 +134,7 @@
 										aria-label="Add genre"
 										disabled
 										title="Genre editing is not supported by the API"
-										><AddIcon width="14" height="14" /></button
+										><Icon icon={addIcon} width="14" height="14" /></button
 									>{/if}
 							</div></td
 						>
@@ -148,7 +146,7 @@
 							/></td
 						>
 						<td><time datetime={track.createdAt}>{formatAddedDate(track.createdAt)}</time></td>
-						<td>{formatDuration(track.durationSeconds)}</td>
+						<td>{formatTrackDuration(track.durationSeconds)}</td>
 						<td>
 							<div class="actions">
 								{#if editing}
@@ -164,7 +162,8 @@
 										class="icon-action"
 										type="button"
 										aria-label={`Edit ${track.title}`}
-										onclick={() => openEditor(track)}><EditIcon width="16" height="16" /></button
+										onclick={() => openEditor(track)}
+										><Icon icon={editIcon} width="16" height="16" /></button
 									>
 									<button
 										class="icon-action"
@@ -172,7 +171,7 @@
 										aria-label={`Delete ${track.title}`}
 										disabled
 										title="Song deletion interaction is not designed yet"
-										><DeleteIcon width="16" height="16" /></button
+										><Icon icon={deleteIcon} width="16" height="16" /></button
 									>
 								{/if}
 							</div>
@@ -221,7 +220,7 @@
 										aria-label="Add author"
 										disabled
 										title="Author editing is not supported by the API"
-										><AddIcon width="14" height="14" /></button
+										><Icon icon={addIcon} width="14" height="14" /></button
 									>
 								</div>
 							</div>
@@ -251,7 +250,7 @@
 								aria-label="Add genre"
 								disabled
 								title="Genre editing is not supported by the API"
-								><AddIcon width="14" height="14" /></button
+								><Icon icon={addIcon} width="14" height="14" /></button
 							>{/if}
 					</div>
 
@@ -260,7 +259,7 @@
 						tone={STATUS_TONES[track.audioStatus]}
 						variant="plain"
 					/>
-					<span class="compact-duration">{formatDuration(track.durationSeconds)}</span>
+					<span class="compact-duration">{formatTrackDuration(track.durationSeconds)}</span>
 					<div class="compact-actions">
 						{#if editing}
 							<button
@@ -275,7 +274,8 @@
 								class="icon-action"
 								type="button"
 								aria-label={`Edit ${track.title}`}
-								onclick={() => openEditor(track)}><EditIcon width="16" height="16" /></button
+								onclick={() => openEditor(track)}
+								><Icon icon={editIcon} width="16" height="16" /></button
 							>
 							<button
 								class="icon-action"
@@ -283,7 +283,7 @@
 								aria-label={`Delete ${track.title}`}
 								disabled
 								title="Song deletion interaction is not designed yet"
-								><DeleteIcon width="16" height="16" /></button
+								><Icon icon={deleteIcon} width="16" height="16" /></button
 							>
 						{/if}
 					</div>
@@ -415,10 +415,12 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	tr:hover,
+	tr.editing {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
+	}
 	tr:hover .author,
-	tr:hover :global(.genre-pill[data-variant='neutral-rounded']),
-	tr.editing .author,
-	tr.editing :global(.genre-pill[data-variant='neutral-rounded']) {
+	tr.editing .author {
 		background: var(--musify-color-bg-elevated);
 	}
 	time {
@@ -487,14 +489,6 @@
 		outline: 2px solid var(--musify-color-accent-primary);
 		outline-offset: 2px;
 	}
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 	.compact-list {
 		display: none;
 	}
@@ -524,6 +518,10 @@
 		.compact-row:focus-within,
 		.compact-row.editing {
 			background: var(--musify-color-bg-raised);
+		}
+		.compact-row:hover,
+		.compact-row.editing {
+			--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
 		}
 		.compact-primary-line {
 			display: grid;
@@ -617,10 +615,6 @@
 		}
 		.compact-tags {
 			justify-content: flex-start;
-		}
-		.compact-row:hover :global(.genre-pill[data-variant='neutral-rounded']),
-		.compact-row.editing :global(.genre-pill[data-variant='neutral-rounded']) {
-			background: var(--musify-color-bg-elevated);
 		}
 		.compact-row.editing .compact-song-text .author {
 			background: var(--musify-color-bg-elevated);

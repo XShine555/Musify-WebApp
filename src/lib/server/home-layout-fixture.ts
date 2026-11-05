@@ -1,4 +1,4 @@
-import type { CatalogTrack } from '../types/music';
+import type { CatalogTrack } from '#lib/types/music';
 
 export const layoutUser = { sub: 'layout-sample', name: 'ZITADEL Admin', email: '', picture: '' };
 

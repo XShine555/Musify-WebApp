@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 
-	import BellIcon from '@iconify-svelte/material-symbols/notifications-outline-rounded';
-	import { searchIcon } from '#lib/icons/google-material';
+	import notificationsOutlineRoundedIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import ProfileMenu from '#lib/components/layout/ProfileMenu.svelte';
@@ -111,7 +111,7 @@
 	{#if showActions}
 		<IconButton
 			label={notificationsLabel}
-			icon={BellIcon}
+			icon={notificationsOutlineRoundedIcon}
 			variant="notification"
 			onclick={onNotifications}
 			disabled={pendingActions}

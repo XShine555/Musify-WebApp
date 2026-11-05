@@ -22,7 +22,7 @@ These instructions apply to the entire WebApp repository. Write code that is eas
 
 - Implement only capabilities already supported by the existing API. Do not extend backend contracts or simulate missing operations as part of frontend work. Leave unsupported fields blank, keep unsupported actions inactive, and document the gap. In particular, a track creation date is not its favorite-added date, and an unknown album is not a confirmed absence of an album.
 
-- Prioritize new-song upload, then Library. Existing-track metadata editing is deferred because the backend does not implement it. Upload's local file editor only prepares metadata before `POST /tracks`; it must never be reused as an existing-track update operation.
+- Prioritize new-song upload, then Library. Existing-track metadata editing remains deferred in WebApp until compatibility with the deployed API and the designed workflow are verified. Upload's local file editor only prepares metadata before `POST /tracks`; it must never be reused as an existing-track update operation.
 
 - Follow [the architecture guide](docs/architecture.md) for component placement, dependency boundaries, state ownership, and file extraction. It is the detailed source of truth; keep this file as the concise enforceable summary.
 - Prefer flat component directories by responsibility (`ui`, `layout`, `music`, `home`, `player`). Keep local prop types, small helpers, constants, and scoped styles in their component. Do not create a directory or several companion files for every component.

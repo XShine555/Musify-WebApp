@@ -21,7 +21,7 @@
 <nav aria-label={navigationLabel}>
 	{#each links as link (link.id)}
 		<a href={link.href} aria-current={link.active ? 'page' : undefined}>
-			<Icon icon={link.icon} width="24" height="24" stroke-width="1.8" aria-hidden="true" />
+			<Icon icon={link.icon} width="24" height="24" aria-hidden="true" />
 			<span>{link.label}</span>
 		</a>
 	{/each}

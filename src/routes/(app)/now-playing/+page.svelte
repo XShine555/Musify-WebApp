@@ -1,20 +1,19 @@
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import { getContext } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
-	import PauseIcon from '@iconify-svelte/material-symbols/pause-rounded';
+	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
+	import pauseRoundedIcon from '@iconify-icons/material-symbols/pause-rounded';
+	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
+	import repeatRoundedIcon from '@iconify-icons/material-symbols/repeat-rounded';
+	import shuffleRoundedIcon from '@iconify-icons/material-symbols/shuffle-rounded';
+	import skipNextIcon from '@iconify-icons/material-symbols/skip-next-rounded';
+	import skipPreviousIcon from '@iconify-icons/material-symbols/skip-previous-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
-	import {
-		playArrowIcon,
-		playerRepeatIcon,
-		playerShuffleIcon,
-		skipNextIcon,
-		skipPreviousIcon
-	} from '#lib/icons/google-material';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
 
@@ -28,9 +27,7 @@
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
-	const durationSeconds = $derived(
-		snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0
-	);
+	const durationSeconds = $derived(snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0);
 	const isLiked = $derived(
 		Boolean(currentTrack && playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))
 	);
@@ -103,7 +100,7 @@
 <section class="now-playing-screen" aria-label="Now playing">
 	<header class="back-navigation">
 		<button type="button" aria-label="Go back" onclick={goBack}>
-			<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+			<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
 		</button>
 	</header>
 
@@ -138,7 +135,7 @@
 			<div class="mobile-buttons">
 				<IconButton
 					label="Shuffle"
-					icon={playerShuffleIcon}
+					icon={shuffleRoundedIcon}
 					aria-pressed={snapshot?.isShuffling ?? false}
 					disabled={!currentTrack}
 					onclick={() => playback.controller?.setShuffle(!snapshot?.isShuffling)}
@@ -151,7 +148,7 @@
 				/>
 				<IconButton
 					label={snapshot?.isPlaying ? 'Pause' : 'Play'}
-					icon={snapshot?.isPlaying ? PauseIcon : playArrowIcon}
+					icon={snapshot?.isPlaying ? pauseRoundedIcon : playArrowIcon}
 					variant="play"
 					aria-pressed={snapshot?.isPlaying ?? false}
 					disabled={!currentTrack || data.isIllustrative}
@@ -165,7 +162,7 @@
 				/>
 				<IconButton
 					label="Repeat"
-					icon={playerRepeatIcon}
+					icon={repeatRoundedIcon}
 					aria-pressed={snapshot?.isRepeating ?? false}
 					disabled={!currentTrack}
 					onclick={() => playback.controller?.setRepeat(!snapshot?.isRepeating)}

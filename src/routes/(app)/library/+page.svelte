@@ -9,13 +9,14 @@
 	import PlaylistGallery from '#lib/components/music/PlaylistGallery.svelte';
 	import PlaylistEditor from '#lib/components/music/PlaylistEditor.svelte';
 	import { savePlaylistDraft } from '#lib/playlists/save.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PlaylistDraft } from '#lib/data/playlists';
 	import type { PageProps } from '#route-types/(app)/library';
 
 	let { data }: PageProps = $props();
 	let editorOpen = $state(false);
 	let busy = $state(false);
-	const theme = $derived(page.url.searchParams.get('theme') === 'light' ? 'light' : 'dark');
+	const theme = $derived(resolveTheme(page.url));
 
 	beforeNavigate((navigation) => {
 		if (busy) {
@@ -49,10 +50,10 @@
 		{/if}
 	</header>
 	<nav class="mobile-shortcuts" aria-label="Library shortcuts">
-		<a href={theme === 'light' ? '/music?theme=light' : '/music'}>My songs</a>
-		<a href={theme === 'light' ? '/albums?theme=light' : '/albums'}>Albums</a>
-		<a href={theme === 'light' ? '/liked?theme=light' : '/liked'}>Favorites</a>
-		<a href={theme === 'light' ? '/upload?theme=light' : '/upload'}>Upload music</a>
+		<a href={themeHref('/music', theme)}>My songs</a>
+		<a href={themeHref('/albums', theme)}>Albums</a>
+		<a href={themeHref('/liked', theme)}>Favorites</a>
+		<a href={themeHref('/upload', theme)}>Upload music</a>
 	</nav>
 	{#if data.library.length === 0}
 		<div class="empty-area">

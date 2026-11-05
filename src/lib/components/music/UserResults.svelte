@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { themeHref } from '#lib/theme/navigation';
+
 	let {
 		users,
 		theme
@@ -7,8 +9,7 @@
 </script>
 
 <div class="users">
-	{#each users as user (user.id)}<a
-			href={'/user/' + encodeURIComponent(user.id) + (theme === 'light' ? '?theme=light' : '')}
+	{#each users as user (user.id)}<a href={themeHref(`/user/${encodeURIComponent(user.id)}`, theme)}
 			><span class="avatar" aria-hidden="true"></span><span class="details"
 				><span class="name">{user.name}</span><span class="subtitle">{user.subtitle}</span></span
 			></a

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import TrackIdentity from '#lib/components/music/TrackIdentity.svelte';
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
@@ -25,12 +25,7 @@
 			onclick={() => onSelect(track.id)}
 			aria-label={`Play ${track.title} by ${track.artist}`}
 		>
-			<span class="cover" aria-hidden="true">
-				<CoverImage src={track.coverSrc} />
-			</span>
-			<span class="details"
-				><span class="title">{track.title}</span><span class="artist">{track.artist}</span></span
-			>
+			<TrackIdentity {track} />
 		</button>
 	{/each}
 </div>
@@ -65,48 +60,12 @@
 			background: var(--musify-color-bg-raised);
 		}
 	}
-	.cover {
-		display: block;
-		flex: 0 0 64px;
-		width: 64px;
-		height: 64px;
-		overflow: hidden;
-		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-image-placeholder);
-	}
-	.details {
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-extra-extra-small);
-		min-width: 0;
-	}
-	.title {
-		font-size: var(--musify-font-size-medium);
-		font-weight: 500;
-		line-height: var(--musify-line-height-size21);
-	}
-	.artist {
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-label);
-		line-height: 17px;
-	}
-	.title,
-	.artist {
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
 	@container application (max-width: 1024px) {
 		.songs {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		button {
 			height: 72px;
-		}
-		.cover {
-			flex-basis: 48px;
-			width: 48px;
-			height: 48px;
 		}
 	}
 </style>

@@ -120,11 +120,7 @@
 			<span id="genres-label">GENRES *</span>
 			<div class="genres">
 				{#each genres as genre (genre)}
-					<GenrePill
-						label={genre}
-						variant="neutral-rounded"
-						onRemove={() => removeGenre(genre)}
-					/>
+					<GenrePill label={genre} variant="neutral-rounded" onRemove={() => removeGenre(genre)} />
 				{/each}
 				<select
 					aria-labelledby="genres-label"

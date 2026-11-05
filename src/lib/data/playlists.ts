@@ -1,5 +1,5 @@
-import type { components } from '../api/schema';
-import { describeUploadFile, isUploadIntentId } from './upload';
+import type { components } from '#lib/api/schema';
+import { describeUploadFile, isUploadIntentId } from '#lib/data/upload';
 
 type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
 export type Playlist = Pick<

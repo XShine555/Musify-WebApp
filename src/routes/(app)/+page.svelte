@@ -9,13 +9,15 @@
 	import CollectionShelf from '#lib/components/home/CollectionShelf.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import type { PageProps } from './$types';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import type { PageProps } from '#route-types/(app)';
 
 	let { data }: PageProps = $props();
 	const isNoLoginPreview = $derived(
 		data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login'
 	);
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const theme = $derived(resolveTheme(page.url));
 	const hasHomeContent = $derived(
 		data.home.recentTracks.length > 0 ||
 			data.home.mixes.length > 0 ||
@@ -54,14 +56,12 @@
 <svelte:head><title>Home - Musify</title></svelte:head>
 
 <div class="page-content">
-	<div class="discovery">
+	<div class="discovery" data-scrollbar="hidden">
 		<div class="hero-section" class:empty={!hasHomeContent}>
 			<HomeHero
 				stats={homeStats}
 				anonymousPreview={isNoLoginPreview}
-				exploreHref={page.url.searchParams.get('theme') === 'light'
-					? '/explore?theme=light'
-					: '/explore'}
+				exploreHref={themeHref('/explore', theme)}
 				showActions={hasHomeContent}
 				onListen={listenNow}
 				canListen={!data.isIllustrative &&
@@ -75,8 +75,7 @@
 				collections={data.home.mixes}
 				variant="mixes"
 				onSelect={(mixId) => {
-					const themeQuery = page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '';
-					void goto(`/mixes/${encodeURIComponent(mixId)}${themeQuery}`);
+					void goto(themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme));
 				}}
 			/>
 
@@ -84,8 +83,7 @@
 				collections={data.home.playlists}
 				variant="playlists"
 				onSelect={(playlistId) => {
-					const themeQuery = page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '';
-					void goto(`/playlists/${encodeURIComponent(playlistId)}${themeQuery}`);
+					void goto(themeHref(`/playlists/${encodeURIComponent(playlistId)}`, theme));
 				}}
 			/>
 		{:else}
@@ -106,9 +104,7 @@
 						description="Discover new music and find something you'll love."
 						icon={searchIcon}
 						actionLabel="Explore music"
-						actionHref={page.url.searchParams.get('theme') === 'light'
-							? '/explore?theme=light'
-							: '/explore'}
+						actionHref={themeHref('/explore', theme)}
 					/>
 				</div>
 			{/if}
@@ -144,11 +140,6 @@
 		padding-bottom: var(--musify-spacing-extra-large);
 	}
 
-	@container application (max-width: 1024px) {
-		.page-content {
-			padding: 17px 38px 0 32px;
-		}
-	}
 	@container application (max-width: 1024px) {
 		.page-content {
 			padding: 16px 24px 0;

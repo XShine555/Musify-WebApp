@@ -1,4 +1,4 @@
-import type { LayoutServerLoad } from './$types';
+import type { LayoutServerLoad } from '#route-types/(app)';
 
 import { createApiClient, requireUser } from '#lib/server/api';
 import { isLayoutPreviewEnabled } from '#lib/server/config';

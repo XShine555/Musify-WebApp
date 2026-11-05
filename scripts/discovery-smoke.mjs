@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import compassIcon from '@iconify-icons/material-symbols/explore';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -223,6 +224,9 @@ try {
 		const html = await response.text();
 		assert.ok(!html.includes(session.accessToken));
 		assert.ok(!html.includes('Secret playlist'));
+		assert.match(html, /<svg\b[^>]*>[\s\S]*?<path\b/);
+		assert.ok(html.includes(compassIcon.body));
+		assert.doesNotMatch(html, /https?:\/\/api\.iconify\.design\b/);
 		if (path === '/albums/create') {
 			assert.ok(html.includes('Completed own song'));
 			assert.ok(!html.includes('Pending own song'));

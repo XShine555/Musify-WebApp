@@ -5,14 +5,14 @@ import {
 	parseGenreOptions,
 	parseUploadReservation,
 	validateUploadMetadata
-} from '../src/lib/data/upload';
-import { createTypedApiClient } from '../src/lib/server/api-client';
+} from '#lib/data/upload';
+import { createTypedApiClient } from '#lib/server/api-client';
 import {
 	createUploadedTrack,
 	readReservationRequest,
 	reserveTrackUpload
-} from '../src/lib/server/upload';
-import { UploadController, type UploadDraft } from '../src/lib/upload/controller';
+} from '#lib/server/upload';
+import { UploadController, type UploadDraft } from '#lib/upload/controller.ts';
 
 const genres = [
 	{ genre: 'Indie' as const, incompatibleWith: [] },

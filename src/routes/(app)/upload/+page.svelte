@@ -10,6 +10,7 @@
 	import { isDraftReady, UploadController, type UploadDraft } from '#lib/upload/controller.ts';
 	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
 	import type { PageProps } from '#route-types/(app)/upload';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	let { data }: PageProps = $props();
 	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
@@ -65,9 +66,7 @@
 	}
 
 	function returnToMusic() {
-		const musicHref =
-			page.url.searchParams.get('theme') === 'light' ? '/music?theme=light' : '/music';
-		void goto(musicHref);
+		void goto(themeHref('/music', resolveTheme(page.url)));
 	}
 </script>
 

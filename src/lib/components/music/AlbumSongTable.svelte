@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import AddIcon from '@iconify-svelte/material-symbols/add';
+	import addIcon from '@iconify-icons/material-symbols/add';
 	import closeIcon from '@iconify-icons/ant-design/close-outlined';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { CatalogTrack } from '#lib/types/music';
@@ -35,7 +35,7 @@
 				</span>
 				<span class="row-action" aria-hidden="true">
 					{#if action === 'Add'}
-						<AddIcon width="16" height="16" />
+						<Icon icon={addIcon} width="16" height="16" />
 					{:else}
 						<Icon icon={closeIcon} width="16" height="16" />
 					{/if}

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 
 import type { components } from '#lib/api/schema.d.ts';
-import { toCatalogTrack } from '#lib/data/home';
+import { toCatalogTrack } from '#lib/data/tracks';
 import type { createTypedApiClient } from '#lib/server/api-client';
 import { unwrapApiResponse } from '#lib/server/api-client';
 

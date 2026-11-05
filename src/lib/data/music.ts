@@ -1,6 +1,6 @@
 import type { components } from '#lib/api/schema';
 import type { ManagedTrack } from '#lib/types/music';
-import { toCatalogTrack } from '#lib/data/home';
+import { toCatalogTrack } from '#lib/data/tracks';
 
 export function toManagedTrack(
 	track: components['schemas']['TrackApplicationResponse']

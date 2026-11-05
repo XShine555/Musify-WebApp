@@ -28,7 +28,7 @@
 		ondrop={acceptDrop}
 	>
 		<div class="instructions">
-			<Icon icon={uploadIcon} width="24" height="24" stroke-width="1.8" aria-hidden="true" />
+			<Icon icon={uploadIcon} width="24" height="24" aria-hidden="true" />
 			<h3>Drag your songs here</h3>
 			<p>MP3, WAV or FLAC - Multiple selection</p>
 			<Button

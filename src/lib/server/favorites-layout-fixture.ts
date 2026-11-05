@@ -1,4 +1,4 @@
-import type { CatalogTrack } from '../types/music';
+import type { CatalogTrack } from '#lib/types/music';
 
 // Display-only content from Figma 53:414. These IDs must never reach the API.
 export function createFavoritesLayoutFixture(): CatalogTrack[] {

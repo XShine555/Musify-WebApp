@@ -1,17 +1,26 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import { closeIcon } from '#lib/icons/google-material';
-	import AuthorLink from '#lib/components/ui/AuthorLink.svelte';
+	import closeIcon from '@iconify-icons/material-symbols/close';
+	import AuthorLink from '#lib/components/music/AuthorLink.svelte';
+	import type { Theme } from '#lib/theme/navigation';
 
 	let {
 		name,
 		userId,
+		theme,
+		illustrative = false,
 		removable = false
-	}: { name: string; userId?: string; removable?: boolean } = $props();
+	}: {
+		name: string;
+		userId?: string;
+		theme: Theme;
+		illustrative?: boolean;
+		removable?: boolean;
+	} = $props();
 </script>
 
 <span class="author-pill">
-	<span class="name"><AuthorLink {name} {userId} /></span>
+	<span class="name"><AuthorLink {name} {userId} {theme} {illustrative} /></span>
 	{#if removable}
 		<button
 			type="button"

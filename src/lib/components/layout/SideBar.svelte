@@ -4,6 +4,7 @@
 	import centeredSymbol from '#lib/assets/brand/symbol-centered.svg';
 	import NavigationItem from '#lib/components/layout/NavigationItem.svelte';
 	import type { Playlist } from '#lib/data/playlists';
+	import { themeHref } from '#lib/theme/navigation';
 
 	type NavigationLink = {
 		id: string;
@@ -60,7 +61,7 @@
 							data-playlist-name={playlist.name}
 							data-playlist-track-count={'trackCount' in playlist ? playlist.trackCount : undefined}
 							data-playlist-owned="true"
-							href={`/playlists/${encodeURIComponent(playlist.id)}${theme === 'light' ? '?theme=light' : ''}`}
+							href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
 							aria-current={activePlaylistId === playlist.id ? 'page' : undefined}
 						>
 							<span class="playlist-name">{playlist.name}</span>

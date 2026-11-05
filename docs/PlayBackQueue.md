@@ -1,19 +1,27 @@
-# PlayBack queue integration
+# Playback queue status
 
-Production playback uses the server queue. `PlayBackController` retains audio rendering, stream tickets, listening reports, volume and mute. `RemoteQueue` serializes commands, retries a lost response with the identical command ID, rejects stale responses and consumes authenticated SSE snapshots. Illustrative mode keeps its local, nonstreaming behavior.
+## Current production behavior
 
-Playlist and mix actions send their context IDs. Playing favorites sends the Favorites context. Filtered favorites, searches and explicit lists send an ordered Selection; an isolated track sends Track, which stops at its end. Clicking a playlist track retains the full playlist context. Queue order and repeat/shuffle decisions come from the backend.
+The persistent application layout creates one `PlaybackSession` in the browser. `PlaybackSession.mount()` constructs the local `PlaybackController`, which owns the HTML audio element, queue selection, play/pause, seeking, volume, mute, repeat/shuffle, and listening reports. Navigation within the application keeps that session alive. Queue state is local to the current tab and is not restored from a server queue after reload.
 
-The public controller snapshot exposes the server `context`. Components can read `PlayBackSession.playingPlaylistId` to identify the playlist context when a current queue entry exists, including while paused and after restoration or SSE updates from another device. It returns null for other contexts or an empty queue. This identifies the playlist that started the queue, independently of the page being viewed. Inserting tracks from another playlist preserves that original context; individual queue entries do not carry their source playlist ID.
+`RemoteQueue` is a separate, tested client for the authenticated `/api/playback/queue` and `/api/playback/events` endpoints. It serializes commands, retries a lost response with the same command ID, rejects stale snapshots, and receives event snapshots. It currently has no production caller in `PlaybackSession` or the player UI. Its existence and unit tests do not establish remote playback orchestration in the application.
 
-Playlist and Favorites page controls show Pause when their context is active and local audio is playing. Clicking Play for the same paused context resumes the current queue and position; a different context starts a new queue. Selecting an unfiltered favorite retains the Favorites context, while filtered favorite selections keep their explicit Selection context.
+## Remote playback work still pending
 
-The existing Clear button removes upcoming server entries. Queue rendering supports repeated track IDs. PlayBack restores paused on reload; Resume explicitly takes over from another device when necessary. Other tabs receive snapshots through `/api/playback/events` only when a different track becomes current. Queue edits and ownership changes are discovered on the next command conflict or reconnect.
+Before the server queue is wired into production, the integration needs behavior coverage for:
 
-The BFF exposes `/api/playback/queue` for reads and commands and `/api/playback/events` for streaming. That server route connects to the authenticated backend SignalR Hub and relays full snapshots over the existing same-origin SSE stream. The player and browser do not handle access tokens or need a SignalR dependency. The backend API and BFF must be deployed together; the BFF-to-API network path must allow WebSocket upgrades. No new environment variables are required.
+- Paused restoration after reload and correct local audio position/state.
+- Explicit takeover when another device owns active playback.
+- Remote context changes for playlists, mixes, favorites, selections, and isolated tracks.
+- Version conflicts, reconnects, disposal, and stale responses across the session/controller boundary.
+- Queue actions and playback controls staying consistent after server snapshots arrive.
 
-Commands contain shared metadata and a required `operation` discriminated union. Each operation supplies only its own required fields. Start supplies an explicit Beginning/Track/SourceItem selection and a specific context; Settings supplies explicit Repeat/Shuffle changes. The generated contract requires discriminator fields and rejects unrelated payload combinations. The backend HTTP boundary accepts the older flat request format during migration; new web requests use the specific operation shape.
+Local controller tests already cover stale response handling and disposal. `RemoteQueue.test.ts` covers the isolated transport client. The removed `RemotePlayBack.test.ts` expected an unexported `PlayBackController` and remote orchestration that production does not currently provide; those expectations are deferred integration acceptance scenarios, not passing product behavior.
 
-Run `npm run gen:playback-api` against an updated API (`API_BASE_URL`) to regenerate `Src/lib/api/playback-schema.d.ts`. PlayBack uses a separate generated contract because the existing broader API snapshot has unrelated differences from current backend sources. The script filters the actual OpenAPI document to playback paths and referenced schemas. Do not edit generated types manually.
+The browser never receives backend access tokens. The BFF holds request-specific tokens on the server. Keep authentication, origin validation, user isolation, no-store response headers, and empty `204` behavior at the existing server boundary when integrating the remote queue. The backend and WebApp must deploy compatible queue contracts together. Real API, OIDC, SignalR, and multi-device integration remain a separate verification gate.
 
-Run `npm run check`, `npm run build`, and `npm test -- Tests/RemoteQueue.test.ts Tests/RemotePlayBack.test.ts Tests/PlayBack.test.ts Tests/Library.test.ts` to verify this integration. API concurrency and migration integration tests are owned by Backend. Radio recommendations and automatic continuation are deferred.
+## Generated playback API contract
+
+Run `npm run gen:playback-api` with an updated API at `API_BASE_URL` to regenerate `src/lib/api/playback-schema.d.ts`. The script filters the OpenAPI document to playback paths and referenced schemas because the broader checked-in API snapshot has unrelated drift. Do not edit generated types manually.
+
+Run `npm run check`, `npm run build`, and `npm test -- tests/RemoteQueue.test.ts tests/PlayBack.test.ts tests/library.test.ts` for the currently implemented local controller and isolated queue client. Radio recommendations and automatic continuation remain deferred.

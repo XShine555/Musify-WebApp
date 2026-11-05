@@ -1,7 +1,8 @@
 <script lang="ts">
-	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
-	import HeartIcon from '@iconify-svelte/material-symbols/favorite-outline-rounded';
-	import CloseIcon from '@iconify-svelte/material-symbols/close-rounded';
+	import Icon from '@iconify/svelte';
+	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
+	import favoriteOutlineRoundedIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+	import closeRoundedIcon from '@iconify-icons/material-symbols/close-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
@@ -20,14 +21,14 @@
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
 </script>
 
-<aside aria-label="Now playing queue">
+<aside aria-label="Now playing queue" data-scrollbar="hidden">
 	<div class="header">
 		<h2>NOW PLAYING</h2>
-		<IconButton label="Close queue" icon={CloseIcon} onclick={onClose} />
+		<IconButton label="Close queue" icon={closeRoundedIcon} onclick={onClose} />
 	</div>
 	<div class="mobile-header">
 		<button class="mobile-back" type="button" aria-label="Back to Home" onclick={onClose}>
-			<ChevronRightIcon width="24" height="24" aria-hidden="true" />
+			<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
 		</button>
 		<div class="mobile-heading">
 			<h1>Queue</h1>
@@ -45,7 +46,7 @@
 		</div>
 		<IconButton
 			label={isLiked ? 'Unlike current track' : 'Like current track'}
-			icon={HeartIcon}
+			icon={favoriteOutlineRoundedIcon}
 			tone={isLiked ? 'accent' : 'secondary'}
 			aria-pressed={isLiked}
 			onclick={onLike}

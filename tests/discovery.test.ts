@@ -206,14 +206,14 @@ describe('Discovery and album creation', () => {
 		expect(methods).toHaveLength(2);
 	});
 
-	it('never exposes private global playlists or invents user follower counts and a top ranking', async () => {
+	it('filters private playlists and uses the first returned song as the search top result', async () => {
 		const api = client((request) => {
 			const path = new URL(request.url).pathname;
 			if (path === '/tracks') {
 				return Response.json(page([{ track }]));
 			}
 			if (path === '/albums') {
-				return Response.json(page([{ album }]));
+				return Response.json(page([album]));
 			}
 			if (path === '/users') {
 				return Response.json(page([{ id: ownerId, name: 'Creator' }]));
@@ -226,7 +226,13 @@ describe('Discovery and album creation', () => {
 		const results = await loadDiscoverySearch(api, 'Secret');
 		expect(results.playlists).toEqual([]);
 		expect(results.users).toEqual([{ id: ownerId, name: 'Creator', subtitle: '' }]);
-		expect(results.topResult).toBeNull();
+		expect(results.topResult).toMatchObject({
+			id: trackId,
+			title: 'Indie song',
+			artist: 'Creator',
+			durationSeconds: 120,
+			playbackAvailable: true
+		});
 	});
 
 	it('transfers covers without credentials and locks uncertain creation instead of retrying', async () => {

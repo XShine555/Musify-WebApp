@@ -1,5 +1,5 @@
-import type { PlaylistSummary } from '../data/playlists';
-import type { CatalogTrack } from '../types/music';
+import type { PlaylistSummary } from '#lib/data/playlists';
+import type { CatalogTrack } from '#lib/types/music';
 
 export function createLibraryLayoutFixture(): PlaylistSummary[] {
 	return [

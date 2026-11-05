@@ -1,5 +1,6 @@
 <script lang="ts">
-	import PlayIcon from '@iconify-svelte/material-symbols/play-arrow';
+	import Icon from '@iconify/svelte';
+	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 	import AlbumGallery from '#lib/components/music/AlbumGallery.svelte';
 	import PlaylistGallery from '#lib/components/music/PlaylistGallery.svelte';
 	import SongResults from '#lib/components/music/SongResults.svelte';
@@ -63,7 +64,7 @@
 						if (topResult) onSelect(topResult.id);
 					}}
 				>
-					<PlayIcon width="20" height="20" />
+					<Icon icon={playArrowIcon} width="20" height="20" />
 				</button>
 			</div>
 		</section>{/if}

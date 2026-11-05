@@ -1,14 +1,16 @@
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import { getContext } from 'svelte';
 	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
-	import PlayIcon from '@iconify-svelte/material-symbols/play-arrow';
+	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 
 	import CollectionHeader from '#lib/components/music/CollectionHeader.svelte';
 	import SongTable from '#lib/components/music/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/mixes/[id]';
 
 	let { data }: PageProps = $props();
@@ -59,7 +61,7 @@
 				type="button"
 				aria-label={`Play ${data.mix.title}`}
 				disabled={data.isIllustrative}
-				onclick={() => selectTrack(0)}><PlayIcon width="24" height="24" /></button
+				onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} width="24" height="24" /></button
 			>
 		{/if}
 		{#if tracks.length}
@@ -80,8 +82,8 @@
 			<div class="song-list">
 				<SongTable
 					tracks={filteredTracks}
-					bind:query
 					collectionKind="mix"
+					showToolbar={false}
 					showRemove={false}
 					{activeTrackId}
 					playbackUnavailable={data.isIllustrative}
@@ -96,9 +98,7 @@
 					description="Songs for this mix will appear here."
 					icon={searchIcon}
 					actionLabel="Explore music"
-					actionHref={page.url.searchParams.get('theme') === 'light'
-						? '/explore?theme=light'
-						: '/explore'}
+					actionHref={themeHref('/explore', resolveTheme(page.url))}
 					centered
 					contentSized
 					badgeTone="raised"
@@ -170,89 +170,6 @@
 		min-height: 0;
 		min-width: 0;
 	}
-	.songs :global(.collection-table) {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-	}
-	.songs :global(.desktop-table) {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-	}
-	.songs :global(.table-scroll) {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-	}
-	.songs :global(.filters),
-	.songs :global(.mobile-list > label) {
-		display: none;
-	}
-	.songs :global(.number-column) {
-		width: 3.99%;
-	}
-	.songs :global(.title-column) {
-		width: 35.91%;
-	}
-	.songs :global(.album-column) {
-		width: 37.9%;
-	}
-	.songs :global(.added-column) {
-		display: none;
-	}
-	.songs :global(.duration-column) {
-		width: 11.47%;
-	}
-	.songs :global(.actions-column) {
-		width: 10.73%;
-	}
-	.songs :global(table) {
-		border-collapse: separate;
-		border-spacing: 0;
-	}
-	.songs :global(thead th) {
-		background: transparent;
-		font-weight: 500;
-		line-height: 18px;
-	}
-	.songs :global(tbody td) {
-		border-bottom: 0;
-	}
-	.songs :global(tbody td:first-child) {
-		padding-left: 16px;
-	}
-	.songs :global(tbody tr:hover),
-	.songs :global(tbody tr:focus-within) {
-		background: transparent;
-	}
-	.songs :global(tbody tr:hover td),
-	.songs :global(tbody tr:focus-within td) {
-		background: var(--musify-color-bg-hover);
-	}
-	.songs :global(tbody tr:hover td:first-child),
-	.songs :global(tbody tr:focus-within td:first-child) {
-		border-top-left-radius: var(--musify-radius-medium);
-		border-bottom-left-radius: var(--musify-radius-medium);
-	}
-	.songs :global(tbody tr:hover td:last-child),
-	.songs :global(tbody tr:focus-within td:last-child) {
-		border-top-right-radius: var(--musify-radius-medium);
-		border-bottom-right-radius: var(--musify-radius-medium);
-	}
-	.songs :global(.added),
-	.songs :global(.desktop-table .filters) {
-		display: none;
-	}
-	.songs :global(thead th:first-child),
-	.songs :global(thead th:last-child) {
-		font-size: 0;
-	}
-	.songs :global(.artist) {
-		line-height: 18px;
-	}
 	.songs.empty {
 		display: grid;
 		flex: 1;
@@ -293,29 +210,6 @@
 		}
 		.songs.empty {
 			min-height: 400px;
-		}
-		.songs :global(.desktop-table) {
-			display: none;
-		}
-		.songs :global(.collection-table) {
-			display: flex;
-			height: 100%;
-			min-height: 0;
-		}
-		.songs :global(.mobile-list) {
-			display: flex;
-			flex: 1;
-			min-height: 0;
-			gap: 0;
-		}
-		.songs :global(.mobile-items) {
-			flex: 1;
-			min-height: 0;
-			overflow-y: auto;
-			padding-bottom: var(--musify-spacing-medium);
-		}
-		.songs :global(.mobile-items button) {
-			height: 72px;
 		}
 	}
 </style>

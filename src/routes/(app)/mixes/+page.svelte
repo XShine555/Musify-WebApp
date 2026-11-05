@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+
+	const theme = $derived(resolveTheme(page.url));
 </script>
 
 <svelte:head><title>Mixes - Musify</title></svelte:head>
 
 <div class="mixes-fallback">
 	<p>Open a mix from Made for you.</p>
-	<a href={page.url.searchParams.get('theme') === 'light' ? '/?theme=light' : '/'}>Back to Home</a>
+	<a href={themeHref('/', theme)}>Back to Home</a>
 </div>
 
 <style>

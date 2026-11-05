@@ -19,7 +19,6 @@
 			{icon}
 			width={variant === 'table' ? 20 : 24}
 			height={variant === 'table' ? 20 : 24}
-			stroke-width="1.8"
 			aria-hidden="true"
 		/></span
 	>
@@ -43,10 +42,6 @@
 		display: flex;
 		flex-shrink: 0;
 		color: var(--musify-color-icon-secondary);
-	}
-
-	.icon :global(svg [stroke-width]) {
-		stroke-width: 1.8px;
 	}
 
 	input {

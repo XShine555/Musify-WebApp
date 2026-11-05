@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTypedApiClient } from '../src/lib/server/api-client';
-import { loadLikedTrackIds, loadLikedTracks, loadPlaylistTracks } from '../src/lib/server/library';
-import { LibraryController, type LibraryState } from '../src/lib/player/library';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { loadLikedTrackIds, loadLikedTracks, loadPlaylistTracks } from '#lib/server/library';
+import { LibraryController, type LibraryState } from '#lib/player/library';
 
 const track = { id: 'track-one', title: 'Track one', artist: 'Artist', durationSeconds: 120 };
 

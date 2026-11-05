@@ -1,11 +1,13 @@
 <script lang="ts">
-	import CloseIcon from '@iconify-svelte/material-symbols/close';
+	import Icon from '@iconify/svelte';
+	import closeIcon from '@iconify-icons/material-symbols/close';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 
-	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import TrackIdentity from '#lib/components/music/TrackIdentity.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import SelectField from '#lib/components/ui/SelectField.svelte';
 	import TablePagination from '#lib/components/music/TablePagination.svelte';
+	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
@@ -13,11 +15,11 @@
 		removalPending: boolean;
 		collectionKind?: 'favorites' | 'playlist' | 'mix';
 		showRemove?: boolean;
+		showToolbar?: boolean;
 		playlistId?: string;
 		canRemoveFromPlaylist?: boolean;
 		activeTrackId?: string | null;
 		playbackUnavailable?: boolean;
-		query?: string;
 		onSelect: (index: number) => void;
 		onRemove?: (trackId: string) => void;
 	};
@@ -26,18 +28,24 @@
 		removalPending,
 		collectionKind = 'favorites',
 		showRemove = true,
+		showToolbar = true,
 		playlistId,
 		canRemoveFromPlaylist = false,
 		activeTrackId = null,
 		playbackUnavailable = false,
-		query = $bindable(''),
 		onSelect,
 		onRemove = () => {}
 	}: Props = $props();
+	let query = $state('');
 	let sort = $state('recent');
 	let pageNumber = $state(1);
 	const orderedTracks = $derived.by(() => {
-		const items = tracks.map((track, index) => ({ track, index }));
+		const normalizedQuery = query.trim().toLocaleLowerCase();
+		const items = tracks
+			.map((track, index) => ({ track, index }))
+			.filter(({ track }) =>
+				`${track.title} ${track.artist}`.toLocaleLowerCase().includes(normalizedQuery)
+			);
 		if (sort === 'title') {
 			items.sort((first, second) => first.track.title.localeCompare(second.track.title));
 		}
@@ -46,36 +54,40 @@
 		}
 		return items;
 	});
-	const currentPage = $derived(Math.min(pageNumber, Math.max(1, Math.ceil(tracks.length / 8))));
+	const currentPage = $derived(
+		Math.min(pageNumber, Math.max(1, Math.ceil(orderedTracks.length / 8)))
+	);
 	const visibleTracks = $derived(orderedTracks.slice((currentPage - 1) * 8, currentPage * 8));
-
-	function formatDuration(seconds: number) {
-		return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60)
-			.toString()
-			.padStart(2, '0')}`;
-	}
 </script>
 
-<div class="collection-table">
+<div
+	class="collection-table"
+	data-presentation={collectionKind}
+	class:fill-height={collectionKind !== 'favorites'}
+>
 	<div class="mobile-list">
-		<SearchField
-			label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
-			placeholder={collectionKind === 'favorites'
-				? 'Search liked songs...'
-				: collectionKind === 'mix'
-					? 'Search this mix...'
-					: 'Search this playlist...'}
-			icon={searchIcon}
-			variant="table"
-			bind:value={query}
-		/>
+		{#if showToolbar}
+			<SearchField
+				label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
+				placeholder={collectionKind === 'favorites'
+					? 'Search liked songs...'
+					: collectionKind === 'mix'
+						? 'Search this mix...'
+						: 'Search this playlist...'}
+				icon={searchIcon}
+				variant="table"
+				bind:value={query}
+			/>
+		{/if}
 		<div class="mobile-items">
-			{#each tracks as track, index (track.id)}
+			{#each orderedTracks as { track, index } (track.id)}
 				<button
 					type="button"
 					data-context-menu-kind="track"
 					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
-					data-playlist-removable={collectionKind === 'playlist' ? canRemoveFromPlaylist : undefined}
+					data-playlist-removable={collectionKind === 'playlist'
+						? canRemoveFromPlaylist
+						: undefined}
 					data-track-id={track.id}
 					data-track-title={track.title}
 					data-track-artist={track.artist}
@@ -87,45 +99,32 @@
 						if (!playbackUnavailable) onSelect(index);
 					}}
 				>
-					<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
-					<span class="mobile-details"><span>{track.title}</span><small>{track.artist}</small></span
-					>
+					<TrackIdentity {track} density="compact" />
 				</button>
 			{/each}
 		</div>
 	</div>
 	<div class="desktop-table">
-		<div class="filters">
-			<SearchField
-				label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
-				placeholder={collectionKind === 'favorites'
-					? 'Search your favorite songs…'
-					: collectionKind === 'mix'
-						? 'Search songs in this mix…'
-						: 'Search songs in this playlist…'}
-				icon={searchIcon}
-				variant="table"
-				bind:value={query}
-				oninput={() => (pageNumber = 1)}
-			/>
-			<SelectField
-				label="Filter by genre"
-				disabled
-				title="Genre information is unavailable for this collection"
-				><option value="">All genres</option></SelectField
-			>
-			<SelectField
-				label="Filter by added date"
-				disabled
-				title="Added dates are not available from the API"
-				><option value="">Date added</option></SelectField
-			>
-			<SelectField label="Sort songs" bind:value={sort} onchange={() => (pageNumber = 1)}
-				><option value="recent">Most recent</option><option value="title">Title A-Z</option><option
-					value="duration">Duration</option
-				></SelectField
-			>
-		</div>
+		{#if showToolbar}
+			<div class="toolbar">
+				<SearchField
+					label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
+					placeholder={collectionKind === 'favorites'
+						? 'Search your favorite songs…'
+						: collectionKind === 'mix'
+							? 'Search songs in this mix…'
+							: 'Search songs in this playlist…'}
+					icon={searchIcon}
+					variant="table"
+					bind:value={query}
+					oninput={() => (pageNumber = 1)}
+				/>
+				<SelectField label="Sort songs" bind:value={sort} onchange={() => (pageNumber = 1)}
+					><option value="recent">Most recent</option><option value="title">Title A-Z</option
+					><option value="duration">Duration</option></SelectField
+				>
+			</div>
+		{/if}
 		<div class="table-scroll">
 			<table
 				aria-label={collectionKind === 'playlist'
@@ -151,37 +150,37 @@
 				>
 				<tbody>
 					{#each visibleTracks as { track, index }, rowIndex (track.id)}
-						<tr class:active={track.id === activeTrackId}>
+						<tr
+							class:active={track.id === activeTrackId}
+							data-context-menu-kind="track"
+							data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
+							data-playlist-removable={collectionKind === 'playlist'
+								? canRemoveFromPlaylist
+								: undefined}
+							data-track-id={track.id}
+							data-track-title={track.title}
+							data-track-artist={track.artist}
+							data-track-duration={track.durationSeconds}
+							data-track-cover={track.coverSrc ?? ''}
+							data-playback-available={!playbackUnavailable}
+						>
 							<td>{(currentPage - 1) * 8 + rowIndex + 1}</td>
 							<td class="title">
 								<button
 									class="song"
 									type="button"
-									data-context-menu-kind="track"
-									data-track-id={track.id}
-									data-track-title={track.title}
-									data-track-artist={track.artist}
-									data-track-duration={track.durationSeconds}
-									data-track-cover={track.coverSrc ?? ''}
-									data-playback-available={!playbackUnavailable}
-					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
-					data-playlist-removable={collectionKind === 'playlist' ? canRemoveFromPlaylist : undefined}
 									aria-disabled={playbackUnavailable}
 									aria-label={`Play ${track.title} by ${track.artist}`}
 									onclick={() => {
 										if (!playbackUnavailable) onSelect(index);
 									}}
 								>
-									<span class="cover"><CoverImage src={track.coverSrc} /></span>
-									<span class="details">
-										<span class="song-title">{track.title}</span>
-										<span class="artist">{track.artist}</span>
-									</span>
+									<TrackIdentity {track} density="compact" />
 								</button>
 							</td>
 							<td class="album" aria-label="Album unavailable">-</td>
 							<td class="added" aria-label="Added date unavailable"></td>
-							<td>{formatDuration(track.durationSeconds)}</td>
+							<td>{formatTrackDuration(track.durationSeconds)}</td>
 							<td>
 								{#if showRemove}
 									<button
@@ -191,7 +190,7 @@
 										disabled={removalPending}
 										onclick={() => onRemove(track.id)}
 									>
-										<CloseIcon width="16" height="16" />
+										<Icon icon={closeIcon} width="16" height="16" />
 									</button>
 								{/if}
 							</td>
@@ -200,7 +199,10 @@
 				</tbody>
 			</table>
 		</div>
-		{#if tracks.length > 8}<TablePagination total={tracks.length} bind:page={pageNumber} />{/if}
+		{#if orderedTracks.length > 8}<TablePagination
+				total={orderedTracks.length}
+				bind:page={pageNumber}
+			/>{/if}
 	</div>
 </div>
 
@@ -212,7 +214,8 @@
 		display: contents;
 	}
 	@container application (max-width: 1024px) {
-		.desktop-table {
+		.desktop-table,
+		.collection-table.fill-height .desktop-table {
 			display: none;
 		}
 		.mobile-list {
@@ -239,30 +242,12 @@
 			font: inherit;
 			text-align: left;
 		}
-		.mobile-cover {
-			flex: 0 0 48px;
-			height: 48px;
-			overflow: hidden;
-			border-radius: var(--musify-radius-small);
-			background: var(--musify-color-bg-image-placeholder);
+		.collection-table.fill-height .mobile-items {
+			padding-bottom: var(--musify-spacing-medium);
 		}
-		.mobile-details {
-			display: flex;
-			flex-direction: column;
-			min-width: 0;
-			font-size: var(--musify-font-size-small);
-			line-height: var(--musify-line-height-large);
-		}
-		.mobile-details span,
-		.mobile-details small {
-			overflow: hidden;
-			white-space: nowrap;
-			text-overflow: ellipsis;
-		}
-		.mobile-details small {
-			color: var(--musify-color-text-secondary);
-			font-size: var(--musify-font-size-extra-small);
-			line-height: var(--musify-line-height-medium);
+		.collection-table[data-presentation='playlist'] .mobile-items button,
+		.collection-table[data-presentation='mix'] .mobile-items button {
+			height: 72px;
 		}
 	}
 	.collection-table {
@@ -270,12 +255,37 @@
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 	}
-	.filters {
+	.collection-table.fill-height {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 0;
+	}
+	.collection-table.fill-height .desktop-table {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.collection-table.fill-height .table-scroll {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.collection-table.fill-height .mobile-list {
+		flex: 1;
+		min-height: 0;
+		gap: 0;
+	}
+	.collection-table.fill-height .mobile-items {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+	.toolbar {
 		display: grid;
-		grid-template-columns: minmax(240px, 680fr) repeat(2, minmax(140px, 280fr)) minmax(
-				140px,
-				284fr
-			);
+		grid-template-columns: minmax(240px, 1fr) minmax(140px, 284fr);
 		align-items: center;
 		gap: var(--musify-spacing-medium);
 		min-height: 72px;
@@ -378,36 +388,6 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.cover {
-		width: 48px;
-		height: 48px;
-		flex: 0 0 48px;
-		overflow: hidden;
-		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-image-placeholder);
-	}
-	.details {
-		display: flex;
-		flex-direction: column;
-		flex: 1 1 0;
-		gap: 2px;
-		min-width: 0;
-	}
-	.song-title {
-		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-navigation);
-		font-weight: 500;
-		line-height: var(--musify-line-height-size21);
-	}
-	.artist {
-		font-size: var(--musify-font-size-extra-small);
-	}
-	.song-title,
-	.artist {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
 	.remove {
 		display: inline-flex;
 		align-items: center;
@@ -426,5 +406,164 @@
 	button:focus-visible {
 		outline: 2px solid var(--musify-color-accent-primary);
 		outline-offset: 2px;
+	}
+	.collection-table[data-presentation='playlist'] .table-scroll,
+	.collection-table[data-presentation='mix'] .table-scroll {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.collection-table[data-presentation='playlist'] table,
+	.collection-table[data-presentation='mix'] table {
+		border-collapse: separate;
+		border-spacing: 0;
+	}
+	.collection-table[data-presentation='playlist'] .number-column,
+	.collection-table[data-presentation='mix'] .number-column {
+		width: 3.99%;
+	}
+	.collection-table[data-presentation='playlist'] .title-column,
+	.collection-table[data-presentation='mix'] .title-column {
+		width: 35.91%;
+	}
+	.collection-table[data-presentation='playlist'] .album-column,
+	.collection-table[data-presentation='mix'] .album-column {
+		width: 37.9%;
+	}
+	.collection-table[data-presentation='playlist'] .added-column,
+	.collection-table[data-presentation='mix'] .added-column,
+	.collection-table[data-presentation='playlist'] .added,
+	.collection-table[data-presentation='mix'] .added {
+		display: none;
+	}
+	.collection-table[data-presentation='playlist'] .duration-column,
+	.collection-table[data-presentation='mix'] .duration-column {
+		width: 11.47%;
+	}
+	.collection-table[data-presentation='playlist'] .actions-column,
+	.collection-table[data-presentation='mix'] .actions-column {
+		width: 10.73%;
+	}
+	.collection-table[data-presentation='playlist'] thead th,
+	.collection-table[data-presentation='mix'] thead th {
+		font-weight: 500;
+	}
+	.collection-table[data-presentation='playlist'] thead th:first-child,
+	.collection-table[data-presentation='playlist'] thead th:last-child,
+	.collection-table[data-presentation='mix'] thead th:first-child,
+	.collection-table[data-presentation='mix'] thead th:last-child {
+		font-size: 0;
+	}
+	.collection-table[data-presentation='playlist'] tbody td,
+	.collection-table[data-presentation='mix'] tbody td {
+		border-bottom: 0;
+	}
+	.collection-table[data-presentation='playlist'] tbody td:first-child,
+	.collection-table[data-presentation='mix'] tbody td:first-child {
+		padding-left: var(--musify-spacing-medium);
+	}
+	.collection-table[data-presentation='playlist'] tbody tr:hover,
+	.collection-table[data-presentation='playlist'] tbody tr:focus-within,
+	.collection-table[data-presentation='mix'] tbody tr:hover,
+	.collection-table[data-presentation='mix'] tbody tr:focus-within {
+		background: transparent;
+	}
+	.collection-table[data-presentation='playlist'] tbody tr:hover td,
+	.collection-table[data-presentation='playlist'] tbody tr:focus-within td,
+	.collection-table[data-presentation='mix'] tbody tr:hover td,
+	.collection-table[data-presentation='mix'] tbody tr:focus-within td {
+		background: var(--musify-color-bg-hover);
+	}
+	.collection-table[data-presentation='playlist'] tbody tr:hover td:first-child,
+	.collection-table[data-presentation='playlist'] tbody tr:focus-within td:first-child,
+	.collection-table[data-presentation='mix'] tbody tr:hover td:first-child,
+	.collection-table[data-presentation='mix'] tbody tr:focus-within td:first-child {
+		border-top-left-radius: var(--musify-radius-medium);
+		border-bottom-left-radius: var(--musify-radius-medium);
+	}
+	.collection-table[data-presentation='playlist'] tbody tr:hover td:last-child,
+	.collection-table[data-presentation='playlist'] tbody tr:focus-within td:last-child,
+	.collection-table[data-presentation='mix'] tbody tr:hover td:last-child,
+	.collection-table[data-presentation='mix'] tbody tr:focus-within td:last-child {
+		border-top-right-radius: var(--musify-radius-medium);
+		border-bottom-right-radius: var(--musify-radius-medium);
+	}
+	.collection-table[data-presentation='playlist'] .remove {
+		opacity: 0;
+	}
+	.collection-table[data-presentation='playlist'] tbody tr:hover .remove,
+	.collection-table[data-presentation='playlist'] tbody tr:focus-within .remove {
+		opacity: 1;
+	}
+	.collection-table[data-presentation='favorites'] {
+		padding-block: var(--musify-spacing-small);
+	}
+	.collection-table[data-presentation='favorites'] .number-column {
+		width: 4%;
+	}
+	.collection-table[data-presentation='favorites'] .title-column {
+		width: 36%;
+	}
+	.collection-table[data-presentation='favorites'] .album-column {
+		width: 38%;
+	}
+	.collection-table[data-presentation='favorites'] .added-column,
+	.collection-table[data-presentation='favorites'] .added {
+		display: none;
+	}
+	.collection-table[data-presentation='favorites'] .duration-column {
+		width: 11.5%;
+	}
+	.collection-table[data-presentation='favorites'] .actions-column {
+		width: 10.5%;
+	}
+	.collection-table[data-presentation='favorites'] thead th {
+		font-weight: 500;
+		line-height: var(--musify-line-height-heading-small);
+	}
+	.collection-table[data-presentation='favorites'] tbody td {
+		border-bottom: 0;
+	}
+	.collection-table[data-presentation='favorites'] tbody td:first-child {
+		padding-left: var(--musify-spacing-medium);
+	}
+	.collection-table[data-presentation='favorites'] tbody tr.active td {
+		background: var(--musify-color-bg-raised);
+	}
+	.collection-table[data-presentation='favorites'] tbody tr.active td:first-child {
+		border-top-left-radius: var(--musify-radius-medium);
+		border-bottom-left-radius: var(--musify-radius-medium);
+	}
+	.collection-table[data-presentation='favorites'] tbody tr.active td:last-child {
+		border-top-right-radius: var(--musify-radius-medium);
+		border-bottom-right-radius: var(--musify-radius-medium);
+	}
+	.collection-table[data-presentation='favorites'] tbody tr:hover,
+	.collection-table[data-presentation='favorites'] tbody tr:focus-within {
+		background: transparent;
+	}
+	.collection-table[data-presentation='favorites'] tbody tr:hover td,
+	.collection-table[data-presentation='favorites'] tbody tr:focus-within td {
+		background: var(--musify-color-bg-hover);
+	}
+	.collection-table[data-presentation='favorites'] tbody tr:hover td:first-child,
+	.collection-table[data-presentation='favorites'] tbody tr:focus-within td:first-child {
+		border-top-left-radius: var(--musify-radius-small);
+	}
+	.collection-table[data-presentation='favorites'] tbody tr:hover td:last-child,
+	.collection-table[data-presentation='favorites'] tbody tr:focus-within td:last-child {
+		border-top-right-radius: var(--musify-radius-small);
+	}
+	.collection-table[data-presentation='favorites'] thead th:first-child,
+	.collection-table[data-presentation='favorites'] thead th:last-child {
+		font-size: 0;
+	}
+	.collection-table[data-presentation='favorites'] .remove {
+		opacity: 0;
+	}
+	.collection-table[data-presentation='favorites'] tbody tr:hover .remove,
+	.collection-table[data-presentation='favorites'] tbody tr:focus-within .remove {
+		opacity: 1;
 	}
 </style>

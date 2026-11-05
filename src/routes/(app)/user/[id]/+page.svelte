@@ -4,17 +4,18 @@
 	import { enhance } from '$app/forms';
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
-	import { baselineLibraryMusicIcon } from '#lib/icons/google-material';
+	import libraryMusicIcon from '@iconify-icons/material-symbols/library-music-rounded';
 	import PlaylistGallery from '#lib/components/music/PlaylistGallery.svelte';
 	import AlbumGallery from '#lib/components/music/AlbumGallery.svelte';
 	import SongResults from '#lib/components/music/SongResults.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	const theme = $derived(page.url.searchParams.get('theme') === 'light' ? 'light' : 'dark');
+	const theme = $derived(resolveTheme(page.url));
 	const profile = $derived(data.profile);
 	const isOwner = $derived(data.user.sub === profile.user.id);
 	const emptyVisitor = $derived(
@@ -88,7 +89,7 @@
 				<span class="empty-profile-badge" aria-hidden="true">
 					<span class="desktop-empty-icon"><Icon icon={searchIcon} width="24" height="24" /></span>
 					<span class="mobile-empty-icon"
-						><Icon icon={baselineLibraryMusicIcon} width="24" height="24" /></span
+						><Icon icon={libraryMusicIcon} width="24" height="24" /></span
 					>
 				</span>
 				<h2>Aún no ha compartido nada</h2>
@@ -127,10 +128,7 @@
 			<h3>Created songs</h3>
 			<a
 				class="see-all"
-				href={'/user/' +
-					encodeURIComponent(profile.user.id) +
-					'/songs' +
-					(theme === 'light' ? '?theme=light' : '')}>See all</a
+				href={themeHref(`/user/${encodeURIComponent(profile.user.id)}/songs`, theme)}>See all</a
 			><SongResults
 				tracks={profile.tracks}
 				playbackUnavailable={data.isIllustrative}

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 
-import type { createTypedApiClient } from './api-client';
-import { unwrapApiResponse } from './api-client';
+import type { createTypedApiClient } from '#lib/server/api-client';
+import { unwrapApiResponse } from '#lib/server/api-client';
 
 const RECENT_TRACK_LIMIT = 10;
 const MIX_LIMIT = 6;

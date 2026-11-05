@@ -1,16 +1,16 @@
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import { page } from '$app/state';
-	import AddIcon from '@iconify-svelte/material-symbols/add-rounded';
+	import addRoundedIcon from '@iconify-icons/material-symbols/add-rounded';
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
 	import AlbumCard from '#lib/components/music/AlbumCard.svelte';
 	import AlbumGallery from '#lib/components/music/AlbumGallery.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums';
 
 	let { data }: PageProps = $props();
-	const createHref = $derived(
-		'/albums/create' + (page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '')
-	);
+	const createHref = $derived(themeHref('/albums/create', resolveTheme(page.url)));
 </script>
 
 <svelte:head><title>Albums - Musify</title></svelte:head>
@@ -58,7 +58,7 @@
 				{/each}
 			</section>
 			<a class="mobile-create" href={createHref} aria-label="Create album">
-				<AddIcon width="24" height="24" />
+				<Icon icon={addRoundedIcon} width="24" height="24" />
 			</a>
 		{/if}
 	</div>

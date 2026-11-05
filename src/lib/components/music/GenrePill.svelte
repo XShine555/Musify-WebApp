@@ -1,5 +1,6 @@
 <script lang="ts">
-	import CloseIcon from '@iconify-svelte/material-symbols/close';
+	import Icon from '@iconify/svelte';
+	import closeIcon from '@iconify-icons/material-symbols/close';
 	import { genreDisplayName } from '#lib/data/genre-display';
 
 	let {
@@ -70,9 +71,12 @@
 				type="button"
 				{disabled}
 				aria-label={`Remove ${displayLabel} genre`}
-				onclick={onRemove}><CloseIcon
+				onclick={onRemove}
+				><Icon
+					icon={closeIcon}
 					width={variant === 'neutral-rounded' ? '10' : '12'}
 					height={variant === 'neutral-rounded' ? '10' : '12'}
+					aria-hidden="true"
 				/></button
 			>{/if}</span
 	>
@@ -134,7 +138,7 @@
 	.genre-pill[data-variant='neutral'],
 	.genre-pill[data-variant='neutral-rounded'] {
 		padding-right: var(--musify-spacing-compact);
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-genre-pill-neutral-background, var(--musify-color-bg-raised));
 		color: var(--musify-color-text-secondary);
 	}
 

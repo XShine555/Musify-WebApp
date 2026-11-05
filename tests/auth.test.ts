@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
-import type { Session } from '../src/lib/types/auth';
-import { safeReturnTo } from '../src/lib/server/return-to';
+import type { Session } from '#lib/types/auth';
+import { safeReturnTo } from '#lib/server/return-to';
 import {
 	SESSION_COOKIE,
 	clearSessionCookie,
 	createSessionCodec,
 	readSessionCookie,
 	writeSessionCookie
-} from '../src/lib/server/session';
+} from '#lib/server/session';
 
 const session: Session = {
 	user: { sub: '42', name: 'Alex', email: '', picture: '' },

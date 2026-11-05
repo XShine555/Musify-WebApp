@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTypedApiClient } from '../src/lib/server/api-client';
+import { createTypedApiClient } from '#lib/server/api-client';
 import {
 	createPlaylist,
 	removePlaylistTrack,
 	loadPlaylistLibrary,
 	reservePlaylistCover,
 	updatePlaylist
-} from '../src/lib/server/playlists';
-import { savePlaylistDraft } from '../src/lib/playlists/save';
-import { removePlaylistSong } from '../src/lib/playlists/membership';
+} from '#lib/server/playlists';
+import { savePlaylistDraft } from '#lib/playlists/save';
+import { removePlaylistSong } from '#lib/playlists/membership';
+import {
+	createPlaylistMutationState,
+	PlaylistMutationCoordinator
+} from '#lib/playlists/mutations.svelte.ts';
 
 const playlistId = '11111111-1111-4111-8111-111111111111';
 const secondId = '22222222-2222-4222-8222-222222222222';
@@ -34,6 +38,37 @@ const draft = {
 	visibility: 'Private' as const,
 	cover: null
 };
+
+describe('Playlist mutation coordination', () => {
+	it('shares pending and uncertain locks across consumers but isolates layout instances', () => {
+		const sharedState = createPlaylistMutationState();
+		const detailConsumer = new PlaylistMutationCoordinator(sharedState);
+		const menuConsumer = new PlaylistMutationCoordinator(sharedState);
+		const otherLayout = new PlaylistMutationCoordinator(createPlaylistMutationState());
+
+		expect(detailConsumer.begin('delete', playlistId)).toBe(true);
+		expect(menuConsumer.status('delete', playlistId)).toBe('pending');
+		expect(menuConsumer.begin('delete', playlistId)).toBe(false);
+		detailConsumer.markUncertain('delete', playlistId);
+		expect(menuConsumer.status('delete', playlistId)).toBe('uncertain');
+		expect(menuConsumer.begin('delete', playlistId)).toBe(false);
+		expect(otherLayout.begin('delete', playlistId)).toBe(true);
+
+		expect(menuConsumer.begin('remove', playlistId, secondId)).toBe(true);
+		expect(detailConsumer.status('remove', playlistId, secondId)).toBe('pending');
+		menuConsumer.markUncertain('remove', playlistId, secondId);
+		expect(detailConsumer.hasOperationLock('remove', playlistId)).toBe(true);
+		expect(detailConsumer.hasUncertainOperationLock('remove', playlistId)).toBe(true);
+		expect(detailConsumer.begin('remove', playlistId, secondId)).toBe(false);
+
+		detailConsumer.complete('remove', playlistId, secondId);
+		expect(menuConsumer.hasOperationLock('remove', playlistId)).toBe(false);
+		expect(menuConsumer.begin('remove', playlistId, secondId)).toBe(true);
+		menuConsumer.complete('remove', playlistId, secondId);
+		detailConsumer.complete('delete', playlistId);
+		expect(menuConsumer.isLocked('delete', playlistId)).toBe(false);
+	});
+});
 
 describe('Playlist services', () => {
 	it('removes only from an owned playlist and accepts the empty 204 response', async () => {

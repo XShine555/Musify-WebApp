@@ -1,11 +1,12 @@
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import { getContext, onDestroy, tick } from 'svelte';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
-	import PlayIcon from '@iconify-svelte/material-symbols/play-arrow';
-	import DeleteIcon from '@iconify-svelte/material-symbols/delete-outline-rounded';
-	import EditIcon from '@iconify-svelte/material-symbols/edit-outline-rounded';
+	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
+	import deleteOutlineRoundedIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
+	import editOutlineRoundedIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import CollectionHeader from '#lib/components/music/CollectionHeader.svelte';
@@ -22,11 +23,17 @@
 	import { PlaylistSaveError, savePlaylistDraft } from '#lib/playlists/save.ts';
 	import { PlaylistRemovalError, removePlaylistSong } from '#lib/playlists/membership.ts';
 	import { deletePlaylist, PlaylistDeletionError } from '#lib/playlists/delete.ts';
+	import {
+		PLAYLIST_MUTATION_CONTEXT,
+		type PlaylistMutationCoordinator
+	} from '#lib/playlists/mutations.svelte.ts';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/playlists/[id]';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const playlistMutations = getContext<PlaylistMutationCoordinator>(PLAYLIST_MUTATION_CONTEXT);
 	let query = $state('');
 	let editingName = $state(false);
 	let editingDescription = $state(false);
@@ -34,10 +41,8 @@
 	let descriptionDraft = $state('');
 	let busy = $state(false);
 	let isSaveUncertain = $state(false);
-	let isRemovalUncertain = $state(false);
 	let editorOpen = $state(false);
 	let deletionOpen = $state(false);
-	let deletionUncertain = $state(false);
 	let deletionError = $state('');
 	let coverInput: HTMLInputElement;
 	let nameInput = $state<HTMLInputElement>();
@@ -57,11 +62,21 @@
 		!busy && !isSaveUncertain && !data.isIllustrative && data.details.isOwned
 	);
 	const removalPending = $derived(
-		busy || isRemovalUncertain || data.isIllustrative || !data.details.isOwned
+		busy ||
+			playlistMutations.hasOperationLock('remove', data.details.playlist.id) ||
+			data.isIllustrative ||
+			!data.details.isOwned
 	);
 	const canOpenEditor = $derived(!busy && (data.details.isOwned || data.isIllustrative));
+	const deletionUncertain = $derived(
+		playlistMutations.status('delete', data.details.playlist.id) === 'uncertain'
+	);
+	const deletionPending = $derived(
+		playlistMutations.status('delete', data.details.playlist.id) === 'pending'
+	);
+	const canOpenDeletion = $derived(!busy && !data.isIllustrative && data.details.isOwned);
 	const canDelete = $derived(
-		!busy && !deletionUncertain && !data.isIllustrative && data.details.isOwned
+		canOpenDeletion && !playlistMutations.isLocked('delete', data.details.playlist.id)
 	);
 
 	onDestroy(() => {
@@ -76,13 +91,14 @@
 			editingName = false;
 			editingDescription = false;
 			query = '';
-			isRemovalUncertain = false;
 			deletionOpen = false;
 		}
 	});
 
 	function selectTrack(index: number) {
-		if (data.isIllustrative) return;
+		if (data.isIllustrative) {
+			return;
+		}
 		playback.library?.cancelPlaylist();
 		void playback.controller?.playQueue(filteredTracks, index);
 	}
@@ -127,35 +143,58 @@
 	}
 
 	function openEditor() {
-		if (canOpenEditor) editorOpen = true;
+		if (canOpenEditor) {
+			editorOpen = true;
+		}
 	}
 
 	function openDeletion() {
-		if (!canDelete) return;
-		deletionError = '';
+		if (!canOpenDeletion) {
+			return;
+		}
+		const status = playlistMutations.status('delete', data.details.playlist.id);
+		deletionError =
+			status === 'uncertain'
+				? 'The deletion result is uncertain. Refresh the page before trying again.'
+				: status === 'pending'
+					? 'A deletion is already in progress.'
+					: '';
 		deletionOpen = true;
 	}
 
 	async function confirmDeletion() {
-		if (!canDelete) return;
+		if (!canDelete) {
+			return;
+		}
+		const playlistId = data.details.playlist.id;
+		if (!playlistMutations.begin('delete', playlistId)) {
+			return;
+		}
+
 		busy = true;
 		deletionError = '';
 		try {
 			await deletePlaylist({
 				request: fetch,
-				playlistId: data.details.playlist.id,
+				playlistId,
 				signal: deletionRequest.signal,
 				isIllustrative: data.isIllustrative
 			});
+			playlistMutations.complete('delete', playlistId);
 			deletionOpen = false;
 			busy = false;
-			await goto(
-				page.url.searchParams.get('theme') === 'light' ? '/library?theme=light' : '/library'
-			);
+			await goto(themeHref('/library', resolveTheme(page.url)));
 			await invalidate('app:playlists');
 		} catch (failure) {
+			const isUncertain =
+				(failure instanceof PlaylistDeletionError && failure.isUncertain) ||
+				deletionRequest.signal.aborted;
+			if (isUncertain) {
+				playlistMutations.markUncertain('delete', playlistId);
+			} else {
+				playlistMutations.complete('delete', playlistId);
+			}
 			if (!deletionRequest.signal.aborted) {
-				deletionUncertain = failure instanceof PlaylistDeletionError && failure.isUncertain;
 				deletionError =
 					failure instanceof Error ? failure.message : 'The playlist could not be deleted.';
 			}
@@ -166,7 +205,9 @@
 
 	async function chooseCover(event: Event) {
 		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		if (!file || !canEdit) return;
+		if (!file || !canEdit) {
+			return;
+		}
 
 		try {
 			describePlaylistCover(file);
@@ -180,7 +221,9 @@
 	}
 
 	async function editText(field: 'name' | 'description') {
-		if (!canEdit) return;
+		if (!canEdit) {
+			return;
+		}
 		if (field === 'name') {
 			nameDraft = data.details.playlist.name;
 			editingName = true;
@@ -196,7 +239,9 @@
 	}
 
 	async function saveText(field: 'name' | 'description') {
-		if (busy || !data.details.isOwned || data.isIllustrative) return;
+		if (busy || !data.details.isOwned || data.isIllustrative) {
+			return;
+		}
 		const draft = currentDraft(
 			field === 'name' ? { name: nameDraft } : { description: descriptionDraft }
 		);
@@ -224,7 +269,12 @@
 	}
 
 	async function removeTrack(trackId: string) {
-		if (removalPending || !data.details.tracks.some((track) => track.id === trackId)) {
+		const playlistId = data.details.playlist.id;
+		if (
+			removalPending ||
+			!data.details.tracks.some((track) => track.id === trackId) ||
+			!playlistMutations.begin('remove', playlistId, trackId)
+		) {
 			return;
 		}
 
@@ -237,10 +287,18 @@
 				signal: removalRequest.signal,
 				isIllustrative: data.isIllustrative
 			});
+			playlistMutations.complete('remove', playlistId, trackId);
 			await invalidate('app:playlists');
 		} catch (failure) {
+			const isUncertain =
+				(failure instanceof PlaylistRemovalError && failure.isUncertain) ||
+				removalRequest.signal.aborted;
+			if (isUncertain) {
+				playlistMutations.markUncertain('remove', playlistId, trackId);
+			} else {
+				playlistMutations.complete('remove', playlistId, trackId);
+			}
 			if (!removalRequest.signal.aborted) {
-				isRemovalUncertain = failure instanceof PlaylistRemovalError && failure.isUncertain;
 				window.alert(failure instanceof Error ? failure.message : 'The song could not be removed.');
 			}
 		} finally {
@@ -347,7 +405,8 @@
 					type="button"
 					aria-label="Play playlist"
 					disabled={data.isIllustrative || !filteredTracks.length}
-					onclick={() => selectTrack(0)}><PlayIcon width="24" height="24" /></button
+					onclick={() => selectTrack(0)}
+					><Icon icon={playArrowIcon} width="24" height="24" /></button
 				>
 			{/if}
 			<button
@@ -355,14 +414,15 @@
 				type="button"
 				aria-label="Edit playlist"
 				disabled={!canOpenEditor}
-				onclick={openEditor}><EditIcon width="24" height="24" /></button
+				onclick={openEditor}><Icon icon={editOutlineRoundedIcon} width="24" height="24" /></button
 			>
 			<button
 				class="control-delete"
 				type="button"
 				aria-label="Delete playlist"
-				disabled={!canDelete}
-				onclick={openDeletion}><DeleteIcon width="24" height="24" /></button
+				disabled={!canOpenDeletion}
+				onclick={openDeletion}
+				><Icon icon={deleteOutlineRoundedIcon} width="24" height="24" /></button
 			>
 		</div>
 		{#if data.details.tracks.length}
@@ -383,8 +443,8 @@
 			<div class="song-list">
 				<SongTable
 					tracks={filteredTracks}
-					bind:query
 					collectionKind="playlist"
+					showToolbar={false}
 					playlistId={data.details.playlist.id}
 					canRemoveFromPlaylist={canEdit}
 					{removalPending}
@@ -400,9 +460,7 @@
 					description="Add songs to this playlist and they’ll appear here."
 					icon={searchIcon}
 					actionLabel="Browse songs"
-					actionHref={page.url.searchParams.get('theme') === 'light'
-						? '/explore?theme=light'
-						: '/explore'}
+					actionHref={themeHref('/explore', resolveTheme(page.url))}
 					actionSize="small"
 					centered
 					contentSized
@@ -423,12 +481,12 @@
 	{#if deletionOpen}
 		<PlaylistDeletionConfirmation
 			playlistName={data.details.playlist.name}
-			isBusy={busy}
+			isBusy={busy || deletionPending}
 			isUncertain={deletionUncertain}
 			errorMessage={deletionError}
 			onConfirm={confirmDeletion}
 			onClose={() => {
-				if (!busy) deletionOpen = false;
+				if (!busy && !deletionPending) deletionOpen = false;
 			}}
 		/>
 	{/if}
@@ -480,23 +538,6 @@
 		flex: 1;
 		min-height: 0;
 		min-width: 0;
-	}
-	.songs :global(.collection-table) {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-	}
-	.songs :global(.desktop-table) {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-	}
-	.songs :global(.table-scroll) {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
 	}
 	.songs.empty {
 		display: grid;
@@ -570,80 +611,6 @@
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 	}
-	.songs :global(.filters),
-	.songs :global(.mobile-list > label) {
-		display: none;
-	}
-	.songs :global(.number-column) {
-		width: 3.99%;
-	}
-	.songs :global(.title-column) {
-		width: 35.91%;
-	}
-	.songs :global(.album-column) {
-		width: 37.9%;
-	}
-	.songs :global(.added-column) {
-		display: none;
-	}
-	.songs :global(.duration-column) {
-		width: 11.47%;
-	}
-	.songs :global(.actions-column) {
-		width: 10.73%;
-	}
-	.songs :global(table) {
-		border-collapse: separate;
-		border-spacing: 0;
-	}
-	.songs :global(thead th) {
-		background: transparent;
-		font-weight: 500;
-		line-height: 18px;
-	}
-	.songs :global(tbody td) {
-		border-bottom: 0;
-	}
-	.songs :global(tbody td:first-child) {
-		padding-left: 16px;
-	}
-	.songs :global(tbody tr:hover),
-	.songs :global(tbody tr:focus-within) {
-		background: transparent;
-	}
-	.songs :global(tbody tr:hover td),
-	.songs :global(tbody tr:focus-within td) {
-		background: var(--musify-color-bg-hover);
-	}
-	.songs :global(tbody tr:hover td:first-child),
-	.songs :global(tbody tr:focus-within td:first-child) {
-		border-top-left-radius: var(--musify-radius-medium);
-		border-bottom-left-radius: var(--musify-radius-medium);
-	}
-	.songs :global(tbody tr:hover td:last-child),
-	.songs :global(tbody tr:focus-within td:last-child) {
-		border-top-right-radius: var(--musify-radius-medium);
-		border-bottom-right-radius: var(--musify-radius-medium);
-	}
-	.songs :global(.added),
-	.songs :global(.desktop-table .filters) {
-		display: none;
-	}
-	.songs :global(thead th:first-child),
-	.songs :global(thead th:last-child) {
-		font-size: 0;
-	}
-	.songs :global(.remove) {
-		opacity: 0;
-	}
-	.songs :global(.artist) {
-		line-height: 18px;
-	}
-	.songs :global(tbody tr:hover .remove),
-	.songs :global(tbody tr:focus-within .remove) {
-		opacity: 1;
-	}
-
 	@container application (max-width: 1024px) {
 		.playlist {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
@@ -716,14 +683,7 @@
 		.songs :global(.mobile-list) {
 			gap: 0;
 		}
-		.songs :global(.desktop-table) {
-			display: none;
-		}
-		.songs :global(.collection-table) {
-			display: flex;
-			height: 100%;
-			min-height: 0;
-		}
+
 		.songs :global(.mobile-items) {
 			flex: 1;
 			min-height: 0;

@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { createTypedApiClient } from './api-client';
-import { getApiBaseUrl } from './config';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { getApiBaseUrl } from '#lib/server/config';
 
-export { unwrapApiResponse } from './api-client';
+export { unwrapApiResponse } from '#lib/server/api-client';
 
 export function createApiClient(options: { fetch: typeof fetch; accessToken?: string | null }) {
 	return createTypedApiClient({ ...options, baseUrl: getApiBaseUrl() });

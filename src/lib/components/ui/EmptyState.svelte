@@ -34,7 +34,7 @@
 
 <section class="empty-state" class:centered class:content-sized={contentSized} aria-label={title}>
 	<span class="icon-badge" class:raised={badgeTone === 'raised'} aria-hidden="true">
-		<Icon {icon} width={24} height={24} stroke-width="1.8" />
+		<Icon {icon} width={24} height={24} />
 	</span>
 	<h2>{title}</h2>
 	<p>{description}</p>

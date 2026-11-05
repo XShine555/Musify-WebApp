@@ -1,5 +1,5 @@
-import { PlaybackController, type PlaybackState } from './controller';
-import { LibraryController, type LibraryState } from './library';
+import { PlaybackController, type PlaybackState } from '#lib/player/controller';
+import { LibraryController, type LibraryState } from '#lib/player/library';
 
 export const PLAYBACK_CONTEXT = Symbol('playback');
 

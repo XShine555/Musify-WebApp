@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTypedApiClient } from '../src/lib/server/api-client';
-import { loadHomeData } from '../src/lib/server/home';
-import { formatWeeklyListeningStats } from '../src/lib/data/home';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { loadHomeData } from '#lib/server/home';
+import { formatWeeklyListeningStats } from '#lib/data/home';
 
 describe('Home API coordination', () => {
 	it('keeps user IDs precise, forwards each session token, and avoids shared caching', async () => {
