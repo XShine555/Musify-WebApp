@@ -373,7 +373,7 @@
 		border-radius: 11px;
 		background: var(--musify-color-text-primary);
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		form {
 			position: fixed;
 			inset: 0;

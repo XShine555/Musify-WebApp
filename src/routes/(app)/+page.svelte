@@ -38,15 +38,6 @@
 		}
 	}
 
-	function playMix(mixId: string) {
-		playback.library?.cancelPlaylist();
-		const mix = data.home.mixes.find((collection) => collection.id === mixId);
-
-		if (mix?.tracks.length) {
-			void playback.controller?.playQueue(mix.tracks);
-		}
-	}
-
 	function listenNow() {
 		playback.library?.cancelPlaylist();
 		if (data.isIllustrative) {
@@ -83,10 +74,10 @@
 			<CollectionShelf
 				collections={data.home.mixes}
 				variant="mixes"
-				onSelect={playMix}
-				disabledCollectionIds={data.home.mixes
-					.filter((mix) => !mix.tracks.length)
-					.map((mix) => mix.id)}
+				onSelect={(mixId) => {
+					const themeQuery = page.url.searchParams.get('theme') === 'light' ? '?theme=light' : '';
+					void goto(`/mixes/${encodeURIComponent(mixId)}${themeQuery}`);
+				}}
 			/>
 
 			<CollectionShelf
@@ -158,13 +149,7 @@
 			padding: 17px 38px 0 32px;
 		}
 	}
-	@container application (max-width: 1024px) and (min-width: 769px) {
-		.page-content {
-			padding-top: 26px;
-		}
-	}
-
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.page-content {
 			padding: 16px 24px 0;
 		}

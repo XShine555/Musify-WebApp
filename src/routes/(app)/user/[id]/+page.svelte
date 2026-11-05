@@ -340,7 +340,7 @@
 		}
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.profile-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
@@ -430,6 +430,27 @@
 		}
 		.profile-page :global(.created .songs button:not(:first-child)) {
 			display: none;
+		}
+	}
+
+	@container application (min-width: 768px) and (max-width: 1024px) {
+		.profile-page :global(.gallery) {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+			align-items: stretch;
+			gap: var(--musify-spacing-medium);
+		}
+		.profile-page :global(.gallery .card) {
+			box-sizing: border-box;
+			width: 100%;
+			height: 88px;
+			min-height: 88px;
+			flex: none;
+		}
+		.profile-page :global(.gallery .cover) {
+			flex-basis: 64px;
+			width: 64px;
+			height: 64px;
 		}
 	}
 </style>

@@ -156,7 +156,7 @@
 		display: none;
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.library {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
@@ -215,6 +215,28 @@
 			border-radius: var(--musify-radius-large);
 			background: var(--musify-color-accent-primary);
 			color: var(--musify-color-text-on-accent);
+		}
+	}
+
+	@container application (min-width: 768px) and (max-width: 1024px) {
+		.mobile-shortcuts {
+			grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		}
+		.library :global(.gallery) {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+			align-content: start;
+			gap: var(--musify-spacing-medium);
+			overflow: visible;
+		}
+		.library :global(.gallery .card) {
+			flex: none;
+			min-height: 0;
+		}
+		.library .empty-area {
+			align-self: center;
+			width: 100%;
+			max-width: 900px;
 		}
 	}
 </style>

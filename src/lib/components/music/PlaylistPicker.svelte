@@ -6,6 +6,7 @@
 		playlists: readonly Playlist[];
 		isIllustrative: boolean;
 		pendingPlaylistId: string | null;
+		pickerTop?: number;
 		onPointerEnter?: () => void;
 		onPointerLeave?: () => void;
 		onSelect: (playlistId: string) => void;
@@ -15,6 +16,7 @@
 		playlists,
 		isIllustrative,
 		pendingPlaylistId,
+		pickerTop = 169,
 		onPointerEnter = () => {},
 		onPointerLeave = () => {},
 		onSelect
@@ -26,6 +28,7 @@
 	role="menu"
 	tabindex="-1"
 	aria-label="Añadir álbum a una playlist"
+	style:top="{pickerTop}px"
 	onpointerenter={onPointerEnter}
 	onpointerleave={onPointerLeave}
 >
@@ -50,7 +53,6 @@
 	.picker {
 		box-sizing: border-box;
 		position: absolute;
-		top: 79px;
 		left: calc(100% + 8px);
 		z-index: 1;
 		display: flex;
@@ -85,7 +87,7 @@
 	}
 	.playlist-row:hover:not(:disabled),
 	.playlist-row:focus-visible:not(:disabled) {
-		background: var(--musify-color-bg-hover);
+		background: var(--musify-color-bg-raised);
 		outline: none;
 	}
 	.playlist-row:disabled {

@@ -11,22 +11,28 @@
 	type Props = {
 		tracks: readonly CatalogTrack[];
 		removalPending: boolean;
-		collectionKind?: 'favorites' | 'playlist';
+		collectionKind?: 'favorites' | 'playlist' | 'mix';
+		showRemove?: boolean;
+		playlistId?: string;
+		canRemoveFromPlaylist?: boolean;
 		activeTrackId?: string | null;
 		playbackUnavailable?: boolean;
 		query?: string;
 		onSelect: (index: number) => void;
-		onRemove: (trackId: string) => void;
+		onRemove?: (trackId: string) => void;
 	};
 	let {
 		tracks,
 		removalPending,
 		collectionKind = 'favorites',
+		showRemove = true,
+		playlistId,
+		canRemoveFromPlaylist = false,
 		activeTrackId = null,
 		playbackUnavailable = false,
 		query = $bindable(''),
 		onSelect,
-		onRemove
+		onRemove = () => {}
 	}: Props = $props();
 	let sort = $state('recent');
 	let pageNumber = $state(1);
@@ -53,8 +59,12 @@
 <div class="collection-table">
 	<div class="mobile-list">
 		<SearchField
-			label="Search collection songs"
-			placeholder="Search this playlist..."
+			label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
+			placeholder={collectionKind === 'favorites'
+				? 'Search liked songs...'
+				: collectionKind === 'mix'
+					? 'Search this mix...'
+					: 'Search this playlist...'}
 			icon={searchIcon}
 			variant="table"
 			bind:value={query}
@@ -64,14 +74,18 @@
 				<button
 					type="button"
 					data-context-menu-kind="track"
+					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
+					data-playlist-removable={collectionKind === 'playlist' ? canRemoveFromPlaylist : undefined}
 					data-track-id={track.id}
 					data-track-title={track.title}
 					data-track-artist={track.artist}
 					data-track-duration={track.durationSeconds}
 					data-track-cover={track.coverSrc ?? ''}
 					data-playback-available={!playbackUnavailable}
-					disabled={playbackUnavailable}
-					onclick={() => onSelect(index)}
+					aria-disabled={playbackUnavailable}
+					onclick={() => {
+						if (!playbackUnavailable) onSelect(index);
+					}}
 				>
 					<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
 					<span class="mobile-details"><span>{track.title}</span><small>{track.artist}</small></span
@@ -83,10 +97,12 @@
 	<div class="desktop-table">
 		<div class="filters">
 			<SearchField
-				label="Search collection songs"
+				label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
 				placeholder={collectionKind === 'favorites'
 					? 'Search your favorite songs…'
-					: 'Search songs in this playlist…'}
+					: collectionKind === 'mix'
+						? 'Search songs in this mix…'
+						: 'Search songs in this playlist…'}
 				icon={searchIcon}
 				variant="table"
 				bind:value={query}
@@ -111,7 +127,13 @@
 			>
 		</div>
 		<div class="table-scroll">
-			<table aria-label={collectionKind === 'playlist' ? 'Playlist songs' : 'Favorite songs'}>
+			<table
+				aria-label={collectionKind === 'playlist'
+					? 'Playlist songs'
+					: collectionKind === 'mix'
+						? 'Mix songs'
+						: 'Favorite songs'}
+			>
 				<colgroup
 					><col class="number-column" /><col class="title-column" /><col class="album-column" /><col
 						class="added-column"
@@ -131,8 +153,8 @@
 					{#each visibleTracks as { track, index }, rowIndex (track.id)}
 						<tr class:active={track.id === activeTrackId}>
 							<td>{(currentPage - 1) * 8 + rowIndex + 1}</td>
-							<td class="title"
-								><button
+							<td class="title">
+								<button
 									class="song"
 									type="button"
 									data-context-menu-kind="track"
@@ -142,28 +164,37 @@
 									data-track-duration={track.durationSeconds}
 									data-track-cover={track.coverSrc ?? ''}
 									data-playback-available={!playbackUnavailable}
-									disabled={playbackUnavailable}
+					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
+					data-playlist-removable={collectionKind === 'playlist' ? canRemoveFromPlaylist : undefined}
+									aria-disabled={playbackUnavailable}
 									aria-label={`Play ${track.title} by ${track.artist}`}
-									onclick={() => onSelect(index)}
-									><span class="cover"><CoverImage src={track.coverSrc} /></span><span class="details"
-										><span class="song-title">{track.title}</span><span class="artist"
-											>{track.artist}</span
-										></span
-									></button
-								></td
-							>
+									onclick={() => {
+										if (!playbackUnavailable) onSelect(index);
+									}}
+								>
+									<span class="cover"><CoverImage src={track.coverSrc} /></span>
+									<span class="details">
+										<span class="song-title">{track.title}</span>
+										<span class="artist">{track.artist}</span>
+									</span>
+								</button>
+							</td>
 							<td class="album" aria-label="Album unavailable">-</td>
 							<td class="added" aria-label="Added date unavailable"></td>
 							<td>{formatDuration(track.durationSeconds)}</td>
-							<td
-								><button
-									class="remove"
-									type="button"
-									aria-label={`Remove ${track.title} from ${collectionKind}`}
-									disabled={removalPending}
-									onclick={() => onRemove(track.id)}><CloseIcon width="16" height="16" /></button
-								></td
-							>
+							<td>
+								{#if showRemove}
+									<button
+										class="remove"
+										type="button"
+										aria-label={`Remove ${track.title} from ${collectionKind}`}
+										disabled={removalPending}
+										onclick={() => onRemove(track.id)}
+									>
+										<CloseIcon width="16" height="16" />
+									</button>
+								{/if}
+							</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -180,7 +211,7 @@
 	.desktop-table {
 		display: contents;
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.desktop-table {
 			display: none;
 		}
@@ -303,6 +334,10 @@
 	tbody tr:focus-within td {
 		background: var(--musify-color-bg-elevated);
 	}
+	tbody tr:hover,
+	tbody tr:hover .song {
+		cursor: pointer;
+	}
 	tbody tr:hover td:first-child,
 	tbody tr:focus-within td:first-child {
 		border-top-left-radius: var(--musify-radius-small);
@@ -383,6 +418,9 @@
 		cursor: pointer;
 	}
 	button:disabled {
+		cursor: default;
+	}
+	button[aria-disabled='true'] {
 		cursor: default;
 	}
 	button:focus-visible {

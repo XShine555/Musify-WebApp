@@ -385,6 +385,8 @@
 					tracks={filteredTracks}
 					bind:query
 					collectionKind="playlist"
+					playlistId={data.details.playlist.id}
+					canRemoveFromPlaylist={canEdit}
 					{removalPending}
 					playbackUnavailable={data.isIllustrative}
 					onSelect={selectTrack}
@@ -642,7 +644,7 @@
 		opacity: 1;
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.playlist {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}

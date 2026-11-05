@@ -96,7 +96,7 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.songs {
 			grid-template-columns: minmax(0, 1fr);
 		}

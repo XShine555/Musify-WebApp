@@ -71,7 +71,7 @@
 		width: min(620px, 100%);
 		margin-top: var(--musify-spacing-medium);
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.explore-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}

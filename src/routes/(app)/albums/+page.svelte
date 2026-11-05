@@ -123,7 +123,7 @@
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.albums-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}

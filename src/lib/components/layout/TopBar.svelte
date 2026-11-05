@@ -4,8 +4,8 @@
 	import BellIcon from '@iconify-svelte/material-symbols/notifications-outline-rounded';
 	import { searchIcon } from '#lib/icons/google-material';
 
-	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import ProfileMenu from '#lib/components/layout/ProfileMenu.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 
 	const SEARCH_DEBOUNCE_MS = 400;
@@ -116,15 +116,7 @@
 			onclick={onNotifications}
 			disabled={pendingActions}
 		/>
-		<a
-			class="profile"
-			href={profilePending ? undefined : profileHref}
-			aria-disabled={profilePending || undefined}
-			tabindex={profilePending ? -1 : undefined}
-		>
-			<Avatar {initials} />
-			<span>{displayName}</span>
-		</a>
+		<ProfileMenu {displayName} {initials} {profileHref} {profilePending} />
 	{/if}
 </header>
 
@@ -170,22 +162,11 @@
 		margin: 0;
 	}
 
-	.profile {
-		display: flex;
-		align-items: center;
-		gap: var(--musify-spacing-medium);
-		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-small);
-		font-weight: 500;
-		line-height: 18px;
-		text-decoration: none;
-	}
-
 	form.mobile-search-only {
 		display: none;
 	}
 
-	@container application (max-width: 1280px) and (min-width: 769px) {
+	@container application (max-width: 1280px) and (min-width: 1025px) {
 		header {
 			gap: var(--musify-spacing-small);
 		}
@@ -204,12 +185,12 @@
 			min-width: 0;
 		}
 
-		.profile {
+		:global(.profile-menu) {
 			flex-shrink: 0;
 		}
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		header {
 			justify-content: center;
 			height: 72px;
@@ -219,7 +200,7 @@
 
 		.greeting,
 		header > :global(button),
-		header > .profile {
+		header > :global(.profile-menu) {
 			display: none;
 		}
 

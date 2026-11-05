@@ -20,6 +20,7 @@
 	--musify-lime-300: #e8ffa8;
 	--musify-white: #ffffff;
 	--musify-black: #000000;
+	--musify-modal-backdrop: rgb(0 0 0 / 64%);
 
 	/* Musify / Layout */
 	--musify-spacing-extra-extra-small: 4px;

@@ -270,7 +270,7 @@
 		display: none;
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.upload {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}

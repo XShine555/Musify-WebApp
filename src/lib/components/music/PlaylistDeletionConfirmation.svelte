@@ -81,7 +81,8 @@
 		display: grid;
 		place-items: center;
 		padding: 16px;
-		background: rgb(0 0 0 / 64%);
+		background: var(--musify-modal-backdrop);
+		backdrop-filter: blur(3px);
 	}
 	.modal {
 		box-sizing: border-box;

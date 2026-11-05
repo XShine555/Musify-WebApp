@@ -153,7 +153,8 @@
 
 	@container application (max-width: 1024px) {
 		.items {
-			column-gap: var(--musify-spacing-extra-large);
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+			gap: var(--musify-spacing-medium);
 		}
 
 		p {
@@ -161,13 +162,9 @@
 		}
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		p {
 			height: 21.343612670898438px;
-		}
-		.items {
-			column-gap: 0;
-			grid-template-columns: minmax(0, 1fr);
 		}
 
 		button {

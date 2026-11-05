@@ -122,6 +122,13 @@
 						<button
 							class="mobile-track-main"
 							type="button"
+							data-context-menu-kind="track"
+							data-track-id={track.id}
+							data-track-title={track.title}
+							data-track-artist={track.artist}
+							data-track-duration={track.durationSeconds}
+							data-track-cover={track.coverSrc ?? ''}
+							data-playback-available={!data.isIllustrative}
 							onclick={() => selectTrack(index)}
 							aria-label={`Play ${track.title} by ${track.artist}`}
 						>
@@ -229,7 +236,7 @@
 		height: 100%;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 17px 38px 24px;
+		padding: 17px 38px;
 	}
 	.desktop-favorites {
 		display: contents;
@@ -295,6 +302,9 @@
 	.desktop-favorites :global(.filters) {
 		display: none;
 	}
+	.desktop-favorites :global(.collection-table) {
+		padding-block: var(--musify-spacing-small);
+	}
 	.desktop-favorites :global(.number-column) {
 		width: 4%;
 	}
@@ -351,7 +361,7 @@
 	}
 	.desktop-favorites :global(tbody tr:hover td),
 	.desktop-favorites :global(tbody tr:focus-within td) {
-		background: linear-gradient(to bottom, transparent 8px, var(--musify-color-bg-hover) 8px);
+		background: var(--musify-color-bg-hover);
 	}
 	.desktop-favorites :global(tbody tr:hover td:first-child),
 	.desktop-favorites :global(tbody tr:focus-within td:first-child) {
@@ -373,7 +383,7 @@
 		opacity: 1;
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.favorites {
 			display: flex;
 			flex-direction: column;

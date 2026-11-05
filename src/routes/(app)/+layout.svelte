@@ -19,6 +19,7 @@
 	import PlaylistPicker from '#lib/components/music/PlaylistPicker.svelte';
 	import PlaylistDeletionConfirmation from '#lib/components/music/PlaylistDeletionConfirmation.svelte';
 	import { deletePlaylist, PlaylistDeletionError } from '#lib/playlists/delete.ts';
+	import { removePlaylistSong } from '#lib/playlists/membership.ts';
 	import { PLAYBACK_CONTEXT, PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { LayoutProps } from '#route-types/(app)';
@@ -34,13 +35,14 @@
 	} from '#lib/icons/google-material';
 
 	const CONTEXT_MENU_WIDTH = 240;
-	const CONTEXT_MENU_HEIGHT = 218;
+	const CONTEXT_MENU_HEIGHT = 250;
 	const CONTEXT_MENU_ROW_HEIGHT = 40;
+	const CONTEXT_MENU_ROW_GAP = 8;
 	const CONTEXT_MENU_VERTICAL_CHROME = 18;
 	const CONTEXT_PICKER_WIDTH = 240;
 	const CONTEXT_PICKER_HEIGHT = 192;
-	const CONTEXT_PLAYLIST_PICKER_TOP = 169;
-	const CONTEXT_PLAYLIST_MENU_HEIGHT = 218;
+	const CONTEXT_PLAYLIST_PICKER_TOP = 201;
+	const CONTEXT_PLAYLIST_MENU_HEIGHT = 250;
 	const CONTEXT_MENU_GAP = 8;
 	const CONTEXT_MENU_GUTTER = 8;
 
@@ -76,6 +78,7 @@
 	const exploreHref = $derived(theme === 'light' ? '/explore?theme=light' : '/explore');
 	const isSearch = $derived(page.url.pathname === '/search');
 	const isFavorites = $derived(page.url.pathname === '/liked');
+	const isMixes = $derived(/^\/mixes(?:\/|$)/.test(page.url.pathname));
 	const isUpload = $derived(page.url.pathname === '/upload');
 	const isAlbums = $derived(page.url.pathname.startsWith('/albums'));
 	const isCreateAlbum = $derived(page.url.pathname === '/albums/create');
@@ -105,7 +108,7 @@
 		if (isCreatedSongs) {
 			return 'Created songs';
 		}
-		if (isExplore || isFavorites || isUpload || isMusic || isLibrary || isPlaylist) {
+		if (isExplore || isFavorites || isMixes || isUpload || isMusic || isLibrary || isPlaylist) {
 			return 'Your music, your way';
 		}
 		if (isSearch) {
@@ -133,7 +136,12 @@
 	);
 	const snapshot = $derived(playback.snapshot);
 	type ContextMenuItem =
-		| { kind: 'track'; track: CatalogTrack }
+		| {
+				kind: 'track';
+				track: CatalogTrack;
+				playlistId?: string;
+				canRemoveFromPlaylist?: boolean;
+			}
 		| { kind: 'playlist'; id: string; name: string; trackCount: number | null; isOwned: boolean };
 	let contextMenuPosition = $state<{ left: number; top: number } | null>(null);
 	let contextMenuItem = $state<ContextMenuItem | null>(null);
@@ -141,6 +149,7 @@
 	let isContextPlaylistPickerOpen = $state(false);
 	let contextPlaylistPickerCloseTimer: ReturnType<typeof setTimeout> | null = null;
 	let pendingContextPlaylistId = $state<string | null>(null);
+	let pendingContextPlaylistTrackId = $state<string | null>(null);
 	let contextMenuMessage = $state('');
 	let playlistDeletionTarget = $state<{ id: string; name: string } | null>(null);
 	let playlistDeletionBusy = $state(false);
@@ -231,6 +240,9 @@
 		if (isFavorites) {
 			return 'Your favorite songs, always close at hand.';
 		}
+		if (isMixes) {
+			return 'Enjoy the songs in this mix.';
+		}
 		if (isSearch) {
 			return 'Find songs, albums, playlists and users.';
 		}
@@ -243,7 +255,7 @@
 			label: 'Home',
 			href: homeHref,
 			icon: homeIcon,
-			active: page.url.pathname === '/'
+			active: page.url.pathname === '/' || isMixes
 		},
 		{
 			id: 'discover',
@@ -327,7 +339,9 @@
 					durationSeconds: Number(trackDuration),
 					coverSrc: trackCover || undefined,
 					playbackAvailable: playbackAvailable !== 'false'
-				}
+				},
+				playlistId: target.dataset.playlistId || undefined,
+				canRemoveFromPlaylist: target.dataset.playlistRemovable === 'true'
 			};
 		} else if (kind === 'playlist') {
 			const { playlistId, playlistName, playlistTrackCount } = target.dataset;
@@ -365,17 +379,23 @@
 					1 +
 					Number(contextMenuItem.isOwned)
 				: 0;
+		const trackMenuHeight =
+			CONTEXT_MENU_HEIGHT +
+			Number(contextMenuItem.kind === 'track' && Boolean(contextMenuItem.playlistId)) *
+				(CONTEXT_MENU_ROW_HEIGHT + CONTEXT_MENU_ROW_GAP);
 		const menuHeight = hasPlaylistSubmenu
 			? Math.max(
-					CONTEXT_MENU_HEIGHT,
+					trackMenuHeight,
 					Math.min(CONTEXT_PICKER_HEIGHT, pickerHeight) + CONTEXT_PLAYLIST_PICKER_TOP
 				)
 			: kind === 'playlist'
 				? Math.min(
 						CONTEXT_PLAYLIST_MENU_HEIGHT,
-						playlistMenuRows * CONTEXT_MENU_ROW_HEIGHT + CONTEXT_MENU_VERTICAL_CHROME
+						playlistMenuRows * CONTEXT_MENU_ROW_HEIGHT +
+							Math.max(0, playlistMenuRows - 1) * CONTEXT_MENU_ROW_GAP +
+							CONTEXT_MENU_VERTICAL_CHROME
 					)
-				: CONTEXT_MENU_HEIGHT;
+				: trackMenuHeight;
 		const canOpenBelow =
 			event.clientY + CONTEXT_MENU_GAP + menuHeight <= window.innerHeight - CONTEXT_MENU_GUTTER;
 		const desiredLeft = canOpenToRight
@@ -438,7 +458,7 @@
 	}
 
 	async function runContextMenuAction(
-		action: 'play' | 'favorite' | 'share' | 'play-next' | 'queue'
+		action: 'play' | 'favorite' | 'share' | 'play-next' | 'queue' | 'remove-from-playlist'
 	) {
 		const item = contextMenuItem;
 		closeContextMenu();
@@ -452,7 +472,18 @@
 		}
 
 		if (item.kind === 'track') {
-			if (action === 'play' && !data.isIllustrative && item.track.playbackAvailable !== false) {
+			if (
+				action === 'remove-from-playlist' &&
+				item.playlistId &&
+				item.canRemoveFromPlaylist &&
+				!data.isIllustrative
+			) {
+				void removeContextTrackFromPlaylist(item.playlistId, item.track.id, item.track.title);
+			} else if (
+				action === 'play' &&
+				!data.isIllustrative &&
+				item.track.playbackAvailable !== false
+			) {
 				void playback.controller?.playQueue([item.track]);
 			} else if (
 				action === 'play-next' &&
@@ -479,6 +510,32 @@
 			item.trackCount > 0
 		) {
 			void playback.library?.playPlaylist(item.id);
+		}
+	}
+
+	async function removeContextTrackFromPlaylist(
+		playlistId: string,
+		trackId: string,
+		trackTitle: string
+	) {
+		if (data.isIllustrative || pendingContextPlaylistTrackId === trackId) return;
+
+		pendingContextPlaylistTrackId = trackId;
+		try {
+			await removePlaylistSong({
+				request: fetch,
+				playlistId,
+				trackId,
+				signal: new AbortController().signal,
+				isIllustrative: data.isIllustrative
+			});
+			contextMenuMessage = `${trackTitle} was removed from the playlist.`;
+			await invalidate('app:playlists');
+		} catch (failure) {
+			contextMenuMessage =
+				failure instanceof Error ? failure.message : 'The song could not be removed from the playlist.';
+		} finally {
+			pendingContextPlaylistTrackId = null;
 		}
 	}
 
@@ -779,7 +836,7 @@
 				onclick={() => runContextMenuAction('favorite')}
 			>
 				<Icon icon={heartIcon} width="18" height="18" aria-hidden="true" />
-				<span>{isContextTrackLiked ? 'Remove from favorites' : 'Add to favorites'}</span>
+				<span>{isFavorites || isContextTrackLiked ? 'Remove from favorites' : 'Add to favorites'}</span>
 			</button>
 			<button
 				class="menu-action"
@@ -795,6 +852,18 @@
 				<span>Add song to a playlist</span>
 				<Icon icon={rightIcon} width="16" height="16" aria-hidden="true" />
 			</button>
+			{#if contextMenuItem.playlistId}
+				<button
+					class="menu-action"
+					role="menuitem"
+					type="button"
+					disabled={data.isIllustrative || !contextMenuItem.canRemoveFromPlaylist || pendingContextPlaylistTrackId === contextMenuItem.track.id}
+					onclick={() => runContextMenuAction('remove-from-playlist')}
+				>
+					<Icon icon={deleteIcon} width="18" height="18" aria-hidden="true" />
+					<span>Remove from playlist</span>
+				</button>
+			{/if}
 		{:else}
 			{#if contextMenuItem.trackCount !== null && contextMenuItem.trackCount > 0}
 				<button
@@ -855,6 +924,7 @@
 				playlists={data.playlists}
 				isIllustrative={data.isIllustrative}
 				pendingPlaylistId={pendingContextPlaylistId}
+				pickerTop={CONTEXT_PLAYLIST_PICKER_TOP}
 				onPointerEnter={clearContextPlaylistPickerCloseTimer}
 				onPointerLeave={scheduleContextPlaylistPickerClose}
 				onSelect={addContextTrackToPlaylist}
@@ -888,13 +958,12 @@
 		display: flex;
 		flex-direction: column;
 		width: 240px;
-		gap: 0;
 		padding: var(--musify-spacing-extra-small);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		border: 1px solid var(--musify-color-border-subtle);
 		border-radius: var(--musify-radius-medium);
 		background-color: var(--musify-color-bg-dropdown);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);
 	}
 	.global-context-menu.submenu-left :global(.picker) {
 		left: auto;
@@ -914,14 +983,18 @@
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
-		line-height: var(--musify-line-height-heading-small);
+		font-weight: 400;
+		line-height: var(--musify-line-height-large);
 		text-align: left;
 		cursor: pointer;
 	}
+	.menu-action + .menu-action {
+		margin-top: var(--musify-spacing-extra-small);
+	}
 	.menu-action:not(:disabled):hover,
-	.menu-action:not(:disabled):focus-visible {
-		background: var(--musify-color-bg-hover);
+	.menu-action:not(:disabled):focus-visible,
+	.menu-action[aria-expanded='true'] {
+		background: var(--musify-color-bg-raised);
 		outline: none;
 	}
 	.menu-action :global(svg) {

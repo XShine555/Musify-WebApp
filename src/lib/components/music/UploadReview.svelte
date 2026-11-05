@@ -315,7 +315,8 @@
 		display: flex;
 		align-items: flex-end;
 		padding: 0 24px 32px;
-		background: var(--musify-color-bg-base);
+		background: var(--musify-modal-backdrop);
+		backdrop-filter: blur(3px);
 		color: var(--musify-color-text-primary);
 	}
 	.delete-confirmation {
@@ -412,7 +413,7 @@
 			padding-left: 0;
 		}
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.batch-review {
 			position: fixed;
 			inset: 0;

@@ -2,7 +2,7 @@
 	import Icon from '@iconify/svelte';
 
 	import Avatar from '#lib/components/ui/Avatar.svelte';
-	import { logoutIcon, personOutlineIcon, settingsOutlineIcon } from '#lib/icons/google-material';
+	import { logoutIcon, personOutlineIcon } from '#lib/icons/google-material';
 
 	type Props = {
 		displayName: string;
@@ -68,12 +68,8 @@
 				onclick={() => (isOpen = false)}
 			>
 				<Icon icon={personOutlineIcon} width="18" height="18" aria-hidden="true" />
-				<span>Perfil</span>
+				<span>Ver perfil</span>
 			</a>
-			<button type="button" disabled>
-				<Icon icon={settingsOutlineIcon} width="18" height="18" aria-hidden="true" />
-				<span>Opciones</span>
-			</button>
 			<form method="POST" action="/auth/logout">
 				<button type="submit">
 					<Icon icon={logoutIcon} width="18" height="18" aria-hidden="true" />
@@ -108,6 +104,9 @@
 		position: absolute;
 		top: calc(100% + var(--musify-spacing-extra-small));
 		right: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-small);
 		box-sizing: border-box;
 		width: 200px;
 		padding: var(--musify-spacing-extra-small);

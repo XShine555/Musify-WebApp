@@ -228,6 +228,10 @@
 		color: var(--musify-color-text-primary);
 		font: inherit;
 	}
+	:global(dialog::backdrop) {
+		background: var(--musify-modal-backdrop);
+		backdrop-filter: blur(3px);
+	}
 	header {
 		position: relative;
 	}
@@ -393,7 +397,7 @@
 		color: var(--musify-color-status-error);
 	}
 
-	@media (max-width: 904px), (max-height: 568px) {
+	@media (max-width: 1024px), (max-height: 568px) {
 		dialog {
 			box-sizing: border-box;
 			display: flex;

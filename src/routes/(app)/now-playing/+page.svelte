@@ -311,20 +311,7 @@
 		display: none;
 	}
 
-	@container application (min-width: 769px) and (max-width: 1024px) {
-		.artwork {
-			width: min(420px, calc(100vw - 64px), calc(100dvh - 340px));
-			min-width: 220px;
-		}
-
-		.track-metadata h1 {
-			font-size: var(--musify-font-size-page-title);
-			line-height: var(--musify-line-height-page-title);
-			letter-spacing: -0.8px;
-		}
-	}
-
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.now-playing-screen {
 			min-height: 100%;
 			padding: 24px 24px 24px;

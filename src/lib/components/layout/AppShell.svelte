@@ -169,10 +169,16 @@
 		margin-top: 17px;
 		overflow: hidden;
 		visibility: hidden;
+		transition:
+			flex-basis 750ms cubic-bezier(0.42, 0, 0.58, 1),
+			visibility 0s linear 750ms;
 	}
 	.queue.is-open {
 		flex-basis: calc(285px + var(--musify-page-gutter));
 		visibility: visible;
+		transition:
+			flex-basis 750ms cubic-bezier(0.42, 0, 0.58, 1),
+			visibility 0s;
 	}
 	.queue-content {
 		position: relative;
@@ -272,7 +278,7 @@
 		}
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.body {
 			grid-template-rows: minmax(0, 1fr) var(--player-height) 80px;
 		}
@@ -298,6 +304,13 @@
 		.shell.now-playing main::-webkit-scrollbar {
 			display: none;
 			width: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.queue,
+		.queue.is-open {
+			transition: none;
 		}
 	}
 </style>

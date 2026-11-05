@@ -258,7 +258,7 @@
 		position: relative;
 		z-index: 1;
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.overview > section:not(.result-section) {
 			gap: var(--musify-spacing-extra-small);
 		}
@@ -293,7 +293,7 @@
 		}
 	}
 
-	@container application (min-width: 396px) and (max-width: 768px) {
+	@container application (min-width: 396px) and (max-width: 1024px) {
 		.top-result {
 			justify-content: flex-start;
 			gap: var(--musify-spacing-large);

@@ -7,15 +7,13 @@
 		variant: 'mixes' | 'playlists';
 		onSelect: (collectionId: string) => void;
 		disabled?: boolean;
-		disabledCollectionIds?: readonly string[];
 	};
 
 	let {
 		collections,
 		variant,
 		onSelect,
-		disabled = false,
-		disabledCollectionIds = []
+		disabled = false
 	}: Props = $props();
 
 	const title = $derived(variant === 'mixes' ? 'Made for you' : 'Return to your playlists');
@@ -27,7 +25,9 @@
 {#if collections.length > 0}
 	<section class="shelf" data-variant={variant} aria-label={title}>
 		<header>
-			<h2>{title}</h2>
+			<h2>
+				{title}
+			</h2>
 			<p>{subtitle}</p>
 		</header>
 
@@ -40,7 +40,7 @@
 					data-playlist-name={variant === 'playlists' ? collection.title : undefined}
 					data-playlist-track-count={variant === 'playlists' ? collection.trackCount : undefined}
 					data-playlist-owned={variant === 'playlists' ? 'true' : undefined}
-					disabled={disabled || disabledCollectionIds.includes(collection.id)}
+					disabled={disabled}
 					onclick={() => onSelect(collection.id)}
 					aria-label={collection.title}
 				>
@@ -141,6 +141,8 @@
 	}
 
 	.title {
+		flex: 0 0 auto;
+		min-width: 0;
 		max-width: 100%;
 		font-size: var(--musify-font-size-navigation);
 		font-weight: 500;
@@ -151,11 +153,14 @@
 	}
 
 	.subtitle {
+		flex: 0 0 auto;
+		min-width: 0;
 		width: 183px;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
 		font-weight: 400;
 		line-height: var(--musify-line-height-medium);
+		overflow-wrap: anywhere;
 	}
 
 	@container application (max-width: 1024px) {
@@ -164,7 +169,7 @@
 		}
 	}
 
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.items {
 			column-gap: var(--musify-spacing-medium);
 		}
@@ -190,6 +195,27 @@
 
 		.subtitle {
 			width: 100%;
+		}
+	}
+
+	@container application (min-width: 768px) and (max-width: 1024px) {
+		.items {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+			row-gap: var(--musify-spacing-medium);
+		}
+		button {
+			width: 100%;
+			flex: none;
+			height: auto;
+			min-height: 258px;
+		}
+		.cover {
+			align-self: center;
+			flex: 0 0 185px;
+			width: 185px;
+			height: 185px;
+			aspect-ratio: auto;
 		}
 	}
 </style>

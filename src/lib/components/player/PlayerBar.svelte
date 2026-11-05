@@ -353,13 +353,7 @@
 		min-width: 0;
 	}
 
-	@container application (min-width: 769px) and (max-width: 1024px) {
-		footer {
-			padding-right: 20px;
-		}
-	}
-
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		footer {
 			justify-content: space-between;
 			gap: 0;

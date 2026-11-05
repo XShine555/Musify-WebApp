@@ -11,7 +11,10 @@
 		showDescription?: boolean;
 		coverSrc?: string;
 		coverType?: 'playlist' | 'favorite';
+		categoryLabel?: string;
 		count: number;
+		countUnit?: string;
+		countUnitPlural?: string;
 		durationSeconds: number;
 		visibility: string;
 		onEditCover?: () => void;
@@ -25,7 +28,10 @@
 		showDescription = true,
 		coverSrc,
 		coverType = 'playlist',
+		categoryLabel = 'PLAYLIST',
 		count,
+		countUnit = 'song',
+		countUnitPlural = 'songs',
 		durationSeconds,
 		visibility,
 		onEditCover,
@@ -50,7 +56,7 @@
 		{/if}
 	</div>
 	<div class="info">
-		<p class="category">PLAYLIST</p>
+		<p class="category">{categoryLabel}</p>
 		<h1>
 			{#if titleContent}{@render titleContent()}{:else}{title}{/if}
 		</h1>
@@ -60,7 +66,7 @@
 			<p class="description">{description}</p>
 		{/if}
 		<div class="metadata">
-			<span>{count} {count === 1 ? 'song' : 'songs'}</span><span
+			<span>{count} {count === 1 ? countUnit : countUnitPlural}</span><span
 				>{Math.floor(durationSeconds / 60)} min {Math.floor(durationSeconds % 60)
 					.toString()
 					.padStart(2, '0')} s</span
@@ -163,7 +169,7 @@
 		align-self: stretch;
 		padding-block: 24px;
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		header {
 			min-height: 112px;
 			gap: var(--musify-spacing-medium);

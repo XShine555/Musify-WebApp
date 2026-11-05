@@ -53,3 +53,16 @@ export function createHomeLayoutFixture() {
 		initialPlayback: { tracks: [initialTrack], positionSeconds: 19, volume: 0.67 }
 	};
 }
+
+export function createMixesLayoutFixture() {
+	const home = createHomeLayoutFixture();
+
+	return home.mixes.map((mix, index) => {
+		const start = index % Math.max(1, home.recentTracks.length - 2);
+
+		return {
+			...mix,
+			tracks: home.recentTracks.slice(start, start + 3)
+		};
+	});
+}

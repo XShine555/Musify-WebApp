@@ -156,14 +156,7 @@
 		line-height: var(--musify-line-height-page-title);
 	}
 
-	@container application (max-width: 1024px) and (min-width: 769px) {
-		.hero {
-			height: auto;
-			min-height: 240px;
-		}
-	}
-
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.hero.anonymous {
 			height: 254px;
 		}

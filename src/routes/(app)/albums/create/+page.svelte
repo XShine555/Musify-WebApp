@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte';
+	import CloudUploadOutlineRounded from '@iconify-svelte/material-symbols/cloud-upload-outline-rounded';
 	import ChevronRightIcon from '@iconify-svelte/material-symbols/chevron-right-rounded';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
@@ -266,8 +267,8 @@
 							onchange={chooseCover}
 							disabled={isSaving || isLocked}
 						/>
-						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<Icon
-								icon={uploadIcon}
+						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<CloudUploadOutlineRounded
+								class="mobile-cover-icon"
 								width="24"
 								height="24"
 							/><span>Add cover</span><small>JPG/PNG · 10 MB</small>{/if}
@@ -607,7 +608,7 @@
 			min-width: 0;
 		}
 	}
-	@container application (max-width: 768px) {
+	@container application (max-width: 1024px) {
 		.create-page {
 			display: none;
 		}
@@ -635,6 +636,7 @@
 			margin: 0;
 			text-align: center;
 			font-size: var(--musify-font-size-heading-small);
+			font-weight: 600;
 			line-height: var(--musify-line-height-metric);
 		}
 		.mobile-nav.select-nav {
@@ -658,6 +660,15 @@
 			font: inherit;
 			font-size: var(--musify-font-size-label);
 			text-decoration: none;
+		}
+		.mobile-nav > a:not(.back-link) {
+			display: grid;
+			place-items: center;
+			width: 56px;
+			height: 48px;
+			color: var(--musify-color-text-primary);
+			font-weight: 500;
+			line-height: 18px;
 		}
 		.mobile-nav .back-link,
 		.mobile-nav .back-button {
@@ -717,7 +728,9 @@
 			line-height: var(--musify-line-height-large);
 		}
 		.mobile-details {
-			padding-top: 16px;
+			justify-content: safe center;
+			padding-top: var(--musify-spacing-large);
+			padding-bottom: var(--musify-spacing-large);
 		}
 		.mobile-cover-picker {
 			display: flex;
@@ -743,6 +756,17 @@
 		.mobile-cover-picker small {
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-extra-small);
+			line-height: 20px;
+		}
+		.mobile-cover-picker span {
+			color: var(--musify-color-text-primary);
+			font-size: var(--musify-font-size-medium);
+			font-weight: 500;
+			line-height: 24px;
+		}
+		:global(.mobile-cover-icon) {
+			flex: 0 0 24px;
+			color: var(--musify-color-icon-secondary);
 		}
 		.mobile-fields {
 			display: flex;
@@ -758,6 +782,8 @@
 			gap: var(--musify-spacing-extra-small);
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-label);
+			font-weight: 500;
+			line-height: 18px;
 		}
 		.mobile-fields input,
 		.mobile-fields textarea,
@@ -773,20 +799,31 @@
 		}
 		.mobile-fields input {
 			height: 48px;
+			padding: 12px var(--musify-spacing-medium);
+			font-size: var(--musify-font-size-small);
+			font-weight: 400;
+			line-height: 20px;
 		}
 		.mobile-fields textarea {
 			min-height: 160px;
-			padding-top: var(--musify-spacing-medium);
+			padding: var(--musify-spacing-medium);
+			font-size: var(--musify-font-size-small);
+			font-weight: 400;
+			line-height: 20px;
 			resize: none;
 		}
 		.mobile-submit {
 			flex: 0 0 48px;
+			margin-top: var(--musify-spacing-medium);
 			width: 100%;
 			border: 0;
 			border-radius: var(--musify-radius-fully-rounded);
 			background: var(--musify-color-accent-primary);
 			color: var(--musify-color-text-on-accent);
 			font: inherit;
+			font-size: 15px;
+			font-weight: 500;
+			line-height: 20px;
 		}
 		.mobile-submit:disabled {
 			opacity: 0.6;
@@ -874,6 +911,20 @@
 		}
 		.create-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+		}
+	}
+
+	@container application (min-width: 768px) and (max-width: 1024px) {
+		.mobile-nav {
+			box-sizing: border-box;
+			align-self: center;
+			width: min(100%, 888px);
+		}
+		.mobile-form {
+			box-sizing: border-box;
+			align-self: center;
+			width: min(100%, 840px);
+			margin-inline: auto;
 		}
 	}
 </style>
