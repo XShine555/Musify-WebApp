@@ -40,12 +40,11 @@
 	const routeHeading = $state<RouteHeading>({ subtitle: null });
 	setContext(ROUTE_HEADING_CONTEXT, routeHeading);
 	onMount(() => {
-		const cleanup = playback.mount(data.isIllustrative);
 		const initialPlayback = page.data.home?.initialPlayback ?? data.illustrativePlayback;
+		const cleanup = playback.mount(data.isIllustrative, initialPlayback?.volume ?? 1);
 
 		if (data.isIllustrative && initialPlayback) {
 			playback.controller?.prepareQueue(initialPlayback.tracks, 0, initialPlayback.positionSeconds);
-			playback.controller?.setVolume(initialPlayback.volume);
 		}
 
 		return cleanup;

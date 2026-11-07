@@ -3,6 +3,58 @@ import { LibraryController, type LibraryState } from '#lib/player/library';
 
 export const PLAYBACK_CONTEXT = Symbol('playback');
 
+type AudioPreferences = { volume: number; isMuted: boolean };
+
+const AUDIO_PREFERENCES_STORAGE_KEY = 'musify:playback-audio-preferences:v1';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizeVolume(volume: number): number {
+	return Number.isFinite(volume) ? Math.max(0, Math.min(volume, 1)) : 1;
+}
+
+function readAudioPreferences(fallbackVolume: number): AudioPreferences {
+	const fallbackPreferences = { volume: normalizeVolume(fallbackVolume), isMuted: false };
+
+	try {
+		const storedPreferences = window.localStorage.getItem(AUDIO_PREFERENCES_STORAGE_KEY);
+		if (!storedPreferences) {
+			return fallbackPreferences;
+		}
+
+		const parsedPreferences: unknown = JSON.parse(storedPreferences);
+		if (!isRecord(parsedPreferences)) {
+			return fallbackPreferences;
+		}
+
+		return {
+			volume:
+				typeof parsedPreferences.volume === 'number' && Number.isFinite(parsedPreferences.volume)
+					? normalizeVolume(parsedPreferences.volume)
+					: fallbackPreferences.volume,
+			isMuted:
+				typeof parsedPreferences.isMuted === 'boolean'
+					? parsedPreferences.isMuted
+					: fallbackPreferences.isMuted
+		};
+	} catch {
+		return fallbackPreferences;
+	}
+}
+
+function saveAudioPreferences(preferences: AudioPreferences): void {
+	try {
+		window.localStorage.setItem(
+			AUDIO_PREFERENCES_STORAGE_KEY,
+			JSON.stringify({ volume: normalizeVolume(preferences.volume), isMuted: preferences.isMuted })
+		);
+	} catch {
+		// Playback remains available when browser storage is unavailable.
+	}
+}
+
 export class PlaybackSession {
 	snapshot = $state<PlaybackState | null>(null);
 	controller: PlaybackController | null = null;
@@ -10,8 +62,12 @@ export class PlaybackSession {
 	library: LibraryController | null = null;
 	librarySnapshot = $state<LibraryState | null>(null);
 
-	mount(isIllustrative = false): () => void {
+	mount(isIllustrative = false, fallbackVolume = 1): () => void {
 		const controller = new PlaybackController(new Audio(), fetch);
+		const initialAudioPreferences = readAudioPreferences(fallbackVolume);
+		controller.setVolume(initialAudioPreferences.volume);
+		controller.setMuted(initialAudioPreferences.isMuted);
+		let lastSavedAudioPreferences = initialAudioPreferences;
 		const library = new LibraryController(
 			fetch,
 			(tracks) => {
@@ -37,6 +93,15 @@ export class PlaybackSession {
 		this.controller = controller;
 		const unsubscribe = controller.subscribe((snapshot) => {
 			this.snapshot = snapshot;
+			if (
+				snapshot.volume === lastSavedAudioPreferences.volume &&
+				snapshot.isMuted === lastSavedAudioPreferences.isMuted
+			) {
+				return;
+			}
+
+			lastSavedAudioPreferences = { volume: snapshot.volume, isMuted: snapshot.isMuted };
+			saveAudioPreferences(lastSavedAudioPreferences);
 		});
 		const flushListening = () => {
 			void controller.flushListening();
