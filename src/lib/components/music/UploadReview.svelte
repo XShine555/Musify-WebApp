@@ -226,27 +226,28 @@
 	}
 	.batch-review {
 		display: flex;
-		flex: 1;
+		flex: 0 0 auto;
 		min-width: 0;
-		min-height: 0;
+		min-height: auto;
 		width: 100%;
 	}
 	.table-panel {
 		display: flex;
-		flex: 1;
+		flex: 1 0 0;
 		flex-direction: column;
 		min-width: 0;
-		min-height: 0;
-		overflow: hidden;
+		min-height: auto;
+		width: 100%;
+		overflow: visible;
 		container: upload-table / inline-size;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 	}
 	.table-scroll {
-		flex: 1;
-		min-height: 0;
+		flex: 0 0 auto;
+		min-height: auto;
 		margin-inline: var(--musify-spacing-medium);
-		overflow: auto;
+		overflow: visible;
 	}
 	table {
 		width: 100%;

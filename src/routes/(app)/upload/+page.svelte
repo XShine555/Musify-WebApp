@@ -181,7 +181,7 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		min-height: 0;
+		min-height: auto;
 		gap: var(--musify-spacing-medium);
 	}
 	.content.has-files {
@@ -225,7 +225,7 @@
 	.review {
 		display: flex;
 		flex: 1;
-		min-height: 0;
+		min-height: auto;
 		align-items: stretch;
 		gap: var(--musify-spacing-large);
 	}

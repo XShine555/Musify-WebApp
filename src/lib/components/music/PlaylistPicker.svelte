@@ -93,6 +93,7 @@
 		<button
 			class="playlist-row"
 			role="menuitem"
+			tabindex="-1"
 			type="button"
 			disabled={isIllustrative || pendingPlaylistId !== null}
 			aria-busy={pendingPlaylistId === playlist.id}

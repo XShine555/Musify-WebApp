@@ -498,7 +498,9 @@
 	}
 	.inline-title,
 	.inline-description {
+		box-sizing: border-box;
 		width: 100%;
+		max-width: 100%;
 		border: 1px solid var(--musify-color-border-subtle);
 		border-radius: var(--musify-radius-small);
 		padding: 4px 8px;

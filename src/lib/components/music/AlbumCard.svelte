@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import rightIcon from '@iconify-icons/ant-design/right-outlined';
 	import playNextIcon from '@iconify-icons/material-symbols/format-list-bulleted-add';
@@ -8,6 +8,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import PlaylistPicker from '#lib/components/music/PlaylistPicker.svelte';
+	import { navigateMenuItems } from '#lib/utils/menu-navigation.ts';
 	import type { AlbumCard as Album } from '#lib/data/albums';
 	import type { Playlist } from '#lib/data/playlists';
 
@@ -21,6 +22,7 @@
 	type MenuPosition = { left: number; top: number; submenuSide: 'left' | 'right' };
 
 	let { album, playlists, isIllustrative, enableContextMenu, mobile = false }: Props = $props();
+	const menuId = $props.id();
 	let menuPosition = $state<MenuPosition | null>(null);
 	let isPlaylistPickerOpen = $state(false);
 	let playlistPickerCloseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -30,6 +32,8 @@
 	let menuElement: HTMLDivElement | undefined = $state();
 	let playlistPickerElement: HTMLDivElement | undefined = $state();
 	let cardElement: HTMLElement | undefined = $state();
+
+	onDestroy(clearPlaylistPickerCloseTimer);
 
 	$effect(() => {
 		if (!menuPosition) {
@@ -43,9 +47,14 @@
 		}
 
 		function handleDocumentKeydown(event: KeyboardEvent) {
-			if (event.key === 'Escape') {
-				event.preventDefault();
+			if (event.key === 'Escape' && !event.defaultPrevented) {
 				closeMenu(true);
+			}
+		}
+
+		function closeWhenFocusLeaves(event: FocusEvent) {
+			if (event.target instanceof Node && !menuElement?.contains(event.target)) {
+				closeMenu();
 			}
 		}
 
@@ -55,11 +64,13 @@
 
 		document.addEventListener('pointerdown', handleDocumentPointerDown);
 		document.addEventListener('keydown', handleDocumentKeydown);
+		document.addEventListener('focusin', closeWhenFocusLeaves);
 		window.addEventListener('resize', closeWhenViewportChanges);
 
 		return () => {
 			document.removeEventListener('pointerdown', handleDocumentPointerDown);
 			document.removeEventListener('keydown', handleDocumentKeydown);
+			document.removeEventListener('focusin', closeWhenFocusLeaves);
 			window.removeEventListener('resize', closeWhenViewportChanges);
 		};
 	});
@@ -135,13 +146,17 @@
 		updateMenuPosition();
 
 		if (focusMenuItem) {
-			menuElement?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+			const firstMenuItem = menuElement?.querySelector<HTMLButtonElement>(
+				'[role="menuitem"]:not(:disabled):not([aria-disabled="true"])'
+			);
+			const menu = menuElement?.querySelector<HTMLElement>('[role="menu"]');
+			(firstMenuItem ?? menu)?.focus();
 		}
 	}
 
 	function handleContextMenu(event: MouseEvent) {
 		event.preventDefault();
-		void openMenu(event.clientX, event.clientY);
+		void openMenu(event.clientX, event.clientY, true);
 	}
 
 	function handleCardKeydown(event: KeyboardEvent) {
@@ -161,8 +176,61 @@
 	}
 
 	function handleCardClick(event: MouseEvent) {
-		if (enableContextMenu) {
-			void openMenu(event.clientX, event.clientY);
+		if (!enableContextMenu) {
+			return;
+		}
+
+		if (event.detail === 0) {
+			openMenuAtCard();
+			return;
+		}
+
+		void openMenu(event.clientX, event.clientY, true);
+	}
+
+	async function handleMenuKeydown(event: KeyboardEvent) {
+		if (!menuElement) {
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			if (isPlaylistPickerOpen) {
+				closePlaylistPicker();
+				menuElement.querySelector<HTMLButtonElement>('.playlist-action')?.focus();
+			} else {
+				closeMenu(true);
+			}
+			return;
+		}
+
+		if (navigateMenuItems(event, menuElement)) {
+			return;
+		}
+
+		const activeElement = document.activeElement;
+		if (
+			event.key === 'ArrowRight' &&
+			activeElement instanceof HTMLElement &&
+			activeElement.getAttribute('aria-haspopup') === 'menu'
+		) {
+			event.preventDefault();
+			await openPlaylistPicker();
+			playlistPickerElement
+				?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled):not([aria-disabled="true"])')
+				?.focus();
+			return;
+		}
+
+		if (
+			event.key === 'ArrowLeft' &&
+			isPlaylistPickerOpen &&
+			activeElement instanceof Node &&
+			playlistPickerElement?.contains(activeElement)
+		) {
+			event.preventDefault();
+			closePlaylistPicker();
+			menuElement.querySelector<HTMLButtonElement>('.playlist-action')?.focus();
 		}
 	}
 
@@ -273,6 +341,9 @@
 		class:context-enabled={enableContextMenu}
 		type="button"
 		aria-label={`Acciones para el álbum ${album.title}`}
+		aria-haspopup="menu"
+		aria-expanded={Boolean(menuPosition)}
+		aria-controls={menuPosition ? menuId : undefined}
 		oncontextmenu={handleContextMenu}
 		onkeydown={handleCardKeydown}
 		onclick={handleCardClick}
@@ -292,28 +363,36 @@
 		role="presentation"
 		onpointerenter={clearPlaylistPickerCloseTimer}
 		onpointerleave={schedulePlaylistPickerClose}
+		onkeydown={handleMenuKeydown}
 		style:left="{menuPosition.left}px"
 		style:top="{menuPosition.top}px"
 		bind:this={menuElement}
 	>
-		<div class="context-menu" role="menu" tabindex="-1" aria-label={`Acciones para ${album.title}`}>
-			<button class="menu-row unavailable" role="menuitem" type="button" disabled>
+		<div
+			id={menuId}
+			class="context-menu"
+			role="menu"
+			tabindex="-1"
+			aria-label={`Acciones para ${album.title}`}
+		>
+			<button class="menu-row unavailable" role="menuitem" tabindex="-1" type="button" disabled>
 				<Icon icon={playNextIcon} width="18" height="18" aria-hidden="true" />
 				<span>Reproducir a continuación</span>
 			</button>
-			<button class="menu-row unavailable" role="menuitem" type="button" disabled>
+			<button class="menu-row unavailable" role="menuitem" tabindex="-1" type="button" disabled>
 				<Icon icon={queueIcon} width="18" height="18" aria-hidden="true" />
 				<span>Añadir a la cola</span>
 			</button>
 			<button
 				class="menu-row playlist-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				aria-haspopup="menu"
 				aria-expanded={isPlaylistPickerOpen}
 				disabled={playlists.length === 0 || pendingPlaylistId !== null}
 				onpointerenter={openPlaylistPicker}
-				onfocus={openPlaylistPicker}
+				onfocus={clearPlaylistPickerCloseTimer}
 				onclick={openPlaylistPicker}
 			>
 				<span class="playlist-label">Añadir álbum a una playlist</span>

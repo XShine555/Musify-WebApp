@@ -128,11 +128,10 @@
 	.discovery {
 		box-sizing: border-box;
 		display: flex;
-		flex: 0 1 calc(100% + var(--musify-page-gutter));
+		flex: 1;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-large);
 		min-width: 0;
-		margin-right: calc(-1 * var(--musify-page-gutter));
 		height: 100%;
 		min-height: 0;
 		overflow: auto;

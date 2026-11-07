@@ -108,7 +108,7 @@
 		gap: var(--musify-spacing-medium);
 		position: relative;
 		z-index: 1;
-		width: 100%;
+		width: 285px;
 		height: 100%;
 		max-height: 100%;
 		padding: var(--musify-spacing-large) var(--musify-spacing-medium);

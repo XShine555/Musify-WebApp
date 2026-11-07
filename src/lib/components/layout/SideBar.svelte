@@ -37,10 +37,10 @@
 
 <aside>
 	<div class="desktop">
-		<div class="brand">
+		<a class="brand" href={themeHref('/', theme)} aria-label="Musify home">
 			<img src={centeredSymbol} width="40" height="30" alt="" />
 			<span>Musify</span>
-		</div>
+		</a>
 
 		<nav aria-label={navigationLabel}>
 			{#each primaryLinks as link (link.id)}
@@ -96,10 +96,18 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		padding-bottom: var(--musify-spacing-small);
+		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-heading-medium);
 		font-weight: 600;
 		line-height: 34px;
 		letter-spacing: var(--musify-letter-spacing-normal);
+		text-decoration: none;
+	}
+
+	.brand:focus-visible {
+		border-radius: var(--musify-radius-small);
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 3px;
 	}
 
 	.brand img {

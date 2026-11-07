@@ -171,14 +171,14 @@
 		overflow: hidden;
 		visibility: hidden;
 		transition:
-			flex-basis 750ms cubic-bezier(0.42, 0, 0.58, 1),
-			visibility 0s linear 750ms;
+			flex-basis 240ms cubic-bezier(0.42, 0, 0.58, 1),
+			visibility 0s linear 240ms;
 	}
 	.queue.is-open {
 		flex-basis: calc(285px + var(--musify-page-gutter));
 		visibility: visible;
 		transition:
-			flex-basis 750ms cubic-bezier(0.42, 0, 0.58, 1),
+			flex-basis 240ms cubic-bezier(0.42, 0, 0.58, 1),
 			visibility 0s;
 	}
 	.queue-content {
@@ -201,6 +201,13 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
+	}
+	:global(main[data-scroll-mode='regions']:not(.has-player):has(table)) {
+		box-sizing: border-box;
+		padding-bottom: var(--musify-spacing-large);
+	}
+	:global(main[data-scroll-mode='regions']:has(table) > *) {
+		padding-bottom: 0;
 	}
 
 	@container application (max-width: 1024px) {

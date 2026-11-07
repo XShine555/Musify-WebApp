@@ -2,11 +2,11 @@
 	import { onMount, setContext } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, invalidate } from '$app/navigation';
-	import homeIcon from '@iconify-icons/material-symbols/home';
-	import compassIcon from '@iconify-icons/material-symbols/explore';
+	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
+	import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
 	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
 	import copyPlusIcon from '@iconify-icons/material-symbols/create-new-folder-outline-rounded';
-	import libraryIcon from '@iconify-icons/material-symbols/library-music-rounded';
+	import libraryIcon from '@iconify-icons/material-symbols/library-music-outline-rounded';
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 	import userRoundIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 

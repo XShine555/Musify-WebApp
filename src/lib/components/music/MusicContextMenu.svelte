@@ -10,6 +10,7 @@
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import PlaylistPicker from '#lib/components/music/PlaylistPicker.svelte';
+	import { navigateMenuItems } from '#lib/utils/menu-navigation.ts';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
@@ -336,19 +337,6 @@
 			return;
 		}
 
-		const activeItem =
-			document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
-		const activeMenu = activeItem?.closest('[role="menu"]') ?? menuElement;
-		const menuItems = Array.from(
-			activeMenu.querySelectorAll<HTMLButtonElement>(':scope > [role="menuitem"]:not(:disabled)')
-		);
-		const currentIndex = activeItem ? menuItems.indexOf(activeItem) : -1;
-
-		if (event.key === 'Tab') {
-			closeContextMenu(true);
-			return;
-		}
-
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			if (isPlaylistPickerOpen) {
@@ -359,30 +347,8 @@
 			}
 			return;
 		}
-		if (menuItems.length === 0) {
-			return;
-		}
 
-		if (
-			event.key === 'ArrowDown' ||
-			event.key === 'ArrowUp' ||
-			event.key === 'Home' ||
-			event.key === 'End'
-		) {
-			event.preventDefault();
-			let nextIndex: number;
-
-			if (event.key === 'Home') {
-				nextIndex = 0;
-			} else if (event.key === 'End' || (currentIndex < 0 && event.key === 'ArrowUp')) {
-				nextIndex = menuItems.length - 1;
-			} else if (event.key === 'ArrowDown') {
-				nextIndex = (currentIndex + 1 + menuItems.length) % menuItems.length;
-			} else {
-				nextIndex = (currentIndex - 1 + menuItems.length) % menuItems.length;
-			}
-
-			menuItems[nextIndex]?.focus();
+		if (navigateMenuItems(event, menuElement)) {
 			return;
 		}
 
@@ -411,6 +377,12 @@
 			}
 		}
 
+		function closeWhenFocusLeaves(event: FocusEvent) {
+			if (event.target instanceof Node && !menuElement?.contains(event.target)) {
+				closeContextMenu();
+			}
+		}
+
 		function closeOnKeydown(event: KeyboardEvent) {
 			if (event.key === 'Escape' && !event.defaultPrevented) {
 				closeContextMenu(true);
@@ -422,11 +394,13 @@
 		}
 
 		document.addEventListener('pointerdown', closeOnPointerDown);
+		document.addEventListener('focusin', closeWhenFocusLeaves);
 		document.addEventListener('keydown', closeOnKeydown);
 		window.addEventListener('resize', closeOnResize);
 
 		return () => {
 			document.removeEventListener('pointerdown', closeOnPointerDown);
+			document.removeEventListener('focusin', closeWhenFocusLeaves);
 			document.removeEventListener('keydown', closeOnKeydown);
 			window.removeEventListener('resize', closeOnResize);
 		};
@@ -456,6 +430,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || contextMenuItem.track.playbackAvailable === false}
 				onpointerenter={closePlaylistPicker}
@@ -468,6 +443,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || contextMenuItem.track.playbackAvailable === false}
 				onpointerenter={closePlaylistPicker}
@@ -480,6 +456,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || contextMenuItem.track.playbackAvailable === false}
 				onpointerenter={closePlaylistPicker}
@@ -492,6 +469,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || !playback.librarySnapshot?.likedTrackIds}
 				onpointerenter={closePlaylistPicker}
@@ -506,6 +484,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				aria-haspopup="menu"
 				aria-expanded={isPlaylistPickerOpen}
 				disabled={playlists.length === 0 || pendingPlaylistId !== null}
@@ -520,6 +499,7 @@
 				<button
 					class="menu-action"
 					role="menuitem"
+					tabindex="-1"
 					type="button"
 					disabled={isIllustrative ||
 						!contextMenuItem.canRemoveFromPlaylist ||
@@ -540,6 +520,7 @@
 				<button
 					class="menu-action"
 					role="menuitem"
+					tabindex="-1"
 					type="button"
 					disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
 					onclick={() => dispatchAction('play')}
@@ -550,6 +531,7 @@
 				<button
 					class="menu-action"
 					role="menuitem"
+					tabindex="-1"
 					type="button"
 					disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
 					onclick={() => dispatchAction('play-next')}
@@ -560,6 +542,7 @@
 				<button
 					class="menu-action"
 					role="menuitem"
+					tabindex="-1"
 					type="button"
 					disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
 					onclick={() => dispatchAction('queue')}
@@ -571,6 +554,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				onclick={() => dispatchAction('share')}
 			>
@@ -581,6 +565,7 @@
 				<button
 					class="menu-action"
 					role="menuitem"
+					tabindex="-1"
 					type="button"
 					disabled={isIllustrative}
 					onclick={requestPlaylistDeletion}
@@ -593,6 +578,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || contextMenuItem.tracks.length === 0}
 				onpointerenter={closePlaylistPicker}
@@ -605,6 +591,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || contextMenuItem.tracks.length === 0}
 				onpointerenter={closePlaylistPicker}
@@ -617,6 +604,7 @@
 			<button
 				class="menu-action"
 				role="menuitem"
+				tabindex="-1"
 				type="button"
 				disabled={isIllustrative || contextMenuItem.tracks.length === 0}
 				onpointerenter={closePlaylistPicker}

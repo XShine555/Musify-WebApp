@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import addIcon from '@iconify-icons/material-symbols/add';
 	import searchIcon from '@iconify-icons/material-symbols/search';
+	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -13,11 +15,13 @@
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 	import SongVisualEditor from '#lib/components/music/SongVisualEditor.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { ManagedTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/music';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	let { data }: PageProps = $props();
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	let query = $state('');
 	let genre = $state('');
 	let status = $state('');
@@ -49,7 +53,51 @@
 	function openUpload() {
 		void goto(themeHref('/upload', resolveTheme(page.url)));
 	}
+
+	function canPlay(track: ManagedTrack) {
+		return (
+			!data.isIllustrative && track.audioStatus === 'Completed' && track.playbackAvailable !== false
+		);
+	}
+
+	function playTrack(track: ManagedTrack) {
+		if (canPlay(track)) {
+			void playback.controller?.playQueue([track]);
+		}
+	}
+
+	function handleMobileTrackPointerUp(event: PointerEvent) {
+		if (!(event.target instanceof Element) || event.target.closest('button, input, a')) {
+			return;
+		}
+		const row = event.target.closest<HTMLElement>('.mobile-song-row');
+		if (!row || row.dataset.playbackAvailable !== 'true') {
+			return;
+		}
+		const track = data.music.tracks.find((candidate) => candidate.id === row.dataset.trackId);
+		if (track) {
+			playTrack(track);
+		}
+	}
+
+	function handleMobileTrackKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' && event.key !== ' ') {
+			return;
+		}
+		const row = document.activeElement;
+		if (!(row instanceof HTMLElement) || !row.matches('.mobile-song-row')) {
+			return;
+		}
+		const track = data.music.tracks.find((candidate) => candidate.id === row.dataset.trackId);
+		if (!track || !canPlay(track)) {
+			return;
+		}
+		event.preventDefault();
+		playTrack(track);
+	}
 </script>
+
+<svelte:window onpointerup={handleMobileTrackPointerUp} onkeydown={handleMobileTrackKeydown} />
 
 <svelte:head><title>Music - Musify</title></svelte:head>
 
@@ -64,7 +112,7 @@
 			</p>
 			{#if hasTracks}
 				<h1 class="mobile-heading">Uploaded songs</h1>
-				<p class="mobile-heading">Tap a song to edit it.</p>
+				<p class="mobile-heading">Tap a song to play it, or use the pencil to edit it.</p>
 			{:else}
 				<h1 class="mobile-heading">Music</h1>
 				<p class="mobile-heading">Manage your songs and their details.</p>
@@ -110,16 +158,33 @@
 					tracks={filteredTracks}
 					playbackUnavailable={data.isIllustrative}
 					{selectedTrackId}
+					onPlay={playTrack}
 					onEdit={(track) => (selectedTrackId = track.id)}
 					onCloseEdit={() => (selectedTrackId = null)}
 				/>
 			</div>
 			<div class="mobile-songs">
 				{#each data.music.tracks as track (track.id)}
-					<button type="button" onclick={() => (mobileEditedTrack = track)}>
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
+					<div
+						class="mobile-song-row"
+						role="group"
+						tabindex={canPlay(track) ? 0 : undefined}
+						aria-disabled={!canPlay(track)}
+						data-track-id={track.id}
+						data-playback-available={canPlay(track)}
+					>
 						<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
 						<span class="mobile-title">{track.title}</span>
-					</button>
+						<button
+							class="mobile-song-edit"
+							type="button"
+							aria-label={`Edit ${track.title}`}
+							onclick={() => (mobileEditedTrack = track)}
+						>
+							<Icon icon={editIcon} width="18" height="18" aria-hidden="true" />
+						</button>
+					</div>
 				{/each}
 			</div>
 		{:else}
@@ -209,7 +274,7 @@
 	.library {
 		box-sizing: border-box;
 		min-width: 0;
-		padding-bottom: var(--musify-spacing-medium);
+		padding-bottom: 0;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 	}
@@ -261,24 +326,37 @@
 			flex-direction: column;
 			gap: var(--musify-spacing-extra-small);
 		}
-		.mobile-songs button {
-			box-sizing: border-box;
+		.mobile-song-row {
 			display: flex;
 			align-items: center;
-			gap: var(--musify-spacing-small);
-			width: 100%;
+			gap: var(--musify-spacing-extra-small);
 			min-width: 0;
-			height: 48px;
 			padding: var(--musify-spacing-extra-small);
-			border: 0;
 			border-radius: var(--musify-radius-medium);
 			background: var(--musify-color-bg-surface);
-			color: var(--musify-color-text-primary);
-			font: inherit;
-			font-size: var(--musify-font-size-small);
-			line-height: var(--musify-line-height-large);
-			text-align: left;
+		}
+		.mobile-song-row[data-playback-available='true'] {
 			cursor: pointer;
+		}
+		.mobile-song-row[data-playback-available='false'] {
+			cursor: not-allowed;
+		}
+		.mobile-song-edit {
+			display: grid;
+			flex: 0 0 36px;
+			place-items: center;
+			width: 36px;
+			height: 36px;
+			padding: 0;
+			border: 0;
+			border-radius: var(--musify-radius-small);
+			background: transparent;
+			color: var(--musify-color-icon-secondary);
+			cursor: pointer;
+		}
+		.mobile-song-edit:focus-visible {
+			outline: 2px solid var(--musify-color-accent-primary);
+			outline-offset: 2px;
 		}
 		.mobile-cover {
 			flex: 0 0 32px;

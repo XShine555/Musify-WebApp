@@ -120,6 +120,11 @@
 		text-align: left;
 	}
 
+	[data-variant='mixes'] button {
+		height: auto;
+		min-height: 258px;
+	}
+
 	button:not(:disabled):focus-visible {
 		background: var(--musify-color-bg-hover);
 	}
@@ -177,7 +182,8 @@
 		}
 
 		[data-variant='mixes'] button {
-			height: 250px;
+			height: auto;
+			min-height: 250px;
 		}
 
 		[data-variant='playlists'] button {

@@ -1,44 +1,19 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
-	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import expandMoreIcon from '@iconify-icons/material-symbols/expand-more';
-	import type { IconifyIcon } from '@iconify/svelte';
 
 	type DropdownOption = {
 		value: string;
 		label: string;
 		disabled?: boolean;
 	};
-	type DropdownAction = {
-		value: string;
-		label: string;
-		icon?: IconifyIcon;
-		disabled?: boolean;
-		submenu?: boolean;
-		expanded?: boolean;
-		selected?: boolean;
-	};
-	type MenuPosition = { left: number; top: number };
-
 	type Props = {
 		label: string;
 		variant?: 'default' | 'music';
 		options?: readonly DropdownOption[];
 		value?: string;
 		disabled?: boolean;
-		mode?: 'select' | 'actions';
-		actions?: readonly DropdownAction[];
-		position?: MenuPosition;
-		submenuSide?: 'left' | 'right';
-		open?: boolean;
-		onSelect?: (value: string) => void;
-		onSubmenuOpen?: (value: string) => void;
-		onClose?: () => void;
-		onpointerenter?: (event: PointerEvent) => void;
-		onpointerleave?: (event: PointerEvent) => void;
-		children?: Snippet;
 	};
 
 	let {
@@ -46,18 +21,7 @@
 		variant = 'default',
 		options = [],
 		value = $bindable(''),
-		disabled = false,
-		mode = 'select',
-		actions = [],
-		position,
-		submenuSide = 'right',
-		open = $bindable(false),
-		onSelect,
-		onSubmenuOpen,
-		onClose,
-		onpointerenter,
-		onpointerleave,
-		children
+		disabled = false
 	}: Props = $props();
 	let rootElement = $state<HTMLDivElement>();
 	let triggerElement = $state<HTMLButtonElement>();
@@ -68,11 +32,11 @@
 	let activeOptionIndex = $state(-1);
 	let selectMenuOpen = $state(false);
 	let scrollbarDragStart: { pointerY: number; scrollTop: number } | null = null;
-	const menuId = $derived(`dropdown-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
+	const menuId = $props.id();
 	const selectedOptionIndex = $derived(options.findIndex((option) => option.value === value));
 	const selectedOption = $derived(options[selectedOptionIndex]);
 	const displayValue = $derived(selectedOption?.label ?? options[0]?.label ?? '');
-	const isOpen = $derived(mode === 'actions' ? open : selectMenuOpen);
+	const isOpen = $derived(selectMenuOpen);
 	const scrollbarThumbHeight = $derived(
 		optionsScrollHeight > 0
 			? Math.min(
@@ -122,23 +86,18 @@
 	}
 
 	function closeMenu(restoreTriggerFocus = false) {
-		if (mode === 'actions') {
-			open = false;
-			onClose?.();
-		} else {
-			selectMenuOpen = false;
-		}
+		selectMenuOpen = false;
 		activeOptionIndex = -1;
 		if (restoreTriggerFocus) {
 			void tick().then(() => triggerElement?.focus());
 		}
 	}
 
-	function toggleMenu() {
+	function toggleMenu(event: MouseEvent) {
 		if (isOpen) {
 			closeMenu();
 		} else {
-			openMenu(false);
+			openMenu(event.detail === 0);
 		}
 	}
 
@@ -197,20 +156,6 @@
 
 		value = option.value;
 		closeMenu(true);
-	}
-
-	function selectAction(action: DropdownAction) {
-		if (action.disabled) {
-			return;
-		}
-
-		if (action.submenu) {
-			onSubmenuOpen?.(action.value);
-			return;
-		}
-
-		onSelect?.(action.value);
-		closeMenu();
 	}
 
 	function updateOptionsScrollMetrics() {
@@ -274,7 +219,7 @@
 
 	$effect(() => {
 		options;
-		const element = mode === 'select' && isOpen ? menuElement : undefined;
+		const element = isOpen ? menuElement : undefined;
 		if (!element) {
 			optionsClientHeight = 0;
 			optionsScrollHeight = 0;
@@ -297,117 +242,68 @@
 	});
 </script>
 
-<div
-	class="dropdown"
-	data-variant={variant}
-	class:is-open={isOpen}
-	class:action-dropdown={mode === 'actions'}
-	bind:this={rootElement}
->
-	{#if mode === 'select'}
-		<button
-			class="trigger"
-			class:is-open={isOpen}
-			type="button"
-			aria-label={`${label}: ${displayValue}`}
-			aria-haspopup="listbox"
-			aria-expanded={isOpen}
-			aria-controls={isOpen ? menuId : undefined}
-			disabled={disabled || options.length === 0}
-			bind:this={triggerElement}
-			onclick={toggleMenu}
-			onkeydown={handleTriggerKeydown}
-		>
-			<span class="value">{displayValue}</span>
-			<span class="chevron" aria-hidden="true">
-				<Icon icon={expandMoreIcon} width="24" height="24" />
-			</span>
-		</button>
-	{/if}
+<div class="dropdown" data-variant={variant} class:is-open={isOpen} bind:this={rootElement}>
+	<button
+		class="trigger"
+		class:is-open={isOpen}
+		type="button"
+		aria-label={`${label}: ${displayValue}`}
+		aria-haspopup="listbox"
+		aria-expanded={isOpen}
+		aria-controls={isOpen ? menuId : undefined}
+		disabled={disabled || options.length === 0}
+		bind:this={triggerElement}
+		onclick={toggleMenu}
+		onkeydown={handleTriggerKeydown}
+	>
+		<span class="value">{displayValue}</span>
+		<span class="chevron" aria-hidden="true">
+			<Icon icon={expandMoreIcon} width="24" height="24" />
+		</span>
+	</button>
 	{#if isOpen}
-		{#if mode === 'actions'}
+		<div class="menu">
 			<div
-				class="action-menu"
-				class:submenu-left={submenuSide === 'left'}
-				style:left="{position?.left ?? 0}px"
-				style:top="{position?.top ?? 0}px"
-				role="menu"
-				tabindex="-1"
+				class="options dropdown-menu"
+				data-scrollbar="hidden"
+				id={menuId}
+				role="listbox"
 				aria-label={label}
 				bind:this={menuElement}
-				{onpointerenter}
-				{onpointerleave}
 			>
-				{#each actions as action (action.value)}
+				{#each options as option, index (option.value)}
 					<button
-						class="action"
-						class:selected={action.selected || action.expanded}
+						class="option"
+						class:selected={option.value === value}
 						type="button"
-						role="menuitem"
-						aria-haspopup={action.submenu ? 'menu' : undefined}
-						aria-expanded={action.submenu ? action.expanded : undefined}
-						disabled={action.disabled}
-						onpointerenter={() => onSubmenuOpen?.(action.value)}
-						onfocus={() => onSubmenuOpen?.(action.value)}
-						onclick={() => selectAction(action)}
+						role="option"
+						aria-selected={option.value === value}
+						disabled={option.disabled}
+						tabindex="-1"
+						data-option-index={index}
+						onpointerenter={() => (activeOptionIndex = index)}
+						onclick={() => selectOption(option)}
+						onkeydown={(event) => handleOptionKeydown(event, index)}
 					>
-						{#if action.icon}
-							<Icon icon={action.icon} width="18" height="18" aria-hidden="true" />
-						{/if}
-						<span>{action.label}</span>
-						{#if action.submenu}
-							<Icon icon={chevronRightRoundedIcon} width="16" height="16" aria-hidden="true" />
-						{/if}
+						<span>{option.label}</span>
 					</button>
 				{/each}
-				{#if children}
-					{@render children()}
-				{/if}
 			</div>
-		{:else}
-			<div class="menu">
-				<div
-					class="options dropdown-menu"
-					data-scrollbar="hidden"
-					id={menuId}
-					role="listbox"
-					aria-label={label}
-					bind:this={menuElement}
-				>
-					{#each options as option, index (option.value)}
-						<button
-							class="option"
-							class:selected={option.value === value}
-							type="button"
-							role="option"
-							aria-selected={option.value === value}
-							disabled={option.disabled}
-							tabindex="-1"
-							data-option-index={index}
-							onpointerenter={() => (activeOptionIndex = index)}
-							onclick={() => selectOption(option)}
-							onkeydown={(event) => handleOptionKeydown(event, index)}
-						>
-							<span>{option.label}</span>
-						</button>
-					{/each}
+			{#if optionsScrollHeight > optionsClientHeight}
+				<div class="scrollbar-track" aria-hidden="true">
+					<div
+						class="scrollbar-thumb"
+						role="presentation"
+						style:height="{scrollbarThumbHeight}px"
+						style:top="{scrollbarThumbTop}px"
+						onpointerdown={startScrollbarDrag}
+						onpointermove={dragScrollbarThumb}
+						onpointerup={stopScrollbarDrag}
+						onpointercancel={stopScrollbarDrag}
+					></div>
 				</div>
-				{#if optionsScrollHeight > optionsClientHeight}
-					<div class="scrollbar-track" aria-hidden="true">
-						<div
-							class="scrollbar-thumb"
-							role="presentation"
-							style:height="{scrollbarThumbHeight}px"
-							style:top="{scrollbarThumbTop}px"
-							onpointerdown={startScrollbarDrag}
-							onpointermove={dragScrollbarThumb}
-							onpointerup={stopScrollbarDrag}
-							onpointercancel={stopScrollbarDrag}
-						></div>
-					</div>
-				{/if}
-			</div>
-		{/if}
+			{/if}
+		</div>
 	{/if}
 </div>
 
@@ -421,78 +317,6 @@
 	}
 	.dropdown.is-open {
 		z-index: 2;
-	}
-	.action-dropdown {
-		position: static;
-		width: 0;
-		height: 0;
-	}
-	.action-menu {
-		box-sizing: border-box;
-		position: fixed;
-		z-index: 10000;
-		display: flex;
-		flex-direction: column;
-		width: 240px;
-		padding: var(--musify-spacing-extra-small);
-		border: 1px solid var(--musify-color-border-subtle);
-		border-radius: var(--musify-radius-medium);
-		background: var(--musify-color-bg-dropdown);
-		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
-	}
-	.action-menu.submenu-left :global(.picker) {
-		left: auto;
-		right: calc(100% + 8px);
-	}
-	.action {
-		box-sizing: border-box;
-		display: flex;
-		flex: 0 0 40px;
-		align-items: center;
-		gap: var(--musify-spacing-small);
-		width: 100%;
-		padding: 0 var(--musify-spacing-small);
-		border: 0;
-		border-radius: var(--musify-radius-small);
-		background: transparent;
-		color: var(--musify-color-text-primary);
-		font: inherit;
-		font-size: var(--musify-font-size-small);
-		font-weight: 500;
-		line-height: var(--musify-line-height-medium);
-		text-align: left;
-		cursor: pointer;
-	}
-	.action + .action {
-		margin-top: var(--musify-spacing-extra-small);
-	}
-	.action:not(:disabled):hover {
-		background: var(--musify-color-bg-raised);
-	}
-	.action:focus-visible {
-		background: var(--musify-color-bg-raised);
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
-	}
-	.action.selected,
-	.action.selected:hover,
-	.action.selected:focus-visible {
-		background: var(--musify-color-bg-raised);
-	}
-	.action[aria-haspopup='menu'] :global(svg:last-child) {
-		flex-basis: 16px;
-	}
-	.action :global(svg) {
-		flex: 0 0 18px;
-		color: var(--musify-color-icon-secondary);
-	}
-	.action :global(svg:last-child) {
-		margin-left: auto;
-	}
-	.action:disabled {
-		cursor: not-allowed;
-		opacity: 0.4;
 	}
 	.trigger {
 		box-sizing: border-box;

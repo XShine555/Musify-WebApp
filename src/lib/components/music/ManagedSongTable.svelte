@@ -7,7 +7,6 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import StatusBadge from '#lib/components/music/StatusBadge.svelte';
-	import TablePagination from '#lib/components/music/TablePagination.svelte';
 	import { describeProcessingStatus } from '#lib/data/music';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { ManagedTrack } from '#lib/types/music';
@@ -16,27 +15,21 @@
 		tracks: readonly ManagedTrack[];
 		playbackUnavailable: boolean;
 		selectedTrackId: string | null;
+		onPlay: (track: ManagedTrack) => void;
 		onEdit: (track: ManagedTrack) => void;
 		onCloseEdit: () => void;
 	};
 
-	let { tracks, playbackUnavailable, selectedTrackId, onEdit, onCloseEdit }: Props = $props();
+	let { tracks, playbackUnavailable, selectedTrackId, onPlay, onEdit, onCloseEdit }: Props =
+		$props();
 	let editedTitle = $state('');
-	let pageNumber = $state(1);
 
-	const PAGE_SIZE = 8;
 	const STATUS_TONES = {
 		Completed: 'ready',
 		Pending: 'pending',
 		Processing: 'processing',
 		Failed: 'error'
 	} as const;
-	const currentPage = $derived(
-		Math.min(pageNumber, Math.max(1, Math.ceil(tracks.length / PAGE_SIZE)))
-	);
-	const visibleTracks = $derived(
-		tracks.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-	);
 	const dateFormatter = new Intl.DateTimeFormat('en-US', {
 		month: 'short',
 		day: 'numeric',
@@ -49,6 +42,60 @@
 		onEdit(track);
 	}
 
+	function canPlay(track: ManagedTrack) {
+		return (
+			!playbackUnavailable && track.audioStatus === 'Completed' && track.playbackAvailable !== false
+		);
+	}
+
+	function handleTrackClick(event: MouseEvent, track: ManagedTrack) {
+		if (event.target instanceof Element && event.target.closest('button, input, a')) {
+			return;
+		}
+		if (canPlay(track)) {
+			onPlay(track);
+		}
+	}
+
+	function handleTrackKeydown(event: KeyboardEvent, track: ManagedTrack) {
+		if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+			return;
+		}
+		event.preventDefault();
+		if (canPlay(track)) {
+			onPlay(track);
+		}
+	}
+
+	function handleCompactPointerUp(event: PointerEvent) {
+		if (!(event.target instanceof Element) || event.target.closest('button, input, a')) {
+			return;
+		}
+		const row = event.target.closest<HTMLElement>('.compact-row');
+		if (!row || row.dataset.playbackAvailable !== 'true') {
+			return;
+		}
+		const track = tracks.find((candidate) => candidate.id === row.dataset.trackId);
+		if (track && canPlay(track)) {
+			onPlay(track);
+		}
+	}
+
+	function handleCompactKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' && event.key !== ' ') {
+			return;
+		}
+		const row = document.activeElement;
+		if (!(row instanceof HTMLElement) || !row.matches('.compact-row')) {
+			return;
+		}
+		const track = tracks.find((candidate) => candidate.id === row.dataset.trackId);
+		if (track && canPlay(track)) {
+			event.preventDefault();
+			onPlay(track);
+		}
+	}
+
 	function formatAddedDate(createdAt: string | undefined) {
 		if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
 			return '';
@@ -57,6 +104,8 @@
 		return dateFormatter.format(new Date(createdAt));
 	}
 </script>
+
+<svelte:window onpointerup={handleCompactPointerUp} onkeydown={handleCompactKeydown} />
 
 <div class="managed-song-table">
 	<div class="table-scroll">
@@ -81,9 +130,12 @@
 				>
 			</thead>
 			<tbody>
-				{#each visibleTracks as track (track.id)}
+				{#each tracks as track (track.id)}
 					{@const editing = selectedTrackId === track.id}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<tr
+						tabindex={canPlay(track) ? 0 : undefined}
+						aria-disabled={!canPlay(track)}
 						class:editing
 						data-context-menu-kind="track"
 						data-track-id={track.id}
@@ -91,7 +143,9 @@
 						data-track-artist={track.artist}
 						data-track-duration={track.durationSeconds}
 						data-track-cover={track.coverSrc ?? ''}
-						data-playback-available={!playbackUnavailable && track.audioStatus === 'Completed'}
+						data-playback-available={canPlay(track)}
+						onclick={(event) => handleTrackClick(event, track)}
+						onkeydown={(event) => handleTrackKeydown(event, track)}
 					>
 						<td><span class="cover"><CoverImage src={track.coverSrc} /></span></td>
 						<td>
@@ -182,10 +236,12 @@
 		</table>
 	</div>
 	<div class="compact-list" role="list" aria-label="Your uploaded songs">
-		{#each visibleTracks as track (track.id)}
+		{#each tracks as track (track.id)}
 			{@const editing = selectedTrackId === track.id}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
 			<article
 				class="compact-row"
+				tabindex={canPlay(track) ? 0 : undefined}
 				class:editing
 				role="listitem"
 				data-context-menu-kind="track"
@@ -194,7 +250,7 @@
 				data-track-artist={track.artist}
 				data-track-duration={track.durationSeconds}
 				data-track-cover={track.coverSrc ?? ''}
-				data-playback-available={!playbackUnavailable && track.audioStatus === 'Completed'}
+				data-playback-available={canPlay(track)}
 			>
 				<div class="compact-primary-line">
 					{#if editing}
@@ -226,18 +282,13 @@
 							</div>
 						</div>
 					{:else}
-						<button
-							class="compact-song"
-							type="button"
-							aria-label={`Edit ${track.title} and its metadata`}
-							onclick={() => openEditor(track)}
-						>
+						<div class="compact-song">
 							<span class="cover"><CoverImage src={track.coverSrc} /></span>
 							<span class="compact-song-text">
 								<span class="song-title" title={track.title}>{track.title}</span>
 								<span class="compact-artist" title={track.artist}>{track.artist}</span>
 							</span>
-						</button>
+						</div>
 					{/if}
 
 					<div class="tags compact-tags compact-genres">
@@ -295,11 +346,6 @@
 			</article>
 		{/each}
 	</div>
-	{#if tracks.length > PAGE_SIZE}<TablePagination
-			total={tracks.length}
-			pageSize={PAGE_SIZE}
-			bind:page={pageNumber}
-		/>{/if}
 </div>
 
 <style>
@@ -367,6 +413,14 @@
 	}
 	td.genres {
 		padding-left: var(--musify-spacing-medium);
+	}
+	tbody tr[data-playback-available='true'],
+	.compact-row[data-playback-available='true'] {
+		cursor: pointer;
+	}
+	tbody tr[data-playback-available='false'],
+	.compact-row[data-playback-available='false'] {
+		cursor: not-allowed;
 	}
 	tbody tr:hover td,
 	tbody tr:focus-within td,
@@ -536,10 +590,6 @@
 			gap: var(--musify-spacing-small);
 			width: 100%;
 			min-width: 0;
-			padding: 0;
-			background: transparent;
-			color: inherit;
-			text-align: left;
 		}
 		.compact-song-text {
 			display: grid;
@@ -591,7 +641,7 @@
 			justify-content: flex-end;
 			align-items: center;
 			gap: var(--musify-spacing-extra-small);
-			opacity: 0;
+			opacity: 1;
 		}
 		.compact-row:hover .compact-actions,
 		.compact-row:focus-within .compact-actions,

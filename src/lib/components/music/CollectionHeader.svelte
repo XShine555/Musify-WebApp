@@ -144,7 +144,11 @@
 		letter-spacing: var(--musify-letter-spacing-tight08);
 	}
 	.description {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
 		max-width: 1000px;
+		overflow-wrap: anywhere;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
 		line-height: var(--musify-line-height-metric);
