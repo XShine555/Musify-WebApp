@@ -213,14 +213,16 @@
 
 <style>
 	.music {
+		--musify-scrollbar-top-inset: 0px;
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-large);
-		height: 100%;
+		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
+		margin-top: var(--musify-page-top-inset);
 		overflow-y: auto;
-		padding: 17px 38px 0;
+		padding: 0 38px;
 	}
 	.music > * {
 		flex-shrink: 0;
@@ -275,6 +277,7 @@
 		box-sizing: border-box;
 		min-width: 0;
 		padding-bottom: 0;
+		overflow: clip;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 	}

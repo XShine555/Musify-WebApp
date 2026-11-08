@@ -94,10 +94,10 @@
 			main[data-scroll-mode='page'],
 			main[data-scroll-mode='regions'] > :not(.page-content)
 		)::-webkit-scrollbar-thumb {
-		/* The Figma desktop rail sits 18px into the 38px gutter, leaving 14px outside. */
-		border-right: 14px solid transparent;
-		border-left: 18px solid transparent;
-		border-radius: 21px 17px 17px 21px / 3px;
+		/* Center the 6px rail within the 38px page gutter. */
+		border-right: 16px solid transparent;
+		border-left: 16px solid transparent;
+		border-radius: 19px / 3px;
 		background-clip: padding-box;
 	}
 
@@ -106,8 +106,8 @@
 			main[data-scroll-mode='page'],
 			main[data-scroll-mode='regions'] > :not(.page-content)
 		)::-webkit-scrollbar-track {
-		margin-top: 17px;
-		margin-bottom: var(--musify-spacing-extra-small);
+		margin-top: var(--musify-scrollbar-top-inset, var(--musify-page-top-inset, 0px));
+		margin-bottom: 0;
 	}
 
 	@container application (max-width: 1024px) {
@@ -121,9 +121,9 @@
 				main[data-scroll-mode='page'],
 				main[data-scroll-mode='regions'] > :not(.page-content)
 			)::-webkit-scrollbar-thumb {
-			border-right: 7px solid transparent;
-			border-left: 11px solid transparent;
-			border-radius: 14px 10px 10px 14px / 3px;
+			border-right: 9px solid transparent;
+			border-left: 9px solid transparent;
+			border-radius: 12px / 3px;
 		}
 	}
 }

@@ -118,7 +118,7 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 38px;
-		padding: 17px 38px 0;
+		padding: var(--musify-page-top-inset) 38px 0 22px;
 		width: 100%;
 		height: 100%;
 		min-height: 0;
@@ -141,15 +141,7 @@
 
 	@container application (max-width: 1024px) {
 		.page-content {
-			padding: 16px 24px 0;
-		}
-
-		.hero-section {
-			display: none;
-		}
-
-		.hero-section.empty {
-			display: block;
+			padding: 26px 32px 0;
 		}
 		.home-empty :global(.empty-state) {
 			padding-inline: 0;
@@ -174,6 +166,20 @@
 		}
 		.home-no-login :global(.empty-state button) {
 			min-height: 48px;
+		}
+	}
+
+	@container application (max-width: 600px) {
+		.page-content {
+			padding: 16px 24px 0;
+		}
+
+		.hero-section {
+			display: none;
+		}
+
+		.hero-section.empty {
+			display: block;
 		}
 	}
 </style>

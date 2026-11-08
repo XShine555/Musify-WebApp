@@ -21,6 +21,7 @@
 	--musify-white: #ffffff;
 	--musify-black: #000000;
 	--musify-modal-backdrop: rgb(0 0 0 / 64%);
+	--musify-elevation-floating: 0 18px 52px rgb(0 0 0 / 28%);
 
 	/* Musify / Layout */
 	--musify-spacing-extra-extra-small: 4px;

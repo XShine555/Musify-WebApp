@@ -71,6 +71,8 @@
 		padding: var(--musify-spacing-extra-large);
 		border-radius: var(--musify-radius-extra-large);
 		overflow: hidden;
+		background: var(--musify-color-bg-surface);
+		box-shadow: var(--musify-elevation-floating);
 		color: var(--musify-color-text-primary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
@@ -160,6 +162,9 @@
 		.hero.anonymous {
 			height: 254px;
 		}
+	}
+
+	@container application (max-width: 600px) {
 		.statistics {
 			display: none;
 		}

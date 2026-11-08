@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import { tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import expandMoreIcon from '@iconify-icons/material-symbols/expand-more';
@@ -262,7 +263,7 @@
 		</span>
 	</button>
 	{#if isOpen}
-		<div class="menu">
+		<div class="menu" in:menuTransition out:menuTransition>
 			<div
 				class="options dropdown-menu"
 				data-scrollbar="hidden"
@@ -357,9 +358,15 @@
 		height: 24px;
 		place-items: center;
 		color: var(--musify-color-icon-secondary);
+		transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
 	}
-	.trigger.is-open .chevron :global(svg) {
+	.trigger.is-open .chevron {
 		transform: rotate(180deg);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chevron {
+			transition: none;
+		}
 	}
 	.menu {
 		box-sizing: border-box;

@@ -50,6 +50,7 @@
 	class={heartAnimation ? `like-button animate-${heartAnimation}` : 'like-button'}
 	{label}
 	icon={isLiked ? favoriteIcon : favoriteOutlineIcon}
+	tone={isLiked ? 'accent' : 'secondary'}
 	aria-pressed={isLiked}
 	onclick={onLike}
 	onanimationend={clearHeartAnimation}

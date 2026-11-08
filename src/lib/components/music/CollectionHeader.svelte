@@ -17,7 +17,6 @@
 		countUnitPlural?: string;
 		durationSeconds: number;
 		visibility: string;
-		onEditCover?: () => void;
 		actions?: Snippet;
 	};
 	let {
@@ -34,26 +33,13 @@
 		countUnitPlural = 'songs',
 		durationSeconds,
 		visibility,
-		onEditCover,
 		actions
 	}: Props = $props();
 </script>
 
 <header>
 	<div class="cover">
-		{#if onEditCover}
-			<button
-				class="cover-picker"
-				type="button"
-				aria-label="Change playlist cover"
-				onclick={onEditCover}
-			>
-				<CoverImage src={coverSrc} type={coverType} />
-				<span aria-hidden="true">Change cover</span>
-			</button>
-		{:else}
-			<CoverImage src={coverSrc} type={coverType} />
-		{/if}
+		<CoverImage src={coverSrc} type={coverType} />
 	</div>
 	<div class="info">
 		<p class="category">{categoryLabel}</p>
@@ -92,30 +78,6 @@
 		border-radius: var(--musify-radius-large);
 		overflow: hidden;
 		background: var(--musify-color-bg-image-placeholder);
-	}
-	.cover-picker {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: end center;
-		width: 100%;
-		padding: 12px;
-		border: 0;
-		background: transparent;
-		cursor: pointer;
-	}
-	.cover-picker span {
-		padding: 5px 9px;
-		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-caption);
-		opacity: 0;
-		transition: opacity 120ms ease;
-	}
-	.cover-picker:hover span,
-	.cover-picker:focus-visible span {
-		opacity: 1;
 	}
 	.info {
 		display: flex;

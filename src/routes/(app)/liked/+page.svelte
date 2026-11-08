@@ -234,14 +234,19 @@
 
 <style>
 	.favorites {
+		--musify-scrollbar-top-inset: 0px;
+		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
-		height: 100%;
+		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
 		overflow-y: auto;
-		padding: 17px 38px;
+		padding: 0 38px;
 	}
 	.desktop-favorites {
 		display: contents;
+	}
+	:global(main.has-player) .favorites {
+		padding-bottom: 0;
 	}
 	.mobile-favorites {
 		display: none;

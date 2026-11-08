@@ -336,10 +336,12 @@
 
 <style>
 	.search-page {
+		--musify-scrollbar-top-inset: 0px;
+		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
-		height: 100%;
+		height: calc(100% - var(--musify-page-top-inset));
 		overflow: auto;
-		padding: 17px 38px 13px;
+		padding: 0 38px 13px;
 		overscroll-behavior: contain;
 	}
 	.content {

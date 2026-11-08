@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import { onDestroy, tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import rightIcon from '@iconify-icons/ant-design/right-outlined';
@@ -360,6 +361,8 @@
 {#if menuPosition}
 	<div
 		class="menu-positioner music-context-menu-positioner"
+		in:menuTransition|global={{ offsetY: 0 }}
+		out:menuTransition|global={{ offsetY: 0 }}
 		role="presentation"
 		onpointerenter={clearPlaylistPickerCloseTimer}
 		onpointerleave={schedulePlaylistPickerClose}

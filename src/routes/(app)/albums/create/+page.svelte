@@ -318,14 +318,16 @@
 		display: none;
 	}
 	.create-page {
+		--musify-scrollbar-top-inset: 0px;
+		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		height: 100%;
+		height: calc(100% - var(--musify-page-top-inset));
 		flex: 1;
 		min-height: 0;
-		overflow: hidden;
-		padding: 17px 38px 0;
+		overflow: auto;
+		padding: 0 38px 0;
 	}
 	header {
 		box-sizing: border-box;
@@ -362,11 +364,11 @@
 		--album-scrollbar-center-offset: 15px;
 		--album-scrollbar-content-inset: 9px;
 		display: grid;
-		flex: 1;
+		flex: 1 0 auto;
 		grid-template-columns: 430px minmax(0, 1fr);
 		gap: var(--musify-spacing-large);
 		margin-top: 20px;
-		min-height: 0;
+		min-height: max-content;
 		min-width: 0;
 	}
 	.metadata {
@@ -387,7 +389,7 @@
 		margin-right: calc(-1 * var(--album-scrollbar-center-offset));
 		padding-right: var(--album-scrollbar-content-inset);
 		container-type: inline-size;
-		overflow: auto;
+		overflow: visible;
 	}
 	.metadata-fields > p {
 		margin-top: 6px;

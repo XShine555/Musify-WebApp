@@ -37,6 +37,13 @@
 		background: var(--musify-color-bg-surface);
 	}
 
+	@container application (max-width: 600px) {
+		nav {
+			height: 72px;
+			padding-bottom: 12px;
+		}
+	}
+
 	a {
 		display: flex;
 		flex-direction: column;

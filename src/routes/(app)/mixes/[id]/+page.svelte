@@ -110,13 +110,15 @@
 
 <style>
 	.mix-detail {
+		--musify-scrollbar-top-inset: 0px;
+		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		height: 100%;
+		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
 		overflow-y: auto;
-		padding: 17px 38px 0;
+		padding: 0 38px 0;
 	}
 	.mix-controls {
 		box-sizing: border-box;
@@ -161,7 +163,7 @@
 	}
 	.songs {
 		display: flex;
-		flex: 1 1 auto;
+		flex: 1 0 auto;
 		min-height: 0;
 		min-width: 0;
 	}

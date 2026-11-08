@@ -167,12 +167,14 @@
 	}
 
 	.upload {
+		--musify-scrollbar-top-inset: 0px;
+		margin-top: var(--musify-page-top-inset);
 		display: flex;
 		flex: 1;
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
-		padding: 17px 38px 0;
+		padding: 0 38px 0;
 	}
 	:global([data-theme='dark']) .upload :global(img) {
 		filter: brightness(0.9);

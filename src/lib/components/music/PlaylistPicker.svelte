@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { Playlist } from '#lib/data/playlists';
 
@@ -80,6 +81,8 @@
 
 <div
 	class="picker"
+	in:menuTransition|global={{ offsetY: 0 }}
+	out:menuTransition|global={{ offsetY: 0 }}
 	role="menu"
 	tabindex="-1"
 	aria-label={ariaLabel}

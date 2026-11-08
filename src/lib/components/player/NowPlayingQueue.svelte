@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
-	import favoriteOutlineRoundedIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import closeRoundedIcon from '@iconify-icons/material-symbols/close-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
@@ -44,12 +44,11 @@
 			<h3>{currentTrack.title}</h3>
 			<p>{currentTrack.artist}</p>
 		</div>
-		<IconButton
+		<LikeButton
+			trackId={currentTrack.id}
+			{isLiked}
 			label={isLiked ? 'Unlike current track' : 'Like current track'}
-			icon={favoriteOutlineRoundedIcon}
-			tone={isLiked ? 'accent' : 'secondary'}
-			aria-pressed={isLiked}
-			onclick={onLike}
+			{onLike}
 			disabled={likePending}
 		/>
 	</div>

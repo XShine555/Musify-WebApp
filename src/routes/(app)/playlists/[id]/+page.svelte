@@ -14,11 +14,7 @@
 	import PlaylistEditor from '#lib/components/music/PlaylistEditor.svelte';
 	import SongTable from '#lib/components/music/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import {
-		describePlaylistCover,
-		validateDescriptionChange,
-		validatePlaylistMetadata
-	} from '#lib/data/playlists';
+	import { validateDescriptionChange, validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { PlaylistDraft } from '#lib/data/playlists';
 	import { PlaylistSaveError, savePlaylistDraft } from '#lib/playlists/save.ts';
 	import { PlaylistRemovalError, removePlaylistSong } from '#lib/playlists/membership.ts';
@@ -44,7 +40,6 @@
 	let editorOpen = $state(false);
 	let deletionOpen = $state(false);
 	let deletionError = $state('');
-	let coverInput: HTMLInputElement;
 	let nameInput = $state<HTMLInputElement>();
 	let descriptionInput = $state<HTMLTextAreaElement>();
 	const removalRequest = new AbortController();
@@ -203,23 +198,6 @@
 		}
 	}
 
-	async function chooseCover(event: Event) {
-		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		if (!file || !canEdit) {
-			return;
-		}
-
-		try {
-			describePlaylistCover(file);
-			await saveDraft(currentDraft({ cover: file }));
-		} catch (failure) {
-			isSaveUncertain = failure instanceof PlaylistSaveError && failure.isUncertain;
-			window.alert(failure instanceof Error ? failure.message : 'The cover could not be updated.');
-		} finally {
-			coverInput.value = '';
-		}
-	}
-
 	async function editText(field: 'name' | 'description') {
 		if (!canEdit) {
 			return;
@@ -310,18 +288,9 @@
 <svelte:head><title>{data.details.playlist.name} - Musify</title></svelte:head>
 
 <div class="playlist">
-	<input
-		bind:this={coverInput}
-		class="cover-input"
-		type="file"
-		accept=".jpg,.jpeg,.png"
-		aria-label="Choose playlist cover"
-		onchange={chooseCover}
-	/>
 	<CollectionHeader
 		title={data.details.playlist.name}
 		description={data.details.playlist.description}
-		onEditCover={canEdit ? () => coverInput.click() : undefined}
 		coverSrc={data.details.playlist.coverSrc}
 		count={data.details.tracks.length}
 		{durationSeconds}
@@ -493,9 +462,6 @@
 </div>
 
 <style>
-	.cover-input {
-		display: none;
-	}
 	.inline-title,
 	.inline-description {
 		box-sizing: border-box;
@@ -521,18 +487,23 @@
 		cursor: text;
 	}
 	.playlist {
+		--musify-scrollbar-top-inset: 0px;
+		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
-		height: 100%;
+		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
 		overflow-y: auto;
-		padding: 17px 38px 0;
+		padding: 0 38px 0;
 		display: flex;
 		flex-direction: column;
 		gap: 0;
 	}
+	:global(main.has-player) .playlist {
+		padding-bottom: 0;
+	}
 	.songs {
 		display: flex;
-		flex: 1 1 auto;
+		flex: 1 0 auto;
 		min-height: 0;
 		min-width: 0;
 	}

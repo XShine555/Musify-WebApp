@@ -78,10 +78,11 @@
 		box-sizing: border-box;
 		height: 100%;
 		min-height: 0;
-		padding: var(--musify-spacing-large) var(--musify-spacing-medium);
+		padding: var(--musify-spacing-large);
 		overflow: auto;
-		background: var(--musify-color-bg-base);
-		border-right: 1px solid var(--musify-color-border-subtle);
+		border-radius: var(--musify-radius-large);
+		background: var(--musify-color-bg-surface);
+		box-shadow: var(--musify-elevation-floating);
 	}
 
 	.desktop,

@@ -87,16 +87,21 @@
 
 	.body {
 		display: grid;
-		grid-template-columns: 240px minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) var(--player-height);
+		grid-template-columns: 288px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) 16px var(--player-height) 16px;
 		flex: 1;
 		min-height: 0;
 	}
+	.shell:not(.has-player) .body {
+		grid-template-rows: minmax(0, 1fr) 0 0 0;
+	}
 
 	.sidebar {
+		box-sizing: border-box;
 		grid-column: 1;
-		grid-row: 1 / span 2;
+		grid-row: 1 / -1;
 		min-height: 0;
+		padding: var(--musify-spacing-medium);
 	}
 
 	.workspace {
@@ -115,9 +120,11 @@
 
 	.player {
 		grid-column: 2;
-		grid-row: 2;
+		grid-row: 3;
+		box-sizing: border-box;
 		min-width: 0;
 		min-height: 0;
+		padding-right: var(--musify-spacing-medium);
 	}
 
 	.bottom-bar {
@@ -125,7 +132,7 @@
 	}
 	.shell.now-playing .body {
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) var(--player-height);
+		grid-template-rows: minmax(0, 1fr) 16px var(--player-height) 16px;
 	}
 	.shell.now-playing .sidebar,
 	.shell.now-playing .top-bar,
@@ -138,6 +145,11 @@
 	}
 	.shell.now-playing .player {
 		grid-column: 1;
+		grid-row: 3;
+		padding-inline: var(--musify-spacing-medium);
+	}
+	.shell.home main {
+		scrollbar-gutter: stable both-edges;
 	}
 	.shell.now-playing main {
 		scrollbar-gutter: stable both-edges;
@@ -158,6 +170,7 @@
 	}
 	.content-area {
 		--musify-page-gutter: 38px;
+		--musify-page-top-inset: 17px;
 		display: flex;
 		flex: 1;
 		min-height: 0;
@@ -167,18 +180,18 @@
 		flex: 0 0 0px;
 		min-width: 0;
 		min-height: 0;
-		margin-top: 17px;
+		margin-top: var(--musify-page-top-inset);
 		overflow: hidden;
 		visibility: hidden;
 		transition:
-			flex-basis 240ms cubic-bezier(0.42, 0, 0.58, 1),
-			visibility 0s linear 240ms;
+			flex-basis 480ms cubic-bezier(0.42, 0, 0.58, 1),
+			visibility 0s linear 480ms;
 	}
 	.queue.is-open {
 		flex-basis: calc(285px + var(--musify-page-gutter));
 		visibility: visible;
 		transition:
-			flex-basis 240ms cubic-bezier(0.42, 0, 0.58, 1),
+			flex-basis 480ms cubic-bezier(0.42, 0, 0.58, 1),
 			visibility 0s;
 	}
 	.queue-content {
@@ -213,6 +226,7 @@
 	@container application (max-width: 1024px) {
 		.content-area {
 			--musify-page-gutter: var(--musify-spacing-large);
+			--musify-page-top-inset: 0px;
 		}
 		.queue {
 			display: none;
@@ -251,7 +265,10 @@
 
 		.body {
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 80px;
+			grid-template-rows: minmax(0, 1fr) var(--player-height) 16px 80px;
+		}
+		.shell:not(.has-player) .body {
+			grid-template-rows: minmax(0, 1fr) 0 16px 80px;
 		}
 
 		.sidebar {
@@ -264,7 +281,7 @@
 		}
 		.shell.now-playing .body {
 			--player-height: 96px;
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 0;
+			grid-template-rows: minmax(0, 1fr) 16px var(--player-height) 16px;
 		}
 
 		.workspace {
@@ -275,31 +292,44 @@
 		.player {
 			grid-column: 1;
 			grid-row: 2;
+			padding-inline: var(--musify-spacing-medium);
 		}
 
 		.bottom-bar {
 			display: block;
 			grid-column: 1;
-			grid-row: 3;
+			grid-row: 4;
 			min-width: 0;
 			min-height: 0;
 		}
+		.shell.now-playing .player {
+			grid-row: 3;
+		}
+		.shell.now-playing .bottom-bar {
+			display: none;
+		}
 	}
 
-	@container application (max-width: 1024px) {
+	@container application (max-width: 600px) {
 		.body {
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 80px;
+			grid-template-rows: minmax(0, 1fr) var(--player-height) 16px 72px;
 		}
 		.shell.has-player .body {
 			--player-height: 72px;
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 80px;
+			grid-template-rows: minmax(0, 1fr) var(--player-height) 16px 72px;
+		}
+		.shell:not(.has-player) .body {
+			grid-template-rows: minmax(0, 1fr) 72px;
+		}
+		.shell:not(.has-player) .bottom-bar {
+			grid-row: 2;
 		}
 		.shell.now-playing {
 			--player-height: 0px;
 		}
 		.shell.now-playing .body,
 		.shell.now-playing.shell.has-player .body {
-			grid-template-rows: minmax(0, 1fr) 0 0;
+			grid-template-rows: minmax(0, 1fr);
 		}
 		.shell.now-playing .player {
 			display: none;

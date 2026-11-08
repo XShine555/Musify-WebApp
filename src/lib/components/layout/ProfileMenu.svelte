@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import Icon from '@iconify/svelte';
 	import logoutIcon from '@iconify-icons/material-symbols/logout-rounded';
 	import personOutlineIcon from '@iconify-icons/material-symbols/person-outline-rounded';
@@ -61,7 +62,7 @@
 		<span>{displayName}</span>
 	</button>
 	{#if isOpen}
-		<nav class="menu" id={menuId} aria-label="Cuenta">
+		<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
 			<a
 				href={profilePending ? undefined : profileHref}
 				aria-disabled={profilePending || undefined}

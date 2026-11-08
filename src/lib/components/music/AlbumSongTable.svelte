@@ -49,10 +49,9 @@
 	.song-table {
 		flex: 0 1 auto;
 		min-height: 0;
-		max-height: 544px;
 		margin-right: calc(-1 * var(--album-scrollbar-center-offset));
 		padding-right: var(--album-scrollbar-center-offset);
-		overflow: auto;
+		overflow: visible;
 	}
 	[role='listitem'] {
 		position: relative;

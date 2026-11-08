@@ -1,6 +1,5 @@
 <script lang="ts">
-	import favoriteOutlineRoundedIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
-	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
+	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import queueMusicIcon from '@iconify-icons/material-symbols/queue-music';
 	import desktopWindowsOutlineRoundedIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
 	import volumeOffRoundedIcon from '@iconify-icons/material-symbols/volume-off-rounded';
@@ -105,12 +104,11 @@
 			<span class="title">{track?.title ?? ''}</span>
 			<span class="artist">{track?.artist ?? ''}</span>
 		</div>
-		<IconButton
+		<LikeButton
+			trackId={track?.id}
+			{isLiked}
 			label={isLiked ? 'Unlike track' : 'Like track'}
-			icon={isLiked ? favoriteIcon : favoriteOutlineRoundedIcon}
-			tone={isLiked ? 'accent' : 'secondary'}
-			aria-pressed={isLiked}
-			onclick={actions.onLike}
+			onLike={actions.onLike}
 			disabled={likePending || !track}
 		/>
 	</div>
@@ -119,6 +117,7 @@
 		<div class="buttons">
 			<IconButton
 				label="Shuffle"
+				class="shuffle-control"
 				icon={shuffleRoundedIcon}
 				aria-pressed={isShuffling}
 				disabled={!track}
@@ -126,12 +125,14 @@
 			/>
 			<IconButton
 				label="Previous track"
+				class="skip-control"
 				icon={skipPreviousIcon}
 				disabled={!track}
 				onclick={actions.onPrevious}
 			/>
 			<IconButton
 				label={isPlaying ? 'Pause' : 'Play'}
+				class={isPlaying ? 'pause-control' : 'play-control'}
 				icon={isPlaying ? pauseRoundedIcon : playArrowIcon}
 				variant="play"
 				aria-pressed={isPlaying}
@@ -140,12 +141,14 @@
 			/>
 			<IconButton
 				label="Next track"
+				class="skip-control"
 				icon={skipNextIcon}
 				disabled={!track}
 				onclick={actions.onNext}
 			/>
 			<IconButton
 				label="Repeat"
+				class="repeat-control"
 				icon={repeatRoundedIcon}
 				aria-pressed={isRepeating}
 				disabled={!track}
@@ -212,9 +215,15 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--musify-spacing-large);
+		width: 100%;
+		height: 100%;
 		min-height: 100%;
-		padding: 20px var(--musify-spacing-triple-extra-large) 20px var(--musify-spacing-large);
-		background: var(--musify-color-bg-base);
+		padding: var(--musify-spacing-large) var(--musify-spacing-triple-extra-large)
+			var(--musify-spacing-large) var(--musify-spacing-large);
+		overflow: hidden;
+		border-radius: var(--musify-radius-large);
+		background: var(--musify-color-bg-surface);
+		box-shadow: var(--musify-elevation-floating);
 		font-optical-sizing: none;
 		font-variation-settings: 'opsz' 14;
 		letter-spacing: var(--musify-letter-spacing-normal);
@@ -322,6 +331,31 @@
 		transform: none;
 	}
 
+	/* Match the visible Figma vectors, independently of Iconify's internal padding. */
+	.buttons :global(svg path),
+	.current-track :global(button.like-button svg path) {
+		transform-box: fill-box;
+		transform-origin: center;
+	}
+	.current-track :global(button.like-button svg path) {
+		transform: scale(1.1);
+	}
+	.buttons :global(.shuffle-control svg path) {
+		transform: scale(1.25);
+	}
+	.buttons :global(.skip-control svg path) {
+		/* 15.333 x 14.2px artwork within the 16px SVG. */
+		transform: scale(calc(23 / 13), 1.775);
+	}
+	.buttons :global(.play-control svg path) {
+		/* 13.333 x 16.667px artwork within the 20px SVG. */
+		transform: scale(calc(16 / 11), calc(10 / 7));
+	}
+	.buttons :global(.repeat-control svg path) {
+		/* 14 x 14.667px artwork within the 16px SVG. */
+		transform: scale(1.224553, 1.150266);
+	}
+
 	.progress {
 		gap: var(--musify-spacing-medium);
 		width: 100%;
@@ -358,8 +392,15 @@
 
 	@container application (max-width: 1024px) {
 		footer {
+			padding: var(--musify-spacing-large) 20px var(--musify-spacing-large)
+				var(--musify-spacing-large);
+		}
+	}
+
+	@container application (max-width: 600px) {
+		footer {
 			justify-content: space-between;
-			gap: 0;
+			gap: var(--musify-spacing-extra-small);
 			padding: var(--musify-spacing-small);
 		}
 
