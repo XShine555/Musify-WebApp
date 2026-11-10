@@ -126,7 +126,7 @@
 		box-sizing: border-box;
 		width: 200px;
 		padding: var(--musify-spacing-extra-small);
-		border: 1px solid var(--musify-color-border-subtle);
+		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-dropdown);
 		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);

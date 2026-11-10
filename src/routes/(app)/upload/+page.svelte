@@ -16,6 +16,7 @@
 	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
 	let drafts = $state.raw<readonly UploadDraft[]>([]);
 	let isUploading = $state(false);
+	let isReviewAtTop = $state(false);
 	let controller: UploadController | null = null;
 	let fileInput: HTMLInputElement;
 	const canUpload = $derived(!data.isIllustrative && !isUploading && drafts.some(isDraftReady));
@@ -48,6 +49,18 @@
 		}
 	});
 
+	function handleContentScroll(event: Event) {
+		const scrollArea = event.currentTarget;
+		if (!(scrollArea instanceof HTMLElement)) {
+			return;
+		}
+
+		const review = scrollArea.querySelector('.review');
+		isReviewAtTop =
+			review !== null &&
+			review.getBoundingClientRect().top <= scrollArea.getBoundingClientRect().top;
+	}
+
 	function addFiles(files: File[]) {
 		try {
 			controller?.addFiles(files);
@@ -73,7 +86,13 @@
 <svelte:head><title>Upload songs - Musify</title></svelte:head>
 
 <div data-page-content class="upload" class:reviewing={drafts.length > 0}>
-	<div class="content" class:empty-state-page={!drafts.length} class:has-files={drafts.length > 0}>
+	<div
+		class="content"
+		class:empty-state-page={!drafts.length}
+		class:has-files={drafts.length > 0}
+		class:review-at-top={isReviewAtTop}
+		onscroll={handleContentScroll}
+	>
 		<header>
 			<div>
 				<h1>Upload songs</h1>
@@ -114,9 +133,7 @@
 			onchange={(event) => addFiles(Array.from(event.currentTarget.files ?? []))}
 		/>
 		{#if !drafts.length}
-			<section class="review-empty" aria-labelledby="added-files-heading">
-				<h2 id="added-files-heading">Files to upload</h2>
-				<p class="review-description">Check each song for missing details before uploading.</p>
+			<section class="review-empty" aria-label="Files to upload">
 				<div class="empty-area">
 					<div class="desktop-empty">
 						<EmptyState
@@ -126,7 +143,7 @@
 							actionLabel="Upload songs"
 							onAction={() => fileInput.click()}
 							centered
-							badgeTone="raised"
+							badgeTone="on-raised"
 						/>
 					</div>
 					<div class="mobile-empty">
@@ -238,18 +255,7 @@
 		min-height: 0;
 		padding: var(--musify-spacing-large);
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-section-background, var(--musify-color-bg-surface));
-	}
-	.review-empty h2 {
-		margin: 0;
-		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
-		line-height: var(--musify-line-height-size28);
-	}
-	.review-description {
-		margin-top: var(--musify-spacing-extra-small);
-		font-size: var(--musify-font-size-label);
-		line-height: var(--musify-line-height-heading-small);
+		background: var(--musify-color-bg-raised);
 	}
 	.empty-area {
 		display: flex;
@@ -271,14 +277,38 @@
 		display: none;
 	}
 
+	@container application (min-width: 1025px) {
+		:global([data-app-shell] .content-panel > [data-page-content].upload) {
+			overflow: hidden;
+		}
+
+		:global([data-app-shell] .content-panel > .upload > .content) {
+			flex: 1 1 0;
+			min-height: 0;
+			gap: var(--musify-spacing-medium);
+		}
+
+		.content.has-files {
+			overflow: auto;
+			overscroll-behavior: contain;
+			border-radius: 0 0 var(--musify-radius-large) var(--musify-radius-large);
+		}
+
+		.content.has-files.review-at-top {
+			border-radius: var(--musify-radius-large);
+		}
+
+		.review {
+			flex: 1 0 auto;
+		}
+	}
+
 	@container application (max-width: 1024px) {
 		.upload {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
 		.empty-state-page .desktop-subtitle,
 		.empty-state-page .header-action,
-		.review-empty h2,
-		.review-empty .review-description,
 		.desktop-empty {
 			display: none;
 		}

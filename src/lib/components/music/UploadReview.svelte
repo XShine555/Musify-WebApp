@@ -241,7 +241,8 @@
 		overflow: visible;
 		container: upload-table / inline-size;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-section-background, var(--musify-color-bg-surface));
+		background: var(--musify-color-bg-raised);
+		padding: var(--musify-spacing-small) var(--musify-spacing-small) var(--musify-spacing-large);
 	}
 	.table-scroll {
 		align-self: stretch;
@@ -254,7 +255,7 @@
 		width: 100%;
 		min-width: 0;
 		border-collapse: separate;
-		border-spacing: 0;
+		border-spacing: 0 var(--musify-spacing-extra-small);
 		table-layout: fixed;
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);

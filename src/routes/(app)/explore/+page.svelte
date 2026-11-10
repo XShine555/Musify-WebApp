@@ -71,6 +71,15 @@
 		width: min(620px, 100%);
 		margin-top: var(--musify-spacing-medium);
 	}
+	@container application (min-width: 1025px) {
+		.genres {
+			--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
+		}
+		.genres :global(a.genre-pill:hover),
+		.genres :global(a.genre-pill:focus-visible) {
+			--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
+		}
+	}
 	@container application (max-width: 1024px) {
 		.explore-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);

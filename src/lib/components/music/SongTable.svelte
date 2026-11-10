@@ -532,4 +532,37 @@
 	.collection-table[data-presentation='favorites'] tbody tr:focus-within .remove {
 		opacity: 1;
 	}
+
+	@container application (min-width: 1025px) {
+		.collection-table[data-presentation] {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			padding: var(--musify-spacing-small) var(--musify-spacing-small) var(--musify-spacing-large);
+			background: var(--musify-color-bg-raised);
+		}
+		.collection-table[data-presentation] .table-scroll {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-height: 0;
+		}
+		.collection-table[data-presentation] table {
+			border-spacing: 0 var(--musify-spacing-extra-small);
+		}
+		.collection-table[data-presentation] tbody tr:hover td,
+		.collection-table[data-presentation] tbody tr:focus-within td,
+		.collection-table[data-presentation] tbody tr.active td {
+			background: var(--musify-color-bg-on-raised);
+		}
+		.collection-table[data-presentation]
+			tbody
+			tr:is(:hover, :focus-within, .active)
+			td:first-child {
+			border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
+		}
+		.collection-table[data-presentation] tbody tr:is(:hover, :focus-within, .active) td:last-child {
+			border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
+		}
+	}
 </style>

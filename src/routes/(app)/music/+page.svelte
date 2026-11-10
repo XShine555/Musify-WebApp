@@ -26,6 +26,7 @@
 	let genre = $state('');
 	let status = $state('');
 	let selectedTrackId = $state<string | null>(null);
+	let isTableAtTop = $state(false);
 	let mobileEditedTrack = $state<ManagedTrack | null>(null);
 
 	const hasTracks = $derived(data.music.tracks.length > 0);
@@ -49,6 +50,18 @@
 				`${track.title} ${track.artist}`.toLowerCase().includes(query.trim().toLowerCase())
 		)
 	);
+
+	function handleMusicScroll(event: Event) {
+		const scrollArea = event.currentTarget;
+		if (!(scrollArea instanceof HTMLElement)) {
+			return;
+		}
+
+		const library = scrollArea.querySelector('.library');
+		isTableAtTop =
+			library !== null &&
+			library.getBoundingClientRect().top <= scrollArea.getBoundingClientRect().top;
+	}
 
 	function openUpload() {
 		void goto(themeHref('/upload', resolveTheme(page.url)));
@@ -102,109 +115,110 @@
 <svelte:head><title>Music - Musify</title></svelte:head>
 
 <div data-page-content class="music" class:has-tracks={hasTracks}>
-	<header class="music-header">
-		<div>
-			<h1 class="desktop-heading">{hasTracks ? 'Uploaded songs' : 'Music'}</h1>
-			<p class="desktop-heading">
-				{hasTracks
-					? 'Manage, edit, and track your songs in one place.'
-					: 'Manage your songs, complete their details and get them ready to play.'}
-			</p>
+	<div class="music-scroll" class:table-at-top={isTableAtTop} onscroll={handleMusicScroll}>
+		<header class="music-header">
+			<div>
+				<h1 class="desktop-heading">{hasTracks ? 'Uploaded songs' : 'Music'}</h1>
+				<p class="desktop-heading">
+					{hasTracks
+						? 'Manage, edit, and track your songs in one place.'
+						: 'Manage your songs, complete their details and get them ready to play.'}
+				</p>
+				{#if hasTracks}
+					<h1 class="mobile-heading">Uploaded songs</h1>
+					<p class="mobile-heading">Tap a song to play it, or use the pencil to edit it.</p>
+				{:else}
+					<h1 class="mobile-heading">Music</h1>
+					<p class="mobile-heading">Manage your songs and their details.</p>
+				{/if}
+			</div>
+			<div class="upload-action">
+				<Button label="Upload songs" size="medium" onclick={openUpload} />
+			</div>
+		</header>
+
+		<section class="library" aria-label="Your uploaded songs">
 			{#if hasTracks}
-				<h1 class="mobile-heading">Uploaded songs</h1>
-				<p class="mobile-heading">Tap a song to play it, or use the pencil to edit it.</p>
-			{:else}
-				<h1 class="mobile-heading">Music</h1>
-				<p class="mobile-heading">Manage your songs and their details.</p>
-			{/if}
-		</div>
-		<div class="upload-action">
-			<Button label="Upload songs" size="medium" onclick={openUpload} />
-		</div>
-	</header>
-
-	{#if hasTracks}
-		<div class="filters">
-			<div class="filter-selects">
-				<Dropdown
-					label="Filter by genre"
-					variant="music"
-					options={genreOptions}
-					bind:value={genre}
-				/>
-				<Dropdown
-					label="Filter by processing status"
-					variant="music"
-					options={statusOptions}
-					bind:value={status}
-				/>
-			</div>
-			<div class="song-search">
-				<SearchField
-					label="Search your songs"
-					placeholder="Search your songs…"
-					icon={searchIcon}
-					variant="music"
-					bind:value={query}
-				/>
-			</div>
-		</div>
-	{/if}
-
-	<section class="library" aria-label="Your uploaded songs">
-		{#if hasTracks}
-			<div class="desktop-table">
-				<ManagedSongTable
-					tracks={filteredTracks}
-					playbackUnavailable={data.isIllustrative}
-					{selectedTrackId}
-					onPlay={playTrack}
-					onEdit={(track) => (selectedTrackId = track.id)}
-					onCloseEdit={() => (selectedTrackId = null)}
-				/>
-			</div>
-			<div class="mobile-songs">
-				{#each data.music.tracks as track (track.id)}
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
-					<div
-						class="mobile-song-row"
-						role="group"
-						tabindex={canPlay(track) ? 0 : undefined}
-						aria-disabled={!canPlay(track)}
-						data-track-id={track.id}
-						data-playback-available={canPlay(track)}
-					>
-						<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
-						<span class="mobile-title">{track.title}</span>
-						<button
-							class="mobile-song-edit"
-							type="button"
-							aria-label={`Edit ${track.title}`}
-							onclick={() => (mobileEditedTrack = track)}
-						>
-							<Icon icon={editIcon} width="18" height="18" aria-hidden="true" />
-						</button>
+				<div class="filters">
+					<div class="filter-selects">
+						<Dropdown
+							label="Filter by genre"
+							variant="music"
+							options={genreOptions}
+							bind:value={genre}
+						/>
+						<Dropdown
+							label="Filter by processing status"
+							variant="music"
+							options={statusOptions}
+							bind:value={status}
+						/>
 					</div>
-				{/each}
-			</div>
-		{:else}
-			<div class="empty-area">
-				<EmptyState
-					title="No songs yet"
-					description="Upload songs to start building your music library."
-					icon={searchIcon}
-					actionLabel="Upload songs"
-					onAction={openUpload}
-					badgeTone="raised"
-				/>
-			</div>
+					<div class="song-search">
+						<SearchField
+							label="Search your songs"
+							placeholder="Search your songs"
+							icon={searchIcon}
+							variant="music"
+							bind:value={query}
+						/>
+					</div>
+				</div>
+			{/if}
+			{#if hasTracks}
+				<div class="desktop-table">
+					<ManagedSongTable
+						tracks={filteredTracks}
+						playbackUnavailable={data.isIllustrative}
+						{selectedTrackId}
+						onPlay={playTrack}
+						onEdit={(track) => (selectedTrackId = track.id)}
+						onCloseEdit={() => (selectedTrackId = null)}
+					/>
+				</div>
+				<div class="mobile-songs">
+					{#each data.music.tracks as track (track.id)}
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
+						<div
+							class="mobile-song-row"
+							role="group"
+							tabindex={canPlay(track) ? 0 : undefined}
+							aria-disabled={!canPlay(track)}
+							data-track-id={track.id}
+							data-playback-available={canPlay(track)}
+						>
+							<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
+							<span class="mobile-title">{track.title}</span>
+							<button
+								class="mobile-song-edit"
+								type="button"
+								aria-label={`Edit ${track.title}`}
+								onclick={() => (mobileEditedTrack = track)}
+							>
+								<Icon icon={editIcon} width="18" height="18" aria-hidden="true" />
+							</button>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<div class="empty-area">
+					<EmptyState
+						title="No songs yet"
+						description="Upload songs to start building your music library."
+						icon={searchIcon}
+						actionLabel="Upload songs"
+						onAction={openUpload}
+						badgeTone="raised"
+					/>
+				</div>
+			{/if}
+		</section>
+		{#if hasTracks}
+			<button class="mobile-upload" type="button" aria-label="Upload songs" onclick={openUpload}
+				><Icon icon={addIcon} width="24" height="24" /></button
+			>
 		{/if}
-	</section>
-	{#if hasTracks}
-		<button class="mobile-upload" type="button" aria-label="Upload songs" onclick={openUpload}
-			><Icon icon={addIcon} width="24" height="24" /></button
-		>
-	{/if}
+	</div>
 </div>
 
 {#if mobileEditedTrack}
@@ -259,7 +273,9 @@
 		letter-spacing: var(--musify-letter-spacing-normal);
 	}
 	.filters {
+		box-sizing: border-box;
 		display: flex;
+		padding: var(--musify-spacing-large);
 		justify-content: space-between;
 		gap: var(--musify-spacing-medium);
 		min-height: 44px;
@@ -274,12 +290,13 @@
 		min-width: 200px;
 	}
 	.library {
+		--musify-control-background: var(--musify-color-bg-on-raised);
 		box-sizing: border-box;
 		min-width: 0;
 		padding-bottom: 0;
-		overflow: clip;
+		overflow: visible;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-section-background, var(--musify-color-bg-surface));
+		background: var(--musify-color-bg-raised);
 	}
 	:global(main.has-player) .music .library {
 		flex-grow: 1;
@@ -294,6 +311,44 @@
 	.mobile-songs,
 	.mobile-upload {
 		display: none;
+	}
+
+	.music-scroll {
+		display: contents;
+	}
+
+	@container application (min-width: 1025px) {
+		h1 {
+			font-size: var(--musify-font-size-page-title);
+			letter-spacing: var(--musify-letter-spacing-normal);
+		}
+
+		:global([data-app-shell] .content-panel > [data-page-content].music.has-tracks) {
+			overflow: hidden;
+		}
+
+		:global([data-app-shell] .content-panel > .music.has-tracks > .music-scroll) {
+			display: flex;
+			flex: 1 1 0;
+			flex-direction: column;
+			gap: var(--musify-spacing-medium);
+			min-height: 0;
+			overflow: auto;
+			overscroll-behavior: contain;
+			border-radius: 0 0 var(--musify-radius-large) var(--musify-radius-large);
+		}
+
+		:global([data-app-shell] .content-panel > .music.has-tracks > .music-scroll.table-at-top) {
+			border-radius: var(--musify-radius-large);
+		}
+
+		.music-scroll > * {
+			flex-shrink: 0;
+		}
+
+		.library {
+			padding-bottom: var(--musify-spacing-large);
+		}
 	}
 
 	@container application (max-width: 1024px) {

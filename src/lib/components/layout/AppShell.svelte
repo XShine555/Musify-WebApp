@@ -360,6 +360,9 @@
 	}
 
 	@container application (min-width: 1025px) {
+		.body {
+			--musify-card-background: var(--musify-color-bg-raised);
+		}
 		.shell:not(.now-playing) .top-bar {
 			position: absolute;
 			inset: 0 0 auto;
@@ -391,7 +394,6 @@
 			--musify-page-gutter: 16px;
 		}
 		main.content-panel {
-			--musify-card-background: var(--musify-color-bg-raised);
 			--musify-section-background: transparent;
 			--musify-control-background: var(--musify-color-bg-raised);
 			border-radius: var(--musify-radius-large);

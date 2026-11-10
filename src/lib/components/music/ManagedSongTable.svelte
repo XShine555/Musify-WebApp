@@ -350,12 +350,14 @@
 
 <style>
 	.managed-song-table {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		box-sizing: border-box;
 		min-width: 0;
 		width: 100%;
 		container: managed-song-table / inline-size;
 	}
 	.table-scroll {
+		padding-inline: var(--musify-spacing-small);
 		overflow: visible;
 	}
 	table {
@@ -363,7 +365,7 @@
 		min-width: 0;
 		table-layout: fixed;
 		border-collapse: separate;
-		border-spacing: 0;
+		border-spacing: 0 var(--musify-spacing-extra-small);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
@@ -400,7 +402,7 @@
 	}
 	th:first-child,
 	td:first-child {
-		padding-left: 32px;
+		padding-left: 20px;
 		text-align: left;
 	}
 	th:nth-child(2),
@@ -425,7 +427,7 @@
 	tbody tr:hover td,
 	tbody tr:focus-within td,
 	tr.editing td {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-on-raised);
 	}
 	tbody td:first-child {
 		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
@@ -465,16 +467,21 @@
 		padding: 6px var(--musify-spacing-small);
 		overflow: hidden;
 		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-on-raised);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	tr:hover,
+	tr:focus-within,
 	tr.editing {
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
 	}
 	tr:hover .author,
-	tr.editing .author {
+	tr:focus-within .author,
+	tr.editing .author,
+	.compact-row:hover .author,
+	.compact-row:focus-within .author,
+	.compact-row.editing .author {
 		background: var(--musify-color-bg-elevated);
 	}
 	time {
@@ -518,7 +525,7 @@
 		padding: 0 var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
@@ -535,7 +542,7 @@
 		color: var(--musify-color-text-on-accent);
 	}
 	.cancel {
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
 	}
 	button:focus-visible,
@@ -556,6 +563,7 @@
 			flex-direction: column;
 			gap: var(--musify-spacing-extra-small);
 			padding-block: var(--musify-spacing-small) 0;
+			padding-inline: var(--musify-spacing-small);
 		}
 		.compact-row {
 			box-sizing: border-box;
@@ -571,9 +579,10 @@
 		.compact-row:hover,
 		.compact-row:focus-within,
 		.compact-row.editing {
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-on-raised);
 		}
 		.compact-row:hover,
+		.compact-row:focus-within,
 		.compact-row.editing {
 			--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
 		}
@@ -665,9 +674,6 @@
 		}
 		.compact-tags {
 			justify-content: flex-start;
-		}
-		.compact-row.editing .compact-song-text .author {
-			background: var(--musify-color-bg-elevated);
 		}
 	}
 </style>

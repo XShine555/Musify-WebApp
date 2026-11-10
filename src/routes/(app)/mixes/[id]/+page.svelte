@@ -186,6 +186,13 @@
 		place-items: center;
 		padding: 40px;
 	}
+	@container application (min-width: 1025px) {
+		.song-list {
+			display: flex;
+			flex-direction: column;
+		}
+	}
+
 	@container application (max-width: 1024px) {
 		.mix-detail {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);

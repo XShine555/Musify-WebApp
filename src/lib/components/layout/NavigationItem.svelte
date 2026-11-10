@@ -46,7 +46,7 @@
 	}
 
 	a[aria-current='page'] {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-card-background, var(--musify-color-bg-raised));
 	}
 
 	a:not([aria-current='page']):not([aria-disabled='true']):hover {

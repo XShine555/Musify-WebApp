@@ -128,7 +128,7 @@
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
-		border: 1px solid var(--musify-color-border-subtle);
+		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-dropdown);
 		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);

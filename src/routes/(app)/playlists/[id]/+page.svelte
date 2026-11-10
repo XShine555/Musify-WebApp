@@ -585,8 +585,13 @@
 		line-height: var(--musify-line-height-large);
 	}
 	@container application (min-width: 1025px) {
+		.song-list {
+			display: flex;
+			flex-direction: column;
+		}
 		:global([data-app-shell] .content-panel) > .playlist[data-page-content] {
 			gap: var(--musify-spacing-small);
+			padding-bottom: var(--musify-spacing-large);
 		}
 		.playlist-controls {
 			flex-basis: 56px;

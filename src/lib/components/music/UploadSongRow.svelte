@@ -173,6 +173,7 @@
 
 <style>
 	tr {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		height: 72px;
 	}
 	td {
@@ -202,15 +203,15 @@
 	}
 	tr:hover > td,
 	tr:focus-within > td {
-		background: var(--musify-color-bg-hover);
+		background: var(--musify-color-bg-on-raised);
 	}
 	tr:hover > td:first-child,
 	tr:focus-within > td:first-child {
-		border-radius: 12px 0 0 12px;
+		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
 	}
 	tr:hover > td:last-child,
 	tr:focus-within > td:last-child {
-		border-radius: 0 12px 12px 0;
+		border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
 	}
 	button {
 		border: 0;
@@ -239,7 +240,7 @@
 		border: 0;
 		border-radius: var(--musify-radius-small);
 		padding: 0 12px;
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-on-raised);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
@@ -271,9 +272,17 @@
 		overflow: hidden;
 		padding: 6px 12px;
 		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-on-raised);
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	tr:hover,
+	tr:focus-within {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
+	}
+	tr:hover .author,
+	tr:focus-within .author {
+		background: var(--musify-color-bg-elevated);
 	}
 	.icon-action {
 		display: inline-flex;

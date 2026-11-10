@@ -15,7 +15,7 @@
 		actionSize?: 'default' | 'small' | 'medium' | 'large' | 'compact';
 		centered?: boolean;
 		contentSized?: boolean;
-		badgeTone?: 'surface' | 'raised';
+		badgeTone?: 'surface' | 'raised' | 'on-raised' | 'elevated';
 	};
 
 	let {
@@ -33,7 +33,13 @@
 </script>
 
 <section class="empty-state" class:centered class:content-sized={contentSized} aria-label={title}>
-	<span class="icon-badge" class:raised={badgeTone === 'raised'} aria-hidden="true">
+	<span
+		class="icon-badge"
+		class:raised={badgeTone === 'raised'}
+		class:on-raised={badgeTone === 'on-raised'}
+		class:elevated={badgeTone === 'elevated'}
+		aria-hidden="true"
+	>
 		<Icon {icon} width={24} height={24} />
 	</span>
 	<h2>{title}</h2>
@@ -86,6 +92,12 @@
 	}
 	.icon-badge.raised {
 		background: var(--musify-color-bg-raised);
+	}
+	.icon-badge.on-raised {
+		background: var(--musify-color-bg-on-raised);
+	}
+	.icon-badge.elevated {
+		background: var(--musify-color-bg-elevated);
 	}
 	:global([data-theme='light']) .icon-badge.raised {
 		background: var(--musify-color-bg-elevated);

@@ -538,7 +538,7 @@
 		width: 240px;
 		gap: 0;
 		padding: 6px;
-		border: 1px solid var(--musify-color-border-subtle);
+		border: 0;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-dropdown);
 	}

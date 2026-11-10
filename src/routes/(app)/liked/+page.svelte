@@ -320,6 +320,18 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--musify-spacing-small);
+			padding-bottom: var(--musify-spacing-large);
+		}
+		.songs:not(.empty) {
+			display: flex;
+			flex: 1 0 auto;
+			min-height: 0;
+		}
+		.song-list {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-width: 0;
 		}
 	}
 

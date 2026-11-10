@@ -124,7 +124,7 @@
 	}
 
 	.playlist-link[aria-current='page'] {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-card-background, var(--musify-color-bg-raised));
 		color: var(--musify-color-text-secondary);
 	}
 
