@@ -5,10 +5,6 @@ import { parseTrackStream } from '#lib/data/playback';
 import { createApiClient, unwrapApiResponse } from '#lib/server/api';
 
 export const GET: RequestHandler = async ({ locals, params, fetch }) => {
-	if (!locals.user) {
-		error(401, 'Inicia sesión para reproducir música.');
-	}
-
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const result = await api.GET('/tracks/{id}/stream', {
 		params: { path: { id: params.id } },

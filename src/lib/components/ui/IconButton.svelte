@@ -67,7 +67,7 @@
 		padding: 9px var(--musify-spacing-extra-small) 7px;
 		width: 40px;
 		height: 40px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 	}
 	button[data-variant='collection-play'] {
 		width: 48px;

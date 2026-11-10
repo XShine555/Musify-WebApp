@@ -35,7 +35,7 @@
 		height: 46px;
 		padding: var(--musify-spacing-small) var(--musify-spacing-medium);
 		border-radius: 23px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 	}
 
 	.icon {

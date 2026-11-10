@@ -8,7 +8,9 @@ const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/openapi/v1.json`);
 if (!response.ok) throw new Error('Could not load the playback API contract.');
 const schema = await response.json();
 schema.paths = Object.fromEntries(
-	Object.entries(schema.paths).filter(([path]) => path.startsWith('/PlayBack/'))
+	Object.entries(schema.paths).filter(
+		([path]) => path.startsWith('/PlayBack/') || path === '/tracks/{id}/stream'
+	)
 );
 if (!Object.keys(schema.paths).length)
 	throw new Error('The API does not expose playback endpoints.');

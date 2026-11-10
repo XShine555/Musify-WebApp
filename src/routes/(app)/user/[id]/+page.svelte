@@ -17,7 +17,7 @@
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const theme = $derived(resolveTheme(page.url));
 	const profile = $derived(data.profile);
-	const isOwner = $derived(data.user.sub === profile.user.id);
+	const isOwner = $derived(data.user?.sub === profile.user.id);
 	const emptyVisitor = $derived(
 		!isOwner && !profile.playlists.length && !profile.tracks.length && !profile.albums.length
 	);
@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head><title>{profile.user.name} - Musify</title></svelte:head>
-<div class="profile-page" class:empty-visitor={emptyVisitor}>
+<div data-page-content class="profile-page" class:empty-visitor={emptyVisitor}>
 	<header class="profile-header" class:visitor-header={emptyVisitor}>
 		<div class="identity-row">
 			<div class="avatar" aria-hidden="true">{initials}</div>
@@ -159,7 +159,7 @@
 		gap: var(--musify-spacing-large);
 		padding: var(--musify-spacing-large);
 		min-height: 196px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
 	.identity-row {
@@ -240,7 +240,7 @@
 		flex: 0 0 637px;
 		height: 637px;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.empty-profile-content {
 		box-sizing: border-box;

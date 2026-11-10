@@ -44,7 +44,7 @@
 
 <svelte:head><title>{data.mix.title} - Musify</title></svelte:head>
 
-<div class="mix-detail">
+<div data-page-content class="mix-detail">
 	<CollectionHeader
 		title={data.mix.title}
 		description={data.mix.subtitle}
@@ -155,7 +155,7 @@
 		height: 44px;
 		gap: 12px;
 		padding: 0 16px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 	}
 	.mix-search :global(label[data-variant='table'] input) {
 		font-size: var(--musify-font-size-small);
@@ -177,7 +177,7 @@
 		flex: 1;
 		min-height: 320px;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.empty-area {
 		display: grid;
@@ -208,7 +208,7 @@
 		}
 		.mix-search :global(label[data-variant='table']) {
 			height: 48px;
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-control-background, var(--musify-color-bg-surface));
 		}
 		.songs.empty {
 			min-height: 400px;

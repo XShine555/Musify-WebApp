@@ -11,6 +11,7 @@ import {
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.accessToken = null;
+	event.locals.accessTokenExpiresAt = null;
 	const token = readSessionCookie(event.cookies);
 	if (token) {
 		if (!isAuthConfigured()) {
@@ -25,6 +26,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			if (session) {
 				event.locals.user = session.user;
 				event.locals.accessToken = session.accessToken;
+				event.locals.accessTokenExpiresAt = session.expiresAt;
 			} else {
 				clearSessionCookie(event.cookies);
 			}

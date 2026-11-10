@@ -33,7 +33,7 @@
 
 <svelte:head><title>Your library - Musify</title></svelte:head>
 
-<div class="library">
+<div data-page-content class="library">
 	<header>
 		<h1>Your library</h1>
 		<p>All your playlists in one place.</p>
@@ -115,7 +115,7 @@
 		justify-content: center;
 		min-width: 0;
 		border-radius: var(--musify-radius-extra-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.empty-area :global(.empty-state) {
 		box-sizing: border-box;
@@ -174,7 +174,7 @@
 			place-items: center;
 			height: 48px;
 			border-radius: var(--musify-radius-fully-rounded);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-label);
 			font-weight: 500;

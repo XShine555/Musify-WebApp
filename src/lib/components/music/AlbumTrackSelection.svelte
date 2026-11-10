@@ -49,11 +49,11 @@
 <style>
 	.mobile-select {
 		display: flex;
-		flex: 1;
+		flex: 0 0 auto;
 		flex-direction: column;
 		gap: var(--musify-spacing-large);
-		min-height: 0;
-		overflow-y: auto;
+		min-height: max-content;
+		overflow: visible;
 		padding-top: 16px;
 	}
 	.mobile-select p {

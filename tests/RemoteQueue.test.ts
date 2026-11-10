@@ -23,6 +23,47 @@ function snapshot(version: number): QueueSnapshot {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Server queue synchronization', () => {
+	it('advances the command version after a compact checkpoint response', async () => {
+		vi.stubGlobal('EventSource', TestEvents);
+		const requests: { path: string; version: number }[] = [];
+		const queue = new RemoteQueue(
+			async (input, init) => {
+				if (!init?.body) {
+					return Response.json(snapshot(4));
+				}
+
+				const request = JSON.parse(String(init.body));
+				const path = String(input);
+				requests.push({ path, version: request.expectedVersion });
+				if (path.endsWith('?checkpoint')) {
+					return new Response(null, { status: 204 });
+				}
+
+				return Response.json(snapshot(6));
+			},
+			async () => {},
+			vi.fn()
+		);
+
+		try {
+			expect(
+				await queue.command({
+					type: 'Checkpoint',
+					expectedEntryId: 'entry',
+					positionSeconds: 25,
+					isPlaying: true
+				})
+			).toBe(true);
+			expect(await queue.command({ type: 'Clear' })).toBe(true);
+			expect(requests).toEqual([
+				{ path: '/api/playback/queue?checkpoint', version: 4 },
+				{ path: '/api/playback/queue', version: 5 }
+			]);
+		} finally {
+			queue.dispose();
+		}
+	});
+
 	it('forwards higher-version context changes over SSE to its application callback', async () => {
 		vi.stubGlobal('EventSource', TestEvents);
 		const initial = snapshot(1);
@@ -80,7 +121,11 @@ describe('Server queue synchronization', () => {
 		const errors = vi.fn();
 		const queue = new RemoteQueue(
 			async (_input, init) => {
-				if (!init?.body) return Response.json(snapshot(++reads === 1 ? 2 : 7));
+				if (!init?.body) {
+					const current = snapshot(++reads === 1 ? 2 : 7);
+					current.state.currentEntryId = reads === 1 ? 'old-entry' : 'new-entry';
+					return Response.json(current);
+				}
 				mutations++;
 				return new Response(null, { status: 409 });
 			},

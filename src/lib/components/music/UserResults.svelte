@@ -31,7 +31,7 @@
 		min-width: 0;
 		padding: var(--musify-spacing-small);
 		border-radius: var(--musify-radius-medium);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
 		text-decoration: none;
 	}

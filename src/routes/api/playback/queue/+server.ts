@@ -22,10 +22,23 @@ export const GET: RequestHandler = async ({ locals, fetch }) => {
 	});
 };
 
-export const POST: RequestHandler = async ({ locals, fetch, request }) => {
-	if (!locals.user) error(401, 'Sign in to use the playback queue.');
+export const POST: RequestHandler = async ({ locals, fetch, request, url }) => {
+	if (!locals.user) {
+		error(401, 'Sign in to use the playback queue.');
+	}
+	if (request.headers.get('origin') !== url.origin) {
+		error(403, 'The request origin is invalid.');
+	}
+
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const result = await api.POST('/PlayBack/Queue/Commands', { body: await request.json() });
+	const body = await request.json();
+	const path = url.searchParams.has('checkpoint')
+		? '/PlayBack/Queue/Checkpoint'
+		: '/PlayBack/Queue/Commands';
+	const result = await api.POST(path, { body });
+	if (result.response.status === 204) {
+		return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
+	}
 	return json(result.data ?? result.error, {
 		status: result.response.status,
 		headers: { 'Cache-Control': 'private, no-store' }

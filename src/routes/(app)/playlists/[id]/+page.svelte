@@ -287,7 +287,7 @@
 
 <svelte:head><title>{data.details.playlist.name} - Musify</title></svelte:head>
 
-<div class="playlist">
+<div data-page-content class="playlist">
 	<CollectionHeader
 		title={data.details.playlist.name}
 		description={data.details.playlist.description}
@@ -516,7 +516,7 @@
 		display: grid;
 		height: 569px;
 		min-height: 569px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
 	.empty-area {
@@ -551,7 +551,7 @@
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-icon-secondary);
 	}
 	.control-play {
@@ -578,12 +578,22 @@
 		height: 44px;
 		gap: 12px;
 		padding: 0 16px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 	}
 	.playlist-search :global(label[data-variant='table'] input) {
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 	}
+	@container application (min-width: 1025px) {
+		:global([data-app-shell] .content-panel) > .playlist[data-page-content] {
+			gap: var(--musify-spacing-small);
+		}
+		.playlist-controls {
+			flex-basis: 56px;
+			padding-block: var(--musify-spacing-minimal) 6px;
+		}
+	}
+
 	@container application (max-width: 1024px) {
 		.playlist {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
@@ -619,7 +629,7 @@
 		}
 		.playlist-search :global(label[data-variant='table']) {
 			height: 48px;
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-control-background, var(--musify-color-bg-surface));
 		}
 		.control-play,
 		.control-edit,
@@ -652,23 +662,6 @@
 		.songs.empty .empty-area :global(button) {
 			min-height: 48px;
 			height: 48px;
-		}
-		.songs :global(.mobile-list) {
-			gap: 0;
-		}
-
-		.songs :global(.mobile-items) {
-			flex: 1;
-			min-height: 0;
-			overflow-y: auto;
-			padding-bottom: var(--musify-spacing-medium);
-		}
-		.songs :global(.mobile-list) {
-			flex: 1;
-			min-height: 0;
-		}
-		.songs :global(.mobile-items button) {
-			height: 72px;
 		}
 	}
 </style>

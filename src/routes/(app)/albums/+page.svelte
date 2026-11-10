@@ -14,7 +14,7 @@
 </script>
 
 <svelte:head><title>Albums - Musify</title></svelte:head>
-<div class="albums-page">
+<div data-page-content class="albums-page">
 	<header>
 		<h1>Albums</h1>
 		<p>
@@ -123,6 +123,14 @@
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 	}
+	@container application (min-width: 1025px) {
+		.album-content {
+			flex: 1 0 auto;
+			min-height: auto;
+			overflow: visible;
+		}
+	}
+
 	@container application (max-width: 1024px) {
 		.albums-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
@@ -154,7 +162,7 @@
 			padding: var(--musify-spacing-large);
 			gap: var(--musify-spacing-medium);
 			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-empty :global(button) {
 			width: 100%;

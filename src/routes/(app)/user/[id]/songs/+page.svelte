@@ -27,7 +27,7 @@
 
 <svelte:head><title>Created songs - Musify</title></svelte:head>
 
-<div class="created-songs">
+<div data-page-content class="created-songs">
 	<a href={themeHref(`/user/${encodeURIComponent(page.params.id ?? '')}`, resolveTheme(page.url))}
 		>Back to profile</a
 	>

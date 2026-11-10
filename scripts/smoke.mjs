@@ -69,20 +69,19 @@ async function withApp(settings, run) {
 await withApp({ HOME_LAYOUT_PREVIEW: 'true' }, async (origin) => {
 	assert.equal((await appFetch(origin)).status, 200);
 	const homeRedirect = await appFetch(origin, { redirect: 'manual' });
-	assert.equal(homeRedirect.status, 303);
-	assert.equal(homeRedirect.headers.get('location'), '/auth?returnTo=%2F');
+	assert.equal(homeRedirect.status, 200);
 	assert.equal((await appFetch(`${origin}/auth`)).status, 200);
 	assert.equal((await appFetch(`${origin}/auth/login`)).status, 503);
 	assert.equal((await appFetch(`${origin}/auth/callback`)).status, 400);
-	assert.equal((await appFetch(`${origin}/api/tracks`)).status, 401);
+	assert.equal((await appFetch(`${origin}/api/tracks`)).status, 503);
 	assert.equal((await appFetch(`${origin}/api/likes`)).status, 401);
-	assert.equal((await appFetch(`${origin}/api/search?query=song`)).status, 401);
-	assert.equal((await appFetch(`${origin}/search?query=song`, { redirect: 'manual' })).status, 303);
+	assert.equal((await appFetch(`${origin}/api/search?query=song`)).status, 503);
+	assert.equal((await appFetch(`${origin}/search?query=song`, { redirect: 'manual' })).status, 503);
 	assert.equal((await appFetch(`${origin}/liked`, { redirect: 'manual' })).status, 303);
 	assert.equal((await appFetch(`${origin}/upload`, { redirect: 'manual' })).status, 303);
 	assert.equal((await appFetch(`${origin}/library`, { redirect: 'manual' })).status, 303);
 	assert.equal((await appFetch(`${origin}/music`, { redirect: 'manual' })).status, 303);
-	assert.equal((await appFetch(`${origin}/user/42/songs`, { redirect: 'manual' })).status, 303);
+	assert.equal((await appFetch(`${origin}/user/42/songs`, { redirect: 'manual' })).status, 503);
 	for (const [path, method] of [
 		['/api/playlists', 'POST'],
 		['/api/playlists/upload-picture', 'POST'],
@@ -104,7 +103,7 @@ await withApp({ HOME_LAYOUT_PREVIEW: 'true' }, async (origin) => {
 			401
 		);
 	}
-	assert.equal((await appFetch(`${origin}/api/playlists/playlist-one/tracks`)).status, 401);
+	assert.equal((await appFetch(`${origin}/api/playlists/playlist-one/tracks`)).status, 503);
 	assert.equal(
 		(
 			await appFetch(
@@ -119,8 +118,8 @@ await withApp({ HOME_LAYOUT_PREVIEW: 'true' }, async (origin) => {
 			.status,
 		401
 	);
-	assert.equal((await appFetch(`${origin}/api/tracks/first/stream`)).status, 401);
-	assert.equal((await appFetch(`${origin}/api/tracks/first/cover`)).status, 401);
+	assert.equal((await appFetch(`${origin}/api/tracks/first/stream`)).status, 503);
+	assert.equal((await appFetch(`${origin}/api/tracks/first/cover`)).status, 503);
 	assert.equal(
 		(
 			await appFetch(`${origin}/api/listens/listen-one/progress`, {
@@ -484,7 +483,8 @@ const api = createServer((request, response) => {
 				manifestUrl: 'https://media.example/audio.m4a',
 				ticket: 'temporary-stream-ticket',
 				expiresInSeconds: 3600,
-				listenId: 'listen-one'
+				listenId: request.headers.authorization ? 'listen-one' : null,
+				previewDurationSeconds: request.headers.authorization ? null : 20
 			})
 		);
 		return;
@@ -520,7 +520,24 @@ try {
 			SESSION_SECRET: secret
 		},
 		async (origin) => {
-			const authenticationPage = await (await appFetch(`${origin}/auth`)).text();
+			const anonymousHome = await appFetch(origin);
+			assert.equal(anonymousHome.status, 200);
+			assert.equal(requests.length, 0, 'Anonymous Home must not load private collections.');
+			const anonymousTracks = await appFetch(origin + '/api/tracks');
+			assert.equal(anonymousTracks.status, 200);
+			const anonymousStream = await appFetch(origin + '/api/tracks/first/stream');
+			assert.equal(anonymousStream.status, 200);
+			const preview = await anonymousStream.json();
+			assert.equal(preview.previewDurationSeconds, 20);
+			assert.equal(preview.listenId, null);
+			assert.ok(requests.every((request) => request.authorization === undefined));
+			const beforePrivateRequests = requests.length;
+			for (const path of ['/api/playback/queue', '/api/playback/events', '/api/likes']) {
+				assert.equal((await appFetch(origin + path)).status, 401);
+			}
+			assert.equal(requests.length, beforePrivateRequests);
+			requests.length = 0;
+			const authenticationPage = await (await appFetch(origin + '/auth')).text();
 
 			assert.ok(authenticationPage.includes('Iniciar sesión'));
 			assert.ok(authenticationPage.includes('Crear una cuenta'));
@@ -866,12 +883,13 @@ try {
 			const damaged = await appFetch(`${origin}/api/tracks`, {
 				headers: { Cookie: `${SESSION_COOKIE}=invalid-cookie` }
 			});
-			assert.equal(damaged.status, 401);
+			assert.equal(damaged.status, 200);
+			assert.equal(requests.at(-1).authorization, undefined);
 			assert.ok(damaged.headers.get('set-cookie')?.includes(SESSION_COOKIE));
 			const expired = await codec.encode({ ...session, expiresAt: 0 });
 			assert.equal(
 				(
-					await appFetch(`${origin}/api/tracks`, {
+					await appFetch(`${origin}/api/playback/queue`, {
 						headers: { Cookie: `${SESSION_COOKIE}=${expired}` }
 					})
 				).status,

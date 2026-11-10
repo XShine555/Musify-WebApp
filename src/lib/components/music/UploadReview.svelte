@@ -241,17 +241,18 @@
 		overflow: visible;
 		container: upload-table / inline-size;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.table-scroll {
+		align-self: stretch;
+		min-width: 0;
 		flex: 0 0 auto;
 		min-height: auto;
-		margin-inline: var(--musify-spacing-medium);
 		overflow: visible;
 	}
 	table {
 		width: 100%;
-		min-width: calc(1120px - var(--musify-spacing-medium) - var(--musify-spacing-medium));
+		min-width: 0;
 		border-collapse: separate;
 		border-spacing: 0;
 		table-layout: fixed;
@@ -418,6 +419,7 @@
 			inset: 0;
 			z-index: 100;
 			display: block;
+			overflow: auto;
 			background: var(--musify-color-bg-base);
 		}
 		.table-panel {
@@ -427,7 +429,7 @@
 			box-sizing: border-box;
 			display: flex;
 			width: 100%;
-			height: 100%;
+			min-height: 100%;
 			flex-direction: column;
 			gap: var(--musify-spacing-medium);
 			padding: 24px 24px 32px;
@@ -477,11 +479,11 @@
 		}
 		.mobile-file-list {
 			display: flex;
-			flex: 1;
+			flex: 0 0 auto;
 			flex-direction: column;
 			gap: 8px;
-			min-height: 0;
-			overflow-y: auto;
+			min-height: max-content;
+			overflow: visible;
 		}
 		.mobile-file-row {
 			box-sizing: border-box;

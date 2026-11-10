@@ -47,8 +47,8 @@
 
 <style>
 	.song-table {
-		flex: 0 1 auto;
-		min-height: 0;
+		flex: 0 0 auto;
+		min-height: max-content;
 		margin-right: calc(-1 * var(--album-scrollbar-center-offset));
 		padding-right: var(--album-scrollbar-center-offset);
 		overflow: visible;

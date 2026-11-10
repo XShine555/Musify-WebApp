@@ -11,13 +11,26 @@
 	type Props = {
 		currentTrack: PlaybackTrack;
 		tracks: readonly PlaybackTrack[];
+		entryIds: readonly string[];
+		onClear: () => void;
+		isIllustrative: boolean;
 		isLiked: boolean;
 		onClose: () => void;
 		onLike: () => void;
 		likePending?: boolean;
 	};
 
-	let { currentTrack, tracks, isLiked, onClose, onLike, likePending = false }: Props = $props();
+	let {
+		currentTrack,
+		tracks,
+		entryIds,
+		onClear,
+		isIllustrative,
+		isLiked,
+		onClose,
+		onLike,
+		likePending = false
+	}: Props = $props();
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
 </script>
 
@@ -66,7 +79,9 @@
 	<hr />
 	<div class="up-next">
 		<h4>UP NEXT</h4>
-		<button type="button" disabled title="Clearing the queue is not available">Clear</button>
+		<button type="button" disabled={isIllustrative || tracks.length === 0} onclick={onClear}
+			>Clear</button
+		>
 	</div>
 	{#if tracks.length === 0}
 		<div class="empty-queue" aria-live="polite">
@@ -76,12 +91,15 @@
 	{/if}
 	<div class="mobile-up-next">
 		<h4>Up next</h4>
-		<button type="button" disabled title="Clearing the queue is not available">Clear</button>
+		<button type="button" disabled={isIllustrative || tracks.length === 0} onclick={onClear}
+			>Clear</button
+		>
 	</div>
-	{#each tracks as track (track.id)}
+	{#each tracks as track, index (entryIds[index] ?? index)}
 		<div
 			class="queue-item"
 			data-context-menu-kind="track"
+			data-queue-entry-id={entryIds[index]}
 			data-track-id={track.id}
 			data-track-title={track.title}
 			data-track-artist={track.artist}

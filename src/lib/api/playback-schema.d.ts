@@ -36,14 +36,31 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/PlayBack/Events': {
+	'/PlayBack/Queue/Checkpoint': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		get: operations['GetPlayBackEvents'];
+		get?: never;
+		put?: never;
+		post: operations['SavePlayBackCheckpoint'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/tracks/{id}/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Get A Streaming Manifest URL And Ticket For A Track. Works Anonymously When The PlayBack Configuration Allows It. */
+		get: operations['GetTrackStream'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -67,86 +84,86 @@ export interface components {
 				[key: string]: string[];
 			};
 		};
-		/**
-		 * @default Title
-		 * @enum {unknown}
-		 */
-		LibrarySort: 'Unknown' | 'Title' | 'Newest';
-		PlayBackCommand: {
+		PlayBackCommandRequest: {
 			/** Format: uuid */
 			commandId: string;
 			/** Format: int64 */
 			expectedVersion: number | string;
 			/** Format: uuid */
 			deviceId: string;
-			operation: components['schemas']['PlayBackOperation'];
+			operation: components['schemas']['PlayBackOperationRequest'];
 		};
-		PlayBackContext:
-			| components['schemas']['PlayBackContextPlaylistPlayBackContext']
-			| components['schemas']['PlayBackContextAlbumPlayBackContext']
-			| components['schemas']['PlayBackContextMixPlayBackContext']
-			| components['schemas']['PlayBackContextFavoritesPlayBackContext']
-			| components['schemas']['PlayBackContextLibraryPlayBackContext']
-			| components['schemas']['PlayBackContextTrackPlayBackContext']
-			| components['schemas']['PlayBackContextSelectionPlayBackContext'];
-		PlayBackContextAlbumPlayBackContext: {
+		PlayBackContextDto:
+			| components['schemas']['PlayBackContextDtoPlaylistPlayBackContextDto']
+			| components['schemas']['PlayBackContextDtoAlbumPlayBackContextDto']
+			| components['schemas']['PlayBackContextDtoMixPlayBackContextDto']
+			| components['schemas']['PlayBackContextDtoFavoritesPlayBackContextDto']
+			| components['schemas']['PlayBackContextDtoLibraryPlayBackContextDto']
+			| components['schemas']['PlayBackContextDtoTrackPlayBackContextDto']
+			| components['schemas']['PlayBackContextDtoSelectionPlayBackContextDto'];
+		PlayBackContextDtoAlbumPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Album';
 			/** Format: uuid */
 			id: string;
 		};
-		PlayBackContextFavoritesPlayBackContext: {
+		PlayBackContextDtoFavoritesPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Favorites';
 		};
-		PlayBackContextLibraryPlayBackContext: {
+		PlayBackContextDtoLibraryPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Library';
-			sort?: components['schemas']['LibrarySort'];
+			sort?: components['schemas']['PlayBackLibrarySort'];
 		};
-		PlayBackContextMixPlayBackContext: {
+		PlayBackContextDtoMixPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Mix';
 			/** Format: uuid */
 			id: string;
 		};
-		PlayBackContextPlaylistPlayBackContext: {
+		PlayBackContextDtoPlaylistPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Playlist';
 			/** Format: uuid */
 			id: string;
 		};
-		PlayBackContextSelectionPlayBackContext: {
+		PlayBackContextDtoSelectionPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Selection';
 			trackIds: string[];
 		};
-		PlayBackContextTrackPlayBackContext: {
+		PlayBackContextDtoTrackPlayBackContextDto: {
 			/** @enum {string} */
 			type: 'Track';
 			/** Format: uuid */
 			id: string;
 		};
 		/** @enum {unknown} */
-		PlayBackContextType:
-			'Unknown' | 'Playlist' | 'Album' | 'Mix' | 'Favorites' | 'Library' | 'Track' | 'Selection';
-		PlayBackOperation:
-			| components['schemas']['PlayBackOperationStartPlayBackOperation']
-			| components['schemas']['PlayBackOperationTakeOverPlayBackOperation']
-			| components['schemas']['PlayBackOperationInsertPlayBackOperation']
-			| components['schemas']['PlayBackOperationNextPlayBackOperation']
-			| components['schemas']['PlayBackOperationEndedPlayBackOperation']
-			| components['schemas']['PlayBackOperationPreviousPlayBackOperation']
-			| components['schemas']['PlayBackOperationSelectPlayBackOperation']
-			| components['schemas']['PlayBackOperationRemovePlayBackOperation']
-			| components['schemas']['PlayBackOperationMovePlayBackOperation']
-			| components['schemas']['PlayBackOperationMoveToEndPlayBackOperation']
-			| components['schemas']['PlayBackOperationClearPlayBackOperation']
-			| components['schemas']['PlayBackOperationSettingsPlayBackOperation']
-			| components['schemas']['PlayBackOperationCheckpointPlayBackOperation']
-			| components['schemas']['PlayBackOperationSeekPlayBackOperation']
-			| components['schemas']['PlayBackOperationSetPlayingPlayBackOperation'];
-		PlayBackOperationCheckpointPlayBackOperation: {
+		PlayBackEntryOrigin:
+			'Playlist' | 'Album' | 'Mix' | 'Favorites' | 'Library' | 'Track' | 'Selection';
+		/**
+		 * @default Title
+		 * @enum {unknown}
+		 */
+		PlayBackLibrarySort: 'Title' | 'Newest';
+		PlayBackOperationRequest:
+			| components['schemas']['PlayBackOperationRequestStartPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestTakeOverPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestInsertPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestNextPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestEndedPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestPreviousPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestSelectPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestRemovePlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestMovePlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestMoveToEndPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestClearPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestSettingsPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestCheckpointPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestSeekPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestSetPlayingPlayBackOperationRequest'];
+		PlayBackOperationRequestCheckpointPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Checkpoint';
 			/** Format: uuid */
@@ -155,23 +172,23 @@ export interface components {
 			positionSeconds: number | string;
 			isPlaying: boolean;
 		};
-		PlayBackOperationClearPlayBackOperation: {
+		PlayBackOperationRequestClearPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Clear';
 		};
-		PlayBackOperationEndedPlayBackOperation: {
+		PlayBackOperationRequestEndedPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Ended';
 			/** Format: uuid */
 			expectedEntryId: string;
 		};
-		PlayBackOperationInsertPlayBackOperation: {
+		PlayBackOperationRequestInsertPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Insert';
-			context: components['schemas']['PlayBackContext'];
+			context: components['schemas']['PlayBackContextDto'];
 			placement: components['schemas']['QueuePlacement'];
 		};
-		PlayBackOperationMovePlayBackOperation: {
+		PlayBackOperationRequestMovePlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Move';
 			/** Format: uuid */
@@ -179,29 +196,29 @@ export interface components {
 			/** Format: uuid */
 			beforeEntryId: string;
 		};
-		PlayBackOperationMoveToEndPlayBackOperation: {
+		PlayBackOperationRequestMoveToEndPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'MoveToEnd';
 			/** Format: uuid */
 			entryId: string;
 		};
-		PlayBackOperationNextPlayBackOperation: {
+		PlayBackOperationRequestNextPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Next';
 			/** Format: uuid */
 			expectedEntryId: string;
 		};
-		PlayBackOperationPreviousPlayBackOperation: {
+		PlayBackOperationRequestPreviousPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Previous';
 		};
-		PlayBackOperationRemovePlayBackOperation: {
+		PlayBackOperationRequestRemovePlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Remove';
 			/** Format: uuid */
 			entryId: string;
 		};
-		PlayBackOperationSeekPlayBackOperation: {
+		PlayBackOperationRequestSeekPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Seek';
 			/** Format: uuid */
@@ -209,91 +226,95 @@ export interface components {
 			/** Format: double */
 			positionSeconds: number | string;
 		};
-		PlayBackOperationSelectPlayBackOperation: {
+		PlayBackOperationRequestSelectPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Select';
 			/** Format: uuid */
 			entryId: string;
 		};
-		PlayBackOperationSetPlayingPlayBackOperation: {
+		PlayBackOperationRequestSetPlayingPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'SetPlaying';
 			/** Format: uuid */
 			expectedEntryId: string;
 			isPlaying: boolean;
 		};
-		PlayBackOperationSettingsPlayBackOperation: {
+		PlayBackOperationRequestSettingsPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Settings';
-			changes: components['schemas']['PlayBackSetting'][];
+			changes: components['schemas']['PlayBackSettingRequest'][];
 		};
-		PlayBackOperationStartPlayBackOperation: {
+		PlayBackOperationRequestStartPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Start';
-			context: components['schemas']['PlayBackContext'];
-			start: components['schemas']['PlayBackStart'];
+			context: components['schemas']['PlayBackContextDto'];
+			start: components['schemas']['PlayBackStartRequest'];
 			/** @default false */
 			shuffle: boolean;
 		};
-		PlayBackOperationTakeOverPlayBackOperation: {
+		PlayBackOperationRequestTakeOverPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'TakeOver';
 		};
-		PlayBackSetting:
-			| components['schemas']['PlayBackSettingShufflePlayBackSetting']
-			| components['schemas']['PlayBackSettingRepeatPlayBackSetting'];
-		PlayBackSettingRepeatPlayBackSetting: {
+		/** @enum {unknown} */
+		PlayBackRepeatMode: 'Off' | 'Track';
+		PlayBackSettingRequest:
+			| components['schemas']['PlayBackSettingRequestShufflePlayBackSettingRequest']
+			| components['schemas']['PlayBackSettingRequestRepeatPlayBackSettingRequest'];
+		PlayBackSettingRequestRepeatPlayBackSettingRequest: {
 			/** @enum {string} */
 			type: 'Repeat';
-			repeat: components['schemas']['RepeatMode'];
+			repeat: components['schemas']['PlayBackRepeatMode'];
 		};
-		PlayBackSettingShufflePlayBackSetting: {
+		PlayBackSettingRequestShufflePlayBackSettingRequest: {
 			/** @enum {string} */
 			type: 'Shuffle';
 			shuffle: boolean;
 		};
-		PlayBackSnapshot: {
+		PlayBackSnapshotResponse: {
 			/** Format: int64 */
 			version: number | string;
-			state: components['schemas']['PlayBackState'];
-			tracks: components['schemas']['QueueTrack'][];
+			state: components['schemas']['PlayBackStateResponse'];
+			tracks: components['schemas']['QueueTrackResponse'][];
 		};
-		PlayBackStart:
-			| components['schemas']['PlayBackStartBeginningPlayBackStart']
-			| components['schemas']['PlayBackStartTrackPlayBackStart']
-			| components['schemas']['PlayBackStartSourceItemPlayBackStart'];
-		PlayBackStartBeginningPlayBackStart: {
+		PlayBackStartRequest:
+			| components['schemas']['PlayBackStartRequestBeginningPlayBackStartRequest']
+			| components['schemas']['PlayBackStartRequestTrackPlayBackStartRequest']
+			| components['schemas']['PlayBackStartRequestSourceItemPlayBackStartRequest'];
+		PlayBackStartRequestBeginningPlayBackStartRequest: {
 			/** @enum {string} */
 			type: 'Beginning';
 		};
-		PlayBackStartSourceItemPlayBackStart: {
+		PlayBackStartRequestSourceItemPlayBackStartRequest: {
 			/** @enum {string} */
 			type: 'SourceItem';
 			/** Format: uuid */
 			sourceItemId: string;
 		};
-		PlayBackStartTrackPlayBackStart: {
+		PlayBackStartRequestTrackPlayBackStartRequest: {
 			/** @enum {string} */
 			type: 'Track';
 			/** Format: uuid */
 			trackId: string;
 		};
-		PlayBackState: {
-			items?: components['schemas']['QueueEntry'][];
+		PlayBackStateResponse: {
+			items: components['schemas']['QueueEntryResponse'][];
 			/** Format: uuid */
-			currentEntryId?: null | string;
-			context?: null | components['schemas']['PlayBackContext'];
-			shuffle?: boolean;
-			repeat?: components['schemas']['RepeatMode'];
+			currentEntryId: null | string;
+			context: null | components['schemas']['PlayBackContextDto'];
+			shuffle: boolean;
+			repeat: components['schemas']['PlayBackRepeatMode'];
 			/** Format: uuid */
-			activeDeviceId?: null | string;
+			activeDeviceId: null | string;
 			/** Format: date-time */
-			updatedAt?: string;
+			updatedAt: null | string;
 			/** Format: double */
-			positionSeconds?: number | string;
-			isPlaying?: boolean;
+			positionSeconds: number | string;
+			/** Format: int64 */
+			positionRevision: number | string;
+			isPlaying: boolean;
 		};
-		QueueEntry: {
+		QueueEntryResponse: {
 			/** Format: uuid */
 			id: string;
 			/** Format: uuid */
@@ -302,13 +323,13 @@ export interface components {
 			sourceItemId: null | string;
 			/** Format: int64 */
 			originalOrder: number | string;
-			origin: components['schemas']['PlayBackContextType'];
+			origin: components['schemas']['PlayBackEntryOrigin'];
 			/** @default false */
 			isPriority: boolean;
 		};
 		/** @enum {unknown} */
-		QueuePlacement: 'Unknown' | 'Next' | 'End';
-		QueueTrack: {
+		QueuePlacement: 'None' | 'Next' | 'End';
+		QueueTrackResponse: {
 			/** Format: uuid */
 			id: string;
 			title: string;
@@ -317,8 +338,16 @@ export interface components {
 			/** Format: double */
 			durationSeconds: number | string;
 		};
-		/** @enum {unknown} */
-		RepeatMode: 'Off' | 'Track';
+		TrackStreamResponse: {
+			manifestUrl: string;
+			ticket: string;
+			/** Format: int32 */
+			expiresInSeconds: number | string;
+			/** Format: uuid */
+			listenId?: null | string;
+			/** Format: int32 */
+			previewDurationSeconds?: null | number | string;
+		};
 	};
 	responses: never;
 	parameters: never;
@@ -343,7 +372,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['PlayBackSnapshot'];
+					'application/json': components['schemas']['PlayBackSnapshotResponse'];
 				};
 			};
 		};
@@ -357,7 +386,7 @@ export interface operations {
 		};
 		requestBody: {
 			content: {
-				'application/json': components['schemas']['PlayBackCommand'];
+				'application/json': components['schemas']['PlayBackCommandRequest'];
 			};
 		};
 		responses: {
@@ -367,7 +396,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['PlayBackSnapshot'];
+					'application/json': components['schemas']['PlayBackSnapshotResponse'];
 				};
 			};
 			/** @description Bad Request */
@@ -388,17 +417,73 @@ export interface operations {
 			};
 		};
 	};
-	GetPlayBackEvents: {
+	SavePlayBackCheckpoint: {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PlayBackCommandRequest'];
+			};
+		};
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/problem+json': components['schemas']['HttpValidationProblemDetails'];
+				};
+			};
+			/** @description Conflict */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	GetTrackStream: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
 		requestBody?: never;
 		responses: {
 			/** @description OK */
 			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TrackStreamResponse'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

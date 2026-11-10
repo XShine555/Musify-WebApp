@@ -16,6 +16,7 @@
 		displayName: string;
 		initials: string;
 		profileHref: string;
+		isAuthenticated: boolean;
 		searchAction: string;
 		searchQuery?: string;
 		onNotifications: () => void;
@@ -24,6 +25,7 @@
 		notificationsLabel?: string;
 		pendingActions?: boolean;
 		profilePending?: boolean;
+		showNotifications?: boolean;
 		searchPending?: boolean;
 		showActions?: boolean;
 		showSearchOnMobile?: boolean;
@@ -36,6 +38,7 @@
 		displayName,
 		initials,
 		profileHref,
+		isAuthenticated,
 		searchAction,
 		searchQuery = $bindable(''),
 		onNotifications,
@@ -44,6 +47,7 @@
 		notificationsLabel = 'Notifications',
 		pendingActions = false,
 		profilePending = pendingActions,
+		showNotifications = true,
 		searchPending = pendingActions,
 		showActions = true,
 		showSearchOnMobile = false,
@@ -109,14 +113,16 @@
 	{/if}
 
 	{#if showActions}
-		<IconButton
-			label={notificationsLabel}
-			icon={notificationsOutlineRoundedIcon}
-			variant="notification"
-			onclick={onNotifications}
-			disabled={pendingActions}
-		/>
-		<ProfileMenu {displayName} {initials} {profileHref} {profilePending} />
+		{#if showNotifications}
+			<IconButton
+				label={notificationsLabel}
+				icon={notificationsOutlineRoundedIcon}
+				variant="notification"
+				onclick={onNotifications}
+				disabled={pendingActions}
+			/>
+		{/if}
+		<ProfileMenu {displayName} {initials} {profileHref} {profilePending} {isAuthenticated} />
 	{/if}
 </header>
 
@@ -129,7 +135,7 @@
 		gap: var(--musify-spacing-medium);
 		height: 94px;
 		padding: var(--musify-spacing-large) var(--musify-spacing-extra-large-plus)
-			var(--musify-spacing-medium);
+			var(--musify-spacing-large) 0;
 		background: var(--musify-color-bg-base);
 	}
 

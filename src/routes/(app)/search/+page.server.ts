@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from '#route-types/(app)/search';
 
-import { createApiClient, requireUser } from '#lib/server/api';
+import { createApiClient } from '#lib/server/api';
 import { isLayoutPreviewEnabled } from '#lib/server/config';
 import { createSearchLayoutFixture } from '#lib/server/search-layout-fixture';
 import { createSearchOverviewFixture } from '#lib/server/discovery-layout-fixture';
@@ -39,7 +39,6 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			userSearch: null
 		};
 	}
-	requireUser(locals, url);
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	if (category === 'users') {
 		const [overview, userSearch] = await Promise.all([

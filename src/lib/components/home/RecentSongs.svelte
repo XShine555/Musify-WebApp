@@ -98,7 +98,7 @@
 		padding: var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		text-align: left;

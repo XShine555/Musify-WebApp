@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { IconifyIcon } from '@iconify/svelte';
 
-	import centeredSymbol from '#lib/assets/brand/symbol-centered.svg';
 	import NavigationItem from '#lib/components/layout/NavigationItem.svelte';
 	import type { Playlist } from '#lib/data/playlists';
 	import { themeHref } from '#lib/theme/navigation';
@@ -37,16 +36,13 @@
 
 <aside>
 	<div class="desktop">
-		<a class="brand" href={themeHref('/', theme)} aria-label="Musify home">
-			<img src={centeredSymbol} width="40" height="30" alt="" />
-			<span>Musify</span>
-		</a>
-
 		<nav aria-label={navigationLabel}>
 			{#each primaryLinks as link (link.id)}
 				<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
 			{/each}
-			<hr />
+			{#if libraryLinks.length || playlists.length}
+				<hr />
+			{/if}
 			{#each libraryLinks as link (link.id)}
 				<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
 			{/each}
@@ -89,31 +85,7 @@
 	nav {
 		display: flex;
 		flex-direction: column;
-		gap: var(--musify-spacing-small);
-	}
-
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: var(--musify-spacing-small);
-		padding-bottom: var(--musify-spacing-small);
-		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
-		line-height: 34px;
-		letter-spacing: var(--musify-letter-spacing-normal);
-		text-decoration: none;
-	}
-
-	.brand:focus-visible {
-		border-radius: var(--musify-radius-small);
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 3px;
-	}
-
-	.brand img {
-		display: block;
-		flex-shrink: 0;
+		gap: var(--musify-spacing-extra-small);
 	}
 
 	hr {
@@ -149,7 +121,6 @@
 
 	.playlist-link:hover {
 		background: var(--musify-color-bg-hover);
-		color: var(--musify-color-text-primary);
 	}
 
 	.playlist-link[aria-current='page'] {

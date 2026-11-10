@@ -71,8 +71,7 @@
 		padding: var(--musify-spacing-extra-large);
 		border-radius: var(--musify-radius-extra-large);
 		overflow: hidden;
-		background: var(--musify-color-bg-surface);
-		box-shadow: var(--musify-elevation-floating);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}

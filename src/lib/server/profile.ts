@@ -13,7 +13,7 @@ export function validateUserId(userId: string) {
 	}
 }
 
-export async function loadProfile(api: ApiClient, userId: string, viewerId: string) {
+export async function loadProfile(api: ApiClient, userId: string, viewerId: string | null) {
 	validateUserId(userId);
 	const user = unwrapApiResponse(
 		await api.GET('/users/{id}/profile', { params: { path: { id: userId } }, cache: 'no-store' })

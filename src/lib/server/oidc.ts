@@ -55,14 +55,38 @@ export function toSessionUser(
 	};
 }
 
+const pendingRefreshes = new Map<string, Promise<Session | null>>();
+
 export async function refreshSession(session: Session): Promise<Session | null> {
-	if (!session.refreshToken) return null;
+	const refreshToken = session.refreshToken;
+	if (!refreshToken) {
+		return null;
+	}
+
+	const pending = pendingRefreshes.get(refreshToken);
+	if (pending) {
+		return pending;
+	}
+
+	const refresh = requestRefreshedSession(session, refreshToken);
+	pendingRefreshes.set(refreshToken, refresh);
 	try {
-		const tokens = await oidc.refreshTokenGrant(await getOidcConfig(), session.refreshToken);
+		return await refresh;
+	} finally {
+		pendingRefreshes.delete(refreshToken);
+	}
+}
+
+async function requestRefreshedSession(
+	session: Session,
+	refreshToken: string
+): Promise<Session | null> {
+	try {
+		const tokens = await oidc.refreshTokenGrant(await getOidcConfig(), refreshToken);
 		return {
 			user: toSessionUser(tokens.claims() ?? {}, session.user),
 			accessToken: tokens.access_token,
-			refreshToken: tokens.refresh_token ?? session.refreshToken,
+			refreshToken: tokens.refresh_token ?? refreshToken,
 			idToken: tokens.id_token ?? session.idToken,
 			expiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 3600)
 		};

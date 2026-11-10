@@ -350,17 +350,17 @@
 
 <style>
 	.managed-song-table {
+		box-sizing: border-box;
 		min-width: 0;
 		width: 100%;
 		container: managed-song-table / inline-size;
 	}
 	.table-scroll {
-		margin-inline: var(--musify-spacing-medium);
-		overflow-x: auto;
+		overflow: visible;
 	}
 	table {
 		width: 100%;
-		min-width: calc(1100px - var(--musify-spacing-medium) - var(--musify-spacing-medium));
+		min-width: 0;
 		table-layout: fixed;
 		border-collapse: separate;
 		border-spacing: 0;
@@ -555,7 +555,7 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--musify-spacing-extra-small);
-			padding: var(--musify-spacing-small) var(--musify-spacing-medium) 0;
+			padding-block: var(--musify-spacing-small) 0;
 		}
 		.compact-row {
 			box-sizing: border-box;

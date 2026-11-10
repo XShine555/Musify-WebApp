@@ -1,4 +1,4 @@
-/* Figma Scrollbar/Track and Scrollbar/Thumb: 6px wide with a 3px radius. */
+/* Hide scrollbar chrome while preserving native scrolling throughout the application. */
 [data-theme='dark'] {
 	color-scheme: dark;
 }
@@ -7,123 +7,13 @@
 	color-scheme: light;
 }
 
-[data-theme] {
-	--musify-scrollbar-thumb: var(--musify-color-scrollbar);
-	--musify-scrollbar-track: color-mix(in srgb, var(--musify-color-border-subtle) 35%, transparent);
-}
-
-[data-theme],
-[data-theme] * {
-	scrollbar-width: thin;
-	scrollbar-color: var(--musify-scrollbar-thumb) var(--musify-scrollbar-track);
-}
-
-[data-theme] [data-scrollbar='hidden'] {
+* {
 	scrollbar-width: none;
+	scrollbar-gutter: auto;
 }
 
-[data-theme] [data-scrollbar='hidden']::-webkit-scrollbar {
+*::-webkit-scrollbar {
 	display: none;
 	width: 0;
 	height: 0;
-}
-
-@supports selector(::-webkit-scrollbar) {
-	[data-theme],
-	[data-theme] * {
-		/* Standard non-auto values override the exact WebKit geometry in Chromium. */
-		scrollbar-width: auto;
-		scrollbar-color: auto;
-	}
-
-	[data-theme]::-webkit-scrollbar,
-	[data-theme] ::-webkit-scrollbar {
-		width: 6px;
-		height: 6px;
-		background: transparent;
-	}
-
-	[data-theme]::-webkit-scrollbar-track,
-	[data-theme] ::-webkit-scrollbar-track {
-		border-radius: 3px;
-		background: var(--musify-scrollbar-track);
-	}
-
-	[data-theme]::-webkit-scrollbar-thumb,
-	[data-theme] ::-webkit-scrollbar-thumb {
-		border: 0;
-		border-radius: 3px;
-		background: var(--musify-scrollbar-thumb);
-		box-shadow: none;
-	}
-
-	[data-theme]::-webkit-scrollbar-button,
-	[data-theme] ::-webkit-scrollbar-button {
-		display: none;
-		width: 0;
-		height: 0;
-	}
-
-	[data-theme]::-webkit-scrollbar-corner,
-	[data-theme] ::-webkit-scrollbar-corner {
-		background: transparent;
-	}
-
-	/* Reserve a gutter around the 6px rail instead of placing it against the content. */
-	[data-theme]
-		:is(main[data-scroll-mode='page'], main[data-scroll-mode='regions'] > :not(.page-content)) {
-		scrollbar-gutter: stable;
-		padding-right: 0;
-	}
-
-	[data-theme]
-		:is(
-			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content)
-		)::-webkit-scrollbar {
-		width: var(--musify-page-gutter);
-	}
-
-	[data-theme]
-		:is(
-			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content)
-		)::-webkit-scrollbar-track,
-	[data-theme]
-		:is(
-			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content)
-		)::-webkit-scrollbar-thumb {
-		/* Center the 6px rail within the 38px page gutter. */
-		border-right: 16px solid transparent;
-		border-left: 16px solid transparent;
-		border-radius: 19px / 3px;
-		background-clip: padding-box;
-	}
-
-	[data-theme]
-		:is(
-			main[data-scroll-mode='page'],
-			main[data-scroll-mode='regions'] > :not(.page-content)
-		)::-webkit-scrollbar-track {
-		margin-top: var(--musify-scrollbar-top-inset, var(--musify-page-top-inset, 0px));
-		margin-bottom: 0;
-	}
-
-	@container application (max-width: 1024px) {
-		[data-theme]
-			:is(
-				main[data-scroll-mode='page'],
-				main[data-scroll-mode='regions'] > :not(.page-content)
-			)::-webkit-scrollbar-track,
-		[data-theme]
-			:is(
-				main[data-scroll-mode='page'],
-				main[data-scroll-mode='regions'] > :not(.page-content)
-			)::-webkit-scrollbar-thumb {
-			border-right: 9px solid transparent;
-			border-left: 9px solid transparent;
-			border-radius: 12px / 3px;
-		}
-	}
 }

@@ -54,7 +54,7 @@
 		padding: var(--musify-spacing-compact);
 		padding-bottom: var(--musify-spacing-extra-large-plus);
 		border-radius: 15px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
 		text-decoration: none;
 		overflow: hidden;

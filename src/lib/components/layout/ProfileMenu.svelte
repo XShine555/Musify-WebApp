@@ -10,20 +10,27 @@
 		displayName: string;
 		initials: string;
 		profileHref: string;
+		isAuthenticated: boolean;
 		profilePending?: boolean;
 	};
 
-	let { displayName, initials, profileHref, profilePending = false }: Props = $props();
+	let {
+		displayName,
+		initials,
+		profileHref,
+		isAuthenticated,
+		profilePending = false
+	}: Props = $props();
 	const menuId = $props.id();
 	let isOpen = $state(false);
 	let rootElement: HTMLDivElement;
-	let triggerElement: HTMLButtonElement;
+	let triggerElement = $state<HTMLButtonElement | null>(null);
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape' && isOpen) {
 			event.preventDefault();
 			isOpen = false;
-			triggerElement.focus();
+			triggerElement?.focus();
 		}
 	}
 
@@ -50,35 +57,39 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="profile-menu" bind:this={rootElement}>
-	<button
-		class="trigger"
-		type="button"
-		aria-expanded={isOpen}
-		aria-controls={menuId}
-		bind:this={triggerElement}
-		onclick={() => (isOpen = !isOpen)}
-	>
-		<Avatar {initials} />
-		<span>{displayName}</span>
-	</button>
-	{#if isOpen}
-		<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
-			<a
-				href={profilePending ? undefined : profileHref}
-				aria-disabled={profilePending || undefined}
-				tabindex={profilePending ? -1 : undefined}
-				onclick={() => (isOpen = false)}
-			>
-				<Icon icon={personOutlineIcon} width="18" height="18" aria-hidden="true" />
-				<span>Ver perfil</span>
-			</a>
-			<form method="POST" action="/auth/logout">
-				<button type="submit">
-					<Icon icon={logoutIcon} width="18" height="18" aria-hidden="true" />
-					<span>Cerrar sesión</span>
-				</button>
-			</form>
-		</nav>
+	{#if isAuthenticated}
+		<button
+			class="trigger"
+			type="button"
+			aria-expanded={isOpen}
+			aria-controls={menuId}
+			bind:this={triggerElement}
+			onclick={() => (isOpen = !isOpen)}
+		>
+			<Avatar {initials} />
+			<span>{displayName}</span>
+		</button>
+		{#if isOpen}
+			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
+				<a
+					href={profilePending ? undefined : profileHref}
+					aria-disabled={profilePending || undefined}
+					tabindex={profilePending ? -1 : undefined}
+					onclick={() => (isOpen = false)}
+				>
+					<Icon icon={personOutlineIcon} width="18" height="18" aria-hidden="true" />
+					<span>Ver perfil</span>
+				</a>
+				<form method="POST" action="/auth/logout">
+					<button type="submit">
+						<Icon icon={logoutIcon} width="18" height="18" aria-hidden="true" />
+						<span>Cerrar sesión</span>
+					</button>
+				</form>
+			</nav>
+		{/if}
+	{:else}
+		<a class="trigger guest-trigger" href={profileHref}>{displayName}</a>
 	{/if}
 </div>
 
@@ -101,6 +112,9 @@
 		font-weight: 500;
 		line-height: 18px;
 		cursor: pointer;
+	}
+	.guest-trigger {
+		text-decoration: none;
 	}
 	.menu {
 		position: absolute;

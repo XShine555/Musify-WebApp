@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, setContext } from 'svelte';
+	import { setContext, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, invalidate } from '$app/navigation';
 	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
@@ -39,23 +39,38 @@
 	setContext(PLAYLIST_MUTATION_CONTEXT, playlistMutations);
 	const routeHeading = $state<RouteHeading>({ subtitle: null });
 	setContext(ROUTE_HEADING_CONTEXT, routeHeading);
-	onMount(() => {
-		const initialPlayback = page.data.home?.initialPlayback ?? data.illustrativePlayback;
-		const cleanup = playback.mount(data.isIllustrative, initialPlayback?.volume ?? 1);
-
-		if (data.isIllustrative && initialPlayback) {
-			playback.controller?.prepareQueue(initialPlayback.tracks, 0, initialPlayback.positionSeconds);
-		}
-
-		return cleanup;
+	const playbackIdentity = $derived(
+		data.isIllustrative ? 'illustrative' : (data.user?.sub ?? 'anonymous')
+	);
+	$effect(() => {
+		const identity = playbackIdentity;
+		const isIllustrative = identity === 'illustrative';
+		return untrack(() => {
+			const initialPlayback = data.illustrativePlayback;
+			const cleanup = playback.mount(
+				isIllustrative,
+				initialPlayback?.volume ?? 1,
+				identity !== 'anonymous' && !isIllustrative
+			);
+			if (isIllustrative && initialPlayback) {
+				playback.controller?.prepareQueue(
+					initialPlayback.tracks,
+					0,
+					initialPlayback.positionSeconds
+				);
+			}
+			return cleanup;
+		});
 	});
 
 	const theme = $derived(resolveTheme(page.url));
 	const isNoLoginPreview = $derived(
-		data.isIllustrative &&
-			page.url.pathname === '/' &&
-			page.url.searchParams.get('homeState') === 'no-login'
+		(!data.user && !data.isIllustrative) ||
+			(data.isIllustrative &&
+				page.url.pathname === '/' &&
+				page.url.searchParams.get('homeState') === 'no-login')
 	);
+	const hasAuthenticatedSession = $derived(Boolean(data.user) && !isNoLoginPreview);
 	const isEmptyHomePreview = $derived(
 		data.isIllustrative &&
 			page.url.pathname === '/' &&
@@ -72,9 +87,9 @@
 	const isProfile = $derived(Boolean(page.data.profile));
 	const albumsHref = $derived(themeHref('/albums', theme));
 	const profileHref = $derived(
-		isNoLoginPreview
+		!hasAuthenticatedSession
 			? '/auth/login?returnTo=%2F'
-			: themeHref(`/user/${encodeURIComponent(data.user.sub)}`, theme)
+			: themeHref(`/user/${encodeURIComponent(data.user?.sub ?? '')}`, theme)
 	);
 	const isMusic = $derived(page.url.pathname === '/music');
 	const isCreatedSongs = $derived(Boolean(page.data.createdSongs));
@@ -82,36 +97,12 @@
 	const isPlaylist = $derived(page.url.pathname.startsWith('/playlists/'));
 	const isNowPlaying = $derived(page.url.pathname === '/now-playing');
 	const activePlaylistId = $derived(isPlaylist ? page.params.id : undefined);
-	const greeting = $derived.by(() => {
-		if (isNoLoginPreview) {
-			return 'Descubre tu música';
-		}
-		if (isProfile) {
-			return 'User profile';
-		}
-		if (isAlbums) {
-			return 'Your music, your way';
-		}
-		if (isCreatedSongs) {
-			return 'Created songs';
-		}
-		if (isExplore || isFavorites || isMixes || isUpload || isMusic || isLibrary || isPlaylist) {
-			return 'Your music, your way';
-		}
-		if (isSearch) {
-			return 'Search Musify';
-		}
-		if (data.isIllustrative) {
-			return `Good afternoon, ${displayName}`;
-		}
-
-		return `Hello, ${displayName}`;
-	});
+	const greeting = 'Hello, ZITADEL Admin';
 	const displayName = $derived(
-		isNoLoginPreview ? 'Iniciar sesión' : data.user.name || data.user.email
+		!hasAuthenticatedSession ? 'Sign in' : data.user?.name || data.user?.email || 'Sign in'
 	);
 	const initials = $derived(
-		isNoLoginPreview
+		!hasAuthenticatedSession
 			? '?'
 			: displayName
 					.trim()
@@ -130,9 +121,7 @@
 	let playlistDeletionUncertain = $state(false);
 	let playlistDeletionErrorMessage = $state('');
 	const initialPlayback = $derived(page.data.home?.initialPlayback ?? data.illustrativePlayback);
-	const currentTrack = $derived(
-		snapshot?.queue[snapshot.currentIndex] ?? initialPlayback?.tracks[0] ?? null
-	);
+	const currentTrack = $derived(snapshot?.currentTrack ?? initialPlayback?.tracks[0] ?? null);
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
@@ -141,20 +130,28 @@
 	const primaryLinks = $derived([
 		{ id: 'home', label: 'Home', href: homeHref, icon: homeIcon },
 		{ id: 'explore', label: 'Explore', href: exploreHref, icon: compassIcon },
-		{ id: 'music', label: 'Music', href: musicHref, icon: uploadIcon },
-		{ id: 'albums', label: 'Albums', href: albumsHref, icon: copyPlusIcon }
+		...(hasAuthenticatedSession
+			? [
+					{ id: 'music', label: 'Music', href: musicHref, icon: uploadIcon },
+					{ id: 'albums', label: 'Albums', href: albumsHref, icon: copyPlusIcon }
+				]
+			: [])
 	]);
 	const favoritesHref = $derived(themeHref('/liked', theme));
 	const libraryHref = $derived(themeHref('/library', theme));
-	const libraryLinks = $derived([
-		{
-			id: 'library',
-			label: 'Your library',
-			href: libraryHref,
-			icon: libraryIcon
-		},
-		{ id: 'favorites', label: 'Favorites', href: favoritesHref, icon: heartIcon }
-	]);
+	const libraryLinks = $derived(
+		hasAuthenticatedSession
+			? [
+					{
+						id: 'library',
+						label: 'Your library',
+						href: libraryHref,
+						icon: libraryIcon
+					},
+					{ id: 'favorites', label: 'Favorites', href: favoritesHref, icon: heartIcon }
+				]
+			: []
+	);
 	const activeHref = $derived.by(() => {
 		if (isAlbums) {
 			return albumsHref;
@@ -281,9 +278,35 @@
 	}
 
 	function runContextMenuAction(item: MusicContextMenuItem, action: MusicContextMenuAction) {
+		if (!data.user && !data.isIllustrative && action !== 'play') {
+			void goto('/auth/login?returnTo=' + encodeURIComponent(page.url.pathname + page.url.search));
+			return;
+		}
 		if (item.kind === 'playlist' && (action === 'play-next' || action === 'queue')) {
 			void queueContextPlaylist(item, action === 'play-next' ? 'next' : 'end');
 			return;
+		}
+
+		if (item.kind === 'track' && item.queueEntryId && !data.isIllustrative) {
+			const entryId = item.queueEntryId;
+			const entries = snapshot?.entryIds ?? [];
+			if (action === 'play') {
+				void playback.controller?.select(entries.indexOf(entryId));
+				return;
+			}
+			if (action === 'play-next') {
+				const nextEntryId = entries[(snapshot?.currentIndex ?? -1) + 1];
+				if (nextEntryId) playback.controller?.moveEntry(entryId, nextEntryId);
+				return;
+			}
+			if (action === 'queue') {
+				playback.controller?.moveEntry(entryId, null);
+				return;
+			}
+			if (action === 'remove-from-queue') {
+				playback.controller?.removeEntry(entryId);
+				return;
+			}
 		}
 
 		if (item.kind === 'track') {
@@ -484,6 +507,9 @@
 		<NowPlayingQueue
 			{currentTrack}
 			tracks={upcomingTracks}
+			entryIds={snapshot?.entryIds.slice(snapshot.currentIndex + 1) ?? []}
+			isIllustrative={data.isIllustrative}
+			onClear={() => playback.controller?.clearUpcoming()}
 			isLiked={Boolean(playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))}
 			likePending={data.isIllustrative ||
 				!playback.librarySnapshot?.likedTrackIds ||
@@ -518,7 +544,7 @@
 />
 
 <AppShell
-	queue={currentTrack ? queueContent : undefined}
+	queue={currentTrack && data.user ? queueContent : undefined}
 	queueOpen={playback.isQueueOpen}
 	{theme}
 	scrollMode={isNowPlaying ? 'page' : 'regions'}
@@ -548,10 +574,12 @@
 			{displayName}
 			{initials}
 			{profileHref}
+			isAuthenticated={hasAuthenticatedSession}
 			searchAction="/search"
 			searchPending={false}
 			profilePending={false}
 			showActions={!isCreatedSongs}
+			showNotifications={hasAuthenticatedSession}
 			showSearchOnMobile={isCreatedSongs}
 			searchQuery={page.url.searchParams.get('query') ?? ''}
 			onSearch={(query) => {
@@ -580,6 +608,7 @@
 				Boolean(playback.librarySnapshot?.pendingLikeId)}
 			pendingActions
 			playbackUnavailable={data.isIllustrative}
+			queueUnavailable={!data.user}
 			nowPlayingHref={themeHref('/now-playing', theme)}
 			actions={{
 				onPlay: togglePlayback,
@@ -592,7 +621,9 @@
 						void playback.library?.toggleLike(currentTrack.id);
 					}
 				},
-				onDevice: () => {},
+				onDevice: () => {
+					if (!data.isIllustrative) void playback.controller?.playOnThisDevice();
+				},
 				onQueue: () => {
 					playback.isQueueOpen = !playback.isQueueOpen;
 				},

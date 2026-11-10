@@ -105,7 +105,7 @@
 </script>
 
 <svelte:head><title>Create album - Musify</title></svelte:head>
-<div class="create-page">
+<div data-page-content class="create-page">
 	<header>
 		<h1>Create album</h1>
 		<p>Complete the details and choose the songs for the album.</p>
@@ -152,6 +152,7 @@
 					disabled={isSaving || isLocked}
 				/><Button
 					variant="secondary"
+					surface="elevated"
 					size="medium"
 					label="Cancel"
 					disabled={isSaving}
@@ -319,15 +320,26 @@
 	}
 	.create-page {
 		--musify-scrollbar-top-inset: 0px;
-		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		height: calc(100% - var(--musify-page-top-inset));
+		height: 100%;
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
 		padding: 0 38px 0;
+	}
+	@container application (min-width: 1025px) {
+		:global([data-app-shell] .content-panel > [data-page-content].create-page) {
+			gap: var(--musify-spacing-medium);
+			margin: 0;
+			padding: var(--musify-spacing-large);
+			overflow: hidden;
+		}
+
+		:global([data-app-shell] .content-panel > .create-page > .creation) {
+			flex: 1 1 0;
+		}
 	}
 	header {
 		box-sizing: border-box;
@@ -364,11 +376,11 @@
 		--album-scrollbar-center-offset: 15px;
 		--album-scrollbar-content-inset: 9px;
 		display: grid;
-		flex: 1 0 auto;
+		flex: 1 1 auto;
 		grid-template-columns: 430px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
 		gap: var(--musify-spacing-large);
-		margin-top: 20px;
-		min-height: max-content;
+		min-height: 0;
 		min-width: 0;
 	}
 	.metadata {
@@ -377,17 +389,17 @@
 		box-sizing: border-box;
 		min-height: 0;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
-		padding: 22px 24px 24px;
-		overflow: hidden;
+		background: var(--musify-color-bg-raised);
+		padding: var(--musify-spacing-large);
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 	.metadata-fields {
 		display: flex;
 		flex-direction: column;
-		flex: 1;
-		min-height: 0;
-		margin-right: calc(-1 * var(--album-scrollbar-center-offset));
-		padding-right: var(--album-scrollbar-content-inset);
+		flex: 1 0 auto;
+		min-height: min-content;
 		container-type: inline-size;
 		overflow: visible;
 	}
@@ -399,20 +411,18 @@
 		box-sizing: border-box;
 		display: flex;
 		align-self: center;
-		flex: 1 1 294px;
+		flex: 1 0 176px;
 		align-items: center;
 		justify-content: center;
 		flex-direction: column;
-		gap: clamp(4px, 2.72cqi, var(--musify-spacing-extra-small));
+		gap: var(--musify-spacing-extra-small);
 		width: auto;
 		min-width: min(176px, 100cqi);
 		max-width: 100%;
 		min-height: min(176px, 100cqi);
-		max-height: min(100%, 100cqi);
+		max-height: min(294px, 100cqi);
 		aspect-ratio: 1;
-		margin: 25px auto 32px;
-		transform: translateX(-3px);
-		container-type: inline-size;
+		margin: var(--musify-spacing-large) auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;
@@ -420,8 +430,8 @@
 	}
 	.cover-picker > span {
 		max-width: calc(100% - 24px);
-		font-size: clamp(12px, 5.44cqi, var(--musify-font-size-medium));
-		line-height: clamp(18px, 8.16cqi, var(--musify-line-height-metric));
+		font-size: var(--musify-font-size-medium);
+		line-height: var(--musify-line-height-metric);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
@@ -439,10 +449,10 @@
 	}
 	.cover-picker small {
 		max-width: calc(100% - 24px);
-		font-size: clamp(10px, 4.76cqi, var(--musify-font-size-small));
+		font-size: var(--musify-font-size-small);
 		font-weight: 400;
 		color: var(--musify-color-text-secondary);
-		line-height: clamp(14px, 6.8cqi, var(--musify-line-height-large));
+		line-height: var(--musify-line-height-large);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
@@ -468,10 +478,11 @@
 		padding: 12px 16px;
 		border: 0;
 		border-radius: 10px;
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-elevated);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
+		font-weight: 400;
 		line-height: var(--musify-line-height-large);
 		letter-spacing: var(--musify-letter-spacing-normal);
 	}
@@ -508,10 +519,12 @@
 		box-sizing: border-box;
 		min-height: 0;
 		min-width: 0;
-		overflow: hidden;
-		padding: 16px 24px 0;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: var(--musify-spacing-large);
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-color-bg-raised);
 	}
 	.song-panel > h3 {
 		flex: 0 0 36px;
@@ -551,7 +564,7 @@
 		max-width: 100%;
 		margin-right: -4px;
 		padding: 8px 12px;
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-elevated);
 		border-radius: 10px;
 		color: var(--musify-color-icon-secondary);
 	}
@@ -566,7 +579,7 @@
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font: inherit;
-		font-size: var(--musify-font-size-body-compact);
+		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-heading-small);
 	}
 	.search :global(svg) {
@@ -577,9 +590,9 @@
 		color: var(--musify-color-text-secondary);
 		opacity: 1;
 	}
-	@container application (max-width: 1200px) {
+	@container application (max-width: 1440px) {
 		.creation {
-			grid-template-columns: minmax(320px, 0.45fr) minmax(0, 1fr);
+			grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
 			min-width: 0;
 		}
 	}
@@ -593,6 +606,7 @@
 			z-index: 90;
 			display: flex;
 			flex-direction: column;
+			overflow: auto;
 			background: var(--musify-color-bg-base);
 			color: var(--musify-color-text-primary);
 		}
@@ -657,7 +671,7 @@
 		}
 		.mobile-nav .back-link:hover,
 		.mobile-nav .back-button:hover {
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-nav .back-link :global(svg),
 		.mobile-nav .back-button :global(svg) {
@@ -747,7 +761,7 @@
 			gap: var(--musify-spacing-large);
 			padding: var(--musify-spacing-medium);
 			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-fields label {
 			display: flex;

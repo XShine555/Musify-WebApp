@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { menuTransition } from '#lib/utils/menu-transition.ts';
-	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { Playlist } from '#lib/data/playlists';
 
 	type AnchorPosition = { left: number; top: number };
@@ -102,9 +101,6 @@
 			aria-busy={pendingPlaylistId === playlist.id}
 			onclick={() => onSelect(playlist.id)}
 		>
-			<span class="artwork" aria-hidden="true">
-				<CoverImage src={playlist.coverSrc} type="playlist" />
-			</span>
 			<span class="name">{playlist.name}</span>
 		</button>
 	{/each}
@@ -142,7 +138,6 @@
 		display: flex;
 		flex: 0 0 40px;
 		align-items: center;
-		gap: var(--musify-spacing-small);
 		width: 100%;
 		padding: 0 var(--musify-spacing-small);
 		border: 0;
@@ -162,15 +157,6 @@
 	.playlist-row:disabled {
 		cursor: not-allowed;
 		opacity: 0.4;
-	}
-	.artwork {
-		display: block;
-		flex: 0 0 32px;
-		width: 32px;
-		height: 32px;
-		overflow: hidden;
-		border-radius: 4px;
-		background: var(--musify-color-bg-image-placeholder);
 	}
 	.name {
 		min-width: 0;

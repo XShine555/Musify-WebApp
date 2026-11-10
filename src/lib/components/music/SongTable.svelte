@@ -60,11 +60,7 @@
 	const visibleTracks = $derived(orderedTracks.slice((currentPage - 1) * 8, currentPage * 8));
 </script>
 
-<div
-	class="collection-table"
-	data-presentation={collectionKind}
-	class:fill-height={collectionKind !== 'favorites'}
->
+<div class="collection-table" data-presentation={collectionKind}>
 	<div class="mobile-list">
 		{#if showToolbar}
 			<SearchField
@@ -214,8 +210,7 @@
 		display: contents;
 	}
 	@container application (max-width: 1024px) {
-		.desktop-table,
-		.collection-table.fill-height .desktop-table {
+		.desktop-table {
 			display: none;
 		}
 		.mobile-list {
@@ -226,7 +221,7 @@
 		.mobile-items {
 			overflow: hidden;
 			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-items button {
 			box-sizing: border-box;
@@ -242,7 +237,7 @@
 			font: inherit;
 			text-align: left;
 		}
-		.collection-table.fill-height .mobile-items {
+		.collection-table:not([data-presentation='favorites']) .mobile-items {
 			padding-bottom: var(--musify-spacing-medium);
 		}
 		.collection-table[data-presentation='playlist'] .mobile-items button,
@@ -251,37 +246,12 @@
 		}
 	}
 	.collection-table {
-		overflow: hidden;
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		overflow: clip;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
-	}
-	.collection-table.fill-height {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-		min-height: 0;
-	}
-	.collection-table.fill-height .desktop-table {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-	}
-	.collection-table.fill-height .table-scroll {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-	}
-	.collection-table.fill-height .mobile-list {
-		flex: 1;
-		min-height: 0;
-		gap: 0;
-	}
-	.collection-table.fill-height .mobile-items {
-		flex: 1;
-		min-height: 0;
-		overflow-y: auto;
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.toolbar {
 		display: grid;
@@ -289,12 +259,11 @@
 		align-items: center;
 		gap: var(--musify-spacing-medium);
 		min-height: 72px;
-		padding: 0 16px;
 	}
 	.table-scroll {
+		align-self: stretch;
 		min-width: 0;
-		margin-inline: var(--musify-spacing-medium);
-		overflow-x: auto;
+		overflow: visible;
 	}
 	table {
 		width: 100%;
@@ -495,9 +464,6 @@
 	.collection-table[data-presentation='playlist'] tbody tr:hover .remove,
 	.collection-table[data-presentation='playlist'] tbody tr:focus-within .remove {
 		opacity: 1;
-	}
-	.collection-table[data-presentation='favorites'] {
-		padding-block: var(--musify-spacing-small);
 	}
 	.collection-table[data-presentation='favorites'] .number-column {
 		width: 4%;

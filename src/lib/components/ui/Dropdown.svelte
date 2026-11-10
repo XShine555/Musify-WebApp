@@ -331,7 +331,7 @@
 		padding: 0 var(--musify-spacing-medium);
 		border: 0;
 		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-secondary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
@@ -394,6 +394,7 @@
 		overflow-y: auto;
 	}
 	.scrollbar-track {
+		display: none;
 		position: relative;
 		flex: 0 0 6px;
 		border-radius: 3px;

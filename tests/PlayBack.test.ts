@@ -1,8 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
 import { PlaybackController, type PlaybackState } from '#lib/player/controller';
+import { AnonymousPlaybackController } from '#lib/player/anonymous-playback-controller';
+import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
+import type { CatalogTrack } from '#lib/types/music';
 import { ListenTracker } from '#lib/player/listen-tracker';
+import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
+import type { QueueSnapshot } from '#lib/player/remote-queue';
+
+// Exercise native audio lifecycle without implementing a second queue policy.
+class TestPlaybackController extends PreviewPlaybackController {
+	override async playQueue(tracks: readonly CatalogTrack[], index = 0): Promise<void> {
+		this.prepareQueue(tracks, index);
+		await this.select(index);
+	}
+
+	override async select(index: number): Promise<void> {
+		await this.playEntry(index);
+	}
+}
 
 class TestAudio extends EventTarget {
 	src = '';
@@ -59,6 +76,104 @@ function observe(player: PlaybackController): () => PlaybackState {
 	return () => latest;
 }
 
+describe('Remote playback ownership', () => {
+	it('restores without audio, claims unassigned playback and pauses when another tab takes over', async () => {
+		let events: TestEvents | undefined;
+		class TestEvents {
+			onmessage: ((event: { data: string }) => void) | null = null;
+			constructor() {
+				events = this;
+			}
+			close(): void {}
+		}
+		vi.stubGlobal('EventSource', TestEvents);
+
+		const audio = new TestAudio();
+		const operations: string[] = [];
+		let activeDeviceId = 'previous-device';
+		let streamRequests = 0;
+		const track = { ...tracks[0], artistUserId: '1' };
+		const initial: QueueSnapshot = {
+			version: 1,
+			state: {
+				items: ['first-entry', 'second-entry'].map((id, index) => ({
+					id,
+					trackId: track.id,
+					sourceItemId: null,
+					originalOrder: index,
+					origin: 'Selection',
+					isPriority: false
+				})),
+				currentEntryId: 'second-entry',
+				activeDeviceId: null,
+				positionSeconds: 35,
+				isPlaying: true
+			},
+			tracks: [track]
+		};
+		const player = new RemotePlaybackController(audio, async (input, init) => {
+			if (String(input).endsWith('/stream')) {
+				streamRequests++;
+				return streamResponse();
+			}
+			if (!init?.body) {
+				return Response.json(initial);
+			}
+
+			const command = JSON.parse(String(init.body));
+			operations.push(command.operation.type);
+			activeDeviceId = command.deviceId;
+			return Response.json({
+				...initial,
+				version: Number(command.expectedVersion) + 1,
+				state: {
+					...initial.state,
+					activeDeviceId: command.deviceId,
+					isPlaying: command.operation.type === 'SetPlaying'
+				}
+			});
+		});
+		const state = observe(player);
+
+		try {
+			await vi.waitFor(() => expect(events).toBeDefined());
+			expect(state().currentIndex).toBe(1);
+			expect(state().positionSeconds).toBe(35);
+			expect(audio.paused).toBe(true);
+
+			await player.resume();
+			await vi.waitFor(() => expect(audio.paused).toBe(false));
+			expect(operations).toEqual(['TakeOver', 'SetPlaying']);
+			expect(audio.currentTime).toBe(35);
+
+			audio.currentTime = 40;
+			events?.onmessage?.({
+				data: JSON.stringify({
+					...initial,
+					version: 4,
+					state: { ...initial.state, activeDeviceId, shuffle: true }
+				})
+			});
+			await vi.waitFor(() => expect(state().isShuffling).toBe(true));
+			expect(streamRequests).toBe(1);
+			expect(audio.currentTime).toBe(40);
+
+			events?.onmessage?.({
+				data: JSON.stringify({
+					...initial,
+					version: 5,
+					state: { ...initial.state, activeDeviceId: 'other-tab', isPlaying: false }
+				})
+			});
+			await vi.waitFor(() => expect(audio.paused).toBe(true));
+			expect(state().currentIndex).toBe(1);
+		} finally {
+			await player.dispose();
+			vi.unstubAllGlobals();
+		}
+	});
+});
+
 describe('Playback stream contract', () => {
 	it('preserves existing query parameters and safely encodes the stream ticket', async () => {
 		const stream = parseTrackStream(await streamResponse('ticket+/=&').json());
@@ -84,7 +199,7 @@ describe('Playback controller ownership and lifecycle', () => {
 	it('prepares a display queue without requesting tickets or starting audio', async () => {
 		const audio = new TestAudio();
 		let requests = 0;
-		const player = new PlaybackController(audio, async () => {
+		const player = new TestPlaybackController(audio, async () => {
 			requests += 1;
 			return streamResponse();
 		});
@@ -101,7 +216,7 @@ describe('Playback controller ownership and lifecycle', () => {
 	it('ignores a late response after a newer selection, even if fetch ignores cancellation', async () => {
 		let completeFirst: (response: Response) => void = () => {};
 		const audio = new TestAudio();
-		const player = new PlaybackController(audio, async (input) => {
+		const player = new TestPlaybackController(audio, async (input) => {
 			if (String(input).includes('/first/')) {
 				return new Promise<Response>((resolve) => {
 					completeFirst = resolve;
@@ -125,8 +240,8 @@ describe('Playback controller ownership and lifecycle', () => {
 
 	it('keeps instances independent and bounds media controls without mutating input tracks', async () => {
 		const audio = new TestAudio();
-		const player = new PlaybackController(audio, async () => streamResponse());
-		const other = new PlaybackController(new TestAudio(), async () => streamResponse());
+		const player = new TestPlaybackController(audio, async () => streamResponse());
+		const other = new TestPlaybackController(new TestAudio(), async () => streamResponse());
 		const state = observe(player);
 		const otherState = observe(other);
 		await player.playQueue(tracks);
@@ -147,7 +262,7 @@ describe('Playback controller ownership and lifecycle', () => {
 		let completeRequest: (response: Response) => void = () => {};
 		let requestSignal: AbortSignal | null | undefined;
 		const audio = new TestAudio();
-		const player = new PlaybackController(audio, async (_input, options) => {
+		const player = new TestPlaybackController(audio, async (_input, options) => {
 			requestSignal = options?.signal;
 
 			return new Promise<Response>((resolve) => {
@@ -164,31 +279,34 @@ describe('Playback controller ownership and lifecycle', () => {
 		expect(audio.src).toBe('');
 	});
 
-	it('stops at the end of the queue and requests a fresh stream when repeating', async () => {
-		const requested: string[] = [];
+	it('keeps preview transport inactive without requesting streams or queue commands', async () => {
 		const audio = new TestAudio();
-		const player = new PlaybackController(audio, async (input) => {
-			requested.push(String(input));
-			return streamResponse();
-		});
+		const fetcher = vi.fn(async () => streamResponse());
+		const player = new PreviewPlaybackController(audio, fetcher);
 		const state = observe(player);
-		await player.playQueue(tracks, 1);
-		await player.next();
-		expect(state().isPlaying).toBe(false);
-		expect(requested).toHaveLength(1);
+		player.prepareQueue(tracks, 1, 42);
 
-		player.setRepeat(true);
+		await player.playQueue(tracks);
+		player.playNext(tracks);
+		player.addToQueue(tracks);
+		await player.select(0);
+		await player.resume();
+		await player.next();
+		await player.previous();
 		audio.dispatchEvent(new Event('ended'));
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(requested).toHaveLength(2);
+
+		expect(fetcher).not.toHaveBeenCalled();
+		expect(audio.src).toBe('');
+		expect(audio.paused).toBe(true);
 		expect(state().currentIndex).toBe(1);
+		expect(state().positionSeconds).toBe(42);
 		await player.dispose();
 	});
 
 	it('exposes playback failures and releases listeners and pending requests on disposal', async () => {
 		const audio = new TestAudio();
 		audio.rejectPlay = true;
-		const player = new PlaybackController(audio, async () => streamResponse());
+		const player = new TestPlaybackController(audio, async () => streamResponse());
 		const state = observe(player);
 		await player.playQueue(tracks);
 		expect(state().error).toBe('playback');
@@ -232,5 +350,72 @@ describe('Listening progress', () => {
 		tracker.tick(1);
 		await tracker.flush();
 		expect(reports.at(-1)).toEqual({ url: '/api/listens/listen-two/progress', playedSeconds: 1 });
+	});
+});
+
+describe('Anonymous playback', () => {
+	it('plays only the selected track with an empty queue and no private requests', async () => {
+		const audio = new TestAudio();
+		const fetcher = vi.fn<typeof fetch>(async () =>
+			streamResponse('preview-ticket', 'must-not-be-reported')
+		);
+		const player = new AnonymousPlaybackController(audio, fetcher);
+		const state = observe(player);
+		await player.playQueue(tracks, 1);
+		expect(state().currentTrack?.id).toBe('second');
+		expect(state().queue).toEqual([]);
+		expect(state().entryIds).toEqual([]);
+		expect(state().currentIndex).toBe(-1);
+		player.playNext(tracks);
+		player.addToQueue(tracks);
+		player.prepareQueue(tracks);
+		await player.next();
+		await player.previous();
+		player.setRepeat(true);
+		player.setShuffle(true);
+		player.pause();
+		await player.resume();
+		expect(state().isPlaying).toBe(true);
+		audio.currentTime = 5;
+		audio.dispatchEvent(new Event('timeupdate'));
+		await player.flushListening();
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		expect(fetcher.mock.calls[0][0]).toBe('/api/tracks/second/stream');
+		audio.dispatchEvent(new Event('ended'));
+		expect(state().isPlaying).toBe(false);
+		expect(state().queue).toEqual([]);
+		expect(state().isRepeating).toBe(false);
+		await player.playQueue(tracks);
+		expect(state().currentTrack?.id).toBe('first');
+		expect(state().queue).toEqual([]);
+		await player.dispose();
+		expect(fetcher).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops at the server preview duration and clamps seeking without advancing', async () => {
+		const audio = new TestAudio();
+		const fetcher = vi.fn(async () =>
+			Response.json({
+				manifestUrl: 'https://media.example/audio.m4a',
+				ticket: 'preview',
+				expiresInSeconds: 60,
+				listenId: null,
+				previewDurationSeconds: 20
+			})
+		);
+		const player = new AnonymousPlaybackController(audio, fetcher);
+		const state = observe(player);
+		await player.playQueue(tracks);
+		audio.dispatchEvent(new Event('durationchange'));
+		expect(state().durationSeconds).toBe(20);
+		player.seek(100);
+		expect(audio.currentTime).toBe(20);
+		audio.currentTime = 21;
+		audio.dispatchEvent(new Event('timeupdate'));
+		expect(audio.paused).toBe(true);
+		expect(state().positionSeconds).toBe(20);
+		expect(state().queue).toEqual([]);
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		await player.dispose();
 	});
 });

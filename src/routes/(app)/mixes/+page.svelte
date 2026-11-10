@@ -7,7 +7,7 @@
 
 <svelte:head><title>Mixes - Musify</title></svelte:head>
 
-<div class="mixes-fallback">
+<div data-page-content class="mixes-fallback">
 	<p>Open a mix from Made for you.</p>
 	<a href={themeHref('/', theme)}>Back to Home</a>
 </div>

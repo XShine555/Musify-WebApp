@@ -102,7 +102,7 @@
 		gap: var(--musify-spacing-extra-large);
 		padding: var(--musify-spacing-extra-large);
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}

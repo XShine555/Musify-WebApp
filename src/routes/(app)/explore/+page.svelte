@@ -18,7 +18,7 @@
 
 <svelte:head><title>Explore - Musify</title></svelte:head>
 
-<div class="explore-page">
+<div data-page-content class="explore-page">
 	<header>
 		<h2>Explore</h2>
 		<p>Discover songs to match your mood.</p>

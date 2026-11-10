@@ -1,10 +1,10 @@
 import type { components } from '#lib/api/playback-schema';
 
-export type QueueSnapshot = components['schemas']['PlayBackSnapshot'];
-export type QueueContext = components['schemas']['PlayBackContext'];
-export type QueueStart = components['schemas']['PlayBackStart'];
-type Operation = components['schemas']['PlayBackOperation'];
-type Command = components['schemas']['PlayBackCommand'];
+export type QueueSnapshot = components['schemas']['PlayBackSnapshotResponse'];
+export type QueueContext = components['schemas']['PlayBackContextDto'];
+export type QueueStart = components['schemas']['PlayBackStartRequest'];
+export type QueueOperation = components['schemas']['PlayBackOperationRequest'];
+type Command = components['schemas']['PlayBackCommandRequest'];
 
 export class RemoteQueue {
 	readonly deviceId = crypto.randomUUID();
@@ -16,7 +16,12 @@ export class RemoteQueue {
 
 	constructor(
 		private fetcher: typeof fetch,
-		private apply: (snapshot: QueueSnapshot, restore: boolean, restart: boolean) => Promise<void>,
+		private apply: (
+			snapshot: QueueSnapshot,
+			restore: boolean,
+			restart: boolean,
+			operation?: QueueOperation
+		) => void | Promise<void>,
 		private onError: () => void
 	) {
 		this.ready = this.restore();
@@ -25,12 +30,12 @@ export class RemoteQueue {
 	private async restore(): Promise<void> {
 		try {
 			await this.reload(true);
-
-			if (!this.disposed) {
-				this.connectEvents();
-			}
 		} catch {
 			this.onError();
+		}
+
+		if (!this.disposed) {
+			this.connectEvents();
 		}
 	}
 
@@ -62,7 +67,8 @@ export class RemoteQueue {
 	private async receive(
 		snapshot: QueueSnapshot,
 		restore: boolean,
-		restart: boolean
+		restart: boolean,
+		operation?: QueueOperation
 	): Promise<void> {
 		if (
 			this.disposed ||
@@ -72,10 +78,10 @@ export class RemoteQueue {
 		}
 
 		this.snapshot = snapshot;
-		await this.apply(snapshot, restore, restart);
+		await this.apply(snapshot, restore, restart, operation);
 	}
 
-	command(operation: Operation): Promise<boolean> {
+	command(operation: QueueOperation): Promise<boolean> {
 		const pendingOperation = this.pending
 			.then(() => this.executeCommand(operation))
 			.catch(() => {
@@ -88,7 +94,7 @@ export class RemoteQueue {
 		return pendingOperation;
 	}
 
-	private async executeCommand(operation: Operation): Promise<boolean> {
+	private async executeCommand(operation: QueueOperation, retryControl = true): Promise<boolean> {
 		await this.ready;
 
 		if (this.disposed) {
@@ -102,37 +108,63 @@ export class RemoteQueue {
 			deviceId: this.deviceId
 		};
 
-		const response = await this.sendWithRetry(JSON.stringify(request));
+		const endpoint =
+			operation.type === 'Checkpoint' && operation.isPlaying
+				? '/api/playback/queue?checkpoint'
+				: '/api/playback/queue';
+		const response = await this.sendWithRetry(endpoint, JSON.stringify(request));
 
 		if (!response.ok) {
 			if (response.status === 409) {
-				await this.reload(true);
+				const previous = this.snapshot;
+				await this.reload(false);
+				const onlyProgressChanged =
+					previous &&
+					this.snapshot &&
+					this.controlState(previous) === this.controlState(this.snapshot);
+				const canRetry =
+					['SetPlaying', 'Seek', 'Settings'].includes(operation.type) ||
+					(onlyProgressChanged && operation.type !== 'Checkpoint' && operation.type !== 'Ended');
+				if (retryControl && canRetry) {
+					return this.executeCommand(operation, false);
+				}
 			}
 
 			throw new Error('PlayBack command was rejected.');
 		}
 
+		if (response.status === 204 && operation.type === 'Checkpoint' && this.snapshot) {
+			this.snapshot = { ...this.snapshot, version: Number(request.expectedVersion) + 1 };
+			return true;
+		}
+
 		const restart = ['Start', 'Select', 'Next', 'Previous', 'Ended'].some(
 			(type) => type === operation.type
 		);
-		await this.receive(await response.json(), false, restart);
+		await this.receive(await response.json(), false, restart, operation);
 
 		return true;
 	}
 
-	private async sendWithRetry(body: string): Promise<Response> {
+	private controlState(snapshot: QueueSnapshot): string {
+		const { positionSeconds: _position, updatedAt: _updatedAt, ...controls } = snapshot.state;
+		return JSON.stringify(controls);
+	}
+
+	private async sendWithRetry(endpoint: string, body: string): Promise<Response> {
 		try {
-			return await this.send(body);
+			return await this.send(endpoint, body);
 		} catch {
 			// Retry the identical request ID: the server deduplicates committed commands.
-			return this.send(body);
+			return this.send(endpoint, body);
 		}
 	}
 
-	private send(body: string): Promise<Response> {
-		return this.fetcher('/api/playback/queue', {
+	private send(endpoint: string, body: string): Promise<Response> {
+		return this.fetcher(endpoint, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
+			keepalive: endpoint.endsWith('?checkpoint'),
 			body
 		});
 	}

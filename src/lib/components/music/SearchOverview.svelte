@@ -190,7 +190,7 @@
 		height: 180px;
 		padding: var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 	}
 	.top-result:focus-within {
 		background: var(--musify-color-bg-raised);

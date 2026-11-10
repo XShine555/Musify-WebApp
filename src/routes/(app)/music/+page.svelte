@@ -101,7 +101,7 @@
 
 <svelte:head><title>Music - Musify</title></svelte:head>
 
-<div class="music" class:has-tracks={hasTracks}>
+<div data-page-content class="music" class:has-tracks={hasTracks}>
 	<header class="music-header">
 		<div>
 			<h1 class="desktop-heading">{hasTracks ? 'Uploaded songs' : 'Music'}</h1>
@@ -279,7 +279,7 @@
 		padding-bottom: 0;
 		overflow: clip;
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	:global(main.has-player) .music .library {
 		flex-grow: 1;
@@ -336,7 +336,7 @@
 			min-width: 0;
 			padding: var(--musify-spacing-extra-small);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-song-row[data-playback-available='true'] {
 			cursor: pointer;
@@ -402,7 +402,7 @@
 			display: grid;
 			place-items: center;
 			min-height: 504px;
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 
 		.empty-area :global(.empty-state) {

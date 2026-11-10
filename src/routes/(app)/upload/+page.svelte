@@ -72,7 +72,7 @@
 
 <svelte:head><title>Upload songs - Musify</title></svelte:head>
 
-<div class="upload" class:reviewing={drafts.length > 0}>
+<div data-page-content class="upload" class:reviewing={drafts.length > 0}>
 	<div class="content" class:empty-state-page={!drafts.length} class:has-files={drafts.length > 0}>
 		<header>
 			<div>
@@ -147,7 +147,7 @@
 				<UploadReview
 					{drafts}
 					genres={data.upload.genres}
-					author={data.user.name}
+					author={data.user?.name ?? ''}
 					busy={isUploading}
 					{canUpload}
 					onDelete={deleteDraft}
@@ -238,7 +238,7 @@
 		min-height: 0;
 		padding: var(--musify-spacing-large);
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.review-empty h2 {
 		margin: 0;

@@ -85,7 +85,7 @@
 
 <svelte:head><title>Favorites - Musify</title></svelte:head>
 
-<div class="favorites">
+<div data-page-content class="favorites">
 	<div class="mobile-favorites">
 		<header class="mobile-header">
 			<div class="mobile-art"><Icon icon={favoriteIcon} width="40" height="40" /></div>
@@ -256,15 +256,24 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		min-height: 64px;
-		padding: 4px 0 12px;
+		flex: 0 0 56px;
+		min-height: 56px;
+		padding: var(--musify-spacing-minimal) 0 6px;
+		gap: var(--musify-spacing-medium);
 	}
 	.desktop-search {
 		flex: 0 0 420px;
 		min-width: 0;
 	}
 	.desktop-search :global(label[data-variant='table']) {
-		background: var(--musify-color-bg-surface);
+		height: 44px;
+		gap: var(--musify-spacing-small);
+		padding: 0 var(--musify-spacing-medium);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
+	}
+	.desktop-search :global(label[data-variant='table'] input) {
+		font-size: var(--musify-font-size-small);
+		line-height: var(--musify-line-height-large);
 	}
 	.desktop-play {
 		display: grid;
@@ -287,9 +296,9 @@
 	}
 	.songs.empty {
 		display: grid;
-		height: 633px;
-		min-height: 633px;
-		background: var(--musify-color-bg-surface);
+		height: 569px;
+		min-height: 569px;
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
 	.empty-area {
@@ -303,9 +312,17 @@
 		box-sizing: border-box;
 		width: 100%;
 		height: 100%;
-		padding: var(--musify-spacing-extra-extra-large);
+		padding: var(--musify-spacing-extra-large-plus);
 		gap: 20px;
 	}
+	@container application (min-width: 1025px) {
+		:global([data-app-shell] .content-panel) > .favorites[data-page-content] {
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-small);
+		}
+	}
+
 	@container application (max-width: 1024px) {
 		.favorites {
 			display: flex;
@@ -330,7 +347,7 @@
 			flex: 0 0 452px;
 			height: 452px;
 			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-empty-panel :global(.empty-state.content-sized) {
 			box-sizing: border-box;
@@ -408,14 +425,14 @@
 		}
 		.mobile-search :global(label[data-variant='table']) {
 			height: 48px;
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-control-background, var(--musify-color-bg-surface));
 		}
 		.mobile-tracks {
 			flex: 1;
 			min-height: 0;
 			overflow: hidden;
 			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-track {
 			height: 72px;

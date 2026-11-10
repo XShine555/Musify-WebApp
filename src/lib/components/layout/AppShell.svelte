@@ -1,9 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
+	import Brand from '#lib/components/layout/Brand.svelte';
+
 	import '#lib/theme/tokens.css';
 	import '#lib/theme/fonts.css';
 	import '#lib/theme/scrollbars.css';
+	import '#lib/theme/content-panels.css';
 
 	type Props = {
 		theme?: 'dark' | 'light';
@@ -49,9 +52,18 @@
 		<div class="sidebar">{@render sidebar()}</div>
 
 		<div class="workspace">
-			<div class="top-bar">{@render topBar()}</div>
+			<div class="top-bar">
+				<div class="brand-column"><Brand {theme} /></div>
+				<div class="top-bar-content">{@render topBar()}</div>
+			</div>
 			<div class="content-area">
-				<main class:has-player={hasPlayer} data-scroll-mode={scrollMode}>{@render children()}</main>
+				<main
+					class:content-panel={!nowPlaying}
+					class:has-player={hasPlayer}
+					data-scroll-mode={scrollMode}
+				>
+					{@render children()}
+				</main>
 				<div class="queue" class:is-open={Boolean(queue) && queueOpen} inert={!queue || !queueOpen}>
 					<div class="queue-content">
 						{#if queue}{@render queue()}{/if}
@@ -70,6 +82,8 @@
 <style>
 	.shell {
 		--player-height: 0px;
+		--desktop-top-bar-height: 94px;
+		--desktop-content-start: var(--desktop-top-bar-height);
 		position: fixed;
 		inset: 0;
 		display: flex;
@@ -117,6 +131,13 @@
 		flex: 0 0 auto;
 		min-width: 0;
 	}
+	.brand-column {
+		display: none;
+	}
+	.top-bar-content {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
 
 	.player {
 		grid-column: 2;
@@ -149,17 +170,10 @@
 		padding-inline: var(--musify-spacing-medium);
 	}
 	.shell.home main {
-		scrollbar-gutter: stable both-edges;
+		scrollbar-gutter: auto;
 	}
 	.shell.now-playing main {
-		scrollbar-gutter: stable both-edges;
-	}
-	.shell.now-playing main::-webkit-scrollbar {
-		width: 6px;
-	}
-	.shell.now-playing main::-webkit-scrollbar-track,
-	.shell.now-playing main::-webkit-scrollbar-thumb {
-		border: 0;
+		scrollbar-gutter: auto;
 	}
 
 	main {
@@ -342,6 +356,55 @@
 		.shell.now-playing main::-webkit-scrollbar {
 			display: none;
 			width: 0;
+		}
+	}
+
+	@container application (min-width: 1025px) {
+		.shell:not(.now-playing) .top-bar {
+			position: absolute;
+			inset: 0 0 auto;
+			display: flex;
+			height: var(--desktop-top-bar-height);
+		}
+		.brand-column {
+			box-sizing: border-box;
+			display: flex;
+			flex: 0 0 auto;
+			align-items: center;
+			justify-content: flex-start;
+			padding: var(--musify-spacing-large) var(--musify-spacing-medium) var(--musify-spacing-large)
+				calc(var(--musify-spacing-medium) + var(--musify-spacing-large));
+		}
+		.shell:not(.now-playing) .workspace {
+			box-sizing: border-box;
+			padding-top: var(--desktop-content-start);
+			padding-right: var(--musify-spacing-medium);
+		}
+		.shell:not(.has-player):not(.now-playing) .workspace {
+			padding-bottom: var(--musify-spacing-medium);
+		}
+		.sidebar {
+			padding-top: var(--desktop-content-start);
+		}
+		.content-area {
+			--musify-page-top-inset: 0px;
+			--musify-page-gutter: 16px;
+		}
+		main.content-panel {
+			--musify-card-background: var(--musify-color-bg-raised);
+			--musify-section-background: transparent;
+			--musify-control-background: var(--musify-color-bg-raised);
+			border-radius: var(--musify-radius-large);
+			background: var(--musify-color-bg-surface);
+			overflow: hidden;
+			scrollbar-gutter: auto;
+		}
+		.shell.home main.content-panel {
+			scrollbar-gutter: auto;
+		}
+		.queue-content {
+			width: 285px;
+			margin-left: var(--musify-spacing-medium);
 		}
 	}
 

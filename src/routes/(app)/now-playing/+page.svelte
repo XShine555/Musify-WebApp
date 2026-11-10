@@ -21,9 +21,7 @@
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const snapshot = $derived(playback.snapshot);
 	const initialPlayback = $derived(data.illustrativePlayback);
-	const currentTrack = $derived(
-		snapshot?.queue[snapshot.currentIndex] ?? initialPlayback?.tracks[0] ?? null
-	);
+	const currentTrack = $derived(snapshot?.currentTrack ?? initialPlayback?.tracks[0] ?? null);
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
@@ -137,13 +135,13 @@
 					label="Shuffle"
 					icon={shuffleRoundedIcon}
 					aria-pressed={snapshot?.isShuffling ?? false}
-					disabled={!currentTrack}
+					disabled={!currentTrack || !data.user}
 					onclick={() => playback.controller?.setShuffle(!snapshot?.isShuffling)}
 				/>
 				<IconButton
 					label="Previous track"
 					icon={skipPreviousIcon}
-					disabled={!currentTrack}
+					disabled={!currentTrack || !data.user}
 					onclick={() => moveTrack(-1)}
 				/>
 				<IconButton
@@ -157,14 +155,14 @@
 				<IconButton
 					label="Next track"
 					icon={skipNextIcon}
-					disabled={!currentTrack}
+					disabled={!currentTrack || !data.user}
 					onclick={() => moveTrack(1)}
 				/>
 				<IconButton
 					label="Repeat"
 					icon={repeatRoundedIcon}
 					aria-pressed={snapshot?.isRepeating ?? false}
-					disabled={!currentTrack}
+					disabled={!currentTrack || !data.user}
 					onclick={() => playback.controller?.setRepeat(!snapshot?.isRepeating)}
 				/>
 			</div>
@@ -176,10 +174,11 @@
 				<p class="queue-empty">Your queue is empty</p>
 			{:else}
 				<div class="queue-list">
-					{#each upcomingTracks as track (track.id)}
+					{#each upcomingTracks as track, index (snapshot?.entryIds[snapshot.currentIndex + 1 + index] ?? index)}
 						<div
 							class="queue-item"
 							data-context-menu-kind="track"
+							data-queue-entry-id={snapshot?.entryIds[snapshot.currentIndex + 1 + index]}
 							data-track-id={track.id}
 							data-track-title={track.title}
 							data-track-artist={track.artist}

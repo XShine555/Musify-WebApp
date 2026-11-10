@@ -261,7 +261,7 @@
 
 <svelte:head><title>Search - Musify</title></svelte:head>
 
-<div class="search-page" data-category={data.category} bind:this={scrollRegion}>
+<div data-page-content class="search-page" data-category={data.category} bind:this={scrollRegion}>
 	<div class="content" class:empty-results={hasNoResults}>
 		<header class="results-header">
 			<h2>
@@ -393,7 +393,7 @@
 		box-sizing: border-box;
 		height: 32px;
 		padding: 6px 10px 6px 12px;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-control-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;

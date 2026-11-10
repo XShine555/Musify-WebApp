@@ -10,12 +10,12 @@ export const load: PageServerLoad = async ({ locals, params, fetch, url }) => {
 	if (isLayoutPreviewEnabled() && !locals.user) {
 		return { profile: createProfileLayoutFixture(params.id) };
 	}
-	const viewer = requireUser(locals, url);
+	const viewer = locals.user;
 	return {
 		profile: await loadProfile(
 			createApiClient({ fetch, accessToken: locals.accessToken }),
 			params.id,
-			viewer.sub
+			viewer?.sub ?? null
 		)
 	};
 };

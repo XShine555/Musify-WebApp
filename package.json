@@ -53,7 +53,8 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*",
 		"#route-types": "./.svelte-kit/types/src/routes/$types.d.ts",
-		"#route-types/*": "./.svelte-kit/types/src/routes/*/$types.d.ts"
+		"#route-types/*": "./.svelte-kit/types/src/routes/*/$types.d.ts",
+		"#routes/*": "./src/routes/*"
 	},
 	"dependencies": {
 		"@iconify-icons/ant-design": "^2.0.1",

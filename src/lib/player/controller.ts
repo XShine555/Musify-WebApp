@@ -3,7 +3,7 @@ import type { CatalogTrack } from '#lib/types/music';
 
 import { ListenTracker } from '#lib/player/listen-tracker';
 
-type AudioPort = Pick<
+export type PlaybackAudio = Pick<
 	HTMLAudioElement,
 	| 'src'
 	| 'currentTime'
@@ -20,7 +20,9 @@ type AudioPort = Pick<
 >;
 
 export interface PlaybackState {
+	currentTrack: CatalogTrack | null;
 	queue: readonly CatalogTrack[];
+	entryIds: readonly string[];
 	currentIndex: number;
 	isPlaying: boolean;
 	isLoading: boolean;
@@ -33,9 +35,11 @@ export interface PlaybackState {
 	error: 'stream' | 'audio' | 'playback' | null;
 }
 
-export class PlaybackController {
-	private state: PlaybackState = {
+export abstract class PlaybackController {
+	protected state: PlaybackState = {
+		currentTrack: null,
 		queue: [],
+		entryIds: [],
 		currentIndex: -1,
 		isPlaying: false,
 		isLoading: false,
@@ -52,13 +56,12 @@ export class PlaybackController {
 	private request: AbortController | null = null;
 	private generation = 0;
 	private isDisposed = false;
-	private priorityNextCount = 0;
 	private listens: ListenTracker;
+	private previewDurationSeconds: number | null = null;
 
 	constructor(
-		private audio: AudioPort,
-		private fetcher: typeof fetch,
-		private random: () => number = Math.random
+		private audio: PlaybackAudio,
+		private fetcher: typeof fetch
 	) {
 		this.listens = new ListenTracker(fetcher);
 		this.audio.volume = this.state.volume;
@@ -78,11 +81,20 @@ export class PlaybackController {
 				this.listens.tick(this.audio.currentTime);
 			}
 
+			if (
+				this.previewDurationSeconds !== null &&
+				this.audio.currentTime >= this.previewDurationSeconds
+			) {
+				this.audio.pause();
+				this.audio.currentTime = this.previewDurationSeconds;
+			}
 			this.update({ positionSeconds: this.audio.currentTime });
 		});
 		this.listen('durationchange', () => {
 			if (Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
-				this.update({ durationSeconds: this.audio.duration });
+				this.update({
+					durationSeconds: Math.min(this.audio.duration, this.previewDurationSeconds ?? Infinity)
+				});
 			}
 		});
 		this.listen('seeking', () => this.listens.interrupt());
@@ -97,13 +109,26 @@ export class PlaybackController {
 			this.listens.begin(null);
 			this.update({ isPlaying: false });
 
-			if (this.state.isRepeating) {
-				void this.select(this.state.currentIndex);
-			} else {
-				void this.next();
-			}
+			this.onEnded();
 		});
 	}
+
+	protected tracksListening = true;
+
+	protected abstract onEnded(): void;
+
+	abstract playQueue(tracks: readonly CatalogTrack[], index?: number): Promise<void>;
+	abstract playNext(tracks: readonly CatalogTrack[]): void;
+	abstract addToQueue(tracks: readonly CatalogTrack[]): void;
+	abstract select(index: number): Promise<void>;
+	abstract next(): Promise<void>;
+	abstract previous(): Promise<void>;
+	abstract setRepeat(isRepeating: boolean): void;
+	abstract setShuffle(isShuffling: boolean): void;
+	abstract clearUpcoming(): void;
+	abstract removeEntry(entryId: string): void;
+	abstract moveEntry(entryId: string, beforeEntryId: string | null): void;
+	abstract playOnThisDevice(): Promise<void>;
 
 	subscribe(callback: (state: PlaybackState) => void): () => void {
 		this.subscribers.add(callback);
@@ -112,68 +137,31 @@ export class PlaybackController {
 		return () => this.subscribers.delete(callback);
 	}
 
-	async playQueue(tracks: readonly CatalogTrack[], index = 0): Promise<void> {
-		if (this.isDisposed || !tracks[index]) {
-			return;
-		}
-
-		this.priorityNextCount = 0;
-		const queue = tracks.map((track) => Object.freeze({ ...track }));
-		this.update({ queue: Object.freeze(queue) });
-
-		await this.select(index);
-	}
-
-	playNext(tracks: readonly CatalogTrack[]): void {
-		this.insertTracks(tracks, 'next');
-	}
-
-	addToQueue(tracks: readonly CatalogTrack[]): void {
-		this.insertTracks(tracks, 'end');
-	}
-
-	private insertTracks(tracks: readonly CatalogTrack[], placement: 'next' | 'end'): void {
-		if (this.isDisposed || tracks.length === 0) {
-			return;
-		}
-
-		const addedTracks = tracks.map((track) => Object.freeze({ ...track }));
-		if (this.state.currentIndex < 0) {
-			this.priorityNextCount = 0;
-			void this.playQueue(addedTracks);
-			return;
-		}
-
-		const currentIndex = this.state.currentIndex;
-		const queue = [...this.state.queue];
-		if (placement === 'next') {
-			queue.splice(currentIndex + 1, 0, ...addedTracks);
-			this.priorityNextCount += addedTracks.length;
-		} else {
-			queue.push(...addedTracks);
-		}
-
-		this.update({ queue: Object.freeze(queue) });
-	}
-
 	prepareQueue(tracks: readonly CatalogTrack[], index = 0, positionSeconds = 0): void {
 		if (this.isDisposed || !tracks[index]) {
 			return;
 		}
 
+		this.prepareEntries(tracks, index, positionSeconds);
+	}
+
+	protected prepareEntries(
+		tracks: readonly CatalogTrack[],
+		index: number,
+		positionSeconds: number
+	): void {
 		this.cancelPending();
 		this.audio.pause();
 		this.audio.removeAttribute('src');
 		this.audio.load();
 		this.listens.begin(null);
-		this.priorityNextCount = 0;
 		const queue = Object.freeze(tracks.map((track) => Object.freeze({ ...track })));
 		this.update({
 			queue,
 			currentIndex: index,
-			durationSeconds: tracks[index].durationSeconds,
+			durationSeconds: tracks[index]?.durationSeconds ?? 0,
 			positionSeconds: Number.isFinite(positionSeconds)
-				? Math.max(0, Math.min(positionSeconds, tracks[index].durationSeconds))
+				? Math.max(0, Math.min(positionSeconds, tracks[index]?.durationSeconds ?? 0))
 				: 0,
 			isPlaying: false,
 			isLoading: false,
@@ -181,10 +169,19 @@ export class PlaybackController {
 		});
 	}
 
-	async select(index: number): Promise<void> {
+	protected async playEntry(index: number, positionSeconds = 0): Promise<void> {
 		const track = this.state.queue[index];
+		if (track) {
+			await this.playTrack(track, index, positionSeconds);
+		}
+	}
 
-		if (this.isDisposed || !track) {
+	protected async playTrack(
+		track: CatalogTrack,
+		index: number,
+		positionSeconds = 0
+	): Promise<void> {
+		if (this.isDisposed) {
 			return;
 		}
 
@@ -193,14 +190,16 @@ export class PlaybackController {
 		this.audio.removeAttribute('src');
 		this.audio.load();
 		this.listens.begin(null);
+		this.previewDurationSeconds = null;
 		this.request = new AbortController();
 		const generation = this.generation;
 		let failure: 'stream' | 'playback' = 'stream';
 		this.update({
 			currentIndex: index,
+			currentTrack: track,
 			isLoading: true,
 			isPlaying: false,
-			positionSeconds: 0,
+			positionSeconds,
 			durationSeconds: track.durationSeconds,
 			error: null
 		});
@@ -221,8 +220,16 @@ export class PlaybackController {
 				return;
 			}
 
+			this.previewDurationSeconds =
+				stream.previewDurationSeconds == null ? null : Number(stream.previewDurationSeconds);
+			this.update({
+				durationSeconds: Math.min(track.durationSeconds, this.previewDurationSeconds ?? Infinity)
+			});
 			this.audio.src = createStreamUrl(stream);
-			this.listens.begin(stream.listenId ?? null);
+			if (positionSeconds > 0) {
+				this.audio.currentTime = positionSeconds;
+			}
+			this.listens.begin(this.tracksListening ? (stream.listenId ?? null) : null);
 			failure = 'playback';
 			await this.audio.play();
 
@@ -244,12 +251,16 @@ export class PlaybackController {
 	}
 
 	async resume(): Promise<void> {
-		if (this.isDisposed || this.state.currentIndex < 0) {
+		if (this.isDisposed || !this.state.currentTrack) {
 			return;
 		}
 
 		if (!this.audio.src || this.state.error) {
-			await this.select(this.state.currentIndex);
+			await this.playTrack(
+				this.state.currentTrack,
+				this.state.currentIndex,
+				this.state.positionSeconds
+			);
 			return;
 		}
 
@@ -264,37 +275,8 @@ export class PlaybackController {
 		}
 	}
 
-	async next(): Promise<void> {
-		const { queue, currentIndex, isShuffling } = this.state;
-		if (this.priorityNextCount > 0 && currentIndex + 1 < queue.length) {
-			this.priorityNextCount -= 1;
-			await this.select(currentIndex + 1);
-			return;
-		}
-
-		if (isShuffling && queue.length > 1) {
-			const offset = 1 + Math.floor(this.random() * (queue.length - 1));
-			await this.select((currentIndex + offset) % queue.length);
-			return;
-		}
-
-		if (currentIndex + 1 < queue.length) {
-			await this.select(currentIndex + 1);
-		} else {
-			this.pause();
-		}
-	}
-
-	async previous(): Promise<void> {
-		if (this.state.currentIndex > 0) {
-			await this.select(this.state.currentIndex - 1);
-		} else {
-			this.seek(0);
-		}
-	}
-
 	seek(positionSeconds: number): void {
-		if (this.isDisposed || !Number.isFinite(positionSeconds) || this.state.currentIndex < 0) {
+		if (this.isDisposed || !Number.isFinite(positionSeconds) || !this.state.currentTrack) {
 			return;
 		}
 
@@ -319,14 +301,6 @@ export class PlaybackController {
 			this.audio.muted = isMuted;
 			this.update({ isMuted });
 		}
-	}
-
-	setRepeat(isRepeating: boolean): void {
-		this.update({ isRepeating });
-	}
-
-	setShuffle(isShuffling: boolean): void {
-		this.update({ isShuffling });
 	}
 
 	flushListening(): Promise<boolean> {
@@ -361,11 +335,22 @@ export class PlaybackController {
 		this.audio.addEventListener(event, handler);
 	}
 
-	private update(changes: Partial<PlaybackState>): void {
+	protected update(changes: Partial<PlaybackState>): void {
 		if (this.isDisposed) {
 			return;
 		}
 
+		if (
+			changes.currentTrack === undefined &&
+			(changes.queue !== undefined || changes.currentIndex !== undefined)
+		) {
+			changes = {
+				...changes,
+				currentTrack:
+					(changes.queue ?? this.state.queue)[changes.currentIndex ?? this.state.currentIndex] ??
+					null
+			};
+		}
 		this.state = Object.freeze({ ...this.state, ...changes });
 
 		for (const callback of this.subscribers) {

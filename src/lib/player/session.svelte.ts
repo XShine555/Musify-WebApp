@@ -1,5 +1,8 @@
-import { PlaybackController, type PlaybackState } from '#lib/player/controller';
+import type { PlaybackController, PlaybackState } from '#lib/player/controller';
 import { LibraryController, type LibraryState } from '#lib/player/library';
+import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
+import { AnonymousPlaybackController } from '#lib/player/anonymous-playback-controller';
+import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
 
 export const PLAYBACK_CONTEXT = Symbol('playback');
 
@@ -62,8 +65,16 @@ export class PlaybackSession {
 	library: LibraryController | null = null;
 	librarySnapshot = $state<LibraryState | null>(null);
 
-	mount(isIllustrative = false, fallbackVolume = 1): () => void {
-		const controller = new PlaybackController(new Audio(), fetch);
+	mount(isIllustrative = false, fallbackVolume = 1, isAuthenticated = true): () => void {
+		this.isQueueOpen = false;
+		const audio = new Audio();
+		const remoteController =
+			!isIllustrative && isAuthenticated ? new RemotePlaybackController(audio, fetch) : null;
+		const controller =
+			remoteController ??
+			(isIllustrative
+				? new PreviewPlaybackController(audio, fetch)
+				: new AnonymousPlaybackController(audio, fetch));
 		const initialAudioPreferences = readAudioPreferences(fallbackVolume);
 		controller.setVolume(initialAudioPreferences.volume);
 		controller.setMuted(initialAudioPreferences.isMuted);
@@ -86,7 +97,7 @@ export class PlaybackSession {
 			this.librarySnapshot = state;
 		});
 
-		if (!isIllustrative) {
+		if (!isIllustrative && isAuthenticated) {
 			void library.refreshFavorites();
 		}
 
@@ -105,6 +116,7 @@ export class PlaybackSession {
 		});
 		const flushListening = () => {
 			void controller.flushListening();
+			remoteController?.checkpoint();
 		};
 		const onVisibilityChange = () => {
 			if (document.visibilityState === 'hidden') {

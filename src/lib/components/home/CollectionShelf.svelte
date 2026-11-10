@@ -114,7 +114,7 @@
 		border: 0;
 		border-radius: 15px;
 		overflow: hidden;
-		background: var(--musify-color-bg-surface);
+		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		text-align: left;

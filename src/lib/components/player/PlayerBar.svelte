@@ -45,6 +45,7 @@
 		pendingActions?: boolean;
 		likePending?: boolean;
 		playbackUnavailable?: boolean;
+		queueUnavailable?: boolean;
 		nowPlayingHref?: string;
 	};
 
@@ -62,6 +63,7 @@
 		pendingActions = false,
 		likePending = pendingActions,
 		playbackUnavailable = false,
+		queueUnavailable = false,
 		nowPlayingHref = '/now-playing'
 	}: Props = $props();
 
@@ -120,14 +122,14 @@
 				class="shuffle-control"
 				icon={shuffleRoundedIcon}
 				aria-pressed={isShuffling}
-				disabled={!track}
+				disabled={!track || queueUnavailable}
 				onclick={actions.onShuffle}
 			/>
 			<IconButton
 				label="Previous track"
 				class="skip-control"
 				icon={skipPreviousIcon}
-				disabled={!track}
+				disabled={!track || queueUnavailable}
 				onclick={actions.onPrevious}
 			/>
 			<IconButton
@@ -143,7 +145,7 @@
 				label="Next track"
 				class="skip-control"
 				icon={skipNextIcon}
-				disabled={!track}
+				disabled={!track || queueUnavailable}
 				onclick={actions.onNext}
 			/>
 			<IconButton
@@ -151,7 +153,7 @@
 				class="repeat-control"
 				icon={repeatRoundedIcon}
 				aria-pressed={isRepeating}
-				disabled={!track}
+				disabled={!track || queueUnavailable}
 				onclick={actions.onRepeat}
 			/>
 		</div>
@@ -176,9 +178,9 @@
 
 	<div class="device">
 		<IconButton
-			label="Playback device"
+			label="Play on this device"
 			icon={desktopWindowsOutlineRoundedIcon}
-			disabled={pendingActions}
+			disabled={pendingActions || queueUnavailable}
 			onclick={actions.onDevice}
 		/>
 		<IconButton
@@ -201,7 +203,7 @@
 		<IconButton
 			label="Open queue"
 			icon={queueMusicIcon}
-			disabled={!track}
+			disabled={!track || queueUnavailable}
 			onclick={actions.onQueue}
 		/>
 	</div>

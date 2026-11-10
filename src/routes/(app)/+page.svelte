@@ -14,7 +14,8 @@
 
 	let { data }: PageProps = $props();
 	const isNoLoginPreview = $derived(
-		data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login'
+		(!data.user && !data.isIllustrative) ||
+			(data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login')
 	);
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const theme = $derived(resolveTheme(page.url));
@@ -55,7 +56,7 @@
 
 <svelte:head><title>Home - Musify</title></svelte:head>
 
-<div class="page-content">
+<div data-page-content data-scrollbar="hidden" class="page-content">
 	<div class="discovery" data-scrollbar="hidden">
 		<div class="hero-section" class:empty={!hasHomeContent}>
 			<HomeHero
@@ -137,6 +138,18 @@
 		overflow: auto;
 		overscroll-behavior: contain;
 		padding-bottom: var(--musify-spacing-extra-large);
+	}
+
+	@container application (min-width: 1025px) {
+		.page-content {
+			display: block;
+		}
+		.discovery {
+			height: auto;
+			overflow: visible;
+			gap: var(--musify-spacing-medium);
+			padding-bottom: 0;
+		}
 	}
 
 	@container application (max-width: 1024px) {

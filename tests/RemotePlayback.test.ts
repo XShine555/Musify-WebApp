@@ -1,0 +1,354 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
+import type { PlaybackState } from '#lib/player/controller';
+import type { QueueOperation, QueueSnapshot } from '#lib/player/remote-queue';
+
+class AudioDouble extends EventTarget {
+	src = '';
+	currentTime = 0;
+	duration = 120;
+	volume = 1;
+	muted = false;
+	paused = true;
+	async play() {
+		this.paused = false;
+		this.dispatchEvent(new Event('play'));
+	}
+	pause() {
+		this.paused = true;
+		this.dispatchEvent(new Event('pause'));
+	}
+	load() {
+		this.currentTime = 0;
+	}
+	removeAttribute() {
+		this.src = '';
+	}
+}
+class TestEvents {
+	static clients = new Set<TestEvents>();
+	onmessage: ((event: { data: string }) => void) | null = null;
+	constructor() {
+		TestEvents.clients.add(this);
+	}
+	close() {
+		TestEvents.clients.delete(this);
+	}
+	static broadcast(snapshot: QueueSnapshot) {
+		for (const client of this.clients) client.onmessage?.({ data: JSON.stringify(snapshot) });
+	}
+}
+afterEach(() => {
+	TestEvents.clients.clear();
+	vi.unstubAllGlobals();
+});
+
+// A shared authoritative API double delivers the same SSE snapshots to independent clients.
+class SharedQueue {
+	snapshot: QueueSnapshot = {
+		version: 1,
+		state: {
+			items: ['one', 'two', 'three'].map((id, index) => ({
+				id,
+				trackId: 'track',
+				sourceItemId: null,
+				originalOrder: index,
+				origin: 'Selection',
+				isPriority: false
+			})),
+			currentEntryId: 'one',
+			activeDeviceId: null,
+			positionSeconds: 20,
+			positionRevision: 0,
+			isPlaying: false,
+			repeat: 'Off',
+			shuffle: false
+		},
+		tracks: [
+			{ id: 'track', title: 'Track', artist: 'Artist', artistUserId: '1', durationSeconds: 120 }
+		]
+	};
+	operations: QueueOperation[] = [];
+	streams = 0;
+	fetcher: typeof fetch = async (input, init) => {
+		if (String(input).endsWith('/stream')) {
+			this.streams++;
+			return Response.json({
+				manifestUrl: 'https://media.example/audio.m4a',
+				ticket: 'test-ticket',
+				expiresInSeconds: 3600
+			});
+		}
+		if (!init?.body) return Response.json(this.snapshot);
+		const command = JSON.parse(String(init.body));
+		if (Number(command.expectedVersion) !== Number(this.snapshot.version))
+			return new Response(null, { status: 409 });
+		const op: QueueOperation = command.operation;
+		this.operations.push(op);
+		const state = structuredClone(this.snapshot.state);
+		switch (op.type) {
+			case 'TakeOver':
+				state.activeDeviceId = command.deviceId;
+				state.isPlaying = false;
+				break;
+			case 'SetPlaying':
+				state.isPlaying = op.isPlaying;
+				state.positionRevision = Number(state.positionRevision) + 1;
+				break;
+			case 'Checkpoint':
+				state.positionSeconds = op.positionSeconds;
+				state.isPlaying = op.isPlaying;
+				break;
+			case 'Seek':
+				state.positionSeconds = op.positionSeconds;
+				state.positionRevision = Number(state.positionRevision) + 1;
+				break;
+			case 'Settings':
+				for (const change of op.changes) {
+					if (change.type === 'Repeat') state.repeat = change.repeat;
+					else state.shuffle = change.shuffle;
+				}
+				break;
+			case 'Next': {
+				const i = state.items!.findIndex((e) => e.id === state.currentEntryId);
+				state.currentEntryId = state.items![Math.min(i + 1, state.items!.length - 1)].id;
+				state.positionSeconds = 0;
+				state.positionRevision = Number(state.positionRevision) + 1;
+				break;
+			}
+			case 'Previous': {
+				const i = state.items!.findIndex((e) => e.id === state.currentEntryId);
+				state.currentEntryId = state.items![Math.max(i - 1, 0)].id;
+				state.positionSeconds = 0;
+				state.positionRevision = Number(state.positionRevision) + 1;
+				break;
+			}
+			case 'Select':
+				state.currentEntryId = op.entryId;
+				state.positionSeconds = 0;
+				state.positionRevision = Number(state.positionRevision) + 1;
+				break;
+			case 'Ended':
+				state.positionSeconds = 0;
+				state.positionRevision = Number(state.positionRevision) + 1;
+				break;
+			case 'Clear':
+				state.items = state.items!.slice(
+					0,
+					state.items!.findIndex((e) => e.id === state.currentEntryId) + 1
+				);
+				break;
+			case 'Remove':
+				state.items = state.items!.filter((e) => e.id !== op.entryId);
+				break;
+			case 'MoveToEnd': {
+				const item = state.items!.find((e) => e.id === op.entryId)!;
+				state.items = state.items!.filter((e) => e.id !== op.entryId);
+				state.items.push(item);
+				break;
+			}
+			case 'Move': {
+				const item = state.items!.find((e) => e.id === op.entryId)!;
+				state.items = state.items!.filter((e) => e.id !== op.entryId);
+				state.items.splice(
+					state.items.findIndex((e) => e.id === op.beforeEntryId),
+					0,
+					item
+				);
+				break;
+			}
+			default:
+				throw new Error('Unexpected test operation.');
+		}
+		this.snapshot = { ...this.snapshot, version: Number(this.snapshot.version) + 1, state };
+		const snapshot = structuredClone(this.snapshot);
+		setTimeout(() => TestEvents.broadcast(snapshot), 0);
+		return Response.json(snapshot);
+	};
+	async client() {
+		const audio = new AudioDouble();
+		const player = new RemotePlaybackController(audio, this.fetcher);
+		let latest: PlaybackState | undefined;
+		player.subscribe((state) => (latest = state));
+		await vi.waitFor(() => expect(latest?.currentIndex).toBe(0));
+		return {
+			audio,
+			player,
+			get state() {
+				return latest!;
+			}
+		};
+	}
+}
+
+async function setup() {
+	vi.stubGlobal('EventSource', TestEvents);
+	const server = new SharedQueue();
+	const owner = await server.client();
+	await owner.player.resume();
+	await vi.waitFor(() => expect(owner.audio.paused).toBe(false));
+	const remote = await server.client();
+	return {
+		server,
+		owner,
+		remote,
+		async dispose() {
+			await owner.player.dispose();
+			await remote.player.dispose();
+		}
+	};
+}
+
+describe('Playback controls across tabs and SSE', () => {
+	it('pauses from an observing tab and resumes on the original device without taking over', async () => {
+		const c = await setup();
+		try {
+			expect(c.remote.state.isPlaying).toBe(true);
+			expect(c.remote.audio.paused).toBe(true);
+			const device = c.server.snapshot.state.activeDeviceId;
+			c.remote.player.pause();
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
+			expect(c.server.snapshot.state.isPlaying).toBe(false);
+			expect(c.server.snapshot.state.activeDeviceId).toBe(device);
+			await c.remote.player.resume();
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(false));
+			expect(c.remote.audio.paused).toBe(true);
+			expect(c.remote.state.isPlaying).toBe(true);
+			expect(c.server.operations.filter((op) => op.type === 'TakeOver')).toHaveLength(1);
+		} finally {
+			await c.dispose();
+		}
+	});
+	it('applies remote seek/repeat/shuffle and leaves the audio stream running for settings updates', async () => {
+		const c = await setup();
+		try {
+			c.owner.audio.currentTime = 40;
+			c.owner.audio.dispatchEvent(new Event('timeupdate'));
+			const streams = c.server.streams;
+			c.remote.player.setRepeat(true);
+			await vi.waitFor(() => expect(c.owner.state.isRepeating).toBe(true));
+			c.remote.player.setShuffle(true);
+			await vi.waitFor(() => expect(c.owner.state.isShuffling).toBe(true));
+			expect(c.owner.audio.currentTime).toBe(40);
+			expect(c.server.streams).toBe(streams);
+			c.remote.player.seek(80);
+			await vi.waitFor(() => expect(c.owner.audio.currentTime).toBe(80));
+			expect(c.remote.state.positionSeconds).toBe(80);
+			expect(c.remote.audio.src).toBe('');
+		} finally {
+			await c.dispose();
+		}
+	});
+	it('restarts the same occurrence on SSE and ignores ordinary progress when applying newer settings', async () => {
+		const c = await setup();
+		try {
+			c.owner.audio.currentTime = 110;
+			c.owner.audio.dispatchEvent(new Event('timeupdate'));
+			c.server.snapshot = {
+				...c.server.snapshot,
+				version: Number(c.server.snapshot.version) + 1,
+				state: {
+					...c.server.snapshot.state,
+					positionSeconds: 0,
+					positionRevision: 50,
+					repeat: 'Track'
+				}
+			};
+			TestEvents.broadcast(c.server.snapshot);
+			await vi.waitFor(() => expect(c.owner.audio.currentTime).toBe(0));
+			c.owner.audio.currentTime = 7;
+			c.server.snapshot = {
+				...c.server.snapshot,
+				version: Number(c.server.snapshot.version) + 1,
+				state: { ...c.server.snapshot.state, positionSeconds: 4, shuffle: true }
+			};
+			TestEvents.broadcast(c.server.snapshot);
+			await vi.waitFor(() => expect(c.owner.state.isShuffling).toBe(true));
+			expect(c.owner.audio.currentTime).toBe(7);
+		} finally {
+			await c.dispose();
+		}
+	});
+	it('moves playback only when Play on this device explicitly takes ownership', async () => {
+		const c = await setup();
+		try {
+			const previousDevice = c.server.snapshot.state.activeDeviceId;
+			await c.remote.player.playOnThisDevice();
+			await vi.waitFor(() => expect(c.remote.audio.paused).toBe(false));
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
+			expect(c.server.snapshot.state.activeDeviceId).not.toBe(previousDevice);
+			expect(c.owner.state.isPlaying).toBe(true);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('loops the current track after Ended and propagates the reset to the observing tab', async () => {
+		const c = await setup();
+		try {
+			c.remote.player.setRepeat(true);
+			await vi.waitFor(() => expect(c.owner.state.isRepeating).toBe(true));
+			c.owner.audio.currentTime = 120;
+			c.owner.audio.dispatchEvent(new Event('ended'));
+			await vi.waitFor(() =>
+				expect(c.server.operations.some((op) => op.type === 'Ended')).toBe(true)
+			);
+			await vi.waitFor(() => expect(c.owner.audio.currentTime).toBe(0));
+			expect(c.owner.audio.paused).toBe(false);
+			expect(c.owner.state.entryIds[c.owner.state.currentIndex]).toBe('one');
+			await vi.waitFor(() => expect(c.remote.state.positionSeconds).toBe(0));
+			expect(c.remote.state.isPlaying).toBe(true);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('retries Next after a progress-only conflict without stealing the audio device', async () => {
+		const c = await setup();
+		try {
+			const device = c.server.snapshot.state.activeDeviceId;
+			c.server.snapshot = { ...c.server.snapshot, version: Number(c.server.snapshot.version) + 1 };
+			await c.remote.player.next();
+			await vi.waitFor(() => expect(c.owner.state.currentIndex).toBe(1));
+			expect(c.server.snapshot.state.activeDeviceId).toBe(device);
+			expect(c.server.operations.filter((op) => op.type === 'Next')).toHaveLength(1);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('uses occurrence IDs for remote navigation, reordering, removal and clearing duplicate tracks', async () => {
+		const c = await setup();
+		try {
+			c.remote.player.moveEntry('three', 'two');
+			await vi.waitFor(() => expect(c.owner.state.entryIds).toEqual(['one', 'three', 'two']));
+			c.remote.player.moveEntry('three', null);
+			await vi.waitFor(() => expect(c.owner.state.entryIds).toEqual(['one', 'two', 'three']));
+			await c.remote.player.next();
+			await vi.waitFor(() => expect(c.owner.state.currentIndex).toBe(1));
+			await c.remote.player.previous();
+			await vi.waitFor(() => expect(c.owner.state.currentIndex).toBe(0));
+			c.remote.player.removeEntry('three');
+			await vi.waitFor(() => expect(c.owner.state.entryIds).toEqual(['one', 'two']));
+			c.remote.player.clearUpcoming();
+			await vi.waitFor(() => expect(c.owner.state.entryIds).toEqual(['one']));
+			expect(c.remote.audio.paused).toBe(true);
+		} finally {
+			await c.dispose();
+		}
+	});
+	it('retries a remote pause once after a silent owner checkpoint advances the version', async () => {
+		const c = await setup();
+		try {
+			c.server.snapshot = { ...c.server.snapshot, version: Number(c.server.snapshot.version) + 1 };
+			c.remote.player.pause();
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
+			expect(c.server.snapshot.state.isPlaying).toBe(false);
+			expect(
+				c.server.operations.filter((op) => op.type === 'SetPlaying' && !op.isPlaying)
+			).toHaveLength(1);
+		} finally {
+			await c.dispose();
+		}
+	});
+});

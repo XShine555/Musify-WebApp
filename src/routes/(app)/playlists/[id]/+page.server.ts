@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from '#route-types/(app)/playlists/[id]';
 
-import { createApiClient, requireUser } from '#lib/server/api';
+import { createApiClient } from '#lib/server/api';
 import { isLayoutPreviewEnabled } from '#lib/server/config';
 import {
 	createLibraryLayoutFixture,
@@ -25,8 +25,8 @@ export const load: PageServerLoad = async ({ locals, url, fetch, params, depends
 			}
 		};
 	}
-	const user = requireUser(locals, url);
+	const user = locals.user;
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 
-	return { details: await loadPlaylistDetails(api, user.sub, params.id) };
+	return { details: await loadPlaylistDetails(api, user?.sub ?? null, params.id) };
 };

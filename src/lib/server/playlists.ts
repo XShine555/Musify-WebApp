@@ -84,13 +84,17 @@ export async function loadPlaylistLibrary(
 	return summaries;
 }
 
-export async function loadPlaylistDetails(api: ApiClient, userId: string, playlistId: string) {
+export async function loadPlaylistDetails(
+	api: ApiClient,
+	userId: string | null,
+	playlistId: string
+) {
 	if (!isUploadIntentId(playlistId)) {
 		error(404, 'Playlist not found.');
 	}
 	const [response, ownedPlaylists, tracks] = await Promise.all([
 		api.GET('/playlists/{id}', { params: { path: { id: playlistId } }, cache: 'no-store' }),
-		loadOwnedPlaylists(api, userId),
+		userId ? loadOwnedPlaylists(api, userId) : Promise.resolve([]),
 		loadPlaylistTracks(api, playlistId)
 	]);
 	const playlist = readPlaylist(unwrapApiResponse(response));

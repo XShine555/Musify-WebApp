@@ -116,6 +116,7 @@
 					playbackAvailable: playbackAvailable !== 'false'
 				},
 				playlistId: target.dataset.playlistId || undefined,
+				queueEntryId: target.dataset.queueEntryId || undefined,
 				canRemoveFromPlaylist: target.dataset.playlistRemovable === 'true'
 			};
 		} else if (kind === 'playlist') {
@@ -467,7 +468,11 @@
 				onclick={() => dispatchAction('queue')}
 			>
 				<Icon icon={queueIcon} width="18" height="18" aria-hidden="true" />
-				<span>Add to queue</span>
+				<span
+					>{contextMenuItem.kind === 'track' && contextMenuItem.queueEntryId
+						? 'Move to end'
+						: 'Add to queue'}</span
+				>
 			</button>
 			<button
 				class="menu-action"
@@ -498,6 +503,19 @@
 				<span>Add song to a playlist</span>
 				<Icon icon={rightIcon} width="16" height="16" aria-hidden="true" />
 			</button>
+			{#if contextMenuItem.queueEntryId}
+				<button
+					class="menu-action"
+					role="menuitem"
+					tabindex="-1"
+					type="button"
+					disabled={isIllustrative}
+					onclick={() => dispatchAction('remove-from-queue')}
+				>
+					<Icon icon={deleteIcon} width="18" height="18" aria-hidden="true" />
+					<span>Remove from queue</span>
+				</button>
+			{/if}
 			{#if contextMenuItem.playlistId}
 				<button
 					class="menu-action"
@@ -676,10 +694,13 @@
 		margin-top: var(--musify-spacing-extra-small);
 	}
 	.menu-action:not(:disabled):hover,
-	.menu-action:not(:disabled):focus-visible,
 	.menu-action[aria-expanded='true'] {
 		background: var(--musify-color-bg-raised);
-		outline: none;
+	}
+	.menu-action:not(:disabled):focus-visible {
+		background: var(--musify-color-bg-raised);
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 2px;
 	}
 	.menu-action :global(svg) {
 		flex: 0 0 18px;

@@ -4,10 +4,13 @@ import type { RequestHandler } from '#route-types/api/playback/events';
 import type { components } from '#lib/api/playback-schema';
 import { getApiBaseUrl } from '#lib/server/config';
 
-type QueueSnapshot = components['schemas']['PlayBackSnapshot'];
+type QueueSnapshot = components['schemas']['PlayBackSnapshotResponse'];
+
+const TOKEN_RENEWAL_MARGIN_MS = 25_000;
+const HEARTBEAT_INTERVAL_MS = 15_000;
 
 export const GET: RequestHandler = async ({ locals, request, fetch }) => {
-	if (!locals.user || !locals.accessToken) {
+	if (!locals.user || !locals.accessToken || locals.accessTokenExpiresAt === null) {
 		error(401, 'Sign in to synchronize playback.');
 	}
 
@@ -24,6 +27,7 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 	let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
 	let isClosed = false;
 	const encoder = new TextEncoder();
+	const snapshotRequests = new AbortController();
 
 	function closeStream(exception?: unknown) {
 		if (isClosed) {
@@ -32,7 +36,9 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 
 		isClosed = true;
 		clearInterval(heartbeat);
+		clearTimeout(tokenRenewal);
 		request.signal.removeEventListener('abort', abortConnection);
+		snapshotRequests.abort();
 
 		if (exception) {
 			streamController?.error(exception);
@@ -56,7 +62,7 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 		const response = await fetch(`${apiBaseUrl}/PlayBack/Queue`, {
 			headers: { Authorization: `Bearer ${accessToken}` },
 			cache: 'no-store',
-			signal: request.signal
+			signal: snapshotRequests.signal
 		});
 
 		if (!response.ok) {
@@ -78,13 +84,20 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 		if (!isClosed && streamController) {
 			streamController.enqueue(encoder.encode(': heartbeat\n\n'));
 		}
-	}, 15000);
+	}, HEARTBEAT_INTERVAL_MS);
+
+	const tokenRenewal = setTimeout(
+		() => closeStream(),
+		Math.max(1_000, locals.accessTokenExpiresAt * 1000 - Date.now() - TOKEN_RENEWAL_MARGIN_MS)
+	);
 
 	const stream = new ReadableStream<Uint8Array>({
 		start(controller) {
 			streamController = controller;
+			controller.enqueue(encoder.encode('retry: 3000\n\n'));
 		},
 		cancel() {
+			streamController = null;
 			closeStream();
 		}
 	});
@@ -105,11 +118,10 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 		closeStream(exception ?? new Error('SignalR playback connection closed.'));
 	});
 
-	try {
-		await connection.start();
-	} catch {
+	if (request.signal.aborted) {
 		closeStream();
-		error(503, 'PlayBack synchronization is unavailable.');
+	} else {
+		void connection.start().catch(() => closeStream());
 	}
 
 	return new Response(stream, {

@@ -7,10 +7,6 @@ import { loadPlaylistTracks } from '#lib/server/library';
 import { loadOwnedPlaylists } from '#lib/server/playlists';
 
 export const GET: RequestHandler = async ({ locals, params, fetch, request }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to play playlists.');
-	}
-
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const tracks = await loadPlaylistTracks(api, params.id, request.signal);
 

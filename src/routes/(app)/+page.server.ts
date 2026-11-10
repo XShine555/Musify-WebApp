@@ -9,7 +9,7 @@ import {
 	toPlaylistCollection
 } from '#lib/data/home';
 import { toCatalogTrack } from '#lib/data/tracks';
-import { createApiClient, requireUser } from '#lib/server/api';
+import { createApiClient } from '#lib/server/api';
 import { loadHomeData } from '#lib/server/home';
 import { isLayoutPreviewEnabled } from '#lib/server/config';
 import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
@@ -48,7 +48,19 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 		return { home: createHomeLayoutFixture() };
 	}
 
-	const user = requireUser(locals, url);
+	if (!locals.user) {
+		return {
+			home: {
+				featured: null,
+				initialPlayback: null,
+				stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
+				recentTracks: [],
+				mixes: [],
+				playlists: []
+			}
+		};
+	}
+	const user = locals.user;
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const home = await loadHomeData({ api, userId: user.sub });
 
