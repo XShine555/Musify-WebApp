@@ -359,7 +359,7 @@
 			margin-top: 20px;
 			margin-bottom: 13px;
 			color: var(--musify-color-text-secondary);
-			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-extra-small);
 			font-weight: 400;
 			line-height: 15px;
@@ -391,7 +391,7 @@
 			flex-direction: column;
 			gap: var(--musify-spacing-extra-extra-small);
 			min-width: 0;
-			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+			font-family: var(--musify-font-family-dm-sans), sans-serif;
 		}
 
 		.mobile-current-details h3,
@@ -404,9 +404,9 @@
 
 		.mobile-current-details h3 {
 			color: var(--musify-color-text-primary);
-			font-size: 18px;
+			font-size: var(--musify-font-size-heading-small);
 			font-weight: 400;
-			line-height: 22px;
+			line-height: var(--musify-line-height-heading-medium);
 		}
 
 		.mobile-current-details p {
@@ -427,10 +427,10 @@
 
 		.mobile-up-next h4 {
 			color: var(--musify-color-text-primary);
-			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
-			font-size: 18px;
+			font-family: var(--musify-font-family-dm-sans), sans-serif;
+			font-size: var(--musify-font-size-heading-small);
 			font-weight: 400;
-			line-height: 22px;
+			line-height: var(--musify-line-height-heading-medium);
 		}
 
 		.mobile-up-next button {
@@ -438,7 +438,7 @@
 			border: 0;
 			background: transparent;
 			color: var(--musify-color-accent-primary);
-			font-family: Inter, var(--musify-font-family-dm-sans), sans-serif;
+			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-small);
 			font-weight: 400;
 			line-height: 17px;

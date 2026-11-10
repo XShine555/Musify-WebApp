@@ -59,7 +59,7 @@
 	.name {
 		font-size: var(--musify-font-size-medium);
 		font-weight: 500;
-		line-height: 21px;
+		line-height: var(--musify-line-height-size21);
 	}
 	.subtitle {
 		color: var(--musify-color-text-secondary);

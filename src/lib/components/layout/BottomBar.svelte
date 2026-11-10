@@ -50,9 +50,9 @@
 		align-items: center;
 		gap: 8px;
 		color: var(--musify-color-text-secondary);
-		font-size: 12px;
+		font-size: var(--musify-font-size-extra-small);
 		font-weight: 500;
-		line-height: 16px;
+		line-height: var(--musify-line-height-medium);
 		text-decoration: none;
 	}
 

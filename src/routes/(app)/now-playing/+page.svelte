@@ -297,7 +297,7 @@
 		overflow: hidden;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
-		line-height: 24px;
+		line-height: var(--musify-line-height-metric);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -364,7 +364,7 @@
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-caption);
 			font-weight: 500;
-			line-height: 16px;
+			line-height: var(--musify-line-height-medium);
 			font-variant-numeric: tabular-nums;
 		}
 
@@ -396,9 +396,9 @@
 		.mobile-queue h2 {
 			margin: 0 0 10px;
 			color: var(--musify-color-text-primary);
-			font-size: 18px;
+			font-size: var(--musify-font-size-heading-small);
 			font-weight: 400;
-			line-height: 22px;
+			line-height: var(--musify-line-height-heading-medium);
 		}
 
 		.queue-list {

@@ -290,7 +290,7 @@
 		}
 		.top-details p {
 			font-size: var(--musify-font-size-small);
-			line-height: 18px;
+			line-height: var(--musify-line-height-heading-small);
 		}
 	}
 

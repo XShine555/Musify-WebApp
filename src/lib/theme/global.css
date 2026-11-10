@@ -30,3 +30,7 @@
 :where([data-app-shell]) button:not(:disabled) {
 	cursor: pointer;
 }
+
+:where([data-app-shell]) :where(button, input, textarea, select) {
+	font-family: inherit;
+}

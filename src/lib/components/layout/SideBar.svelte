@@ -115,7 +115,7 @@
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;
-		line-height: 18px;
+		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
 	}
 

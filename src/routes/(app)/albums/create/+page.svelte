@@ -657,7 +657,7 @@
 			height: 48px;
 			color: var(--musify-color-text-primary);
 			font-weight: 500;
-			line-height: 18px;
+			line-height: var(--musify-line-height-heading-small);
 		}
 		.mobile-nav .back-link,
 		.mobile-nav .back-button {
@@ -743,13 +743,13 @@
 		.mobile-cover-picker small {
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-extra-small);
-			line-height: 20px;
+			line-height: var(--musify-line-height-large);
 		}
 		.mobile-cover-picker span {
 			color: var(--musify-color-text-primary);
 			font-size: var(--musify-font-size-medium);
 			font-weight: 500;
-			line-height: 24px;
+			line-height: var(--musify-line-height-metric);
 		}
 		:global(.mobile-cover-icon) {
 			flex: 0 0 24px;
@@ -770,7 +770,7 @@
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-label);
 			font-weight: 500;
-			line-height: 18px;
+			line-height: var(--musify-line-height-heading-small);
 		}
 		.mobile-fields input,
 		.mobile-fields textarea {
@@ -788,14 +788,14 @@
 			padding: 12px var(--musify-spacing-medium);
 			font-size: var(--musify-font-size-small);
 			font-weight: 400;
-			line-height: 20px;
+			line-height: var(--musify-line-height-large);
 		}
 		.mobile-fields textarea {
 			min-height: 160px;
 			padding: var(--musify-spacing-medium);
 			font-size: var(--musify-font-size-small);
 			font-weight: 400;
-			line-height: 20px;
+			line-height: var(--musify-line-height-large);
 			resize: none;
 		}
 		.mobile-submit {
@@ -807,9 +807,9 @@
 			background: var(--musify-color-accent-primary);
 			color: var(--musify-color-text-on-accent);
 			font: inherit;
-			font-size: 15px;
+			font-size: var(--musify-font-size-navigation);
 			font-weight: 500;
-			line-height: 20px;
+			line-height: var(--musify-line-height-large);
 		}
 		.mobile-submit:disabled {
 			opacity: 0.6;
