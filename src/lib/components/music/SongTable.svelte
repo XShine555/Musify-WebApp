@@ -106,10 +106,10 @@
 				<SearchField
 					label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
 					placeholder={collectionKind === 'favorites'
-						? 'Search your favorite songs…'
+						? 'Search your favorite songs'
 						: collectionKind === 'mix'
-							? 'Search songs in this mix…'
-							: 'Search songs in this playlist…'}
+							? 'Search songs in this mix'
+							: 'Search songs in this playlist'}
 					icon={searchIcon}
 					variant="table"
 					bind:value={query}

@@ -398,7 +398,7 @@
 			<div class="playlist-search">
 				<SearchField
 					label="Search songs in this playlist"
-					placeholder="Search this playlist…"
+					placeholder="Search this playlist"
 					icon={searchIcon}
 					variant="table"
 					bind:value={query}

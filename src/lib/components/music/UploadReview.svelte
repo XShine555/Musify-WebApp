@@ -163,7 +163,7 @@
 						<CoverImage src={draft.coverSrc} />
 					</span>
 					<span class="file-details">
-						<span class="file-title">{draft.title.trim() || 'Enter song title…'}</span>
+						<span class="file-title">{draft.title.trim() || 'Enter song title'}</span>
 						<span class="file-status" data-status={fileStatus(draft)}>{fileStatus(draft)}</span>
 					</span>
 				</button>

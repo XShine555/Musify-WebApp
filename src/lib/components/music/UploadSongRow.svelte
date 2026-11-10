@@ -107,7 +107,7 @@
 			class="title-input"
 			value={draft.title}
 			aria-label={`Title for ${draft.audio.name}`}
-			placeholder="Enter song title…"
+			placeholder="Enter song title"
 			maxlength="200"
 			{disabled}
 			oninput={(event) => saveChanges({ title: event.currentTarget.value })}

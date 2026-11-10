@@ -190,7 +190,7 @@
 				<div class="desktop-search">
 					<SearchField
 						label="Search favorite songs"
-						placeholder="Search your liked songs…"
+						placeholder="Search your liked songs"
 						icon={searchIcon}
 						variant="table"
 						bind:value={query}

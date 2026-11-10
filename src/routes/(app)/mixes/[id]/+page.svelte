@@ -68,7 +68,7 @@
 			<div class="mix-search">
 				<SearchField
 					label={`Search songs in ${data.mix.title}`}
-					placeholder="Search this mix…"
+					placeholder="Search this mix"
 					icon={searchIcon}
 					variant="table"
 					bind:value={query}
