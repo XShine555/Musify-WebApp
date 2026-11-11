@@ -24,13 +24,13 @@ The six genre color pairs and processed-status background are unbound solid fill
 - Music opens the title editor inside the row. Status and duration remain read-only. Saving existing-track metadata and author editing stay inactive because the API has no corresponding operation. No upload-create endpoint is reused for updates.
 - Upload edits local titles, covers and genres before the existing upload flow. Genre incompatibilities are respected. Local titles preserve spaces while typing and are trimmed at submission. An uncertain creation confirmation locks the draft against editing and re-submission, preventing duplicate creation.
 - Illustrative upload mode includes a small synthetic genre catalog for inspection and cannot submit files. No test files or illustrative IDs are sent to the real API.
-- Explore shows the 30 designed tags. Only genres returned as populated by the API receive active search links. Unsupported or unpopulated categories remain labels.
+- Explore shows only populated genres returned by the API, and each genre links to its song search.
 - Favorites omits collaborators, cover editing and the overflow menu. Playlist detail retains its existing edit/delete operations through the vertical overflow menu. The add-songs button is absent.
 - Album and added-date collection cells remain blank because the available collection API does not provide that information. The unavailable genre/date filters and unimplemented detail/statistics/collaborator sections remain inactive.
 
 ## Verification
 
-The running application on port 3000 serves the updated table modules. Visual and interaction checks used the same source through the existing development-only preview on port 5184, without changing the authenticated server or weakening authentication. Browser checks covered the desktop frame, a narrower desktop viewport, inline editing, draft title/cover/genre changes, incompatible genres, selection, status filters, favorites search, playlist actions, 30 Explore tags and album row actions.
+The running application on port 3000 serves the updated table modules. Visual and interaction checks used the same source through the existing development-only preview on port 5184, without changing the authenticated server or weakening authentication. Browser checks covered the desktop frame, a narrower desktop viewport, inline editing, draft title/cover/genre changes, incompatible genres, selection, status filters, favorites search, playlist actions, Explore tags and album row actions.
 
 - Svelte diagnostics: no errors or warnings.
 - Production and test-mode builds compile successfully.

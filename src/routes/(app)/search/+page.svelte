@@ -78,7 +78,7 @@
 		}
 
 		if (data.category === 'all') {
-			return !data.overview?.topResult;
+			return resultCounts.all === 0;
 		}
 
 		if (data.category === 'users') {
@@ -101,6 +101,9 @@
 		}
 		return '/search?' + parameters;
 	}
+	function canNavigateToCategory(category: string) {
+		return category === 'all' || category === 'songs' || category === 'users';
+	}
 	const filters = [
 		{ label: 'All', category: 'all' },
 		{ label: 'Songs', category: 'songs' },
@@ -108,6 +111,7 @@
 		{ label: 'Playlists', category: 'playlists' },
 		{ label: 'Users', category: 'users' }
 	] as const;
+	const availableFilters = $derived(filters.filter((filter) => resultCounts[filter.category] > 0));
 
 	$effect(() => {
 		const search = data.search;
@@ -272,8 +276,27 @@
 			{/if}
 		</header>
 
+		{#if availableFilters.length > 0}
+			<div class="filters" aria-label="Search categories">
+				{#each availableFilters as filter (filter.category)}
+					{#if filter.category === data.category || !canNavigateToCategory(filter.category)}
+						<button
+							type="button"
+							class="filter"
+							class:active={data.category === filter.category}
+							aria-current={data.category === filter.category ? 'page' : undefined}
+							disabled><GenrePill label={filter.label} variant="neutral" /></button
+						>
+					{:else}
+						<a class="filter" href={categoryHref(filter.category)}
+							><GenrePill label={filter.label} variant="neutral" /></a
+						>
+					{/if}
+				{/each}
+			</div>
+		{/if}
+
 		{#if hasNoResults}
-			{#if !data.search.genre}<div class="filters" aria-hidden="true"></div>{/if}
 			<EmptyState
 				title={hasNoGenreResults
 					? `No songs found for ${genreDisplayName(data.search.genre ?? '')}`
@@ -287,22 +310,6 @@
 				centered
 			/>
 		{:else}
-			{#if !data.search.genre}
-				<div class="filters" aria-label="Search categories">
-					{#each filters as filter (filter.category)}
-						{#if resultCounts[filter.category] > 0 && (filter.category === 'all' || filter.category === 'songs' || filter.category === 'users')}<a
-								class="filter"
-								class:active={data.category === filter.category}
-								aria-current={data.category === filter.category ? 'page' : undefined}
-								href={categoryHref(filter.category)}
-								><GenrePill label={filter.label} variant="neutral" /></a
-							>{:else}<button type="button" class="filter" disabled
-								><GenrePill label={filter.label} variant="neutral" /></button
-							>{/if}
-					{/each}
-				</div>
-			{/if}
-
 			{#if data.category === 'users'}
 				<section class="results" aria-label="User results" aria-busy={isLoading}>
 					<UserResults {users} {theme} />
@@ -313,7 +320,6 @@
 					{theme}
 					{categoryHref}
 					playbackUnavailable={data.isIllustrative}
-					showAdditionalSections={false}
 					onSelect={selectTrack}
 				/>{:else}
 				<section
@@ -449,9 +455,6 @@
 		}
 		.content.empty-results {
 			gap: var(--musify-spacing-large);
-		}
-		.content.empty-results .filters {
-			display: none;
 		}
 		.content.empty-results :global(.empty-state) {
 			height: 304px;

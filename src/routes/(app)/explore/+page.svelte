@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
-	import { exploreLayoutGenres } from '#lib/data/explore';
 	import type { PageProps } from '#route-types/(app)/explore';
 
 	let { data }: PageProps = $props();
@@ -24,13 +23,11 @@
 		<p>Discover songs to match your mood.</p>
 	</header>
 	<div class="genres" aria-label="Genres">
-		{#each exploreLayoutGenres as item (item.label)}
+		{#each data.genres as item (item.genre)}
 			<GenrePill
 				label={item.label}
 				variant="neutral"
-				href={item.genre && data.genres.some((available) => available.genre === item.genre)
-					? genreHref(item.genre)
-					: undefined}
+				href={genreHref(item.genre)}
 			/>
 		{/each}
 	</div>

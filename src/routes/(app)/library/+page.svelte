@@ -70,7 +70,7 @@
 			/>
 		</div>
 	{:else}
-		<PlaylistGallery playlists={data.library} {theme} />
+		<PlaylistGallery playlists={data.library} {theme} coverSize="small" />
 		<button
 			class="mobile-create"
 			type="button"

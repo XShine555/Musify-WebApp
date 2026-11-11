@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import { themeHref } from '#lib/theme/navigation';
 
@@ -7,8 +8,9 @@
 		playlists: readonly (PlaylistSummary & { ownerLabel?: string })[];
 		theme: 'dark' | 'light';
 		ownerPrefix?: boolean;
+		coverSize?: ArtworkSize;
 	};
-	let { playlists, theme, ownerPrefix = false }: Props = $props();
+	let { playlists, theme, ownerPrefix = false, coverSize = 'medium' }: Props = $props();
 </script>
 
 <div class="gallery" aria-label="Your playlists">
@@ -23,7 +25,7 @@
 			href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
 		>
 			<span class="cover" aria-hidden="true">
-				<CoverImage src={playlist.coverSrc} type="playlist" />
+				<CoverImage src={coverSrcAtSize(playlist.coverSrc, coverSize)} type="playlist" />
 			</span>
 			<span class="details">
 				<span class="title">{playlist.name}</span>

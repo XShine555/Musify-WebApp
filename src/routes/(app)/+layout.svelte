@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { goto, invalidate } from '$app/navigation';
+	import { goto, invalidate, onNavigate } from '$app/navigation';
 	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
 	import homeSelectedIcon from '@iconify-icons/material-symbols/home-rounded';
 	import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
@@ -38,6 +38,19 @@
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { MusicContextMenuAction, MusicContextMenuItem } from '#lib/types/music-interaction';
 	let { data, children }: LayoutProps = $props();
+	onNavigate((navigation) => {
+		if (!document.startViewTransition || navigation.shallow) {
+			return;
+		}
+
+		return new Promise<void>((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete.catch(() => {});
+			});
+		});
+	});
+
 	const playback = new PlaybackSession();
 	const playlistMutationState = $state(createPlaylistMutationState());
 	const playlistMutations = new PlaylistMutationCoordinator(playlistMutationState);
@@ -190,13 +203,16 @@
 			: []
 	);
 	const activeHref = $derived.by(() => {
+		if (isProfile || isCreatedSongs) {
+			return '';
+		}
 		if (isAlbums) {
 			return albumsHref;
 		}
 		if (isPlaylist) {
 			return '';
 		}
-		if (isLibrary || isCreatedSongs || isProfile) {
+		if (isLibrary) {
 			return libraryHref;
 		}
 		if (isUpload || isMusic) {

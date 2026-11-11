@@ -278,6 +278,16 @@
 	}
 
 	@container application (min-width: 1025px) {
+		:global([data-app-shell] .content-panel > .upload > .content.empty-state-page) {
+			gap: var(--musify-spacing-medium);
+		}
+
+		:global([data-app-shell] .content-panel > .upload > .content.empty-state-page > header) {
+			height: 60px;
+			align-items: center;
+			padding-bottom: 0;
+		}
+
 		:global([data-app-shell] .content-panel > [data-page-content].upload) {
 			overflow: hidden;
 		}

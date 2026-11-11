@@ -14,6 +14,7 @@
 	import SongTable from '#lib/components/music/SongTable.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/liked';
@@ -96,7 +97,7 @@
 				<span class="mobile-meta"
 					>{tracks.length}
 					{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length}
-						· {Math.floor(durationSeconds / 60)} min {durationSeconds % 60} s · Private{/if}</span
+						· {Math.floor(durationSeconds / 60)} min {durationSeconds % 60} s · Public{/if}</span
 				>
 			</div>
 		</header>
@@ -136,7 +137,9 @@
 							onclick={() => selectTrack(index)}
 							aria-label={`Play ${track.title} by ${track.artist}`}
 						>
-							<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
+							<span class="mobile-cover"
+								><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
+							>
 							<span class="mobile-track-info"
 								><span>{track.title}</span><small>{track.artist}</small></span
 							>
@@ -175,7 +178,7 @@
 			coverType="favorite"
 			count={tracks.length}
 			{durationSeconds}
-			visibility="Private"
+			visibility="Public"
 		/>
 		{#if tracks.length}
 			<div class="desktop-controls">
@@ -204,6 +207,7 @@
 				<div class="song-list">
 					<SongTable
 						tracks={filteredTracks}
+						coverSize="small"
 						collectionKind="favorites"
 						showToolbar={false}
 						{activeTrackId}

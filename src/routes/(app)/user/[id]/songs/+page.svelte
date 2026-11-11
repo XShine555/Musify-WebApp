@@ -60,6 +60,7 @@
 		font-size: var(--musify-font-size-label);
 		font-weight: 500;
 		line-height: var(--musify-line-height-heading-small);
+		text-decoration: none;
 	}
 
 	section {
@@ -79,9 +80,6 @@
 	@container application (max-width: 1024px) {
 		.created-songs {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
-		}
-		.created-songs a {
-			text-decoration: none;
 		}
 		.created-songs :global(.songs) {
 			gap: var(--musify-spacing-extra-small);

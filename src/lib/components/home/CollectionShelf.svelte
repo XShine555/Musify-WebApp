@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import type { MusicCollection } from '#lib/types/music';
 
 	type Props = {
@@ -42,7 +43,7 @@
 					aria-label={collection.title}
 				>
 					<span class="cover" aria-hidden="true">
-						<CoverImage src={collection.coverSrc} type="playlist" />
+						<CoverImage src={coverSrcAtSize(collection.coverSrc, 'medium')} type="playlist" />
 					</span>
 					<span class="title">{collection.title}</span>
 					<span class="subtitle">{collection.subtitle ?? ''}</span>

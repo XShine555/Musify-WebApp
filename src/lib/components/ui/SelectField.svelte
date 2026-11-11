@@ -42,7 +42,11 @@
 	label :global(svg) {
 		position: absolute;
 		right: 16px;
-		top: 15px;
+		top: 50%;
+		transform: translateY(-50%);
+		display: block;
+		width: 14px;
+		height: 14px;
 		color: var(--musify-color-icon-secondary);
 		pointer-events: none;
 	}

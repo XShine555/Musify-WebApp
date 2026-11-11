@@ -4,7 +4,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => ({
-	server: { port: 5174, strictPort: true },
+	server: { port: 5174, strictPort: true, allowedHosts: ['host.docker.internal'] },
 	preview: { port: 4174, strictPort: true },
 	plugins: [
 		tailwindcss(),

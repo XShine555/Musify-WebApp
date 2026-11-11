@@ -576,6 +576,10 @@
 		background: var(--musify-color-bg-hover);
 		outline: none;
 	}
+	.menu-row :global(svg) {
+		display: block;
+		flex-shrink: 0;
+	}
 	.playlist-action :global(svg) {
 		flex: 0 0 16px;
 		margin-left: auto;

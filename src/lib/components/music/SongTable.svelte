@@ -4,6 +4,7 @@
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 
 	import TrackIdentity from '#lib/components/music/TrackIdentity.svelte';
+	import type { ArtworkSize } from '#lib/data/artwork';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import SelectField from '#lib/components/ui/SelectField.svelte';
 	import TablePagination from '#lib/components/music/TablePagination.svelte';
@@ -16,6 +17,7 @@
 		collectionKind?: 'favorites' | 'playlist' | 'mix';
 		showRemove?: boolean;
 		showToolbar?: boolean;
+		coverSize?: ArtworkSize;
 		playlistId?: string;
 		canRemoveFromPlaylist?: boolean;
 		activeTrackId?: string | null;
@@ -29,6 +31,7 @@
 		collectionKind = 'favorites',
 		showRemove = true,
 		showToolbar = true,
+		coverSize = 'medium',
 		playlistId,
 		canRemoveFromPlaylist = false,
 		activeTrackId = null,
@@ -95,7 +98,7 @@
 						if (!playbackUnavailable) onSelect(index);
 					}}
 				>
-					<TrackIdentity {track} density="compact" />
+					<TrackIdentity {track} density="compact" {coverSize} />
 				</button>
 			{/each}
 		</div>
@@ -171,7 +174,7 @@
 										if (!playbackUnavailable) onSelect(index);
 									}}
 								>
-									<TrackIdentity {track} density="compact" />
+									<TrackIdentity {track} density="compact" {coverSize} />
 								</button>
 							</td>
 							<td class="album" aria-label="Album unavailable">-</td>

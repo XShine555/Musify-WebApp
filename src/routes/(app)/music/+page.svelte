@@ -14,6 +14,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 	import SongVisualEditor from '#lib/components/music/SongVisualEditor.svelte';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { ManagedTrack } from '#lib/types/music';
@@ -169,6 +170,7 @@
 				<div class="desktop-table">
 					<ManagedSongTable
 						tracks={filteredTracks}
+						availableGenres={data.genres}
 						playbackUnavailable={data.isIllustrative}
 						{selectedTrackId}
 						onPlay={playTrack}
@@ -187,7 +189,9 @@
 							data-track-id={track.id}
 							data-playback-available={canPlay(track)}
 						>
-							<span class="mobile-cover"><CoverImage src={track.coverSrc} /></span>
+							<span class="mobile-cover"
+								><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
+							>
 							<span class="mobile-title">{track.title}</span>
 							<button
 								class="mobile-song-edit"
@@ -222,7 +226,12 @@
 </div>
 
 {#if mobileEditedTrack}
-	<SongVisualEditor track={mobileEditedTrack} onClose={() => (mobileEditedTrack = null)} />
+	<SongVisualEditor
+		availableGenres={data.genres}
+		isIllustrative={data.isIllustrative}
+		track={mobileEditedTrack}
+		onClose={() => (mobileEditedTrack = null)}
+	/>
 {/if}
 
 <style>

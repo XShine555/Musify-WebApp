@@ -37,7 +37,7 @@
 					onclick={() => onSelect(track.id)}
 					aria-label={`Play ${track.title} by ${track.artist}`}
 				>
-					<TrackIdentity {track} />
+					<TrackIdentity {track} coverSize="small" />
 				</button>
 			{/each}
 		</div>

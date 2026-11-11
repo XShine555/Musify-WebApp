@@ -79,6 +79,12 @@
 		text-align: left;
 		cursor: pointer;
 	}
+	.menu button :global(svg) {
+		display: block;
+		flex: 0 0 16px;
+		width: 16px;
+		height: 16px;
+	}
 	.menu button:hover:not(:disabled),
 	.menu button:focus-visible {
 		background: var(--musify-color-bg-hover);

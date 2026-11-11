@@ -7,6 +7,7 @@
 	import '#lib/theme/fonts.css';
 	import '#lib/theme/scrollbars.css';
 	import '#lib/theme/content-panels.css';
+	import '#lib/theme/page-transitions.css';
 
 	type Props = {
 		theme?: 'dark' | 'light';
@@ -181,6 +182,7 @@
 		min-height: 0;
 		min-width: 0;
 		overflow: auto;
+		view-transition-name: musify-page-content;
 	}
 	.content-area {
 		--musify-page-gutter: 38px;

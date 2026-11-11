@@ -35,7 +35,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 		return {
 			category,
 			search,
-			overview: category === 'all' ? overview : null,
+			overview,
 			userSearch: null
 		};
 	}

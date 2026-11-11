@@ -22,6 +22,11 @@
 	const snapshot = $derived(playback.snapshot);
 	const initialPlayback = $derived(data.illustrativePlayback);
 	const currentTrack = $derived(snapshot?.currentTrack ?? initialPlayback?.tracks[0] ?? null);
+	const currentTrackCoverSrc = $derived(
+		currentTrack
+			? `/api/tracks/${encodeURIComponent(currentTrack.id)}/cover?size=large`
+			: undefined
+	);
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
@@ -104,7 +109,7 @@
 
 	<div class="track-stage">
 		<div class="artwork">
-			<CoverImage src={currentTrack?.coverSrc} loading="eager" type="song" />
+			<CoverImage src={currentTrackCoverSrc} loading="eager" type="song" />
 		</div>
 		{#if currentTrack}
 			<div class="track-metadata">

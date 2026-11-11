@@ -180,7 +180,7 @@
 		</div>
 	</div>
 
-	<div class="device">
+	<div class="device" class:unauthenticated={!isAuthenticated}>
 		{#if isAuthenticated}
 			<IconButton
 				label="Play on this device"
@@ -398,6 +398,15 @@
 	.volume-range {
 		flex: 1;
 		min-width: 0;
+	}
+
+	.device.unauthenticated {
+		flex-basis: 152px;
+	}
+
+	.device.unauthenticated .volume-range {
+		flex: 0 1 112px;
+		max-width: 112px;
 	}
 
 	@container application (max-width: 1024px) {

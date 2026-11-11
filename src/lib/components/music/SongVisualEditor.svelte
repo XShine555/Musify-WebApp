@@ -1,16 +1,67 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { invalidate } from '$app/navigation';
 
+	import { saveTrackDraft } from '#lib/music/save';
+	import { isGenre, type GenreOption } from '#lib/data/upload';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import type { ManagedTrack } from '#lib/types/music';
 
-	let { track, onClose }: { track: ManagedTrack; onClose: () => void } = $props();
+	let {
+		track,
+		onClose,
+		availableGenres,
+		isIllustrative
+	}: {
+		track: ManagedTrack;
+		onClose: () => void;
+		availableGenres: readonly GenreOption[];
+		isIllustrative: boolean;
+	} = $props();
 
 	let title = $state(untrack(() => track.title));
 	let genres = $state(untrack(() => [...track.genres]));
-	let isExplicit = $state(false);
+	let cover = $state<File | null>(null);
+	let isSaving = $state(false);
+	let failure = $state('');
+	const hasRequiredMetadata = $derived(title.trim().length > 0 && genres.length > 0);
 	let coverPreview = $state<string | null>(null);
 	let coverInput: HTMLInputElement;
+
+	function close() {
+		if (!isSaving) {
+			onClose();
+		}
+	}
+
+	async function save() {
+		if (isSaving || isIllustrative || !hasRequiredMetadata) {
+			return;
+		}
+		isSaving = true;
+		failure = '';
+		try {
+			if (!genres.every(isGenre)) {
+				throw new Error('Select valid genres.');
+			}
+			await saveTrackDraft({
+				request: fetch,
+				track,
+				title,
+				genres,
+				availableGenres,
+				cover,
+				signal: new AbortController().signal,
+				isIllustrative
+			});
+			await invalidate('app:music');
+			onClose();
+		} catch (error) {
+			failure = error instanceof Error ? error.message : 'The song could not be saved.';
+		} finally {
+			isSaving = false;
+		}
+	}
 
 	function removeGenre(genre: string) {
 		genres = genres.filter((item) => item !== genre);
@@ -22,6 +73,7 @@
 			return;
 		}
 
+		cover = file;
 		const reader = new FileReader();
 		reader.onload = () => {
 			if (typeof reader.result === 'string') {
@@ -36,14 +88,14 @@
 <svelte:window
 	onkeydown={(event) => {
 		if (event.key === 'Escape') {
-			onClose();
+			close();
 		}
 	}}
 />
 
 <div class="editor" role="dialog" aria-modal="true" aria-labelledby="editor-title">
 	<header>
-		<button type="button" class="cancel" onclick={onClose}>Cancel</button>
+		<button type="button" class="cancel" disabled={isSaving} onclick={close}>Cancel</button>
 		<h1 id="editor-title">Edit song</h1>
 		<span aria-hidden="true"></span>
 	</header>
@@ -52,7 +104,7 @@
 			<input
 				bind:this={coverInput}
 				type="file"
-				accept="image/*"
+				accept="image/jpeg,image/png"
 				onchange={chooseCover}
 				aria-label="Choose cover artwork"
 				hidden
@@ -79,26 +131,34 @@
 							variant="neutral-rounded"
 							onRemove={() => removeGenre(genre)}
 						/>{/each}
-					<button class="add-genre" type="button" aria-label="Add genre">+ Add</button>
+					<select
+						aria-label="Add genre"
+						value=""
+						onchange={(event) => {
+							const genre = event.currentTarget.value;
+							if (genre && !genres.includes(genre)) {
+								genres = [...genres, genre];
+							}
+							event.currentTarget.value = '';
+						}}
+						><option value="">+ Add</option
+						>{#each availableGenres.filter((option) => !genres.includes(option.genre)) as option}<option
+								value={option.genre}>{option.genre}</option
+							>{/each}</select
+					>
 				</div>
-			</div>
-			<div class="field">
-				<span>Explicit content</span><label class="explicit"
-					>Contains explicit content<input
-						type="checkbox"
-						bind:checked={isExplicit}
-						role="switch"
-					/></label
-				>
 			</div>
 		</div>
 	</div>
 	<footer>
+		{#if failure}<p role="alert">{failure}</p>{/if}
 		<button
 			type="button"
 			class="save"
-			disabled
-			title="Saving existing songs is not supported by the API">Save changes</button
+			disabled={isSaving || isIllustrative || !hasRequiredMetadata}
+			onclick={save}
+			title={isIllustrative ? 'Illustrative songs cannot be saved.' : 'Save song metadata'}
+			>{isSaving ? 'Saving...' : 'Save changes'}</button
 		>
 	</footer>
 </div>
@@ -213,8 +273,7 @@
 		font-weight: 400;
 		line-height: var(--musify-line-height-heading-small);
 	}
-	.fields > label > input,
-	.explicit {
+	.fields > label > input {
 		box-sizing: border-box;
 		min-height: 48px;
 		padding: 0 var(--musify-spacing-medium);
@@ -237,8 +296,8 @@
 		color: var(--musify-color-text-primary);
 		padding-right: var(--musify-spacing-small);
 	}
-	.genre-input .add-genre {
-		width: 48px;
+	.genre-input select {
+		min-width: 80px;
 		min-width: 48px;
 		padding: 0;
 		border: 0;
@@ -248,44 +307,6 @@
 		font-size: var(--musify-font-size-small);
 		font-weight: 500;
 		line-height: var(--musify-line-height-large);
-	}
-	.explicit {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		color: var(--musify-color-text-secondary);
-		font-weight: 400;
-		font-size: var(--musify-font-size-label);
-		line-height: var(--musify-line-height-heading-small);
-	}
-	.explicit input {
-		appearance: none;
-		flex: 0 0 52px;
-		height: 28px;
-		margin: 0;
-		border-radius: 14px;
-		background: var(--musify-color-border-subtle);
-		cursor: pointer;
-	}
-	.explicit input::before {
-		content: '';
-		display: block;
-		width: 22px;
-		height: 22px;
-		margin: 3px;
-		border-radius: 50%;
-		background: var(--musify-color-text-primary);
-		transition: transform 120ms ease;
-	}
-	.explicit input:checked {
-		background: var(--musify-color-accent-primary);
-	}
-	.explicit input:checked::before {
-		transform: translateX(24px);
-	}
-	.explicit input:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
 	}
 	footer {
 		flex: 0 0 96px;
@@ -302,5 +323,11 @@
 		color: var(--musify-color-text-on-accent);
 		font-size: var(--musify-font-size-navigation);
 		font-weight: 500;
+	}
+	.save:disabled {
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-secondary);
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 </style>

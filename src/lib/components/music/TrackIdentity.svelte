@@ -1,17 +1,21 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
 	import type { PlaybackTrack } from '#lib/types/music';
 
 	type Props = {
 		track: PlaybackTrack;
 		density?: 'compact' | 'card';
+		coverSize?: ArtworkSize;
 	};
 
-	let { track, density = 'card' }: Props = $props();
+	let { track, density = 'card', coverSize = 'medium' }: Props = $props();
 </script>
 
 <span class="identity" class:compact={density === 'compact'}>
-	<span class="cover" aria-hidden="true"><CoverImage src={track.coverSrc} /></span>
+	<span class="cover" aria-hidden="true"
+		><CoverImage src={coverSrcAtSize(track.coverSrc, coverSize)} /></span
+	>
 	<span class="details">
 		<span class="title">{track.title}</span>
 		<span class="artist">{track.artist}</span>

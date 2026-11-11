@@ -144,6 +144,7 @@
 
 <style>
 	.profile-page {
+		--musify-section-background: var(--musify-color-bg-surface);
 		box-sizing: border-box;
 		height: 100%;
 		overflow: auto;
@@ -159,7 +160,7 @@
 		gap: var(--musify-spacing-large);
 		padding: var(--musify-spacing-large);
 		min-height: 196px;
-		background: var(--musify-section-background, var(--musify-color-bg-surface));
+		background: var(--musify-color-bg-raised);
 		border-radius: var(--musify-radius-large);
 	}
 	.identity-row {

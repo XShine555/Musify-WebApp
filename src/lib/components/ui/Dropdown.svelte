@@ -380,6 +380,10 @@
 		color: var(--musify-color-icon-secondary);
 		transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
 	}
+	.trigger :global(svg) {
+		display: block;
+		flex-shrink: 0;
+	}
 	.trigger.is-open .chevron {
 		transform: rotate(180deg);
 	}

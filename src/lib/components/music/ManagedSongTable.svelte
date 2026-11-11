@@ -1,18 +1,25 @@
 <script lang="ts">
+	import { invalidate } from '$app/navigation';
+	import { saveTrackDraft } from '#lib/music/save';
+	import { isGenre, type GenreOption } from '#lib/data/upload';
 	import Icon from '@iconify/svelte';
 	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
 	import addIcon from '@iconify-icons/material-symbols/add-rounded';
 
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
+	import { genreDisplayName } from '#lib/data/genre-display';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import StatusBadge from '#lib/components/music/StatusBadge.svelte';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { describeProcessingStatus } from '#lib/data/music';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { ManagedTrack } from '#lib/types/music';
 
 	type Props = {
 		tracks: readonly ManagedTrack[];
+		availableGenres: readonly GenreOption[];
 		playbackUnavailable: boolean;
 		selectedTrackId: string | null;
 		onPlay: (track: ManagedTrack) => void;
@@ -20,9 +27,83 @@
 		onCloseEdit: () => void;
 	};
 
-	let { tracks, playbackUnavailable, selectedTrackId, onPlay, onEdit, onCloseEdit }: Props =
-		$props();
+	let {
+		tracks,
+		availableGenres,
+		playbackUnavailable,
+		selectedTrackId,
+		onPlay,
+		onEdit,
+		onCloseEdit
+	}: Props = $props();
 	let editedTitle = $state('');
+	let editedGenres = $state<string[]>([]);
+	let editedCover = $state<File | null>(null);
+	let coverPreview = $state<string | null>(null);
+	let isSaving = $state(false);
+	let failure = $state('');
+	const hasRequiredMetadata = $derived(editedTitle.trim().length > 0 && editedGenres.length > 0);
+	function closeEditor() {
+		if (!isSaving) {
+			onCloseEdit();
+		}
+	}
+	function chooseCover(event: Event) {
+		const file = (event.currentTarget as HTMLInputElement).files?.[0];
+		if (!file) {
+			return;
+		}
+		editedCover = file;
+		const reader = new FileReader();
+		reader.onload = () => {
+			if (typeof reader.result === 'string') {
+				coverPreview = reader.result;
+			}
+		};
+		reader.readAsDataURL(file);
+	}
+	async function save(track: ManagedTrack) {
+		if (isSaving || playbackUnavailable || !hasRequiredMetadata) {
+			return;
+		}
+		isSaving = true;
+		failure = '';
+		try {
+			if (!editedGenres.every(isGenre)) {
+				throw new Error('Select valid genres.');
+			}
+			await saveTrackDraft({
+				request: fetch,
+				track,
+				title: editedTitle,
+				genres: editedGenres,
+				availableGenres,
+				cover: editedCover,
+				signal: new AbortController().signal,
+				isIllustrative: playbackUnavailable
+			});
+			await invalidate('app:music');
+			onCloseEdit();
+		} catch (error) {
+			failure = error instanceof Error ? error.message : 'The song could not be saved.';
+		} finally {
+			isSaving = false;
+		}
+	}
+
+	const genreDropdownOptions = $derived(
+		availableGenres.map((option) => ({
+			value: option.genre,
+			label: genreDisplayName(option.genre),
+			disabled:
+				editedGenres.includes(option.genre) ||
+				option.incompatibleWith.some((genre) => editedGenres.includes(genre)) ||
+				availableGenres.some(
+					(other) =>
+						editedGenres.includes(other.genre) && other.incompatibleWith.includes(option.genre)
+				)
+		}))
+	);
 
 	const STATUS_TONES = {
 		Completed: 'ready',
@@ -38,7 +119,14 @@
 	});
 
 	function openEditor(track: ManagedTrack) {
+		if (isSaving) {
+			return;
+		}
 		editedTitle = track.title;
+		editedGenres = [...track.genres];
+		editedCover = null;
+		coverPreview = null;
+		failure = '';
 		onEdit(track);
 	}
 
@@ -49,7 +137,10 @@
 	}
 
 	function handleTrackClick(event: MouseEvent, track: ManagedTrack) {
-		if (event.target instanceof Element && event.target.closest('button, input, a')) {
+		if (
+			event.target instanceof Element &&
+			event.target.closest('button, input, select, label, a')
+		) {
 			return;
 		}
 		if (canPlay(track)) {
@@ -68,7 +159,10 @@
 	}
 
 	function handleCompactPointerUp(event: PointerEvent) {
-		if (!(event.target instanceof Element) || event.target.closest('button, input, a')) {
+		if (
+			!(event.target instanceof Element) ||
+			event.target.closest('button, input, select, label, a')
+		) {
 			return;
 		}
 		const row = event.target.closest<HTMLElement>('.compact-row');
@@ -105,9 +199,38 @@
 	}
 </script>
 
+{#snippet artwork(track: ManagedTrack, editing: boolean)}
+	{#if editing}<label class="cover cover-picker" title="Choose cover artwork">
+			<input
+				type="file"
+				accept="image/jpeg,image/png"
+				aria-label="Choose cover artwork"
+				disabled={isSaving}
+				onchange={chooseCover}
+				hidden
+			/>
+			<CoverImage src={coverPreview ?? coverSrcAtSize(track.coverSrc, 'small')} />
+		</label>{:else}<span class="cover"><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span>{/if}
+{/snippet}
+{#snippet genrePicker()}
+	<Dropdown
+		label="Add genre"
+		variant="music"
+		options={genreDropdownOptions}
+		disabled={isSaving || !genreDropdownOptions.some((option) => !option.disabled)}
+		onSelect={(genre) => {
+			if (genreDropdownOptions.some((option) => option.value === genre && !option.disabled)) {
+				editedGenres = [...editedGenres, genre];
+			}
+		}}
+	>
+		{#snippet trigger()}<Icon icon={addIcon} width="14" height="14" aria-hidden="true" />{/snippet}
+	</Dropdown>
+{/snippet}
 <svelte:window onpointerup={handleCompactPointerUp} onkeydown={handleCompactKeydown} />
 
 <div class="managed-song-table">
+	{#if failure}<p role="alert">{failure}</p>{/if}
 	<div class="table-scroll">
 		<table aria-label="Your uploaded songs">
 			<colgroup>
@@ -147,7 +270,7 @@
 						onclick={(event) => handleTrackClick(event, track)}
 						onkeydown={(event) => handleTrackKeydown(event, track)}
 					>
-						<td><span class="cover"><CoverImage src={track.coverSrc} /></span></td>
+						<td>{@render artwork(track, editing)}</td>
 						<td>
 							{#if editing}
 								<input
@@ -157,7 +280,7 @@
 									bind:value={editedTitle}
 									onkeydown={(event) => {
 										if (event.key === 'Escape') {
-											onCloseEdit();
+											closeEditor();
 										}
 									}}
 								/>
@@ -179,17 +302,15 @@
 						>
 						<td class="genres"
 							><div class="tags">
-								{#each track.genres as genre (genre)}<GenrePill
+								{#each editing ? editedGenres : track.genres as genre (genre)}<GenrePill
 										label={genre}
 										variant="neutral-rounded"
-									/>{/each}{#if editing}<button
-										class="icon-action"
-										type="button"
-										aria-label="Add genre"
-										disabled
-										title="Genre editing is not supported by the API"
-										><Icon icon={addIcon} width="14" height="14" /></button
-									>{/if}
+										onRemove={editing
+											? () => {
+													editedGenres = editedGenres.filter((item) => item !== genre);
+												}
+											: undefined}
+									/>{/each}{#if editing}{@render genrePicker()}{/if}
 							</div></td
 						>
 						<td
@@ -207,10 +328,15 @@
 									<button
 										class="save"
 										type="button"
-										disabled
-										title="Saving existing songs is not supported by the API">Save</button
+										disabled={isSaving || playbackUnavailable || !hasRequiredMetadata}
+										onclick={() => save(track)}
+										title={playbackUnavailable
+											? 'Illustrative songs cannot be saved.'
+											: 'Save song metadata'}>Save</button
 									>
-									<button class="cancel" type="button" onclick={onCloseEdit}>Cancel</button>
+									<button class="cancel" type="button" disabled={isSaving} onclick={closeEditor}
+										>Cancel</button
+									>
 								{:else}
 									<button
 										class="icon-action"
@@ -255,7 +381,7 @@
 				<div class="compact-primary-line">
 					{#if editing}
 						<div class="compact-edit-song">
-							<span class="cover"><CoverImage src={track.coverSrc} /></span>
+							{@render artwork(track, editing)}
 							<div class="compact-song-text">
 								<input
 									class="title-input"
@@ -264,7 +390,7 @@
 									bind:value={editedTitle}
 									onkeydown={(event) => {
 										if (event.key === 'Escape') {
-											onCloseEdit();
+											closeEditor();
 										}
 									}}
 								/>
@@ -283,7 +409,7 @@
 						</div>
 					{:else}
 						<div class="compact-song">
-							<span class="cover"><CoverImage src={track.coverSrc} /></span>
+							{@render artwork(track, editing)}
 							<span class="compact-song-text">
 								<span class="song-title" title={track.title}>{track.title}</span>
 								<span class="compact-artist" title={track.artist}>{track.artist}</span>
@@ -292,17 +418,18 @@
 					{/if}
 
 					<div class="tags compact-tags compact-genres">
-						{#each track.genres as genre (genre)}
-							<GenrePill label={genre} variant="neutral-rounded" />
+						{#each editing ? editedGenres : track.genres as genre (genre)}
+							<GenrePill
+								label={genre}
+								variant="neutral-rounded"
+								onRemove={editing
+									? () => {
+											editedGenres = editedGenres.filter((item) => item !== genre);
+										}
+									: undefined}
+							/>
 						{/each}
-						{#if editing}<button
-								class="icon-action"
-								type="button"
-								aria-label="Add genre"
-								disabled
-								title="Genre editing is not supported by the API"
-								><Icon icon={addIcon} width="14" height="14" /></button
-							>{/if}
+						{#if editing}{@render genrePicker()}{/if}
 					</div>
 
 					<StatusBadge
@@ -316,10 +443,15 @@
 							<button
 								class="save"
 								type="button"
-								disabled
-								title="Saving existing songs is not supported by the API">Save</button
+								disabled={isSaving || playbackUnavailable || !hasRequiredMetadata}
+								onclick={() => save(track)}
+								title={playbackUnavailable
+									? 'Illustrative songs cannot be saved.'
+									: 'Save song metadata'}>Save</button
 							>
-							<button class="cancel" type="button" onclick={onCloseEdit}>Cancel</button>
+							<button class="cancel" type="button" disabled={isSaving} onclick={closeEditor}
+								>Cancel</button
+							>
 						{:else}
 							<button
 								class="icon-action"
@@ -349,6 +481,9 @@
 </div>
 
 <style>
+	.cover-picker {
+		cursor: pointer;
+	}
 	.managed-song-table {
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		box-sizing: border-box;
@@ -692,5 +827,11 @@
 		.compact-tags {
 			justify-content: flex-start;
 		}
+	}
+	.save:disabled {
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-secondary);
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 </style>

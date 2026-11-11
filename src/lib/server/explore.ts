@@ -34,5 +34,3 @@ export async function loadExplore(api: ReturnType<typeof createTypedApiClient>) 
 
 	return genres.map((item) => ({ genre: item.genre, label: genreLabel(item.genre) }));
 }
-
-export { exploreLayoutGenres } from '#lib/data/explore';

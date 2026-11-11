@@ -1,10 +1,8 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
 	import { onMount, tick, untrack } from 'svelte';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import closeIcon from '@iconify-icons/material-symbols/close';
 	import {
 		describePlaylistCover,
 		validateDescriptionChange,
@@ -132,13 +130,6 @@
 		<header>
 			<h2 id="playlist-editor-heading">{heading}</h2>
 			<p>Add a cover and your playlist details.</p>
-			<button
-				class="close"
-				type="button"
-				aria-label="Close playlist editor"
-				disabled={busy}
-				onclick={onClose}><Icon icon={closeIcon} width="24" height="24" /></button
-			>
 		</header>
 
 		<div class="content">
@@ -240,9 +231,6 @@
 		background: var(--musify-modal-backdrop);
 		backdrop-filter: blur(3px);
 	}
-	header {
-		position: relative;
-	}
 	h2,
 	p {
 		margin: 0;
@@ -267,14 +255,6 @@
 		font: inherit;
 		color: inherit;
 		background: transparent;
-	}
-	.close {
-		position: absolute;
-		right: 0;
-		top: -2px;
-		display: grid;
-		place-items: center;
-		color: var(--musify-color-text-secondary);
 	}
 	.content {
 		display: grid;

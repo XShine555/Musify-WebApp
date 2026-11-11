@@ -134,25 +134,25 @@
 	>
 	<td
 		><div class="tags">
-				<div class="genre-list">
-					{#each draft.tags as genre (genre)}<GenrePill
-							label={genre}
-							variant="neutral-rounded"
-							{disabled}
-							onRemove={() => removeGenre(genre)}
-						/>{/each}
-				</div>
-				<Dropdown
-					label={`Add genre to ${draft.title || draft.audio.name}`}
-					variant="music"
-					options={genreDropdownOptions}
-					disabled={disabled || !genreDropdownOptions.some((option) => !option.disabled)}
-					onSelect={addGenre}
-				>
-					{#snippet trigger()}
-						<Icon icon={addIcon} width="14" height="14" aria-hidden="true" />
-					{/snippet}
-				</Dropdown>
+			<div class="genre-list">
+				{#each draft.tags as genre (genre)}<GenrePill
+						label={genre}
+						variant="neutral-rounded"
+						{disabled}
+						onRemove={() => removeGenre(genre)}
+					/>{/each}
+			</div>
+			<Dropdown
+				label={`Add genre to ${draft.title || draft.audio.name}`}
+				variant="music"
+				options={genreDropdownOptions}
+				disabled={disabled || !genreDropdownOptions.some((option) => !option.disabled)}
+				onSelect={addGenre}
+			>
+				{#snippet trigger()}
+					<Icon icon={addIcon} width="14" height="14" aria-hidden="true" />
+				{/snippet}
+			</Dropdown>
 		</div></td
 	>
 	<td
@@ -242,6 +242,9 @@
 	tr:hover .cover {
 		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
 	}
+	tr:focus-within .cover {
+		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
+	}
 	.title-input {
 		box-sizing: border-box;
 		width: 100%;
@@ -262,10 +265,10 @@
 	.title-input::placeholder {
 		color: var(--musify-color-text-secondary);
 	}
-	tr:focus-within .title-input {
-		background: var(--musify-color-bg-elevated);
-	}
 	tr:hover .title-input {
+		background: var(--musify-color-bg-row-hover-content);
+	}
+	tr:focus-within .title-input {
 		background: var(--musify-color-bg-row-hover-content);
 	}
 	.tags {
@@ -296,16 +299,16 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	tr:focus-within {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
-	}
-	tr:focus-within .author {
-		background: var(--musify-color-bg-elevated);
-	}
 	tr:hover {
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
 	}
 	tr:hover .author {
+		background: var(--musify-color-bg-row-hover-content);
+	}
+	tr:focus-within {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
+	}
+	tr:focus-within .author {
 		background: var(--musify-color-bg-row-hover-content);
 	}
 	.icon-action {

@@ -1,4 +1,5 @@
-import { error } from '@sveltejs/kit';
+import { createTrackApiClient, updateTrack } from '#lib/server/tracks';
+import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from '#route-types/api/tracks/[id]';
 
 import { createApiClient } from '#lib/server/api';
@@ -25,4 +26,23 @@ export const DELETE: RequestHandler = async ({ locals, request, url, fetch, para
 	}
 
 	return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
+};
+
+export const PUT: RequestHandler = async ({ locals, request, url, fetch, params }) => {
+	if (!locals.user) {
+		error(401, 'Sign in to edit songs.');
+	}
+	if (request.headers.get('origin') !== url.origin) {
+		error(403, 'Invalid request origin.');
+	}
+	let body: unknown;
+	try {
+		body = await request.json();
+	} catch {
+		error(400, 'Invalid song details.');
+	}
+	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
+	return json(await updateTrack(api, params.id, body), {
+		headers: { 'Cache-Control': 'private, no-store' }
+	});
 };

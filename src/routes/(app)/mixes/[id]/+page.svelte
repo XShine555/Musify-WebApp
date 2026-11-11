@@ -82,6 +82,7 @@
 			<div class="song-list">
 				<SongTable
 					tracks={filteredTracks}
+					coverSize="small"
 					collectionKind="mix"
 					showToolbar={false}
 					showRemove={false}
@@ -187,6 +188,14 @@
 		padding: 40px;
 	}
 	@container application (min-width: 1025px) {
+		:global([data-app-shell] .content-panel) > .mix-detail[data-page-content] {
+			gap: var(--musify-spacing-small);
+			padding-bottom: var(--musify-spacing-large);
+		}
+		.mix-controls {
+			flex-basis: 56px;
+			padding-block: var(--musify-spacing-minimal) 6px;
+		}
 		.song-list {
 			display: flex;
 			flex-direction: column;
@@ -197,12 +206,16 @@
 		.mix-detail {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
+		.mix-detail > :global(header) {
+			box-sizing: border-box;
+			padding: var(--musify-spacing-extra-small);
+		}
 		.mix-controls {
 			flex: 0 0 124px;
 			flex-direction: column;
 			align-items: stretch;
 			justify-content: flex-start;
-			gap: var(--musify-spacing-small);
+			gap: 12px;
 		}
 		.mix-controls.empty-controls {
 			flex-basis: 64px;

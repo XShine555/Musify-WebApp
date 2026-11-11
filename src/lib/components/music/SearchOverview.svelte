@@ -64,7 +64,7 @@
 						if (topResult) onSelect(topResult.id);
 					}}
 				>
-					<Icon icon={playArrowIcon} width="20" height="20" />
+					<Icon icon={playArrowIcon} width="24" height="24" />
 				</button>
 			</div>
 		</section>{/if}
@@ -188,7 +188,8 @@
 		align-items: center;
 		gap: var(--musify-spacing-large);
 		height: 180px;
-		padding: var(--musify-spacing-medium);
+		padding: var(--musify-spacing-medium) var(--musify-spacing-extra-large)
+			var(--musify-spacing-medium) var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-card-background, var(--musify-color-bg-surface));
 	}
@@ -237,10 +238,10 @@
 	.play-control {
 		position: relative;
 		display: grid;
-		flex: 0 0 48px;
+		flex: 0 0 56px;
 		place-items: center;
-		width: 48px;
-		height: 48px;
+		width: 56px;
+		height: 56px;
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
@@ -265,7 +266,8 @@
 		}
 		.top-result {
 			height: 148px;
-			padding: var(--musify-spacing-medium);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-large)
+				var(--musify-spacing-medium) var(--musify-spacing-medium);
 			gap: 0;
 			justify-content: space-between;
 		}

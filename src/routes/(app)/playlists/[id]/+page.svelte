@@ -564,6 +564,15 @@
 	.control-delete {
 		color: var(--musify-color-status-error);
 	}
+	.control-edit {
+		background: transparent;
+	}
+	.control-edit:not(:disabled) {
+		cursor: pointer;
+	}
+	.control-edit:hover:not(:disabled) {
+		background: var(--musify-color-bg-raised);
+	}
 	.control-play:disabled,
 	.control-edit:disabled,
 	.control-delete:disabled {
@@ -641,12 +650,10 @@
 		.control-delete {
 			height: 48px;
 		}
-		.control-edit,
 		.control-delete {
 			position: relative;
 			background: transparent;
 		}
-		.control-edit::before,
 		.control-delete::before {
 			position: absolute;
 			inset: 4px 0;
@@ -654,7 +661,11 @@
 			background: var(--musify-color-bg-raised);
 			content: '';
 		}
-		.control-edit :global(svg),
+		.control-edit {
+			flex-basis: 48px;
+			width: 48px;
+			height: 48px;
+		}
 		.control-delete :global(svg) {
 			position: relative;
 			z-index: 1;
