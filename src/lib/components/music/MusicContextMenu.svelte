@@ -7,6 +7,7 @@
 	import deleteIcon from '@iconify-icons/ant-design/delete-outlined';
 	import shareIcon from '@iconify-icons/ant-design/share-alt-outlined';
 	import playNextIcon from '@iconify-icons/material-symbols/format-list-bulleted-add';
+	import addToPlaylistIcon from '@iconify-icons/material-symbols/playlist-add';
 	import queueIcon from '@iconify-icons/material-symbols/playlist-play';
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
@@ -500,8 +501,9 @@
 				onfocus={clearPickerCloseTimer}
 				onclick={openPlaylistPicker}
 			>
-				<span>Add song to a playlist</span>
-				<Icon icon={rightIcon} width="16" height="16" aria-hidden="true" />
+				<Icon icon={addToPlaylistIcon} width="18" height="18" aria-hidden="true" />
+				<span>Add to playlist</span>
+				<Icon icon={rightIcon} width="14" height="14" aria-hidden="true" />
 			</button>
 			{#if contextMenuItem.queueEntryId}
 				<button
@@ -639,7 +641,7 @@
 		{#if contextMenuItem.kind === 'track' && isPlaylistPickerOpen}
 			<PlaylistPicker
 				{playlists}
-				ariaLabel="Add song to a playlist"
+				ariaLabel="Add to playlist"
 				anchorPosition={contextMenuPosition}
 				{isIllustrative}
 				{pendingPlaylistId}
@@ -707,7 +709,7 @@
 		color: var(--musify-color-icon-secondary);
 	}
 	.menu-action[aria-haspopup='menu'] :global(svg:last-child) {
-		flex: 0 0 16px;
+		flex: 0 0 14px;
 		margin-left: auto;
 	}
 	.menu-action:disabled {
