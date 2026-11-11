@@ -33,6 +33,7 @@
 
 	type Props = {
 		track: PlaybackTrack | null;
+		isAuthenticated: boolean;
 		durationSeconds: number;
 		positionSeconds?: number;
 		volume?: number;
@@ -51,6 +52,7 @@
 
 	let {
 		track,
+		isAuthenticated,
 		durationSeconds,
 		positionSeconds = $bindable(0),
 		volume = $bindable(1),
@@ -106,13 +108,15 @@
 			<span class="title">{track?.title ?? ''}</span>
 			<span class="artist">{track?.artist ?? ''}</span>
 		</div>
-		<LikeButton
-			trackId={track?.id}
-			{isLiked}
-			label={isLiked ? 'Unlike track' : 'Like track'}
-			onLike={actions.onLike}
-			disabled={likePending || !track}
-		/>
+		{#if isAuthenticated}
+			<LikeButton
+				trackId={track?.id}
+				{isLiked}
+				label={isLiked ? 'Unlike track' : 'Like track'}
+				onLike={actions.onLike}
+				disabled={likePending || !track}
+			/>
+		{/if}
 	</div>
 
 	<div class="playback">
@@ -177,12 +181,14 @@
 	</div>
 
 	<div class="device">
-		<IconButton
-			label="Play on this device"
-			icon={desktopWindowsOutlineRoundedIcon}
-			disabled={pendingActions || queueUnavailable}
-			onclick={actions.onDevice}
-		/>
+		{#if isAuthenticated}
+			<IconButton
+				label="Play on this device"
+				icon={desktopWindowsOutlineRoundedIcon}
+				disabled={pendingActions || queueUnavailable}
+				onclick={actions.onDevice}
+			/>
+		{/if}
 		<IconButton
 			label={isMuted ? 'Unmute' : 'Mute'}
 			icon={volumeIcon}
@@ -200,12 +206,14 @@
 				oninput={handleVolumeInput}
 			/>
 		</div>
-		<IconButton
-			label="Open queue"
-			icon={queueMusicIcon}
-			disabled={!track || queueUnavailable}
-			onclick={actions.onQueue}
-		/>
+		{#if isAuthenticated}
+			<IconButton
+				label="Open queue"
+				icon={queueMusicIcon}
+				disabled={!track || queueUnavailable}
+				onclick={actions.onQueue}
+			/>
+		{/if}
 	</div>
 </footer>
 

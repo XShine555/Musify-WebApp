@@ -593,6 +593,7 @@
 	{#snippet player()}
 		<PlayerBar
 			track={currentTrack}
+			isAuthenticated={hasAuthenticatedSession}
 			durationSeconds={snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0}
 			positionSeconds={snapshot?.positionSeconds ?? initialPlayback?.positionSeconds ?? 0}
 			volume={snapshot?.volume ?? initialPlayback?.volume ?? 1}
