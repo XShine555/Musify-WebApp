@@ -281,6 +281,7 @@
 		min-height: 44px;
 	}
 	.filter-selects {
+		--musify-dropdown-background: var(--musify-control-background, var(--musify-color-bg-dropdown));
 		display: grid;
 		grid-template-columns: repeat(2, 200px);
 		gap: var(--musify-spacing-medium);

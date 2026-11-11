@@ -4,6 +4,7 @@
 	import closeIcon from '@iconify-icons/material-symbols/close';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import GenrePill from '#lib/components/music/GenrePill.svelte';
 	import StatusBadge from '#lib/components/music/StatusBadge.svelte';
 	import { uploadStatus, type UploadDraft } from '#lib/upload/controller.ts';
@@ -65,18 +66,24 @@
 		);
 	}
 
-	function addGenre(event: Event) {
-		const select = event.currentTarget as HTMLSelectElement;
-		const option = genres.find((item) => item.genre === select.value);
+	function addGenre(genre: string) {
+		const option = genres.find((item) => item.genre === genre);
 		if (option && canAddGenre(option)) {
 			saveChanges({ tags: [...draft.tags, option.genre] });
 		}
-		select.value = '';
 	}
 
 	function removeGenre(genre: Genre) {
 		saveChanges({ tags: draft.tags.filter((item) => item !== genre) });
 	}
+
+	const genreDropdownOptions = $derived(
+		genres.map((option) => ({
+			value: option.genre,
+			label: genreDisplayName(option.genre),
+			disabled: !canAddGenre(option)
+		}))
+	);
 </script>
 
 <tr>
@@ -127,24 +134,25 @@
 	>
 	<td
 		><div class="tags">
-			{#each draft.tags as genre (genre)}<GenrePill
-					label={genre}
-					variant="neutral-rounded"
-					{disabled}
-					onRemove={() => removeGenre(genre)}
-				/>{/each}<label class="add-genre"
-				><Icon icon={addIcon} width="14" height="14" /><select
-					aria-label={`Add genre to ${draft.title || draft.audio.name}`}
-					disabled={disabled || !genres.some(canAddGenre)}
-					value=""
-					onchange={addGenre}
-					><option value="" disabled>Add genre</option
-					>{#each genres as option (option.genre)}<option
-							value={option.genre}
-							disabled={!canAddGenre(option)}>{genreDisplayName(option.genre)}</option
-						>{/each}</select
-				></label
-			>
+				<div class="genre-list">
+					{#each draft.tags as genre (genre)}<GenrePill
+							label={genre}
+							variant="neutral-rounded"
+							{disabled}
+							onRemove={() => removeGenre(genre)}
+						/>{/each}
+				</div>
+				<Dropdown
+					label={`Add genre to ${draft.title || draft.audio.name}`}
+					variant="music"
+					options={genreDropdownOptions}
+					disabled={disabled || !genreDropdownOptions.some((option) => !option.disabled)}
+					onSelect={addGenre}
+				>
+					{#snippet trigger()}
+						<Icon icon={addIcon} width="14" height="14" aria-hidden="true" />
+					{/snippet}
+				</Dropdown>
 		</div></td
 	>
 	<td
@@ -231,6 +239,9 @@
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;
 	}
+	tr:hover .cover {
+		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
+	}
 	.title-input {
 		box-sizing: border-box;
 		width: 100%;
@@ -251,9 +262,11 @@
 	.title-input::placeholder {
 		color: var(--musify-color-text-secondary);
 	}
-	tr:hover .title-input,
 	tr:focus-within .title-input {
 		background: var(--musify-color-bg-elevated);
+	}
+	tr:hover .title-input {
+		background: var(--musify-color-bg-row-hover-content);
 	}
 	.tags {
 		display: flex;
@@ -261,8 +274,15 @@
 		justify-content: flex-end;
 		width: 100%;
 		min-width: 0;
-		overflow-x: auto;
 		gap: 8px;
+	}
+	.genre-list {
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		min-width: 0;
+		gap: 8px;
+		overflow-x: auto;
 	}
 	.tags :global(.genre-pill[data-variant='neutral-rounded']) {
 		padding-right: var(--musify-spacing-small);
@@ -276,13 +296,17 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	tr:hover,
 	tr:focus-within {
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
 	}
-	tr:hover .author,
 	tr:focus-within .author {
 		background: var(--musify-color-bg-elevated);
+	}
+	tr:hover {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
+	}
+	tr:hover .author {
+		background: var(--musify-color-bg-row-hover-content);
 	}
 	.icon-action {
 		display: inline-flex;
@@ -300,27 +324,8 @@
 		height: 20px;
 		flex-basis: 20px;
 	}
-	.add-genre {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		width: 20px;
-		height: 20px;
-		min-width: 20px;
-		color: var(--musify-color-text-secondary);
-	}
-	.add-genre select {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		opacity: 0;
-		cursor: pointer;
-	}
 	button:focus-visible,
-	input:focus-visible,
-	.add-genre:focus-within {
+	input:focus-visible {
 		outline: 2px solid var(--musify-color-accent-primary);
 		outline-offset: 2px;
 	}

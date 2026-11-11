@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import { tick } from 'svelte';
 	import Icon from '@iconify/svelte';
@@ -15,6 +16,8 @@
 		options?: readonly DropdownOption[];
 		value?: string;
 		disabled?: boolean;
+		trigger?: Snippet;
+		onSelect?: (value: string) => void;
 	};
 
 	let {
@@ -22,7 +25,9 @@
 		variant = 'default',
 		options = [],
 		value = $bindable(''),
-		disabled = false
+		disabled = false,
+		trigger,
+		onSelect
 	}: Props = $props();
 	let rootElement = $state<HTMLDivElement>();
 	let triggerElement = $state<HTMLButtonElement>();
@@ -155,7 +160,11 @@
 			return;
 		}
 
-		value = option.value;
+		if (onSelect) {
+			onSelect(option.value);
+		} else {
+			value = option.value;
+		}
 		closeMenu(true);
 	}
 
@@ -243,12 +252,19 @@
 	});
 </script>
 
-<div class="dropdown" data-variant={variant} class:is-open={isOpen} bind:this={rootElement}>
+<div
+	class="dropdown"
+	data-variant={variant}
+	class:is-open={isOpen}
+	class:icon-trigger={trigger}
+	bind:this={rootElement}
+>
 	<button
 		class="trigger"
 		class:is-open={isOpen}
+		class:icon-trigger={trigger}
 		type="button"
-		aria-label={`${label}: ${displayValue}`}
+		aria-label={trigger ? label : `${label}: ${displayValue}`}
 		aria-haspopup="listbox"
 		aria-expanded={isOpen}
 		aria-controls={isOpen ? menuId : undefined}
@@ -257,10 +273,14 @@
 		onclick={toggleMenu}
 		onkeydown={handleTriggerKeydown}
 	>
-		<span class="value">{displayValue}</span>
-		<span class="chevron" aria-hidden="true">
-			<Icon icon={expandMoreIcon} width="24" height="24" />
-		</span>
+		{#if trigger}
+			{@render trigger()}
+		{:else}
+			<span class="value">{displayValue}</span>
+			<span class="chevron" aria-hidden="true">
+				<Icon icon={expandMoreIcon} width="24" height="24" />
+			</span>
+		{/if}
 	</button>
 	{#if isOpen}
 		<div class="menu" in:menuTransition out:menuTransition>
@@ -382,8 +402,8 @@
 		padding: var(--musify-spacing-extra-small);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
-		background: var(--musify-color-bg-dropdown);
-		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);
+		background: var(--musify-dropdown-background, var(--musify-color-bg-dropdown));
+		box-shadow: none;
 	}
 	.options {
 		flex: 1 1 auto;
@@ -436,19 +456,29 @@
 		text-align: left;
 		cursor: pointer;
 	}
+	.dropdown[data-variant='music'] .option {
+		background: transparent;
+	}
 	.option + .option {
 		margin-top: var(--musify-spacing-extra-small);
 	}
 	.option:hover:not(:disabled),
 	.option:focus-visible:not(:disabled) {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-hover);
 		outline: none;
 	}
 	.option.selected,
 	.option.selected:hover,
 	.option.selected:focus-visible {
-		background: var(--musify-color-bg-hover);
+		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
+	}
+	.dropdown[data-variant='music'] .option.selected {
+		background: var(--musify-color-bg-raised);
+	}
+	.dropdown[data-variant='music'] .option.selected:hover,
+	.dropdown[data-variant='music'] .option.selected:focus-visible {
+		background: var(--musify-color-bg-raised);
 	}
 	.option:disabled {
 		cursor: not-allowed;
@@ -460,8 +490,30 @@
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
 	}
-
 	.dropdown[data-variant='music'] .options {
 		max-height: min(320px, 50vh);
+	}
+	.dropdown.icon-trigger {
+		width: 20px;
+		flex: 0 0 20px;
+	}
+	.trigger.icon-trigger {
+		justify-content: center;
+		width: 20px;
+		min-width: 20px;
+		height: 20px;
+		padding: 0;
+		background: transparent;
+		color: var(--musify-color-text-secondary);
+	}
+	.trigger.icon-trigger:focus-visible {
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 2px;
+	}
+	.dropdown.icon-trigger .menu {
+		left: auto;
+		right: 0;
+		width: 220px;
+		max-width: min(280px, calc(100vw - 32px));
 	}
 </style>

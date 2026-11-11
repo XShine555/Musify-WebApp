@@ -120,11 +120,11 @@
 	}
 
 	.playlist-link:hover {
-		background: var(--musify-color-bg-hover);
+		background: var(--musify-color-bg-sidebar-hover);
 	}
 
 	.playlist-link[aria-current='page'] {
-		background: var(--musify-card-background, var(--musify-color-bg-raised));
+		background: var(--musify-color-bg-sidebar-selected);
 		color: var(--musify-color-text-secondary);
 	}
 

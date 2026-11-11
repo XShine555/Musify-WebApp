@@ -129,7 +129,7 @@
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-dropdown);
-		box-shadow: 0 8px 17px rgb(0 0 0 / 18%);
+		box-shadow: none;
 	}
 	.menu a,
 	.menu button {

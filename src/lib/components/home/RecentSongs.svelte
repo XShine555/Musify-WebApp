@@ -105,11 +105,11 @@
 	}
 
 	button:focus-visible {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-hover);
 	}
 	@media (hover: hover) and (pointer: fine) {
 		button:hover {
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-hover);
 		}
 	}
 

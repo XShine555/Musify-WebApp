@@ -117,8 +117,8 @@
 	--musify-color-bg-sidebar: var(--musify-neutral-900);
 	--musify-color-bg-player: var(--musify-neutral-900);
 	--musify-color-bg-surface: var(--musify-neutral-800);
-	--musify-color-bg-raised: #141416;
-	--musify-color-bg-on-raised: #1a1a1d;
+	--musify-color-bg-raised: #18181b;
+	--musify-color-bg-on-raised: #222227;
 	--musify-color-text-primary: #dedfd9;
 	--musify-color-text-secondary: var(--musify-neutral-400);
 	--musify-color-text-on-accent: var(--musify-neutral-950);
@@ -134,8 +134,11 @@
 	--musify-color-status-processed: #5ad89c;
 	--musify-color-cover-placeholder-blue: #a0c8e6;
 	--musify-color-bg-image-placeholder: #222227;
-	--musify-color-bg-hover: var(--musify-neutral-750);
+	--musify-color-bg-hover: #1b1b1f;
 	--musify-color-bg-elevated: #1e1e21;
+	--musify-color-bg-row-hover-content: var(--musify-neutral-700);
+	--musify-color-bg-sidebar-hover: var(--musify-color-bg-raised);
+	--musify-color-bg-sidebar-selected: var(--musify-color-bg-hover);
 	--musify-color-bg-dropdown: var(--musify-color-bg-elevated);
 }
 
@@ -202,7 +205,7 @@
 	--musify-color-bg-player: #fafafa;
 	--musify-color-bg-surface: #f6f6f6;
 	--musify-color-bg-raised: #efefef;
-	--musify-color-bg-on-raised: #e7e7e7;
+	--musify-color-bg-on-raised: #e5e5e5;
 	--musify-color-text-primary: #1a1a1a;
 	--musify-color-text-secondary: #595959;
 	--musify-color-text-on-accent: #ffffff;
@@ -218,7 +221,10 @@
 	--musify-color-status-processed: #217346;
 	--musify-color-cover-placeholder-blue: #d0d0d0;
 	--musify-color-bg-image-placeholder: #d0d0d0;
-	--musify-color-bg-hover: #e7e7e7;
+	--musify-color-bg-hover: #e1e1e1;
 	--musify-color-bg-elevated: #f0f0f0;
+	--musify-color-bg-row-hover-content: var(--musify-color-bg-elevated);
+	--musify-color-bg-sidebar-hover: var(--musify-color-bg-hover);
+	--musify-color-bg-sidebar-selected: var(--musify-color-bg-raised);
 	--musify-color-bg-dropdown: #ffffff;
 }

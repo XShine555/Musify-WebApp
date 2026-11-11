@@ -443,6 +443,14 @@
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
 	}
+	tr:hover .cover,
+	tr:focus-within .cover,
+	tr.editing .cover,
+	.compact-row:hover .cover,
+	.compact-row:focus-within .cover,
+	.compact-row.editing .cover {
+		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
+	}
 	.song-title {
 		display: block;
 		overflow: hidden;
@@ -461,6 +469,9 @@
 		gap: var(--musify-spacing-extra-small);
 		min-width: 0;
 	}
+	.tags:hover :global(.genre-pill[data-variant='neutral-rounded']) {
+		background: var(--musify-color-bg-row-hover-content);
+	}
 	.author {
 		box-sizing: border-box;
 		max-width: 100%;
@@ -471,18 +482,29 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	tr:hover,
-	tr:focus-within,
-	tr.editing {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
-	}
 	tr:hover .author,
 	tr:focus-within .author,
 	tr.editing .author,
 	.compact-row:hover .author,
 	.compact-row:focus-within .author,
 	.compact-row.editing .author {
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-row-hover-content);
+	}
+	tr:hover,
+	tr:focus-within,
+	tr.editing,
+	.compact-row:hover,
+	.compact-row:focus-within,
+	.compact-row.editing {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
+	}
+	tr:hover .title-input,
+	tr:focus-within .title-input,
+	tr.editing .title-input,
+	.compact-row:hover .title-input,
+	.compact-row:focus-within .title-input,
+	.compact-row.editing .title-input {
+		background: var(--musify-color-bg-row-hover-content);
 	}
 	time {
 		white-space: nowrap;
@@ -580,11 +602,6 @@
 		.compact-row:focus-within,
 		.compact-row.editing {
 			background: var(--musify-color-bg-on-raised);
-		}
-		.compact-row:hover,
-		.compact-row:focus-within,
-		.compact-row.editing {
-			--musify-genre-pill-neutral-background: var(--musify-color-bg-elevated);
 		}
 		.compact-primary-line {
 			display: grid;

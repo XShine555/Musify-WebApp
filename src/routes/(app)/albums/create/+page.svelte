@@ -579,7 +579,7 @@
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font: inherit;
-		font-size: var(--musify-font-size-small);
+		font-size: var(--musify-font-size-extra-small);
 		line-height: var(--musify-line-height-heading-small);
 	}
 	.search :global(svg) {
