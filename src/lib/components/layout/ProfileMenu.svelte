@@ -89,7 +89,7 @@
 			</nav>
 		{/if}
 	{:else}
-		<a class="trigger guest-trigger" href={profileHref}>{displayName}</a>
+		<a class="trigger guest-trigger" href={profileHref} data-sveltekit-reload>{displayName}</a>
 	{/if}
 </div>
 

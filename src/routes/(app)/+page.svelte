@@ -95,7 +95,7 @@
 						description="No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
 						icon={searchIcon}
 						actionLabel="Iniciar sesión"
-						actionHref="/auth/login?returnTo=%2F"
+						onAction={() => window.location.assign('/auth/login?returnTo=%2F')}
 					/>
 				</div>
 			{:else}

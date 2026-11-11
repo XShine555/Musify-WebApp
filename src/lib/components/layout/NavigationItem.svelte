@@ -26,6 +26,7 @@
 <a
 	{...attributes}
 	href={disabled ? undefined : href}
+	data-sveltekit-reload={href.startsWith('/auth/login') ? '' : undefined}
 	aria-disabled={disabled || undefined}
 	tabindex={disabled ? -1 : undefined}
 	aria-current={state === 'active' ? 'page' : undefined}

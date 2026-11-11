@@ -20,7 +20,11 @@
 
 <nav aria-label={navigationLabel}>
 	{#each links as link (link.id)}
-		<a href={link.href} aria-current={link.active ? 'page' : undefined}>
+		<a
+			href={link.href}
+			data-sveltekit-reload={link.href.startsWith('/auth/login') ? '' : undefined}
+			aria-current={link.active ? 'page' : undefined}
+		>
 			<Icon icon={link.icon} width="24" height="24" aria-hidden="true" />
 			<span>{link.label}</span>
 		</a>

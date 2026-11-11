@@ -332,7 +332,9 @@
 
 	function runContextMenuAction(item: MusicContextMenuItem, action: MusicContextMenuAction) {
 		if (!data.user && !data.isIllustrative && action !== 'play') {
-			void goto('/auth/login?returnTo=' + encodeURIComponent(page.url.pathname + page.url.search));
+			window.location.assign(
+				'/auth/login?returnTo=' + encodeURIComponent(page.url.pathname + page.url.search)
+			);
 			return;
 		}
 		if (item.kind === 'playlist' && (action === 'play-next' || action === 'queue')) {
