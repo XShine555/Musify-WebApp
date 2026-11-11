@@ -3,11 +3,17 @@
 	import { page } from '$app/state';
 	import { goto, invalidate } from '$app/navigation';
 	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
+	import homeSelectedIcon from '@iconify-icons/material-symbols/home-rounded';
 	import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
+	import compassSelectedIcon from '@iconify-icons/material-symbols/explore-rounded';
 	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
+	import uploadSelectedIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
 	import copyPlusIcon from '@iconify-icons/material-symbols/create-new-folder-outline-rounded';
+	import copyPlusSelectedIcon from '@iconify-icons/material-symbols/create-new-folder-rounded';
 	import libraryIcon from '@iconify-icons/material-symbols/library-music-outline-rounded';
+	import librarySelectedIcon from '@iconify-icons/material-symbols/library-music-rounded';
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+	import heartSelectedIcon from '@iconify-icons/material-symbols/favorite-rounded';
 	import userRoundIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 
 	import AppShell from '#lib/components/layout/AppShell.svelte';
@@ -128,12 +134,36 @@
 	const homeHref = $derived(themeHref('/', theme));
 	const musicHref = $derived(themeHref('/music', theme));
 	const primaryLinks = $derived([
-		{ id: 'home', label: 'Home', href: homeHref, icon: homeIcon },
-		{ id: 'explore', label: 'Explore', href: exploreHref, icon: compassIcon },
+		{
+			id: 'home',
+			label: 'Home',
+			href: homeHref,
+			icon: homeIcon,
+			activeIcon: homeSelectedIcon
+		},
+		{
+			id: 'explore',
+			label: 'Explore',
+			href: exploreHref,
+			icon: compassIcon,
+			activeIcon: compassSelectedIcon
+		},
 		...(hasAuthenticatedSession
 			? [
-					{ id: 'music', label: 'Music', href: musicHref, icon: uploadIcon },
-					{ id: 'albums', label: 'Albums', href: albumsHref, icon: copyPlusIcon }
+					{
+						id: 'music',
+						label: 'Music',
+						href: musicHref,
+						icon: uploadIcon,
+						activeIcon: uploadSelectedIcon
+					},
+					{
+						id: 'albums',
+						label: 'Albums',
+						href: albumsHref,
+						icon: copyPlusIcon,
+						activeIcon: copyPlusSelectedIcon
+					}
 				]
 			: [])
 	]);
@@ -146,9 +176,16 @@
 						id: 'library',
 						label: 'Your library',
 						href: libraryHref,
-						icon: libraryIcon
+						icon: libraryIcon,
+						activeIcon: librarySelectedIcon
 					},
-					{ id: 'favorites', label: 'Favorites', href: favoritesHref, icon: heartIcon }
+					{
+						id: 'favorites',
+						label: 'Favorites',
+						href: favoritesHref,
+						icon: heartIcon,
+						activeIcon: heartSelectedIcon
+					}
 				]
 			: []
 	);

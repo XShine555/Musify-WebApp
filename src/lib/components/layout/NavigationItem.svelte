@@ -7,11 +7,20 @@
 		label: string;
 		href: string;
 		icon: IconifyIcon;
+		activeIcon?: IconifyIcon;
 		state?: 'active' | 'default';
 		disabled?: boolean;
 	};
 
-	let { label, href, icon, state = 'default', disabled = false, ...attributes }: Props = $props();
+	let {
+		label,
+		href,
+		icon,
+		activeIcon,
+		state = 'default',
+		disabled = false,
+		...attributes
+	}: Props = $props();
 </script>
 
 <a
@@ -21,7 +30,16 @@
 	tabindex={disabled ? -1 : undefined}
 	aria-current={state === 'active' ? 'page' : undefined}
 >
-	<span class="icon"><Icon {icon} width="24" height="24" aria-hidden="true" /></span>
+	<span class="icon">
+		<span class="icon-layer icon-outline"
+			><Icon {icon} width="24" height="24" aria-hidden="true" /></span
+		>
+		{#if activeIcon}
+			<span class="icon-layer icon-filled"
+				><Icon icon={activeIcon} width="24" height="24" aria-hidden="true" /></span
+			>
+		{/if}
+	</span>
 	<span class="label">{label}</span>
 </a>
 
@@ -54,9 +72,39 @@
 	}
 
 	.icon {
-		display: flex;
-		flex-shrink: 0;
+		position: relative;
+		display: block;
+		flex: 0 0 24px;
+		width: 24px;
+		height: 24px;
 		color: inherit;
+	}
+
+	.icon-layer {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: opacity 220ms ease-in-out;
+	}
+
+	.icon-filled {
+		opacity: 0;
+	}
+
+	a[aria-current='page'] .icon-outline {
+		opacity: 0;
+	}
+
+	a[aria-current='page'] .icon-filled {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.icon-layer {
+			transition: none;
+		}
 	}
 
 	.label {
