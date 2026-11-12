@@ -563,14 +563,17 @@
 	}
 	.control-delete {
 		color: var(--musify-color-status-error);
+		background: transparent;
 	}
 	.control-edit {
 		background: transparent;
 	}
-	.control-edit:not(:disabled) {
+	.control-edit:not(:disabled),
+	.control-delete:not(:disabled) {
 		cursor: pointer;
 	}
-	.control-edit:hover:not(:disabled) {
+	.control-edit:hover:not(:disabled),
+	.control-delete:hover:not(:disabled) {
 		background: var(--musify-color-bg-raised);
 	}
 	.control-play:disabled,
@@ -651,24 +654,12 @@
 			height: 48px;
 		}
 		.control-delete {
-			position: relative;
 			background: transparent;
-		}
-		.control-delete::before {
-			position: absolute;
-			inset: 4px 0;
-			border-radius: 50%;
-			background: var(--musify-color-bg-raised);
-			content: '';
 		}
 		.control-edit {
 			flex-basis: 48px;
 			width: 48px;
 			height: 48px;
-		}
-		.control-delete :global(svg) {
-			position: relative;
-			z-index: 1;
 		}
 		.songs.empty {
 			height: auto;
