@@ -46,11 +46,7 @@
 	}
 
 	function goBack() {
-		if (
-			typeof window !== 'undefined' &&
-			window.history.length > 1 &&
-			document.referrer.startsWith(window.location.origin)
-		) {
+		if (typeof window !== 'undefined' && window.history.length > 1) {
 			window.history.back();
 		} else {
 			void goto('/');
