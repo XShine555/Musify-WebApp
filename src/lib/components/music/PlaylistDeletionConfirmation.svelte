@@ -1,6 +1,4 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import closeIcon from '@iconify-icons/material-symbols/close';
 	import Button from '#lib/components/ui/Button.svelte';
 
 	type Props = {
@@ -41,13 +39,6 @@
 		<section>
 			<header>
 				<h2 id="playlist-deletion-heading">Delete {playlistName}?</h2>
-				<button
-					class="close"
-					type="button"
-					aria-label="Close delete playlist dialog"
-					disabled={isBusy}
-					onclick={onClose}><Icon icon={closeIcon} width="24" height="24" /></button
-				>
 			</header>
 
 			<p id="playlist-deletion-description">
@@ -106,7 +97,6 @@
 		display: flex;
 		min-height: 28px;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--musify-spacing-extra-small);
 	}
 	h2,
@@ -125,15 +115,6 @@
 	}
 	button {
 		font: inherit;
-	}
-	.close {
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		border: 0;
-		padding: 0;
-		background: transparent;
-		color: var(--musify-color-text-secondary);
 	}
 	footer {
 		display: flex;
