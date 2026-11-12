@@ -564,6 +564,7 @@
 			tracks={upcomingTracks}
 			entryIds={snapshot?.entryIds.slice(snapshot.currentIndex + 1) ?? []}
 			isIllustrative={data.isIllustrative}
+			nowPlayingHref={themeHref('/now-playing', theme)}
 			onClear={() => playback.controller?.clearUpcoming()}
 			isLiked={Boolean(playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))}
 			likePending={data.isIllustrative ||

@@ -17,6 +17,7 @@
 		isLiked: boolean;
 		onClose: () => void;
 		onLike: () => void;
+		nowPlayingHref: string;
 		likePending?: boolean;
 	};
 
@@ -29,6 +30,7 @@
 		isLiked,
 		onClose,
 		onLike,
+		nowPlayingHref,
 		likePending = false
 	}: Props = $props();
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
@@ -49,9 +51,9 @@
 		</div>
 	</div>
 
-	<div class="current-cover">
+	<a class="current-cover" href={nowPlayingHref} aria-label="Open now playing">
 		<CoverImage src={currentTrack.coverSrc} loading="eager" />
-	</div>
+	</a>
 	<div class="current-details">
 		<div class="current-text">
 			<h3>{currentTrack.title}</h3>
@@ -67,9 +69,9 @@
 	</div>
 	<div class="mobile-now-playing-label">Now playing</div>
 	<div class="mobile-current-track">
-		<div class="mobile-current-cover">
+		<a class="mobile-current-cover" href={nowPlayingHref} aria-label="Open now playing">
 			<CoverImage src={currentTrack.coverSrc} loading="eager" />
-		</div>
+		</a>
 		<div class="mobile-current-details">
 			<h3>{currentTrack.title}</h3>
 			<p>{currentTrack.artist}</p>
@@ -169,10 +171,22 @@
 	}
 
 	.current-cover {
+		display: block;
 		height: 247px;
 		overflow: hidden;
 		border-radius: 15px;
 		background: var(--musify-color-bg-image-placeholder);
+	}
+	.current-cover,
+	.mobile-current-cover {
+		color: inherit;
+		cursor: pointer;
+		text-decoration: none;
+	}
+	.current-cover:focus-visible,
+	.mobile-current-cover:focus-visible {
+		outline: 2px solid var(--musify-color-accent-primary);
+		outline-offset: 3px;
 	}
 
 	.current-text,
@@ -378,6 +392,7 @@
 		}
 
 		.mobile-current-cover {
+			display: block;
 			flex: 0 0 96px;
 			width: 96px;
 			height: 96px;
