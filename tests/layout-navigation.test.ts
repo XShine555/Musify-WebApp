@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+
+import { resolveAppRouteMetadata, resolveProfilePresentation } from '#lib/layout/navigation.ts';
+
+function resolveRoute(
+	pathname: string,
+	options: Partial<Parameters<typeof resolveAppRouteMetadata>[0]> = {}
+) {
+	return resolveAppRouteMetadata({
+		url: new URL(`${pathname}?theme=light`, 'https://musify.test'),
+		hasUser: true,
+		userId: 'user 123',
+		isIllustrative: false,
+		hasProfile: false,
+		hasCreatedSongs: false,
+		uploadSubtitle: null,
+		...options
+	});
+}
+
+describe('application route metadata', () => {
+	it.each([
+		['home', '/', '/?theme=light', 'Your soundtrack starts here.'],
+		[
+			'explore',
+			'/explore',
+			'/explore?theme=light',
+			'Explore new sounds and find your next favorite song.'
+		],
+		['search', '/search', '/explore?theme=light', 'Find songs, albums, playlists and users.'],
+		['favorites', '/liked', '/liked?theme=light', 'Your favorite songs, always close at hand.'],
+		['library', '/library', '/library?theme=light', 'Your playlists, organized in one place.'],
+		[
+			'music',
+			'/music',
+			'/music?theme=light',
+			'Organize your songs and keep your music close at hand.'
+		],
+		['upload', '/upload', '/music?theme=light', 'Review your files before continuing.'],
+		['albums', '/albums', '/albums?theme=light', 'All your albums in one place.'],
+		['album creation', '/albums/create', '/albums?theme=light', 'Shape your new album.'],
+		['mix detail', '/mixes/mix-1', '/?theme=light', 'Enjoy the songs in this mix.'],
+		['playlist detail', '/playlists/playlist-1', '', 'Enjoy the songs in this playlist.']
+	])('maps %s to its current navigation and heading', (_label, path, activeHref, subtitle) => {
+		const route = resolveRoute(path, {
+			playlistId: path === '/playlists/playlist-1' ? 'playlist-1' : undefined
+		});
+
+		expect(route.activeHref).toBe(activeHref);
+		expect(route.subtitle).toBe(subtitle);
+	});
+
+	it('keeps contextual bottom navigation active on detail and profile routes', () => {
+		const playlist = resolveRoute('/playlists/playlist-1', { playlistId: 'playlist-1' });
+		const mix = resolveRoute('/mixes/mix-1');
+		const profile = resolveRoute('/user/owner', { hasProfile: true });
+		const createdSongs = resolveRoute('/user/owner/songs', {
+			hasCreatedSongs: true,
+			createdSongsCreatorName: 'Ari Vale'
+		});
+
+		expect(playlist.activePlaylistId).toBe('playlist-1');
+		expect(playlist.bottomNavigation.playlists).toBe(true);
+		expect(mix.bottomNavigation.home).toBe(true);
+		expect(profile.bottomNavigation.profile).toBe(true);
+		expect(createdSongs.bottomNavigation.playlists).toBe(true);
+		expect(createdSongs.subtitle).toBe('All songs published by Ari Vale.');
+		expect(resolveRoute('/user/owner/songs', { hasCreatedSongs: true }).subtitle).toBe(
+			'Songs published by this user.'
+		);
+		expect(
+			resolveRoute('/user/owner/songs', {
+				hasCreatedSongs: true,
+				createdSongsCreatorName: '   '
+			}).subtitle
+		).toBe('Songs published by this user.');
+	});
+
+	it('uses the upload heading context and keeps login preview behavior', () => {
+		const upload = resolveRoute('/upload', { uploadSubtitle: 'Select a file to continue.' });
+		const loginPreview = resolveRoute('/', {
+			hasUser: false,
+			userId: null,
+			isIllustrative: true,
+			url: new URL('https://musify.test/?homeState=no-login&theme=light')
+		});
+
+		expect(upload.subtitle).toBe('Select a file to continue.');
+		expect(loginPreview.isNoLoginPreview).toBe(true);
+		expect(loginPreview.isEmptyHomePreview).toBe(true);
+		expect(loginPreview.hasAuthenticatedSession).toBe(false);
+		expect(loginPreview.hrefs.profile).toBe('/auth/login?returnTo=%2F');
+	});
+
+	it('keeps the authenticated profile destination encoded and theme-aware', () => {
+		const route = resolveRoute('/library', { userId: 'owner/with space' });
+
+		expect(route.hrefs.profile).toBe('/user/owner%2Fwith%20space?theme=light');
+		expect(route.hasAuthenticatedSession).toBe(true);
+	});
+
+	it('uses a trimmed profile name or email for the signed-in greeting', () => {
+		expect(
+			resolveProfilePresentation({ name: '  Sign in  ', email: 'person@example.test' }, true)
+		).toEqual({
+			displayName: 'Sign in',
+			greeting: 'Hello, Sign in',
+			initials: 'SI'
+		});
+		expect(
+			resolveProfilePresentation({ name: '  ', email: ' person@example.test ' }, true).greeting
+		).toBe('Hello, person@example.test');
+		expect(
+			resolveProfilePresentation({ name: 'Taylor Vale', email: 'taylor@example.test' }, false)
+		).toEqual({ displayName: 'Sign in', greeting: '', initials: '?' });
+	});
+});

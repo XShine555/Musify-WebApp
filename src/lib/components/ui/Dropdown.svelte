@@ -1,9 +1,10 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import { tick } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import expandMoreIcon from '@iconify-icons/material-symbols/expand-more';
+
+	import { menuTransition } from '#lib/utils/menu-transition.ts';
 
 	type DropdownOption = {
 		value: string;
@@ -32,31 +33,13 @@
 	let rootElement = $state<HTMLDivElement>();
 	let triggerElement = $state<HTMLButtonElement>();
 	let menuElement = $state<HTMLDivElement>();
-	let optionsClientHeight = $state(0);
-	let optionsScrollHeight = $state(0);
-	let optionsScrollTop = $state(0);
 	let activeOptionIndex = $state(-1);
 	let selectMenuOpen = $state(false);
-	let scrollbarDragStart: { pointerY: number; scrollTop: number } | null = null;
 	const menuId = $props.id();
 	const selectedOptionIndex = $derived(options.findIndex((option) => option.value === value));
 	const selectedOption = $derived(options[selectedOptionIndex]);
 	const displayValue = $derived(selectedOption?.label ?? options[0]?.label ?? '');
 	const isOpen = $derived(selectMenuOpen);
-	const scrollbarThumbHeight = $derived(
-		optionsScrollHeight > 0
-			? Math.min(
-					optionsClientHeight,
-					Math.max(20, (optionsClientHeight * optionsClientHeight) / optionsScrollHeight)
-				)
-			: 0
-	);
-	const scrollbarThumbTop = $derived(
-		optionsScrollHeight > optionsClientHeight && optionsClientHeight > 0
-			? (optionsScrollTop / (optionsScrollHeight - optionsClientHeight)) *
-					(optionsClientHeight - scrollbarThumbHeight)
-			: 0
-	);
 
 	function findEnabledOption(startIndex: number, direction: 1 | -1) {
 		for (let step = 0; step < options.length; step += 1) {
@@ -168,45 +151,6 @@
 		closeMenu(true);
 	}
 
-	function updateOptionsScrollMetrics() {
-		if (!menuElement) {
-			return;
-		}
-
-		optionsClientHeight = menuElement.clientHeight;
-		optionsScrollHeight = menuElement.scrollHeight;
-		optionsScrollTop = menuElement.scrollTop;
-	}
-
-	function startScrollbarDrag(event: PointerEvent) {
-		if (!menuElement) {
-			return;
-		}
-
-		event.preventDefault();
-		scrollbarDragStart = { pointerY: event.clientY, scrollTop: menuElement.scrollTop };
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-	}
-
-	function dragScrollbarThumb(event: PointerEvent) {
-		if (!scrollbarDragStart || !menuElement) {
-			return;
-		}
-
-		const scrollRange = optionsScrollHeight - optionsClientHeight;
-		const thumbTravel = optionsClientHeight - scrollbarThumbHeight;
-		if (scrollRange > 0 && thumbTravel > 0) {
-			menuElement.scrollTop =
-				scrollbarDragStart.scrollTop +
-				((event.clientY - scrollbarDragStart.pointerY) / thumbTravel) * scrollRange;
-			updateOptionsScrollMetrics();
-		}
-	}
-
-	function stopScrollbarDrag() {
-		scrollbarDragStart = null;
-	}
-
 	$effect(() => {
 		if (!isOpen) {
 			return;
@@ -224,30 +168,6 @@
 		return () => {
 			document.removeEventListener('pointerdown', closeWhenOutside);
 			document.removeEventListener('focusin', closeWhenOutside);
-		};
-	});
-
-	$effect(() => {
-		options;
-		const element = isOpen ? menuElement : undefined;
-		if (!element) {
-			optionsClientHeight = 0;
-			optionsScrollHeight = 0;
-			optionsScrollTop = 0;
-			return;
-		}
-
-		const resizeObserver = new ResizeObserver(updateOptionsScrollMetrics);
-		const mutationObserver = new MutationObserver(updateOptionsScrollMetrics);
-		resizeObserver.observe(element);
-		mutationObserver.observe(element, { childList: true, subtree: true, characterData: true });
-		element.addEventListener('scroll', updateOptionsScrollMetrics);
-		updateOptionsScrollMetrics();
-
-		return () => {
-			resizeObserver.disconnect();
-			mutationObserver.disconnect();
-			element.removeEventListener('scroll', updateOptionsScrollMetrics);
 		};
 	});
 </script>
@@ -278,7 +198,7 @@
 		{:else}
 			<span class="value">{displayValue}</span>
 			<span class="chevron" aria-hidden="true">
-				<Icon icon={expandMoreIcon} width="24" height="24" />
+				<Icon icon={expandMoreIcon} aria-hidden="true" />
 			</span>
 		{/if}
 	</button>
@@ -286,7 +206,6 @@
 		<div class="menu" in:menuTransition out:menuTransition>
 			<div
 				class="options dropdown-menu"
-				data-scrollbar="hidden"
 				id={menuId}
 				role="listbox"
 				aria-label={label}
@@ -310,26 +229,17 @@
 					</button>
 				{/each}
 			</div>
-			{#if optionsScrollHeight > optionsClientHeight}
-				<div class="scrollbar-track" aria-hidden="true">
-					<div
-						class="scrollbar-thumb"
-						role="presentation"
-						style:height="{scrollbarThumbHeight}px"
-						style:top="{scrollbarThumbTop}px"
-						onpointerdown={startScrollbarDrag}
-						onpointermove={dragScrollbarThumb}
-						onpointerup={stopScrollbarDrag}
-						onpointercancel={stopScrollbarDrag}
-					></div>
-				</div>
-			{/if}
 		</div>
 	{/if}
 </div>
 
 <style>
 	.dropdown {
+		--musify-dropdown-icon-trigger-size: 20px;
+		--musify-dropdown-options-max-height-default: 240px;
+		--musify-dropdown-options-max-height-music: 320px;
+		--musify-dropdown-icon-menu-width: 220px;
+		--musify-dropdown-icon-menu-max-width: 280px;
 		position: relative;
 		z-index: 0;
 		width: 100%;
@@ -347,7 +257,7 @@
 		gap: var(--musify-spacing-small);
 		width: 100%;
 		min-width: 0;
-		height: 44px;
+		height: var(--musify-select-field-height-default);
 		padding: 0 var(--musify-spacing-medium);
 		border: 0;
 		border-radius: var(--musify-radius-small);
@@ -373,9 +283,9 @@
 	}
 	.chevron {
 		display: grid;
-		flex: 0 0 24px;
-		width: 24px;
-		height: 24px;
+		flex: 0 0 var(--musify-icon-size-default);
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
 		place-items: center;
 		color: var(--musify-color-icon-secondary);
 		transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
@@ -383,6 +293,8 @@
 	.trigger :global(svg) {
 		display: block;
 		flex-shrink: 0;
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
 	}
 	.trigger.is-open .chevron {
 		transform: rotate(180deg);
@@ -414,36 +326,13 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		max-height: 240px;
+		max-height: var(--musify-dropdown-options-max-height-default);
 		overflow-y: auto;
-	}
-	.scrollbar-track {
-		display: none;
-		position: relative;
-		flex: 0 0 6px;
-		border-radius: 3px;
-		background:
-			linear-gradient(var(--musify-scrollbar-track), var(--musify-scrollbar-track)),
-			var(--musify-color-bg-surface);
-	}
-	.scrollbar-thumb {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 6px;
-		min-height: 20px;
-		border-radius: 3px;
-		background: var(--musify-color-icon-secondary);
-		cursor: grab;
-		touch-action: none;
-	}
-	.scrollbar-thumb:active {
-		cursor: grabbing;
 	}
 	.option {
 		box-sizing: border-box;
 		display: flex;
-		flex: 0 0 40px;
+		flex: 0 0 var(--musify-menu-item-height);
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--musify-spacing-small);
@@ -495,29 +384,32 @@
 		line-height: var(--musify-line-height-heading-small);
 	}
 	.dropdown[data-variant='music'] .options {
-		max-height: min(320px, 50vh);
+		max-height: min(var(--musify-dropdown-options-max-height-music), 50vh);
 	}
 	.dropdown.icon-trigger {
-		width: 20px;
-		flex: 0 0 20px;
+		width: var(--musify-dropdown-icon-trigger-size);
+		flex: 0 0 var(--musify-dropdown-icon-trigger-size);
 	}
 	.trigger.icon-trigger {
 		justify-content: center;
-		width: 20px;
-		min-width: 20px;
-		height: 20px;
+		width: var(--musify-dropdown-icon-trigger-size);
+		min-width: var(--musify-dropdown-icon-trigger-size);
+		height: var(--musify-dropdown-icon-trigger-size);
 		padding: 0;
 		background: transparent;
 		color: var(--musify-color-text-secondary);
 	}
 	.trigger.icon-trigger:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.dropdown.icon-trigger .menu {
 		left: auto;
 		right: 0;
-		width: 220px;
-		max-width: min(280px, calc(100vw - 32px));
+		width: var(--musify-dropdown-icon-menu-width);
+		max-width: min(
+			var(--musify-dropdown-icon-menu-max-width),
+			calc(100vw - var(--musify-spacing-extra-large))
+		);
 	}
 </style>

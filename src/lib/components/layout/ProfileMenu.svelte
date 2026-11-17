@@ -77,12 +77,12 @@
 					tabindex={profilePending ? -1 : undefined}
 					onclick={() => (isOpen = false)}
 				>
-					<Icon icon={personOutlineIcon} width="18" height="18" aria-hidden="true" />
+					<Icon icon={personOutlineIcon} aria-hidden="true" />
 					<span>Ver perfil</span>
 				</a>
 				<form method="POST" action="/auth/logout">
 					<button type="submit">
-						<Icon icon={logoutIcon} width="18" height="18" aria-hidden="true" />
+						<Icon icon={logoutIcon} aria-hidden="true" />
 						<span>Cerrar sesión</span>
 					</button>
 				</form>
@@ -95,6 +95,7 @@
 
 <style>
 	.profile-menu {
+		--musify-profile-menu-width: 200px;
 		position: relative;
 		flex-shrink: 0;
 		z-index: 3;
@@ -109,7 +110,7 @@
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		cursor: pointer;
 	}
@@ -124,7 +125,7 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
 		box-sizing: border-box;
-		width: 200px;
+		width: var(--musify-profile-menu-width);
 		padding: var(--musify-spacing-extra-small);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
@@ -138,7 +139,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		width: 100%;
-		min-height: 40px;
+		min-height: var(--musify-menu-item-height);
 		padding: 0 var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-small);
@@ -152,7 +153,9 @@
 	}
 	.menu a :global(svg),
 	.menu button :global(svg) {
-		flex: 0 0 18px;
+		flex: 0 0 var(--musify-icon-size-profile-menu);
+		width: var(--musify-icon-size-profile-menu);
+		height: var(--musify-icon-size-profile-menu);
 		color: var(--musify-color-icon-secondary);
 	}
 	.menu a:not([aria-disabled]):hover,
@@ -167,8 +170,8 @@
 	.trigger:focus-visible,
 	.menu a:focus-visible,
 	.menu button:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
 	}
 	form {
 		margin: 0;

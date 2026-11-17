@@ -1,0 +1,52 @@
+/* Application-owned contracts for shared control and shell dimensions. */
+:root {
+	--musify-button-height-default: 40px;
+	--musify-button-height-large: 44px;
+	--musify-button-height-compact: 34px;
+	--musify-button-radius-secondary: 10px;
+
+	--musify-search-field-height-default: 46px;
+	--musify-search-field-height-compact: 44px;
+	--musify-search-field-radius-default: 23px;
+	--musify-select-field-height-default: 44px;
+	--musify-avatar-size-default: 42px;
+	--musify-navigation-row-min-height: 40px;
+	--musify-navigation-row-padding-block: 6px;
+	--musify-menu-item-height: 40px;
+
+	--musify-icon-button-size-inline: 24px;
+	--musify-icon-button-size-notification: 42px;
+	--musify-icon-button-size-play: 48px;
+	--musify-icon-button-size-collection: 40px;
+	--musify-icon-button-size-collection-play: 48px;
+	--musify-icon-button-size-playlist: 40px;
+	--musify-icon-button-size-player-transport: 20px;
+	--musify-icon-button-size-player-play: 40px;
+	--musify-icon-button-target-size-player-compact: 48px;
+	--musify-icon-size-default: 24px;
+	--musify-icon-size-search-table: 20px;
+	--musify-icon-size-player-transport: 16px;
+	--musify-icon-size-player-play: 20px;
+	--musify-icon-size-select-chevron: 14px;
+	--musify-icon-size-navigation: 24px;
+	--musify-icon-size-profile-menu: 18px;
+
+	--musify-shell-sidebar-width: 288px;
+	--musify-shell-top-bar-height: 94px;
+	--musify-shell-top-bar-height-responsive: 72px;
+	--musify-shell-player-height-desktop: 112px;
+	--musify-shell-player-height-tablet: 96px;
+	--musify-shell-player-height-compact: 72px;
+	--musify-shell-bottom-bar-height-tablet: 80px;
+	--musify-shell-bottom-bar-height-compact: 72px;
+	--musify-shell-queue-width: 285px;
+	--musify-shell-queue-border-radius: 19px;
+
+	--musify-font-weight-regular: 400;
+	--musify-font-weight-medium: 500;
+	--musify-font-weight-semi-bold: 600;
+
+	--musify-focus-ring-width: 2px;
+	--musify-focus-ring-offset: 2px;
+	--musify-focus-ring-offset-artwork: 3px;
+}

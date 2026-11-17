@@ -84,6 +84,7 @@ describe('Remote playback ownership', () => {
 			constructor() {
 				events = this;
 			}
+			addEventListener(): void {}
 			close(): void {}
 		}
 		vi.stubGlobal('EventSource', TestEvents);

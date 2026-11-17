@@ -1,8 +1,4 @@
-import {
-	describePlaylistCover,
-	validateDescriptionChange,
-	validatePlaylistMetadata
-} from '#lib/data/playlists';
+import { describePlaylistCover, validatePlaylistMetadata } from '#lib/data/playlists';
 import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
 import { isUploadIntentId } from '#lib/data/upload';
 import { uploadToStorage } from '#lib/upload/storage';
@@ -20,7 +16,7 @@ async function requestJson(
 	request: typeof fetch,
 	path: string,
 	body: unknown,
-	method: 'POST' | 'PUT',
+	method: 'POST' | 'PUT' | 'PATCH',
 	signal: AbortSignal
 ) {
 	const response = await request(path, {
@@ -40,6 +36,25 @@ async function requestJson(
 	return response.json() as Promise<unknown>;
 }
 
+async function changeCover(
+	request: typeof fetch,
+	playlistPath: string,
+	imageIntentId: string,
+	signal: AbortSignal
+) {
+	try {
+		return await requestJson(request, playlistPath, { imageIntentId }, 'PATCH', signal);
+	} catch (failure) {
+		if (failure instanceof PlaylistSaveError) {
+			throw new PlaylistSaveError(
+				`The playlist details were saved, but the cover could not be changed. ${failure.message}`,
+				failure.isUncertain
+			);
+		}
+		throw failure;
+	}
+}
+
 export async function savePlaylistDraft(options: {
 	request: typeof fetch;
 	draft: PlaylistDraft;
@@ -52,9 +67,6 @@ export async function savePlaylistDraft(options: {
 		throw new PlaylistSaveError('Illustrative playlists cannot be saved.', false);
 	}
 	validatePlaylistMetadata(draft.name, draft.description);
-	if (original) {
-		validateDescriptionChange(draft.description, original);
-	}
 	let pictureIntentId: string | null = null;
 
 	if (draft.cover) {
@@ -107,18 +119,26 @@ export async function savePlaylistDraft(options: {
 	}
 
 	try {
-		const value = await requestJson(
+		const playlistPath = original
+			? `/api/playlists/${encodeURIComponent(original.id)}`
+			: '/api/playlists';
+		const details = {
+			name: draft.name.trim(),
+			description: draft.description?.trim() || null,
+			visibility: draft.visibility
+		};
+		let value = await requestJson(
 			request,
-			original ? `/api/playlists/${encodeURIComponent(original.id)}` : '/api/playlists',
-			{
-				name: draft.name.trim(),
-				description: draft.description?.trim() || null,
-				visibility: draft.visibility,
-				pictureIntentId
-			},
+			playlistPath,
+			original ? details : { ...details, pictureIntentId },
 			original ? 'PUT' : 'POST',
 			signal
 		);
+
+		// An edit sends the full details first; the new cover is a separate picture change.
+		if (original && pictureIntentId) {
+			value = await changeCover(request, playlistPath, pictureIntentId, signal);
+		}
 		if (
 			!value ||
 			typeof value !== 'object' ||

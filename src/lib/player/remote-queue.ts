@@ -1,4 +1,7 @@
 import type { components } from '#lib/api/playback-schema';
+import { parsePlaybackDevices } from '#lib/data/playback';
+import { resolveDeviceId } from '#lib/player/device-identity';
+import type { PlaybackDevice } from '#lib/types/music';
 
 export type QueueSnapshot = components['schemas']['PlayBackSnapshotResponse'];
 export type QueueContext = components['schemas']['PlayBackContextDto'];
@@ -6,8 +9,13 @@ export type QueueStart = components['schemas']['PlayBackStartRequest'];
 export type QueueOperation = components['schemas']['PlayBackOperationRequest'];
 type Command = components['schemas']['PlayBackCommandRequest'];
 
+export interface RemoteQueueOptions {
+	deviceId?: string;
+	onDevices?: (devices: PlaybackDevice[]) => void;
+}
+
 export class RemoteQueue {
-	readonly deviceId = crypto.randomUUID();
+	readonly deviceId: string;
 	snapshot: QueueSnapshot | null = null;
 	private pending: Promise<unknown> = Promise.resolve();
 	private events: EventSource | null = null;
@@ -22,8 +30,10 @@ export class RemoteQueue {
 			restart: boolean,
 			operation?: QueueOperation
 		) => void | Promise<void>,
-		private onError: () => void
+		private onError: () => void,
+		private options: RemoteQueueOptions = {}
 	) {
+		this.deviceId = options.deviceId ?? resolveDeviceId();
 		this.ready = this.restore();
 	}
 
@@ -40,7 +50,21 @@ export class RemoteQueue {
 	}
 
 	private connectEvents(): void {
-		this.events = new EventSource('/api/playback/events');
+		this.events = new EventSource(
+			`/api/playback/events?deviceId=${encodeURIComponent(this.deviceId)}`
+		);
+		this.events.addEventListener('devices', (event) => {
+			let devices: PlaybackDevice[];
+
+			try {
+				devices = parsePlaybackDevices(JSON.parse((event as MessageEvent).data));
+			} catch {
+				// A malformed device list must not disturb playback; the next valid event replaces it.
+				return;
+			}
+
+			this.options.onDevices?.(devices);
+		});
 		this.events.onmessage = (event) => {
 			try {
 				const snapshot: QueueSnapshot = JSON.parse(event.data);

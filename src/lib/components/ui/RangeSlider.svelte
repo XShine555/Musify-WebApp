@@ -77,17 +77,23 @@
 
 <style>
 	div {
+		--musify-range-slider-height: 12px;
+		--musify-range-slider-track-height: 4px;
+		--musify-range-slider-track-inset: 4px;
+		--musify-range-slider-thumb-size: 12px;
+		--musify-range-slider-thumb-offset: -6px;
+		--musify-range-slider-native-thumb-offset: -4px;
 		position: relative;
 		container-type: inline-size;
 		width: 100%;
-		height: 12px;
+		height: var(--musify-range-slider-height);
 	}
 
 	.track {
 		position: absolute;
-		top: 4px;
+		top: var(--musify-range-slider-track-inset);
 		width: 100%;
-		height: 4px;
+		height: var(--musify-range-slider-track-height);
 		border-radius: var(--musify-spacing-minimal);
 		background: var(--musify-color-border-subtle);
 		pointer-events: none;
@@ -105,10 +111,10 @@
 		position: absolute;
 		z-index: 1;
 		top: 0;
-		left: -6px;
+		left: var(--musify-range-slider-thumb-offset);
 		display: block;
-		width: 12px;
-		height: 12px;
+		width: var(--musify-range-slider-thumb-size);
+		height: var(--musify-range-slider-thumb-size);
 		/* Move a composited layer so fractional positions do not repaint the circle. */
 		transform: translate3d(var(--thumb-position), 0, 0);
 		will-change: transform;
@@ -154,27 +160,27 @@
 	}
 
 	input::-webkit-slider-runnable-track {
-		height: 4px;
+		height: var(--musify-range-slider-track-height);
 		background: transparent;
 	}
 
 	input::-webkit-slider-thumb {
 		/* A zero-width native thumb maps the pointer to the full visual track. */
 		width: 0;
-		height: 12px;
-		margin-top: -4px;
+		height: var(--musify-range-slider-thumb-size);
+		margin-top: var(--musify-range-slider-native-thumb-offset);
 		appearance: none;
 		background: transparent;
 	}
 
 	input::-moz-range-track {
-		height: 4px;
+		height: var(--musify-range-slider-track-height);
 		background: transparent;
 	}
 
 	input::-moz-range-thumb {
 		width: 0;
-		height: 12px;
+		height: var(--musify-range-slider-thumb-size);
 		border: 0;
 		background: transparent;
 	}

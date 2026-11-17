@@ -14,10 +14,12 @@
 
 <style>
 	.mixes-fallback {
+		--musify-mixes-fallback-padding-block: 17px;
+		--musify-mixes-fallback-padding-inline: 38px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);
-		padding: 17px 38px;
+		padding: var(--musify-mixes-fallback-padding-block) var(--musify-mixes-fallback-padding-inline);
 		color: var(--musify-color-text-secondary);
 	}
 	.mixes-fallback a {

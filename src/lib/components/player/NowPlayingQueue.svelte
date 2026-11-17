@@ -43,7 +43,7 @@
 	</div>
 	<div class="mobile-header">
 		<button class="mobile-back" type="button" aria-label="Back to Home" onclick={onClose}>
-			<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
+			<Icon icon={chevronRightRoundedIcon} aria-hidden="true" />
 		</button>
 		<div class="mobile-heading">
 			<h1>Queue</h1>
@@ -121,17 +121,31 @@
 
 <style>
 	aside {
+		--musify-queue-current-cover-size: 247px;
+		--musify-queue-current-cover-radius: 15px;
+		--musify-queue-item-cover-radius: 9px;
+		--musify-queue-secondary-line-height: 17px;
+		--musify-queue-mobile-header-height: 60px;
+		--musify-queue-mobile-current-card-height: 120px;
+		--musify-queue-mobile-now-playing-label-margin-top: 20px;
+		--musify-queue-mobile-label-margin-bottom: 13px;
+		--musify-queue-mobile-label-line-height: 15px;
+		--musify-queue-mobile-current-cover-size: 96px;
+		--musify-queue-mobile-back-size: 48px;
+		--musify-queue-desktop-item-cover-size: 46px;
+		--musify-queue-compact-item-cover-size: 48px;
+		--musify-queue-compact-item-height: 72px;
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 		position: relative;
 		z-index: 1;
-		width: 285px;
+		width: var(--musify-shell-queue-width);
 		height: 100%;
 		max-height: 100%;
 		padding: var(--musify-spacing-large) var(--musify-spacing-medium);
-		border-radius: 19px;
+		border-radius: var(--musify-shell-queue-border-radius);
 		background: transparent;
 		overflow-y: auto;
 		overscroll-behavior-y: contain;
@@ -165,16 +179,16 @@
 	h2 {
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 		letter-spacing: var(--musify-letter-spacing-wide04);
 	}
 
 	.current-cover {
 		display: block;
-		height: 247px;
+		height: var(--musify-queue-current-cover-size);
 		overflow: hidden;
-		border-radius: 15px;
+		border-radius: var(--musify-queue-current-cover-radius);
 		background: var(--musify-color-bg-image-placeholder);
 	}
 	.current-cover,
@@ -185,8 +199,8 @@
 	}
 	.current-cover:focus-visible,
 	.mobile-current-cover:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 3px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset-artwork);
 	}
 
 	.current-text,
@@ -198,14 +212,14 @@
 
 	h3 {
 		font-size: var(--musify-font-size-heading-small);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-metric);
 	}
 
 	p {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
-		line-height: 17px;
+		line-height: var(--musify-queue-secondary-line-height);
 	}
 
 	hr {
@@ -219,7 +233,7 @@
 	h4 {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 		letter-spacing: var(--musify-letter-spacing-wide04);
 	}
@@ -235,7 +249,7 @@
 		color: var(--musify-color-accent-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-caption);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 		letter-spacing: var(--musify-letter-spacing-wide04);
 	}
@@ -244,9 +258,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 12px;
+		gap: var(--musify-spacing-small);
 		width: 100%;
-		padding-top: 16px;
+		padding-top: var(--musify-spacing-medium);
 	}
 	.empty-title,
 	.empty-description {
@@ -256,13 +270,13 @@
 	.empty-title {
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-extra-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 	}
 	.empty-description {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-medium);
 	}
 
@@ -273,17 +287,17 @@
 	}
 
 	.cover {
-		width: 46px;
-		height: 46px;
+		width: var(--musify-queue-desktop-item-cover-size);
+		height: var(--musify-queue-desktop-item-cover-size);
 		flex-shrink: 0;
 		overflow: hidden;
-		border-radius: 9px;
+		border-radius: var(--musify-queue-item-cover-radius);
 		background: var(--musify-color-bg-image-placeholder);
 	}
 
 	.title {
 		font-size: var(--musify-font-size-extra-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 	}
 
@@ -299,7 +313,7 @@
 			height: 100%;
 			max-height: none;
 			gap: 0;
-			padding: 24px;
+			padding: var(--musify-spacing-large);
 			border-radius: 0;
 			background: var(--musify-color-bg-base);
 		}
@@ -316,16 +330,16 @@
 			display: flex;
 			align-items: center;
 			gap: var(--musify-spacing-small);
-			height: 60px;
+			height: var(--musify-queue-mobile-header-height);
 		}
 
 		.mobile-back {
 			box-sizing: border-box;
 			display: grid;
-			flex: 0 0 48px;
+			flex: 0 0 var(--musify-queue-mobile-back-size);
 			place-items: center;
-			width: 48px;
-			height: 48px;
+			width: var(--musify-queue-mobile-back-size);
+			height: var(--musify-queue-mobile-back-size);
 			padding: 0;
 			border: 0;
 			border-radius: var(--musify-radius-fully-rounded);
@@ -338,6 +352,8 @@
 		}
 
 		.mobile-back :global(svg) {
+			width: var(--musify-icon-size-navigation);
+			height: var(--musify-icon-size-navigation);
 			transform: rotate(180deg);
 		}
 
@@ -356,7 +372,7 @@
 		.mobile-heading h1 {
 			color: var(--musify-color-text-primary);
 			font-size: var(--musify-font-size-heading-large);
-			font-weight: 600;
+			font-weight: var(--musify-font-weight-semi-bold);
 			line-height: var(--musify-line-height-page-title);
 			letter-spacing: var(--musify-letter-spacing-tight04);
 		}
@@ -364,19 +380,19 @@
 		.mobile-heading p {
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-small);
-			font-weight: 400;
+			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-line-height-large);
 		}
 
 		.mobile-now-playing-label {
 			display: block;
-			margin-top: 20px;
-			margin-bottom: 13px;
+			margin-top: var(--musify-queue-mobile-now-playing-label-margin-top);
+			margin-bottom: var(--musify-queue-mobile-label-margin-bottom);
 			color: var(--musify-color-text-secondary);
 			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-extra-small);
-			font-weight: 400;
-			line-height: 15px;
+			font-weight: var(--musify-font-weight-regular);
+			line-height: var(--musify-queue-mobile-label-line-height);
 		}
 
 		.mobile-current-track {
@@ -385,7 +401,7 @@
 			align-items: center;
 			gap: var(--musify-spacing-medium);
 			width: 100%;
-			height: 120px;
+			height: var(--musify-queue-mobile-current-card-height);
 			padding: var(--musify-spacing-small);
 			border-radius: var(--musify-radius-large);
 			background: var(--musify-color-bg-surface);
@@ -393,9 +409,9 @@
 
 		.mobile-current-cover {
 			display: block;
-			flex: 0 0 96px;
-			width: 96px;
-			height: 96px;
+			flex: 0 0 var(--musify-queue-mobile-current-cover-size);
+			width: var(--musify-queue-mobile-current-cover-size);
+			height: var(--musify-queue-mobile-current-cover-size);
 			border-radius: var(--musify-radius-medium);
 			overflow: hidden;
 			background: var(--musify-color-bg-image-placeholder);
@@ -420,31 +436,31 @@
 		.mobile-current-details h3 {
 			color: var(--musify-color-text-primary);
 			font-size: var(--musify-font-size-heading-small);
-			font-weight: 400;
+			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-line-height-heading-medium);
 		}
 
 		.mobile-current-details p {
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-small);
-			font-weight: 400;
-			line-height: 17px;
+			font-weight: var(--musify-font-weight-regular);
+			line-height: var(--musify-queue-secondary-line-height);
 		}
 
 		.mobile-up-next {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			height: 22px;
-			margin-top: 32px;
-			margin-bottom: 10px;
+			height: var(--musify-line-height-heading-medium);
+			margin-top: var(--musify-spacing-extra-large);
+			margin-bottom: var(--musify-spacing-compact);
 		}
 
 		.mobile-up-next h4 {
 			color: var(--musify-color-text-primary);
 			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-heading-small);
-			font-weight: 400;
+			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-line-height-heading-medium);
 		}
 
@@ -455,8 +471,8 @@
 			color: var(--musify-color-accent-primary);
 			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-small);
-			font-weight: 400;
-			line-height: 17px;
+			font-weight: var(--musify-font-weight-regular);
+			line-height: var(--musify-queue-secondary-line-height);
 		}
 		.empty-queue {
 			display: none;
@@ -464,16 +480,16 @@
 
 		.queue-item {
 			box-sizing: border-box;
-			flex: 0 0 72px;
+			flex: 0 0 var(--musify-queue-compact-item-height);
 			gap: var(--musify-spacing-small);
-			height: 72px;
+			height: var(--musify-queue-compact-item-height);
 			padding: var(--musify-spacing-small);
 			border-radius: var(--musify-radius-medium);
 		}
 
 		.cover {
-			width: 48px;
-			height: 48px;
+			width: var(--musify-queue-compact-item-cover-size);
+			height: var(--musify-queue-compact-item-cover-size);
 			border-radius: var(--musify-radius-small);
 		}
 
@@ -484,7 +500,7 @@
 
 		.artist {
 			font-size: var(--musify-font-size-label);
-			line-height: 17px;
+			line-height: var(--musify-queue-secondary-line-height);
 		}
 	}
 </style>

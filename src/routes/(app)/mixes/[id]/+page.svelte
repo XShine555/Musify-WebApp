@@ -5,8 +5,8 @@
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 
-	import CollectionHeader from '#lib/components/music/CollectionHeader.svelte';
-	import SongTable from '#lib/components/music/SongTable.svelte';
+	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
+	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -61,7 +61,7 @@
 				type="button"
 				aria-label={`Play ${data.mix.title}`}
 				disabled={data.isIllustrative}
-				onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} width="24" height="24" /></button
+				onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 			>
 		{/if}
 		{#if tracks.length}
@@ -71,6 +71,8 @@
 					placeholder="Search this mix"
 					icon={searchIcon}
 					variant="table"
+					style="--musify-search-field-height: var(--musify-mix-search-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
+					inputStyle="--musify-search-field-font-size: var(--musify-font-size-small); --musify-search-field-line-height: var(--musify-line-height-large);"
 					bind:value={query}
 				/>
 			</div>
@@ -111,6 +113,16 @@
 
 <style>
 	.mix-detail {
+		--musify-mix-controls-height-default: 64px;
+		--musify-mix-controls-height-desktop: 56px;
+		--musify-mix-controls-height-mobile: 124px;
+		--musify-mix-controls-height-mobile-empty: 64px;
+		--musify-mix-controls-desktop-padding-bottom: 6px;
+		--musify-mix-search-width-desktop: 420px;
+		--musify-mix-search-height: var(--musify-search-field-height-compact);
+		--musify-mix-search-height-mobile: 48px;
+		--musify-mix-empty-min-height-desktop: 320px;
+		--musify-mix-empty-min-height-mobile: 400px;
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
@@ -119,48 +131,43 @@
 		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
 		overflow-y: auto;
-		padding: 0 38px 0;
+		padding: 0 var(--musify-page-gutter) 0;
 	}
 	.mix-controls {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		flex: 0 0 64px;
+		flex: 0 0 var(--musify-mix-controls-height-default);
 		min-width: 0;
-		padding: 4px 0 12px;
+		padding-block: var(--musify-spacing-extra-extra-small) var(--musify-spacing-small);
+		padding-inline: 0;
 		gap: var(--musify-spacing-medium);
 	}
 	.play-mix {
 		box-sizing: border-box;
 		display: grid;
 		place-items: center;
-		flex: 0 0 48px;
-		width: 48px;
-		height: 48px;
+		flex: 0 0 var(--musify-icon-button-size-collection-play);
+		width: var(--musify-icon-button-size-collection-play);
+		height: var(--musify-icon-button-size-collection-play);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 	}
+	.play-mix :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
+	}
 	.play-mix:disabled {
 		cursor: not-allowed;
 		opacity: 0.5;
 	}
 	.mix-search {
-		flex: 0 0 420px;
+		flex: 0 0 var(--musify-mix-search-width-desktop);
 		min-width: 0;
-	}
-	.mix-search :global(label[data-variant='table']) {
-		height: 44px;
-		gap: 12px;
-		padding: 0 16px;
-		background: var(--musify-control-background, var(--musify-color-bg-surface));
-	}
-	.mix-search :global(label[data-variant='table'] input) {
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
 	}
 	.songs {
 		display: flex;
@@ -176,7 +183,7 @@
 	.songs.empty {
 		display: grid;
 		flex: 1;
-		min-height: 320px;
+		min-height: var(--musify-mix-empty-min-height-desktop);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
@@ -185,7 +192,7 @@
 		width: 100%;
 		height: 100%;
 		place-items: center;
-		padding: 40px;
+		padding: var(--musify-spacing-extra-large-plus);
 	}
 	@container application (min-width: 1025px) {
 		:global([data-app-shell] .content-panel) > .mix-detail[data-page-content] {
@@ -193,8 +200,8 @@
 			padding-bottom: var(--musify-spacing-large);
 		}
 		.mix-controls {
-			flex-basis: 56px;
-			padding-block: var(--musify-spacing-minimal) 6px;
+			flex-basis: var(--musify-mix-controls-height-desktop);
+			padding-block: var(--musify-spacing-minimal) var(--musify-mix-controls-desktop-padding-bottom);
 		}
 		.song-list {
 			display: flex;
@@ -204,34 +211,27 @@
 
 	@container application (max-width: 1024px) {
 		.mix-detail {
+			--musify-mix-search-height: var(--musify-mix-search-height-mobile);
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
-		.mix-detail > :global(header) {
-			box-sizing: border-box;
-			padding: var(--musify-spacing-extra-small);
-		}
 		.mix-controls {
-			flex: 0 0 124px;
+			flex: 0 0 var(--musify-mix-controls-height-mobile);
 			flex-direction: column;
 			align-items: stretch;
 			justify-content: flex-start;
-			gap: 12px;
+			gap: var(--musify-spacing-small);
 		}
 		.mix-controls.empty-controls {
-			flex-basis: 64px;
+			flex-basis: var(--musify-mix-controls-height-mobile-empty);
 			flex-direction: row;
 			justify-content: flex-start;
 		}
 		.mix-search {
-			flex: 0 0 48px;
-			height: 48px;
-		}
-		.mix-search :global(label[data-variant='table']) {
-			height: 48px;
-			background: var(--musify-control-background, var(--musify-color-bg-surface));
+			flex: 0 0 var(--musify-mix-search-height-mobile);
+			height: var(--musify-mix-search-height-mobile);
 		}
 		.songs.empty {
-			min-height: 400px;
+			min-height: var(--musify-mix-empty-min-height-mobile);
 		}
 	}
 </style>

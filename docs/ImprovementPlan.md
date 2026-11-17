@@ -42,7 +42,7 @@ Counts are diagnostic signals, not quotas. In particular, legitimate `:global(sv
 The first test invocation encountered ENOENT errors in sandbox temporary transform files. Re-running with process-local TEMP and TMP pointing at `.tools/audit-temp` allowed all tests to execute. The five remaining failures are real baseline observations from that run:
 
 - Three RemotePlayBack tests import `PlayBackController`, while the current controller exports `PlaybackController`. The tests also expect remote synchronization behavior; correcting capitalization alone does not establish that behavior.
-- One playlist service test expects `newName/newDescription/newVisibility/newPictureIntentId`, while the implementation sends `name/description/visibility`.
+- One playlist service test expected `newName/newDescription/newVisibility/newPictureIntentId`, while the implementation sent `name/description/visibility`. The playlist, album, and track edit contract has since changed: `PUT` sends the full `name/description/visibility` (or `title/tags`) and a cover change is a separate `PATCH .../image` with `imageIntentId`, so this baseline observation no longer applies.
 - One discovery test receives a 502 invalid-results error from its fixture-driven service call.
 
 Do not change expectations merely to make the suite pass. Determine the authoritative API contract and intended playback behavior first. Real-service smoke suites were not run in this review.

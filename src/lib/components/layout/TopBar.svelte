@@ -89,7 +89,11 @@
 
 <header>
 	<div class="greeting">
-		<h1>{greeting}</h1>
+		{#if greeting}
+			<h1>{greeting}</h1>
+		{:else}
+			<span class="heading-placeholder" aria-hidden="true"></span>
+		{/if}
 		<p>{subtitle}</p>
 	</div>
 
@@ -128,12 +132,14 @@
 
 <style>
 	header {
+		--musify-top-bar-search-width: 350px;
+		--musify-top-bar-responsive-block-padding: 13px;
 		box-sizing: border-box;
 		display: flex;
 		flex-shrink: 0;
 		align-items: center;
 		gap: var(--musify-spacing-medium);
-		height: 94px;
+		height: var(--musify-shell-top-bar-height);
 		padding: var(--musify-spacing-large) var(--musify-spacing-extra-large-plus)
 			var(--musify-spacing-large) 0;
 		background: var(--musify-color-bg-base);
@@ -150,9 +156,14 @@
 	h1 {
 		margin: 0;
 		font-size: var(--musify-font-size-heading-large);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 		letter-spacing: var(--musify-letter-spacing-tight04);
+	}
+
+	.heading-placeholder {
+		display: block;
+		height: var(--musify-line-height-page-title);
 	}
 
 	p {
@@ -163,7 +174,7 @@
 	}
 
 	form {
-		width: 350px;
+		width: var(--musify-top-bar-search-width);
 		flex-shrink: 0;
 		margin: 0;
 	}
@@ -187,7 +198,7 @@
 		}
 
 		form {
-			flex: 0 1 350px;
+			flex: 0 1 var(--musify-top-bar-search-width);
 			min-width: 0;
 		}
 
@@ -199,9 +210,9 @@
 	@container application (max-width: 1024px) {
 		header {
 			justify-content: center;
-			height: 72px;
+			height: var(--musify-shell-top-bar-height-responsive);
 			gap: 0;
-			padding: 13px 24px;
+			padding: var(--musify-top-bar-responsive-block-padding) var(--musify-spacing-large);
 		}
 
 		.greeting,

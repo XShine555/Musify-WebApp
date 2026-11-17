@@ -1,36 +1,14 @@
 import createClient from 'openapi-fetch';
 import { error } from '@sveltejs/kit';
 
-import type { components, paths } from '#lib/api/schema';
-
-type PlaylistUpdateRequest = {
-	newName: string;
-	newDescription: string | null;
-	newPictureIntentId: string | null;
-	newVisibility: components['schemas']['PlayListVisibility'] | null;
-};
-
-type PlaylistUpdateOperation = Omit<paths['/playlists/{id}']['put'], 'requestBody'> & {
-	requestBody: {
-		content: {
-			'application/json': PlaylistUpdateRequest;
-		};
-	};
-};
-
-// The checked-in OpenAPI snapshot predates the backend UpdatePlayListRequest DTO.
-type ApiPaths = Omit<paths, '/playlists/{id}'> & {
-	'/playlists/{id}': Omit<paths['/playlists/{id}'], 'put'> & {
-		put: PlaylistUpdateOperation;
-	};
-};
+import type { paths } from '#lib/api/schema';
 
 export function createTypedApiClient(options: {
 	baseUrl: string;
 	fetch: typeof fetch;
 	accessToken?: string | null;
 }) {
-	return createClient<ApiPaths>({
+	return createClient<paths>({
 		baseUrl: options.baseUrl,
 		fetch: options.fetch,
 		headers: options.accessToken ? { Authorization: `Bearer ${options.accessToken}` } : undefined

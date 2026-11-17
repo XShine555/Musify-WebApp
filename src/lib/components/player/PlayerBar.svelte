@@ -1,7 +1,7 @@
 <script lang="ts">
+	import DevicePicker from '#lib/components/player/DevicePicker.svelte';
 	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import queueMusicIcon from '@iconify-icons/material-symbols/queue-music';
-	import desktopWindowsOutlineRoundedIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
 	import volumeOffRoundedIcon from '@iconify-icons/material-symbols/volume-off-rounded';
 	import volumeDownRoundedIcon from '@iconify-icons/material-symbols/volume-down-rounded';
 	import volumeUpIcon from '@iconify-icons/material-symbols/volume-up';
@@ -15,7 +15,7 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
-	import type { PlaybackTrack } from '#lib/types/music';
+	import type { PlaybackDevice, PlaybackTrack } from '#lib/types/music';
 
 	type Actions = {
 		onPlay: () => void;
@@ -24,7 +24,7 @@
 		onShuffle: () => void;
 		onRepeat: () => void;
 		onLike: () => void;
-		onDevice: () => void;
+		onTransfer: (deviceId: string) => void;
 		onQueue: () => void;
 		onSeek: (seconds: number) => void;
 		onVolume: (volume: number) => void;
@@ -47,6 +47,10 @@
 		likePending?: boolean;
 		playbackUnavailable?: boolean;
 		queueUnavailable?: boolean;
+		devices?: readonly PlaybackDevice[];
+		activeDeviceId?: string | null;
+		thisDeviceId?: string | null;
+		deviceSelectionUnavailable?: boolean;
 		nowPlayingHref?: string;
 	};
 
@@ -66,6 +70,10 @@
 		likePending = pendingActions,
 		playbackUnavailable = false,
 		queueUnavailable = false,
+		devices = [],
+		activeDeviceId = null,
+		thisDeviceId = null,
+		deviceSelectionUnavailable = false,
 		nowPlayingHref = '/now-playing'
 	}: Props = $props();
 
@@ -76,6 +84,12 @@
 
 		return volume <= 0.5 ? volumeDownRoundedIcon : volumeUpIcon;
 	});
+
+	const remoteDeviceName = $derived(
+		activeDeviceId !== null && activeDeviceId !== thisDeviceId
+			? (devices.find((device) => device.id === activeDeviceId)?.name ?? null)
+			: null
+	);
 
 	function handleVolumeInput(event: Event & { currentTarget: HTMLInputElement }) {
 		const nextVolume = event.currentTarget.valueAsNumber;
@@ -114,6 +128,7 @@
 				{isLiked}
 				label={isLiked ? 'Unlike track' : 'Like track'}
 				onLike={actions.onLike}
+				presentation="player-target"
 				disabled={likePending || !track}
 			/>
 		{/if}
@@ -125,6 +140,8 @@
 				label="Shuffle"
 				class="shuffle-control"
 				icon={shuffleRoundedIcon}
+				presentation="player-transport"
+				hideAtCompact
 				aria-pressed={isShuffling}
 				disabled={!track || queueUnavailable}
 				onclick={actions.onShuffle}
@@ -133,6 +150,7 @@
 				label="Previous track"
 				class="skip-control"
 				icon={skipPreviousIcon}
+				presentation="player-transport"
 				disabled={!track || queueUnavailable}
 				onclick={actions.onPrevious}
 			/>
@@ -141,6 +159,7 @@
 				class={isPlaying ? 'pause-control' : 'play-control'}
 				icon={isPlaying ? pauseRoundedIcon : playArrowIcon}
 				variant="play"
+				presentation="player-transport"
 				aria-pressed={isPlaying}
 				disabled={!track || playbackUnavailable}
 				onclick={actions.onPlay}
@@ -149,6 +168,7 @@
 				label="Next track"
 				class="skip-control"
 				icon={skipNextIcon}
+				presentation="player-transport"
 				disabled={!track || queueUnavailable}
 				onclick={actions.onNext}
 			/>
@@ -156,6 +176,8 @@
 				label="Repeat"
 				class="repeat-control"
 				icon={repeatRoundedIcon}
+				presentation="player-transport"
+				hideAtCompact
 				aria-pressed={isRepeating}
 				disabled={!track || queueUnavailable}
 				onclick={actions.onRepeat}
@@ -180,45 +202,65 @@
 		</div>
 	</div>
 
-	<div class="device" class:unauthenticated={!isAuthenticated}>
-		{#if isAuthenticated}
+	<div class="device-area" class:unauthenticated={!isAuthenticated}>
+		<div class="device">
+			{#if isAuthenticated}
+				<DevicePicker
+					{devices}
+					{activeDeviceId}
+					{thisDeviceId}
+					disabled={deviceSelectionUnavailable || queueUnavailable}
+					onTransfer={actions.onTransfer}
+				/>
+			{/if}
 			<IconButton
-				label="Play on this device"
-				icon={desktopWindowsOutlineRoundedIcon}
-				disabled={pendingActions || queueUnavailable}
-				onclick={actions.onDevice}
+				label={isMuted ? 'Unmute' : 'Mute'}
+				icon={volumeIcon}
+				aria-pressed={isMuted}
+				style="color: var(--musify-color-icon-secondary)"
+				onclick={actions.onMute}
 			/>
-		{/if}
-		<IconButton
-			label={isMuted ? 'Unmute' : 'Mute'}
-			icon={volumeIcon}
-			aria-pressed={isMuted}
-			style="color: var(--musify-color-icon-secondary)"
-			onclick={actions.onMute}
-		/>
-		<div class="volume-range">
-			<RangeSlider
-				label="Volume level"
-				variant="volume"
-				max={1}
-				step={0.01}
-				value={isMuted ? 0 : volume}
-				oninput={handleVolumeInput}
-			/>
+			<div class="volume-range">
+				<RangeSlider
+					label="Volume level"
+					variant="volume"
+					max={1}
+					step={0.01}
+					value={isMuted ? 0 : volume}
+					oninput={handleVolumeInput}
+				/>
+			</div>
+			{#if isAuthenticated}
+				<IconButton
+					label="Open queue"
+					icon={queueMusicIcon}
+					disabled={!track || queueUnavailable}
+					onclick={actions.onQueue}
+				/>
+			{/if}
 		</div>
-		{#if isAuthenticated}
-			<IconButton
-				label="Open queue"
-				icon={queueMusicIcon}
-				disabled={!track || queueUnavailable}
-				onclick={actions.onQueue}
-			/>
+		{#if remoteDeviceName}
+			<span class="remote-device" title={`Playing on ${remoteDeviceName}`}>
+				Playing on {remoteDeviceName}
+			</span>
 		{/if}
 	</div>
 </footer>
 
 <style>
 	footer {
+		--musify-player-cover-size: 56px;
+		--musify-player-compact-cover-size: 48px;
+		--musify-player-details-min-width: 98px;
+		--musify-player-track-preferred-basis: 17.1875rem;
+		--musify-player-playback-preferred-basis: 24.75rem;
+		--musify-player-playback-min-width: 216px;
+		--musify-player-device-preferred-width: 235px;
+		--musify-player-device-min-width: 124px;
+		--musify-player-device-unauthenticated-width: 152px;
+		--musify-player-volume-unauthenticated-width: 112px;
+		--musify-player-progress-line-height: 14px;
+		--musify-player-tablet-trailing-inset: 20px;
 		box-sizing: border-box;
 		display: flex;
 		flex-shrink: 0;
@@ -252,16 +294,16 @@
 	}
 
 	.current-track {
-		flex: 0 1 17.1875rem;
+		flex: 0 1 var(--musify-player-track-preferred-basis);
 		gap: var(--musify-spacing-small);
 		min-width: 0;
 	}
 
 	.cover {
 		display: block;
-		flex: 0 0 56px;
-		width: 56px;
-		height: 56px;
+		flex: 0 0 var(--musify-player-cover-size);
+		width: var(--musify-player-cover-size);
+		height: var(--musify-player-cover-size);
 		overflow: hidden;
 		border-radius: var(--musify-spacing-compact);
 		background: var(--musify-color-bg-image-placeholder);
@@ -272,8 +314,8 @@
 		cursor: pointer;
 	}
 	.cover[href]:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 3px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset-artwork);
 	}
 
 	.details {
@@ -283,7 +325,7 @@
 		gap: var(--musify-spacing-minimal);
 		max-width: 100%;
 		/* Keep the Figma text width as a minimum while longer titles can grow. */
-		min-width: 98px;
+		min-width: var(--musify-player-details-min-width);
 		overflow: hidden;
 		white-space: nowrap;
 	}
@@ -291,7 +333,7 @@
 	.title {
 		overflow: hidden;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -311,34 +353,12 @@
 		flex-direction: column;
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
-		flex: 0 1 24.75rem;
-		min-width: 216px;
+		flex: 0 1 var(--musify-player-playback-preferred-basis);
+		min-width: var(--musify-player-playback-min-width);
 	}
 
 	.buttons {
 		gap: var(--musify-spacing-large);
-	}
-
-	.buttons :global(button:not([data-variant='play'])) {
-		width: 20px;
-		height: 20px;
-	}
-
-	.buttons :global(button:not([data-variant='play']) svg) {
-		width: 16px;
-		height: 16px;
-	}
-
-	.buttons :global(button[data-variant='play']) {
-		width: 40px;
-		height: 40px;
-		color: var(--musify-color-text-on-accent);
-	}
-
-	.buttons :global(button[data-variant='play'] svg) {
-		width: 20px;
-		height: 20px;
-		transform: none;
 	}
 
 	/* Match the visible Figma vectors, independently of Iconify's internal padding. */
@@ -371,8 +391,8 @@
 		width: 100%;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 500;
-		line-height: 14px;
+		font-weight: var(--musify-font-weight-medium);
+		line-height: var(--musify-player-progress-line-height);
 		font-variant-numeric: tabular-nums;
 	}
 	.progress > span {
@@ -388,11 +408,28 @@
 		min-width: 0;
 	}
 
+	.device-area {
+		display: flex;
+		flex: 0 1 var(--musify-player-device-preferred-width);
+		flex-direction: column;
+		justify-content: center;
+		gap: var(--musify-spacing-minimal);
+		min-width: var(--musify-player-device-min-width);
+	}
+
 	.device {
-		flex: 0 1 235px;
-		min-width: 124px;
 		gap: var(--musify-spacing-medium);
-		padding-right: 4px;
+		padding-right: var(--musify-spacing-extra-extra-small);
+	}
+
+	.remote-device {
+		overflow: hidden;
+		color: var(--musify-color-icon-accent);
+		font-size: var(--musify-font-size-caption);
+		line-height: var(--musify-line-height-medium);
+		text-align: right;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.volume-range {
@@ -400,19 +437,19 @@
 		min-width: 0;
 	}
 
-	.device.unauthenticated {
-		flex-basis: 152px;
+	.device-area.unauthenticated {
+		flex-basis: var(--musify-player-device-unauthenticated-width);
 	}
 
-	.device.unauthenticated .volume-range {
-		flex: 0 1 112px;
-		max-width: 112px;
+	.device-area.unauthenticated .volume-range {
+		flex: 0 1 var(--musify-player-volume-unauthenticated-width);
+		max-width: var(--musify-player-volume-unauthenticated-width);
 	}
 
 	@container application (max-width: 1024px) {
 		footer {
-			padding: var(--musify-spacing-large) 20px var(--musify-spacing-large)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-large) var(--musify-player-tablet-trailing-inset)
+				var(--musify-spacing-large) var(--musify-spacing-large);
 		}
 	}
 
@@ -430,8 +467,8 @@
 		}
 
 		.cover {
-			flex: 0 0 48px;
-			height: 48px;
+			flex: 0 0 var(--musify-player-compact-cover-size);
+			height: var(--musify-player-compact-cover-size);
 		}
 
 		.details {
@@ -447,11 +484,6 @@
 			line-height: var(--musify-line-height-medium);
 		}
 
-		.current-track :global(button) {
-			width: 48px;
-			height: 48px;
-		}
-
 		.playback {
 			flex: 0 0 auto;
 			align-items: center;
@@ -463,41 +495,9 @@
 			gap: var(--musify-spacing-extra-small);
 		}
 
-		.buttons :global(button[data-variant='play']) {
-			position: relative;
-			width: 48px;
-			height: 48px;
-			background: transparent;
-		}
-		.buttons :global(button[data-variant='play']::before) {
-			content: '';
-			position: absolute;
-			inset: 4px;
-			border-radius: 50%;
-			background: var(--musify-color-accent-primary);
-		}
-		.buttons :global(button[data-variant='play'] svg) {
-			width: 20px;
-			height: 20px;
-			position: relative;
-		}
-
-		.buttons :global(button:not([data-variant='play']) svg) {
-			width: 16px;
-			height: 16px;
-		}
-
-		.buttons :global(button:nth-child(1)),
-		.buttons :global(button:nth-child(5)),
 		.progress,
-		.device {
+		.device-area {
 			display: none;
-		}
-
-		.buttons :global(button:nth-child(2)),
-		.buttons :global(button:nth-child(4)) {
-			width: 48px;
-			height: 48px;
 		}
 	}
 </style>

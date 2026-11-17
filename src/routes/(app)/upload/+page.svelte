@@ -6,11 +6,12 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import UploadReview from '#lib/components/music/UploadReview.svelte';
+	import UploadReview from '#lib/components/upload/UploadReview.svelte';
 	import { isDraftReady, UploadController, type UploadDraft } from '#lib/upload/controller.ts';
 	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
-	import type { PageProps } from '#route-types/(app)/upload';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+
+	import type { PageProps } from '#route-types/(app)/upload';
 
 	let { data }: PageProps = $props();
 	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
@@ -185,13 +186,16 @@
 
 	.upload {
 		--musify-scrollbar-top-inset: 0px;
+		--musify-upload-header-height: 72px;
+		--musify-upload-compact-header-height: 60px;
+		--musify-upload-chip-padding-block: 6px;
 		margin-top: var(--musify-page-top-inset);
 		display: flex;
 		flex: 1;
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
-		padding: 0 38px 0;
+		padding: 0 var(--musify-page-gutter) 0;
 	}
 	:global([data-theme='dark']) .upload :global(img) {
 		filter: brightness(0.9);
@@ -204,7 +208,7 @@
 		gap: var(--musify-spacing-medium);
 	}
 	.content.has-files {
-		gap: 24px;
+		gap: var(--musify-spacing-large);
 	}
 	header {
 		position: relative;
@@ -212,11 +216,11 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		flex-shrink: 0;
-		height: 72px;
+		height: var(--musify-upload-header-height);
 		padding-bottom: var(--musify-spacing-small);
 	}
 	.content.has-files > header {
-		height: 60px;
+		height: var(--musify-upload-compact-header-height);
 		align-items: center;
 		padding-bottom: 0;
 	}
@@ -226,7 +230,7 @@
 	}
 	h1 {
 		font-size: var(--musify-font-size-page-title);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 	}
 	p {
@@ -258,15 +262,15 @@
 		background: var(--musify-color-bg-raised);
 	}
 	.empty-area {
+		--musify-empty-state-height: 100%;
+		--musify-empty-state-min-height: 0px;
+		--musify-empty-state-justify-content: center;
+
 		display: flex;
 		flex: 1;
 		align-items: center;
 		min-height: 0;
 		justify-content: center;
-	}
-	.empty-area :global(.empty-state) {
-		height: 100%;
-		min-height: 0;
 	}
 	.desktop-empty {
 		width: 100%;
@@ -278,21 +282,21 @@
 	}
 
 	@container application (min-width: 1025px) {
-		:global([data-app-shell] .content-panel > .upload > .content.empty-state-page) {
+		.upload > .content.empty-state-page {
 			gap: var(--musify-spacing-medium);
 		}
 
-		:global([data-app-shell] .content-panel > .upload > .content.empty-state-page > header) {
-			height: 60px;
+		.upload > .content.empty-state-page > header {
+			height: var(--musify-upload-compact-header-height);
 			align-items: center;
 			padding-bottom: 0;
 		}
 
-		:global([data-app-shell] .content-panel > [data-page-content].upload) {
+		.upload[data-page-content] {
 			overflow: hidden;
 		}
 
-		:global([data-app-shell] .content-panel > .upload > .content) {
+		.upload[data-page-content] > .content {
 			flex: 1 1 0;
 			min-height: 0;
 			gap: var(--musify-spacing-medium);
@@ -333,6 +337,10 @@
 			display: block;
 		}
 		.mobile-empty {
+			--musify-empty-state-padding: 0px;
+			--musify-empty-state-gap: var(--musify-spacing-medium);
+			--musify-button-width: 100%;
+
 			display: block;
 			width: 100%;
 			height: 100%;
@@ -340,13 +348,6 @@
 		.review-empty {
 			flex: 1 1 auto;
 			min-height: 0;
-		}
-		.mobile-empty :global(.empty-state) {
-			padding: 0;
-			gap: var(--musify-spacing-medium);
-		}
-		.mobile-empty :global(button) {
-			width: 100%;
 		}
 	}
 </style>

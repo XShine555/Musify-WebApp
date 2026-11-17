@@ -22,8 +22,8 @@
 	import TopBar from '#lib/components/layout/TopBar.svelte';
 	import PlayerBar from '#lib/components/player/PlayerBar.svelte';
 	import NowPlayingQueue from '#lib/components/player/NowPlayingQueue.svelte';
-	import MusicContextMenu from '#lib/components/music/MusicContextMenu.svelte';
-	import PlaylistDeletionConfirmation from '#lib/components/music/PlaylistDeletionConfirmation.svelte';
+	import MusicContextMenu from '#lib/components/collections/MusicContextMenu.svelte';
+	import PlaylistDeletionConfirmation from '#lib/components/playlists/PlaylistDeletionConfirmation.svelte';
 	import { deletePlaylist, PlaylistDeletionError } from '#lib/playlists/delete.ts';
 	import { PlaylistRemovalError, removePlaylistSong } from '#lib/playlists/membership.ts';
 	import {
@@ -32,7 +32,8 @@
 		createPlaylistMutationState
 	} from '#lib/playlists/mutations.svelte.ts';
 	import { PLAYBACK_CONTEXT, PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { resolveAppRouteMetadata, resolveProfilePresentation } from '#lib/layout/navigation.ts';
+	import { themeHref } from '#lib/theme/navigation';
 	import type { LayoutProps } from '#route-types/(app)';
 	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
 	import type { CatalogTrack } from '#lib/types/music';
@@ -82,55 +83,32 @@
 		});
 	});
 
-	const theme = $derived(resolveTheme(page.url));
-	const isNoLoginPreview = $derived(
-		(!data.user && !data.isIllustrative) ||
-			(data.isIllustrative &&
-				page.url.pathname === '/' &&
-				page.url.searchParams.get('homeState') === 'no-login')
+	const routeMetadata = $derived(
+		resolveAppRouteMetadata({
+			url: page.url,
+			hasUser: Boolean(data.user),
+			userId: data.user?.sub ?? null,
+			isIllustrative: data.isIllustrative,
+			hasProfile: Boolean(page.data.profile),
+			hasCreatedSongs: Boolean(page.data.createdSongs),
+			createdSongsCreatorName: page.data.createdSongs?.creatorName,
+			uploadSubtitle: routeHeading.subtitle,
+			playlistId: page.params.id
+		})
 	);
-	const hasAuthenticatedSession = $derived(Boolean(data.user) && !isNoLoginPreview);
-	const isEmptyHomePreview = $derived(
-		data.isIllustrative &&
-			page.url.pathname === '/' &&
-			['empty', 'no-login'].includes(page.url.searchParams.get('homeState') ?? '')
+	const theme = $derived(routeMetadata.theme);
+	const hasAuthenticatedSession = $derived(routeMetadata.hasAuthenticatedSession);
+	const isEmptyHomePreview = $derived(routeMetadata.isEmptyHomePreview);
+	const isFavorites = $derived(routeMetadata.isFavorites);
+	const isCreatedSongs = $derived(routeMetadata.isCreatedSongs);
+	const isNowPlaying = $derived(routeMetadata.isNowPlaying);
+	const activePlaylistId = $derived(routeMetadata.activePlaylistId);
+	const profilePresentation = $derived(
+		resolveProfilePresentation(data.user, hasAuthenticatedSession)
 	);
-	const isExplore = $derived(page.url.pathname === '/explore');
-	const exploreHref = $derived(themeHref('/explore', theme));
-	const isSearch = $derived(page.url.pathname === '/search');
-	const isFavorites = $derived(page.url.pathname === '/liked');
-	const isMixes = $derived(/^\/mixes(?:\/|$)/.test(page.url.pathname));
-	const isUpload = $derived(page.url.pathname === '/upload');
-	const isAlbums = $derived(page.url.pathname.startsWith('/albums'));
-	const isCreateAlbum = $derived(page.url.pathname === '/albums/create');
-	const isProfile = $derived(Boolean(page.data.profile));
-	const albumsHref = $derived(themeHref('/albums', theme));
-	const profileHref = $derived(
-		!hasAuthenticatedSession
-			? '/auth/login?returnTo=%2F'
-			: themeHref(`/user/${encodeURIComponent(data.user?.sub ?? '')}`, theme)
-	);
-	const isMusic = $derived(page.url.pathname === '/music');
-	const isCreatedSongs = $derived(Boolean(page.data.createdSongs));
-	const isLibrary = $derived(page.url.pathname === '/library');
-	const isPlaylist = $derived(page.url.pathname.startsWith('/playlists/'));
-	const isNowPlaying = $derived(page.url.pathname === '/now-playing');
-	const activePlaylistId = $derived(isPlaylist ? page.params.id : undefined);
-	const greeting = 'Hello, ZITADEL Admin';
-	const displayName = $derived(
-		!hasAuthenticatedSession ? 'Sign in' : data.user?.name || data.user?.email || 'Sign in'
-	);
-	const initials = $derived(
-		!hasAuthenticatedSession
-			? '?'
-			: displayName
-					.trim()
-					.split(/\s+/)
-					.slice(0, 2)
-					.map((part) => part[0] ?? '')
-					.join('')
-					.toUpperCase()
-	);
+	const displayName = $derived(profilePresentation.displayName);
+	const greeting = $derived(profilePresentation.greeting);
+	const initials = $derived(profilePresentation.initials);
 	const snapshot = $derived(playback.snapshot);
 	let pendingContextPlaylistId = $state<string | null>(null);
 	let pendingContextPlaylistTrackId = $state<string | null>(null);
@@ -144,8 +122,13 @@
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
-	const homeHref = $derived(themeHref('/', theme));
-	const musicHref = $derived(themeHref('/music', theme));
+	const homeHref = $derived(routeMetadata.hrefs.home);
+	const exploreHref = $derived(routeMetadata.hrefs.explore);
+	const musicHref = $derived(routeMetadata.hrefs.music);
+	const albumsHref = $derived(routeMetadata.hrefs.albums);
+	const favoritesHref = $derived(routeMetadata.hrefs.favorites);
+	const libraryHref = $derived(routeMetadata.hrefs.library);
+	const profileHref = $derived(routeMetadata.hrefs.profile);
 	const primaryLinks = $derived([
 		{
 			id: 'home',
@@ -180,8 +163,6 @@
 				]
 			: [])
 	]);
-	const favoritesHref = $derived(themeHref('/liked', theme));
-	const libraryHref = $derived(themeHref('/library', theme));
 	const libraryLinks = $derived(
 		hasAuthenticatedSession
 			? [
@@ -202,99 +183,36 @@
 				]
 			: []
 	);
-	const activeHref = $derived.by(() => {
-		if (isProfile || isCreatedSongs) {
-			return '';
-		}
-		if (isAlbums) {
-			return albumsHref;
-		}
-		if (isPlaylist) {
-			return '';
-		}
-		if (isLibrary) {
-			return libraryHref;
-		}
-		if (isUpload || isMusic) {
-			return musicHref;
-		}
-		if (isFavorites) {
-			return favoritesHref;
-		}
-		if (isSearch || isExplore) {
-			return exploreHref;
-		}
-
-		return homeHref;
-	});
-	const subtitle = $derived.by(() => {
-		if (isNoLoginPreview) {
-			return 'Explora música nueva y encuentra tus próximos favoritos.';
-		}
-		if (isProfile) {
-			return 'Discover their playlists, favorites and original music.';
-		}
-		if (isAlbums) {
-			return isCreateAlbum ? 'Shape your new album.' : 'All your albums in one place.';
-		}
-		if (isExplore) {
-			return 'Explore new sounds and find your next favorite song.';
-		}
-		if (isCreatedSongs) {
-			return `All songs published by ${page.data.createdSongs?.creatorName}.`;
-		}
-		if (isMusic) {
-			return 'Organize your songs and keep your music close at hand.';
-		}
-		if (isLibrary) {
-			return 'Your playlists, organized in one place.';
-		}
-		if (isPlaylist) {
-			return 'Enjoy the songs in this playlist.';
-		}
-		if (isUpload) {
-			return routeHeading.subtitle ?? 'Review your files before continuing.';
-		}
-		if (isFavorites) {
-			return 'Your favorite songs, always close at hand.';
-		}
-		if (isMixes) {
-			return 'Enjoy the songs in this mix.';
-		}
-		if (isSearch) {
-			return 'Find songs, albums, playlists and users.';
-		}
-
-		return 'Your soundtrack starts here.';
-	});
+	const activeHref = $derived(routeMetadata.activeHref);
+	const subtitle = $derived(routeMetadata.subtitle);
 	const bottomLinks = $derived([
 		{
 			id: 'home',
 			label: 'Home',
 			href: homeHref,
 			icon: homeIcon,
-			active: page.url.pathname === '/' || isMixes
+			active: routeMetadata.bottomNavigation.home
 		},
 		{
 			id: 'discover',
 			label: 'Discover',
 			href: exploreHref,
 			icon: compassIcon,
-			active: isExplore || isSearch
+			active: routeMetadata.bottomNavigation.discover
 		},
 		{
 			id: 'playlists',
 			label: 'Playlists',
 			href: libraryHref,
 			icon: libraryIcon,
-			active: isLibrary || isPlaylist || isCreatedSongs || isMusic || isFavorites
+			active: routeMetadata.bottomNavigation.playlists
 		},
 		{
 			id: 'profile',
 			label: 'Profile',
 			href: profileHref,
 			icon: userRoundIcon,
-			active: isProfile
+			active: routeMetadata.bottomNavigation.profile
 		}
 	]);
 
@@ -666,6 +584,10 @@
 			pendingActions
 			playbackUnavailable={data.isIllustrative}
 			queueUnavailable={!data.user}
+			devices={snapshot?.devices ?? []}
+			activeDeviceId={snapshot?.activeDeviceId ?? null}
+			thisDeviceId={snapshot?.thisDeviceId ?? null}
+			deviceSelectionUnavailable={data.isIllustrative}
 			nowPlayingHref={themeHref('/now-playing', theme)}
 			actions={{
 				onPlay: togglePlayback,
@@ -678,8 +600,10 @@
 						void playback.library?.toggleLike(currentTrack.id);
 					}
 				},
-				onDevice: () => {
-					if (!data.isIllustrative) void playback.controller?.playOnThisDevice();
+				onTransfer: (deviceId) => {
+					if (!data.isIllustrative) {
+						void playback.controller?.transferPlayback(deviceId);
+					}
 				},
 				onQueue: () => {
 					playback.isQueueOpen = !playback.isQueueOpen;

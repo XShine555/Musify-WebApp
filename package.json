@@ -12,7 +12,8 @@
 		"preview": "vite preview",
 		"preview:layout": "node scripts/preview-layout.mjs",
 		"prepare": "svelte-kit sync",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/check-style-contracts.mjs",
+		"check:style-contracts": "node scripts/check-style-contracts.mjs",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"start": "node --env-file-if-exists=.env build/index.js",
 		"test": "vitest run",
@@ -41,7 +42,7 @@
 	"imports": {
 		"#lib/api/schema": "./src/lib/api/schema.d.ts",
 		"#lib/api/playback-schema": "./src/lib/api/playback-schema.d.ts",
-		"#lib/music/*": "./src/lib/music/*.ts",
+		"#lib/tracks/*": "./src/lib/tracks/*.ts",
 		"#lib/player/session.svelte.ts": "./src/lib/player/session.svelte.ts",
 		"#lib/player/*": "./src/lib/player/*.ts",
 		"#lib/theme/*.css": "./src/lib/theme/*.css",

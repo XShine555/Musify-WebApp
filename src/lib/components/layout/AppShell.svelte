@@ -4,6 +4,7 @@
 	import Brand from '#lib/components/layout/Brand.svelte';
 
 	import '#lib/theme/tokens.css';
+	import '#lib/theme/component-tokens.css';
 	import '#lib/theme/fonts.css';
 	import '#lib/theme/scrollbars.css';
 	import '#lib/theme/content-panels.css';
@@ -82,9 +83,11 @@
 
 <style>
 	.shell {
-		--player-height: 0px;
-		--desktop-top-bar-height: 94px;
-		--desktop-content-start: var(--desktop-top-bar-height);
+		--musify-shell-player-height: 0px;
+		--musify-shell-content-start: var(--musify-shell-top-bar-height);
+		--musify-shell-player-gap: 16px;
+		--musify-shell-bottom-bar-height: 0px;
+		--musify-shell-queue-transition-duration: 480ms;
 		position: fixed;
 		inset: 0;
 		display: flex;
@@ -97,13 +100,15 @@
 		font-variation-settings: 'opsz' 14;
 	}
 	.shell.has-player {
-		--player-height: 112px;
+		--musify-shell-player-height: var(--musify-shell-player-height-desktop);
 	}
 
 	.body {
 		display: grid;
-		grid-template-columns: 288px minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) 16px var(--player-height) 16px;
+		grid-template-columns: var(--musify-shell-sidebar-width) minmax(0, 1fr);
+		grid-template-rows:
+			minmax(0, 1fr) var(--musify-shell-player-gap) var(--musify-shell-player-height)
+			var(--musify-shell-player-gap);
 		flex: 1;
 		min-height: 0;
 	}
@@ -154,7 +159,9 @@
 	}
 	.shell.now-playing .body {
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) 16px var(--player-height) 16px;
+		grid-template-rows:
+			minmax(0, 1fr) var(--musify-shell-player-gap) var(--musify-shell-player-height)
+			var(--musify-shell-player-gap);
 	}
 	.shell.now-playing .sidebar,
 	.shell.now-playing .top-bar,
@@ -200,27 +207,27 @@
 		overflow: hidden;
 		visibility: hidden;
 		transition:
-			flex-basis 480ms cubic-bezier(0.42, 0, 0.58, 1),
-			visibility 0s linear 480ms;
+			flex-basis var(--musify-shell-queue-transition-duration) cubic-bezier(0.42, 0, 0.58, 1),
+			visibility 0s linear var(--musify-shell-queue-transition-duration);
 	}
 	.queue.is-open {
-		flex-basis: calc(285px + var(--musify-page-gutter));
+		flex-basis: calc(var(--musify-shell-queue-width) + var(--musify-page-gutter));
 		visibility: visible;
 		transition:
-			flex-basis 480ms cubic-bezier(0.42, 0, 0.58, 1),
+			flex-basis var(--musify-shell-queue-transition-duration) cubic-bezier(0.42, 0, 0.58, 1),
 			visibility 0s;
 	}
 	.queue-content {
 		position: relative;
-		width: calc(285px + var(--musify-page-gutter));
+		width: calc(var(--musify-shell-queue-width) + var(--musify-page-gutter));
 		height: 100%;
 	}
 	.queue-content::before {
 		position: absolute;
 		z-index: 0;
 		inset: 0 auto 0 0;
-		width: 285px;
-		border-radius: 19px;
+		width: var(--musify-shell-queue-width);
+		border-radius: var(--musify-shell-queue-border-radius);
 		background: var(--musify-color-bg-surface);
 		content: '';
 		pointer-events: none;
@@ -276,15 +283,20 @@
 			display: none;
 		}
 		.shell.has-player {
-			--player-height: 96px;
+			--musify-shell-player-height: var(--musify-shell-player-height-tablet);
 		}
 
 		.body {
+			--musify-shell-bottom-bar-height: var(--musify-shell-bottom-bar-height-tablet);
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 16px 80px;
+			grid-template-rows:
+				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-player-gap)
+				var(--musify-shell-bottom-bar-height);
 		}
 		.shell:not(.has-player) .body {
-			grid-template-rows: minmax(0, 1fr) 0 16px 80px;
+			grid-template-rows: minmax(0, 1fr) 0 var(--musify-shell-player-gap) var(
+					--musify-shell-bottom-bar-height
+				);
 		}
 
 		.sidebar {
@@ -296,8 +308,10 @@
 			display: none;
 		}
 		.shell.now-playing .body {
-			--player-height: 96px;
-			grid-template-rows: minmax(0, 1fr) 16px var(--player-height) 16px;
+			--musify-shell-player-height: var(--musify-shell-player-height-tablet);
+			grid-template-rows:
+				minmax(0, 1fr) var(--musify-shell-player-gap) var(--musify-shell-player-height)
+				var(--musify-shell-player-gap);
 		}
 
 		.workspace {
@@ -328,20 +342,25 @@
 
 	@container application (max-width: 600px) {
 		.body {
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 16px 72px;
+			--musify-shell-bottom-bar-height: var(--musify-shell-bottom-bar-height-compact);
+			grid-template-rows:
+				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-player-gap)
+				var(--musify-shell-bottom-bar-height);
 		}
 		.shell.has-player .body {
-			--player-height: 72px;
-			grid-template-rows: minmax(0, 1fr) var(--player-height) 16px 72px;
+			--musify-shell-player-height: var(--musify-shell-player-height-compact);
+			grid-template-rows:
+				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-player-gap)
+				var(--musify-shell-bottom-bar-height);
 		}
 		.shell:not(.has-player) .body {
-			grid-template-rows: minmax(0, 1fr) 72px;
+			grid-template-rows: minmax(0, 1fr) var(--musify-shell-bottom-bar-height);
 		}
 		.shell:not(.has-player) .bottom-bar {
 			grid-row: 2;
 		}
 		.shell.now-playing {
-			--player-height: 0px;
+			--musify-shell-player-height: 0px;
 		}
 		.shell.now-playing .body,
 		.shell.now-playing.shell.has-player .body {
@@ -352,12 +371,6 @@
 		}
 		.shell.now-playing main {
 			overflow: auto;
-			scrollbar-width: none;
-			scrollbar-gutter: auto;
-		}
-		.shell.now-playing main::-webkit-scrollbar {
-			display: none;
-			width: 0;
 		}
 	}
 
@@ -369,7 +382,7 @@
 			position: absolute;
 			inset: 0 0 auto;
 			display: flex;
-			height: var(--desktop-top-bar-height);
+			height: var(--musify-shell-top-bar-height);
 		}
 		.brand-column {
 			box-sizing: border-box;
@@ -382,14 +395,14 @@
 		}
 		.shell:not(.now-playing) .workspace {
 			box-sizing: border-box;
-			padding-top: var(--desktop-content-start);
+			padding-top: var(--musify-shell-content-start);
 			padding-right: var(--musify-spacing-medium);
 		}
 		.shell:not(.has-player):not(.now-playing) .workspace {
 			padding-bottom: var(--musify-spacing-medium);
 		}
 		.sidebar {
-			padding-top: var(--desktop-content-start);
+			padding-top: var(--musify-shell-content-start);
 		}
 		.content-area {
 			--musify-page-top-inset: 0px;
@@ -407,7 +420,7 @@
 			scrollbar-gutter: auto;
 		}
 		.queue-content {
-			width: 285px;
+			width: var(--musify-shell-queue-width);
 			margin-left: var(--musify-spacing-medium);
 		}
 	}

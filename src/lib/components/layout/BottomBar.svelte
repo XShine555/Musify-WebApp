@@ -25,7 +25,7 @@
 			data-sveltekit-reload={link.href.startsWith('/auth/login') ? '' : undefined}
 			aria-current={link.active ? 'page' : undefined}
 		>
-			<Icon icon={link.icon} width="24" height="24" aria-hidden="true" />
+			<Icon icon={link.icon} aria-hidden="true" />
 			<span>{link.label}</span>
 		</a>
 	{/each}
@@ -36,15 +36,15 @@
 		box-sizing: border-box;
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		height: 80px;
-		padding: 12px 0 16px;
+		height: var(--musify-shell-bottom-bar-height-tablet);
+		padding: var(--musify-spacing-small) 0 var(--musify-spacing-medium);
 		background: var(--musify-color-bg-surface);
 	}
 
 	@container application (max-width: 600px) {
 		nav {
-			height: 72px;
-			padding-bottom: 12px;
+			height: var(--musify-shell-bottom-bar-height-compact);
+			padding-bottom: var(--musify-spacing-small);
 		}
 	}
 
@@ -52,10 +52,10 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 8px;
+		gap: var(--musify-spacing-extra-small);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-extra-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 		text-decoration: none;
 	}
@@ -64,6 +64,8 @@
 		color: var(--musify-color-text-primary);
 	}
 	a :global(svg) {
+		width: var(--musify-icon-size-navigation);
+		height: var(--musify-icon-size-navigation);
 		color: var(--musify-color-icon-secondary);
 	}
 </style>

@@ -72,9 +72,3 @@ export function describePlaylistCover(file: Pick<File, 'name' | 'size'>) {
 
 	return description;
 }
-
-export function validateDescriptionChange(description: string | null, original: Playlist) {
-	if (original.description?.trim() && !description?.trim()) {
-		throw new Error('The API cannot clear an existing description yet.');
-	}
-}

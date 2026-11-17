@@ -28,14 +28,25 @@ class AudioDouble extends EventTarget {
 class TestEvents {
 	static clients = new Set<TestEvents>();
 	onmessage: ((event: { data: string }) => void) | null = null;
+	private listeners = new Map<string, ((event: { data: string }) => void)[]>();
 	constructor() {
 		TestEvents.clients.add(this);
+	}
+	addEventListener(type: string, listener: (event: { data: string }) => void) {
+		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
 	}
 	close() {
 		TestEvents.clients.delete(this);
 	}
-	static broadcast(snapshot: QueueSnapshot) {
-		for (const client of this.clients) client.onmessage?.({ data: JSON.stringify(snapshot) });
+	static broadcast(snapshot: QueueSnapshot, recipients: Iterable<TestEvents> = this.clients) {
+		for (const client of recipients) client.onmessage?.({ data: JSON.stringify(snapshot) });
+	}
+	static broadcastDevices(devices: unknown) {
+		for (const client of this.clients) {
+			for (const listener of client.listeners.get('devices') ?? []) {
+				listener({ data: JSON.stringify(devices) });
+			}
+		}
 	}
 }
 afterEach(() => {
@@ -69,6 +80,7 @@ class SharedQueue {
 		]
 	};
 	operations: QueueOperation[] = [];
+	onlineDeviceIds = new Set<string>();
 	streams = 0;
 	fetcher: typeof fetch = async (input, init) => {
 		if (String(input).endsWith('/stream')) {
@@ -90,6 +102,18 @@ class SharedQueue {
 			case 'TakeOver':
 				state.activeDeviceId = command.deviceId;
 				state.isPlaying = false;
+				break;
+			case 'Transfer':
+				if (!this.onlineDeviceIds.has(op.targetDeviceId)) {
+					this.operations.pop();
+					return new Response(null, { status: 409 });
+				}
+
+				if (state.activeDeviceId !== op.targetDeviceId) {
+					state.positionRevision = Number(state.positionRevision) + 1;
+				}
+
+				state.activeDeviceId = op.targetDeviceId;
 				break;
 			case 'SetPlaying':
 				state.isPlaying = op.isPlaying;
@@ -162,7 +186,9 @@ class SharedQueue {
 		}
 		this.snapshot = { ...this.snapshot, version: Number(this.snapshot.version) + 1, state };
 		const snapshot = structuredClone(this.snapshot);
-		setTimeout(() => TestEvents.broadcast(snapshot), 0);
+		// Capture the recipients now so a late timer cannot leak into a later test's clients.
+		const recipients = [...TestEvents.clients];
+		setTimeout(() => TestEvents.broadcast(snapshot, recipients), 0);
 		return Response.json(snapshot);
 	};
 	async client() {
@@ -188,6 +214,7 @@ async function setup() {
 	await owner.player.resume();
 	await vi.waitFor(() => expect(owner.audio.paused).toBe(false));
 	const remote = await server.client();
+	server.onlineDeviceIds = new Set([owner.state.thisDeviceId!, remote.state.thisDeviceId!]);
 	return {
 		server,
 		owner,
@@ -269,15 +296,192 @@ describe('Playback controls across tabs and SSE', () => {
 			await c.dispose();
 		}
 	});
-	it('moves playback only when Play on this device explicitly takes ownership', async () => {
+	it('transfers a playing session to this device, starting audio at the session position', async () => {
 		const c = await setup();
 		try {
 			const previousDevice = c.server.snapshot.state.activeDeviceId;
-			await c.remote.player.playOnThisDevice();
+			const streams = c.server.streams;
+			expect(c.remote.state.isPlaying).toBe(true);
+			expect(c.remote.audio.src).toBe('');
+
+			await c.remote.player.transferPlayback(c.remote.state.thisDeviceId!);
+
 			await vi.waitFor(() => expect(c.remote.audio.paused).toBe(false));
 			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
+			expect(c.server.snapshot.state.activeDeviceId).toBe(c.remote.state.thisDeviceId);
 			expect(c.server.snapshot.state.activeDeviceId).not.toBe(previousDevice);
+			expect(c.server.snapshot.state.isPlaying).toBe(true);
+			expect(c.server.operations.filter((op) => op.type === 'TakeOver')).toHaveLength(1);
+			expect(c.server.streams).toBe(streams + 1);
+			expect(c.remote.audio.src).toContain('audio.m4a');
+			expect(c.remote.audio.currentTime).toBe(Number(c.server.snapshot.state.positionSeconds));
 			expect(c.owner.state.isPlaying).toBe(true);
+			expect(c.owner.state.activeDeviceId).toBe(c.remote.state.thisDeviceId);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('reports a paused session when the owning tab reloads while the session was playing', async () => {
+		vi.stubGlobal('EventSource', TestEvents);
+		const server = new SharedQueue();
+		const deviceId = '11111111-1111-4111-8111-111111111111';
+		server.snapshot.state.activeDeviceId = deviceId;
+		server.snapshot.state.isPlaying = true;
+		const audio = new AudioDouble();
+		const player = new RemotePlaybackController(audio, server.fetcher, deviceId);
+
+		try {
+			await vi.waitFor(() => expect(server.snapshot.state.isPlaying).toBe(false));
+			expect(server.operations).toEqual([
+				{ type: 'Checkpoint', expectedEntryId: 'one', positionSeconds: 20, isPlaying: false }
+			]);
+			expect(server.snapshot.state.activeDeviceId).toBe(deviceId);
+			expect(audio.paused).toBe(true);
+			expect(server.streams).toBe(0);
+		} finally {
+			await player.dispose();
+		}
+	});
+
+	it('keeps a paused session paused when it is transferred to this device', async () => {
+		const c = await setup();
+		try {
+			c.remote.player.pause();
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
+			const streams = c.server.streams;
+
+			await c.remote.player.transferPlayback(c.remote.state.thisDeviceId!);
+
+			await vi.waitFor(() =>
+				expect(c.remote.state.activeDeviceId).toBe(c.remote.state.thisDeviceId)
+			);
+			expect(c.server.snapshot.state.activeDeviceId).toBe(c.remote.state.thisDeviceId);
+			expect(c.remote.audio.paused).toBe(true);
+			expect(c.remote.state.isPlaying).toBe(false);
+			expect(c.server.snapshot.state.isPlaying).toBe(false);
+			expect(c.server.streams).toBe(streams);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('pauses the previous owner without starting audio when playback moves to a third device', async () => {
+		const c = await setup();
+		try {
+			const thirdDevice = '33333333-3333-4333-8333-333333333333';
+			c.server.onlineDeviceIds.add(thirdDevice);
+
+			await c.remote.player.transferPlayback(thirdDevice);
+
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
+			expect(c.owner.audio.src).toBe('');
+			expect(c.remote.audio.paused).toBe(true);
+			expect(c.server.snapshot.state.activeDeviceId).toBe(thirdDevice);
+			expect(c.server.snapshot.state.isPlaying).toBe(true);
+			expect(c.remote.state.isPlaying).toBe(true);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('does not send a transfer for the device that already owns playback', async () => {
+		const c = await setup();
+		try {
+			await c.owner.player.transferPlayback(c.owner.state.thisDeviceId!);
+
+			expect(c.server.operations.filter((op) => op.type === 'Transfer')).toHaveLength(0);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('reports an unavailable target as a playback error and keeps the current owner', async () => {
+		const c = await setup();
+		try {
+			await c.remote.player.transferPlayback('44444444-4444-4444-8444-444444444444');
+
+			await vi.waitFor(() => expect(c.remote.state.error).toBe('playback'));
+			expect(c.owner.audio.paused).toBe(false);
+			expect(c.server.snapshot.state.activeDeviceId).toBe(c.owner.state.thisDeviceId);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('reports a paused session when autoplay is blocked on the new owner', async () => {
+		const c = await setup();
+		try {
+			c.remote.audio.play = async () => {
+				throw new DOMException('Autoplay was blocked.', 'NotAllowedError');
+			};
+
+			await c.remote.player.transferPlayback(c.remote.state.thisDeviceId!);
+
+			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+			expect(c.server.snapshot.state.activeDeviceId).toBe(c.remote.state.thisDeviceId);
+			await vi.waitFor(() => expect(c.owner.state.isPlaying).toBe(false));
+			expect(c.remote.state.error).toBe('playback');
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('exposes the online device list and the active and local device IDs', async () => {
+		const c = await setup();
+		try {
+			const devices = [
+				{ id: c.owner.state.thisDeviceId!, name: 'Owner', type: 'Web', isActive: true },
+				{ id: c.remote.state.thisDeviceId!, name: 'Remote', type: 'Web', isActive: false }
+			];
+
+			TestEvents.broadcastDevices(devices);
+
+			await vi.waitFor(() => expect(c.remote.state.devices).toEqual(devices));
+			expect(c.owner.state.devices).toEqual(devices);
+			expect(c.remote.state.activeDeviceId).toBe(c.owner.state.thisDeviceId);
+			expect(c.remote.state.thisDeviceId).not.toBe(c.owner.state.thisDeviceId);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('claims playback on resume when the active device is no longer online', async () => {
+		const c = await setup();
+		try {
+			TestEvents.broadcastDevices([
+				{ id: c.remote.state.thisDeviceId!, name: 'Remote', type: 'Web', isActive: false }
+			]);
+			await vi.waitFor(() => expect(c.remote.state.devices).toHaveLength(1));
+			c.remote.player.pause();
+			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+
+			await c.remote.player.resume();
+
+			await vi.waitFor(() => expect(c.remote.audio.paused).toBe(false));
+			expect(c.server.snapshot.state.activeDeviceId).toBe(c.remote.state.thisDeviceId);
+			expect(c.server.operations.filter((op) => op.type === 'TakeOver')).toHaveLength(2);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('does not claim playback on resume while the active device is online', async () => {
+		const c = await setup();
+		try {
+			TestEvents.broadcastDevices([
+				{ id: c.owner.state.thisDeviceId!, name: 'Owner', type: 'Web', isActive: true },
+				{ id: c.remote.state.thisDeviceId!, name: 'Remote', type: 'Web', isActive: false }
+			]);
+			await vi.waitFor(() => expect(c.remote.state.devices).toHaveLength(2));
+			c.remote.player.pause();
+			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+
+			await c.remote.player.resume();
+
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(false));
+			expect(c.remote.audio.paused).toBe(true);
+			expect(c.server.operations.filter((op) => op.type === 'TakeOver')).toHaveLength(1);
 		} finally {
 			await c.dispose();
 		}

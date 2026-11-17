@@ -1,24 +1,27 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import Icon from '@iconify/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import Icon from '@iconify/svelte';
 	import addIcon from '@iconify-icons/material-symbols/add';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 
 	import Button from '#lib/components/ui/Button.svelte';
+	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import Dropdown from '#lib/components/ui/Dropdown.svelte';
-	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 	import SongVisualEditor from '#lib/components/music/SongVisualEditor.svelte';
+	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
+
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+
 	import type { ManagedTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/music';
+
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	let { data }: PageProps = $props();
@@ -199,7 +202,7 @@
 								aria-label={`Edit ${track.title}`}
 								onclick={() => (mobileEditedTrack = track)}
 							>
-								<Icon icon={editIcon} width="18" height="18" aria-hidden="true" />
+								<Icon icon={editIcon} aria-hidden="true" />
 							</button>
 						</div>
 					{/each}
@@ -219,7 +222,7 @@
 		</section>
 		{#if hasTracks}
 			<button class="mobile-upload" type="button" aria-label="Upload songs" onclick={openUpload}
-				><Icon icon={addIcon} width="24" height="24" /></button
+				><Icon icon={addIcon} aria-hidden="true" /></button
 			>
 		{/if}
 	</div>
@@ -236,6 +239,24 @@
 
 <style>
 	.music {
+		--musify-music-page-padding-inline-desktop: 38px;
+		--musify-music-page-padding-block-start-compact: var(--musify-spacing-medium);
+		--musify-music-page-padding-inline-compact: var(--musify-spacing-large);
+		--musify-music-page-padding-block-end-compact: var(--musify-spacing-large);
+		--musify-music-header-min-height: 60px;
+		--musify-music-filter-min-height: 44px;
+		--musify-music-filter-select-column-width: 200px;
+		--musify-music-search-flex-basis: 480px;
+		--musify-music-search-min-width: 200px;
+		--musify-music-empty-library-min-height-desktop: 773px;
+		--musify-music-empty-area-padding-block-start-desktop: 230.5px;
+		--musify-music-compact-edit-button-size: 36px;
+		--musify-music-compact-edit-icon-size: 18px;
+		--musify-music-compact-cover-size: 32px;
+		--musify-music-compact-upload-target-size: 56px;
+		--musify-music-empty-library-min-height-compact: 504px;
+		--musify-music-empty-state-height-compact: 288px;
+		--musify-music-empty-action-height-compact: 48px;
 		--musify-scrollbar-top-inset: 0px;
 		box-sizing: border-box;
 		display: flex;
@@ -245,7 +266,7 @@
 		min-height: 0;
 		margin-top: var(--musify-page-top-inset);
 		overflow-y: auto;
-		padding: 0 38px;
+		padding: 0 var(--musify-music-page-padding-inline-desktop);
 	}
 	.music > * {
 		flex-shrink: 0;
@@ -255,7 +276,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--musify-spacing-large);
-		min-height: 60px;
+		min-height: var(--musify-music-header-min-height);
 	}
 	.music-header > div:first-child {
 		min-width: 0;
@@ -267,7 +288,7 @@
 	h1 {
 		font-size: var(--musify-font-size-heading-large);
 		line-height: var(--musify-line-height-page-title);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		letter-spacing: var(--musify-letter-spacing-tight04);
 	}
 	p {
@@ -287,17 +308,17 @@
 		padding: var(--musify-spacing-large);
 		justify-content: space-between;
 		gap: var(--musify-spacing-medium);
-		min-height: 44px;
+		min-height: var(--musify-music-filter-min-height);
 	}
 	.filter-selects {
 		--musify-dropdown-background: var(--musify-control-background, var(--musify-color-bg-dropdown));
 		display: grid;
-		grid-template-columns: repeat(2, 200px);
+		grid-template-columns: repeat(2, var(--musify-music-filter-select-column-width));
 		gap: var(--musify-spacing-medium);
 	}
 	.song-search {
-		flex: 0 1 480px;
-		min-width: 200px;
+		flex: 0 1 var(--musify-music-search-flex-basis);
+		min-width: var(--musify-music-search-min-width);
 	}
 	.library {
 		--musify-control-background: var(--musify-color-bg-on-raised);
@@ -312,10 +333,10 @@
 		flex-grow: 1;
 	}
 	.music:not(.has-tracks) .library {
-		min-height: 773px;
+		min-height: var(--musify-music-empty-library-min-height-desktop);
 	}
 	.empty-area {
-		padding-top: 230.5px;
+		padding-top: var(--musify-music-empty-area-padding-block-start-desktop);
 	}
 	.mobile-heading,
 	.mobile-songs,
@@ -364,7 +385,9 @@
 	@container application (max-width: 1024px) {
 		.music {
 			gap: var(--musify-spacing-medium);
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-music-page-padding-block-start-compact)
+				var(--musify-music-page-padding-inline-compact)
+				var(--musify-music-page-padding-block-end-compact);
 		}
 
 		.music.has-tracks {
@@ -380,7 +403,7 @@
 			display: block;
 		}
 		.music-header {
-			min-height: 60px;
+			min-height: var(--musify-music-header-min-height);
 		}
 		.library,
 		.music:not(.has-tracks) .library {
@@ -411,10 +434,10 @@
 		}
 		.mobile-song-edit {
 			display: grid;
-			flex: 0 0 36px;
+			flex: 0 0 var(--musify-music-compact-edit-button-size);
 			place-items: center;
-			width: 36px;
-			height: 36px;
+			width: var(--musify-music-compact-edit-button-size);
+			height: var(--musify-music-compact-edit-button-size);
 			padding: 0;
 			border: 0;
 			border-radius: var(--musify-radius-small);
@@ -423,13 +446,17 @@
 			cursor: pointer;
 		}
 		.mobile-song-edit:focus-visible {
-			outline: 2px solid var(--musify-color-accent-primary);
-			outline-offset: 2px;
+			outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+			outline-offset: var(--musify-focus-ring-offset);
+		}
+		.mobile-song-edit :global(svg) {
+			width: var(--musify-music-compact-edit-icon-size);
+			height: var(--musify-music-compact-edit-icon-size);
 		}
 		.mobile-cover {
-			flex: 0 0 32px;
-			width: 32px;
-			height: 32px;
+			flex: 0 0 var(--musify-music-compact-cover-size);
+			width: var(--musify-music-compact-cover-size);
+			height: var(--musify-music-compact-cover-size);
 			overflow: hidden;
 			border-radius: var(--musify-radius-small);
 			background: var(--musify-color-bg-image-placeholder);
@@ -445,8 +472,8 @@
 			display: grid;
 			place-items: center;
 			align-self: flex-end;
-			flex: 0 0 56px;
-			width: 56px;
+			flex: 0 0 var(--musify-music-compact-upload-target-size);
+			width: var(--musify-music-compact-upload-target-size);
 			margin-top: auto;
 			border: 0;
 			border-radius: var(--musify-radius-large);
@@ -454,7 +481,16 @@
 			color: var(--musify-color-text-on-accent);
 			cursor: pointer;
 		}
+		.mobile-upload :global(svg) {
+			width: var(--musify-icon-size-default);
+			height: var(--musify-icon-size-default);
+		}
 		.empty-area {
+			--musify-empty-state-height: var(--musify-music-empty-state-height-compact);
+			--musify-empty-state-justify-content: center;
+			--musify-empty-state-padding: var(--musify-spacing-large);
+			--musify-empty-state-action-height: var(--musify-music-empty-action-height-compact);
+			--musify-button-width: 100%;
 			padding-top: 0;
 			width: 100%;
 		}
@@ -466,19 +502,8 @@
 		.music:not(.has-tracks) .library {
 			display: grid;
 			place-items: center;
-			min-height: 504px;
+			min-height: var(--musify-music-empty-library-min-height-compact);
 			background: var(--musify-section-background, var(--musify-color-bg-surface));
-		}
-
-		.empty-area :global(.empty-state) {
-			height: 288px;
-			justify-content: center;
-			padding: var(--musify-spacing-large);
-		}
-
-		.empty-area :global(button) {
-			width: 100%;
-			height: 48px;
 		}
 	}
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import TrackIdentity from '#lib/components/music/TrackIdentity.svelte';
+	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
 	type Props = {
@@ -46,6 +46,13 @@
 
 <style>
 	.recent {
+		--musify-recent-heading-width: 224px;
+		--musify-recent-heading-height: 28px;
+		--musify-recent-description-height: 21.343612670898438px;
+		--musify-recent-row-width: 389px;
+		--musify-recent-column-min-width-compact: 280px;
+		--musify-recent-row-height: 88px;
+		--musify-recent-row-height-compact: 72px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);
@@ -64,26 +71,29 @@
 	}
 
 	h2 {
-		width: 224px;
+		width: var(--musify-recent-heading-width);
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight02);
-		height: 28px;
+		height: var(--musify-recent-heading-height);
 	}
 
 	p {
-		height: 21.343612670898438px;
+		height: var(--musify-recent-description-height);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: normal;
 	}
 
 	.items {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 389px), 389px));
+		grid-template-columns: repeat(
+			auto-fill,
+			minmax(min(100%, var(--musify-recent-row-width)), var(--musify-recent-row-width))
+		);
 		gap: var(--musify-spacing-medium);
 	}
 
@@ -93,8 +103,8 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		width: 100%;
-		max-width: 389px;
-		height: 88px;
+		max-width: var(--musify-recent-row-width);
+		height: var(--musify-recent-row-height);
 		padding: var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
@@ -115,24 +125,21 @@
 
 	@container application (max-width: 1024px) {
 		.items {
-			grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+			grid-template-columns: repeat(
+				auto-fit,
+				minmax(min(100%, var(--musify-recent-column-min-width-compact)), 1fr)
+			);
 			gap: var(--musify-spacing-medium);
 		}
 
 		p {
-			height: 17px;
-		}
-	}
-
-	@container application (max-width: 1024px) {
-		p {
-			height: 21.343612670898438px;
+			height: var(--musify-recent-description-height);
 		}
 
 		button {
 			width: 100%;
 			max-width: none;
-			height: 72px;
+			height: var(--musify-recent-row-height-compact);
 		}
 	}
 </style>

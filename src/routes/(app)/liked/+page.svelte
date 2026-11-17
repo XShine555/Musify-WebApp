@@ -10,8 +10,8 @@
 	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import CollectionHeader from '#lib/components/music/CollectionHeader.svelte';
-	import SongTable from '#lib/components/music/SongTable.svelte';
+	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
+	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
@@ -89,7 +89,7 @@
 <div data-page-content class="favorites">
 	<div class="mobile-favorites">
 		<header class="mobile-header">
-			<div class="mobile-art"><Icon icon={favoriteIcon} width="40" height="40" /></div>
+			<div class="mobile-art"><Icon icon={favoriteIcon} /></div>
 			<div class="mobile-info">
 				<span class="mobile-label">PLAYLIST</span>
 				<h1>Favorites</h1>
@@ -108,8 +108,7 @@
 					type="button"
 					aria-label="Play favorites"
 					disabled={data.isIllustrative}
-					onclick={() => selectTrack(0)}
-					><Icon icon={playArrowIcon} width="24" height="24" /></button
+					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
 				<div class="mobile-search">
 					<SearchField
@@ -117,6 +116,7 @@
 						placeholder="Search liked songs..."
 						icon={searchIcon}
 						variant="table"
+						style="--musify-search-field-height: var(--musify-favorites-mobile-search-height); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
 						bind:value={query}
 					/>
 				</div>
@@ -149,8 +149,7 @@
 							type="button"
 							aria-label={`Remove ${track.title} from favorites`}
 							disabled={removalPending}
-							onclick={() => removeTrack(track.id)}
-							><Icon icon={heartIcon} width="24" height="24" /></button
+							onclick={() => removeTrack(track.id)}><Icon icon={heartIcon} /></button
 						>
 					</div>
 				{/each}
@@ -187,8 +186,7 @@
 					type="button"
 					aria-label="Play favorites"
 					disabled={data.isIllustrative}
-					onclick={() => selectTrack(0)}
-					><Icon icon={playArrowIcon} width="24" height="24" /></button
+					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
 				<div class="desktop-search">
 					<SearchField
@@ -196,6 +194,8 @@
 						placeholder="Search your liked songs"
 						icon={searchIcon}
 						variant="table"
+						style="--musify-search-field-height: var(--musify-search-field-height-compact); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
+						inputStyle="--musify-search-field-font-size: var(--musify-font-size-small); --musify-search-field-line-height: var(--musify-line-height-large);"
 						bind:value={query}
 					/>
 				</div>
@@ -238,19 +238,29 @@
 
 <style>
 	.favorites {
+		--musify-favorites-desktop-controls-height: 56px;
+		--musify-favorites-desktop-controls-padding-bottom: 6px;
+		--musify-favorites-desktop-search-width: 420px;
+		--musify-favorites-desktop-empty-height: 569px;
+		--musify-favorites-mobile-empty-panel-height: 452px;
+		--musify-favorites-mobile-art-size: 112px;
+		--musify-favorites-mobile-art-icon-size: 40px;
+		--musify-favorites-mobile-search-height: 48px;
+		--musify-favorites-mobile-track-height: 72px;
+		--musify-favorites-mobile-cover-size: 48px;
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
 		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
 		overflow-y: auto;
-		padding: 0 38px;
+		padding: 0 var(--musify-page-gutter);
 	}
 	.desktop-favorites {
 		display: contents;
 	}
 	:global(main.has-player) .favorites {
-		padding-bottom: 0;
+		padding-bottom: var(--musify-spacing-none);
 	}
 	.mobile-favorites {
 		display: none;
@@ -260,30 +270,22 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		flex: 0 0 56px;
-		min-height: 56px;
-		padding: var(--musify-spacing-minimal) 0 6px;
+		flex: 0 0 var(--musify-favorites-desktop-controls-height);
+		min-height: var(--musify-favorites-desktop-controls-height);
+		padding-block: var(--musify-spacing-minimal)
+			var(--musify-favorites-desktop-controls-padding-bottom);
+		padding-inline: 0;
 		gap: var(--musify-spacing-medium);
 	}
 	.desktop-search {
-		flex: 0 0 420px;
+		flex: 0 0 var(--musify-favorites-desktop-search-width);
 		min-width: 0;
-	}
-	.desktop-search :global(label[data-variant='table']) {
-		height: 44px;
-		gap: var(--musify-spacing-small);
-		padding: 0 var(--musify-spacing-medium);
-		background: var(--musify-control-background, var(--musify-color-bg-surface));
-	}
-	.desktop-search :global(label[data-variant='table'] input) {
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
 	}
 	.desktop-play {
 		display: grid;
 		place-items: center;
-		width: 48px;
-		height: 48px;
+		width: var(--musify-icon-button-size-collection-play);
+		height: var(--musify-icon-button-size-collection-play);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
@@ -300,24 +302,25 @@
 	}
 	.songs.empty {
 		display: grid;
-		height: 569px;
-		min-height: 569px;
+		height: var(--musify-favorites-desktop-empty-height);
+		min-height: var(--musify-favorites-desktop-empty-height);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
 	.empty-area {
+		--musify-empty-state-height: 100%;
+		--musify-empty-state-padding: var(--musify-spacing-extra-large-plus);
 		display: grid;
 		width: 100%;
 		height: 100%;
 		place-items: center;
 		padding: 0;
 	}
-	.empty-area :global(.empty-state.content-sized) {
-		box-sizing: border-box;
-		width: 100%;
-		height: 100%;
-		padding: var(--musify-spacing-extra-large-plus);
-		gap: 20px;
+	.desktop-play :global(svg),
+	.mobile-play :global(svg),
+	.mobile-like :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
 	}
 	@container application (min-width: 1025px) {
 		:global([data-app-shell] .content-panel) > .favorites[data-page-content] {
@@ -357,21 +360,17 @@
 			min-width: 0;
 		}
 		.mobile-empty-panel {
+			--musify-empty-state-height: 100%;
+			--musify-empty-state-padding: var(--musify-spacing-large);
+			--musify-empty-state-gap: var(--musify-spacing-medium);
+			--musify-empty-state-justify-content: center;
 			box-sizing: border-box;
 			display: grid;
 			place-items: center;
-			flex: 0 0 452px;
-			height: 452px;
+			flex: 0 0 var(--musify-favorites-mobile-empty-panel-height);
+			height: var(--musify-favorites-mobile-empty-panel-height);
 			border-radius: var(--musify-radius-large);
 			background: var(--musify-section-background, var(--musify-color-bg-surface));
-		}
-		.mobile-empty-panel :global(.empty-state.content-sized) {
-			box-sizing: border-box;
-			width: 100%;
-			height: 100%;
-			padding: var(--musify-spacing-large);
-			gap: var(--musify-spacing-medium);
-			justify-content: center;
 		}
 		.mobile-header,
 		.mobile-controls,
@@ -387,8 +386,8 @@
 		.mobile-art {
 			display: grid;
 			place-items: center;
-			flex: 0 0 112px;
-			height: 112px;
+			flex: 0 0 var(--musify-favorites-mobile-art-size);
+			height: var(--musify-favorites-mobile-art-size);
 			border-radius: var(--musify-radius-large);
 			background: var(--musify-color-bg-image-placeholder);
 			color: var(--musify-color-text-primary);
@@ -422,26 +421,26 @@
 		.mobile-label {
 			font-size: var(--musify-font-size-caption);
 			letter-spacing: var(--musify-letter-spacing-wide04);
-			font-weight: 500;
+			font-weight: var(--musify-font-weight-medium);
+		}
+		.mobile-art :global(svg) {
+			width: var(--musify-favorites-mobile-art-icon-size);
+			height: var(--musify-favorites-mobile-art-icon-size);
 		}
 		.mobile-play {
 			display: grid;
 			place-items: center;
-			flex: 0 0 48px;
-			height: 48px;
+			flex: 0 0 var(--musify-icon-button-size-collection-play);
+			height: var(--musify-icon-button-size-collection-play);
 			border: 0;
-			border-radius: 50%;
+			border-radius: var(--musify-radius-fully-rounded);
 			background: var(--musify-color-accent-primary);
 			color: var(--musify-color-text-on-accent);
 		}
 		.mobile-search {
 			flex: 1;
 			min-width: 0;
-			height: 48px;
-		}
-		.mobile-search :global(label[data-variant='table']) {
-			height: 48px;
-			background: var(--musify-control-background, var(--musify-color-bg-surface));
+			height: var(--musify-favorites-mobile-search-height);
 		}
 		.mobile-tracks {
 			flex: 1;
@@ -451,7 +450,7 @@
 			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-track {
-			height: 72px;
+			height: var(--musify-favorites-mobile-track-height);
 			padding: 0 var(--musify-spacing-small);
 			gap: var(--musify-spacing-small);
 		}
@@ -471,8 +470,8 @@
 			font: inherit;
 		}
 		.mobile-cover {
-			flex: 0 0 48px;
-			height: 48px;
+			flex: 0 0 var(--musify-favorites-mobile-cover-size);
+			height: var(--musify-favorites-mobile-cover-size);
 			overflow: hidden;
 			border-radius: var(--musify-radius-small);
 			background: var(--musify-color-bg-image-placeholder);
@@ -480,7 +479,7 @@
 		.mobile-track-info {
 			display: flex;
 			flex-direction: column;
-			gap: 2px;
+			gap: var(--musify-spacing-minimal);
 			min-width: 0;
 			font-size: var(--musify-font-size-navigation);
 			line-height: var(--musify-line-height-size21);
@@ -498,7 +497,7 @@
 		}
 		.mobile-track-info span {
 			color: var(--musify-color-text-primary);
-			font-weight: 500;
+			font-weight: var(--musify-font-weight-medium);
 		}
 		.mobile-like {
 			padding: 0;

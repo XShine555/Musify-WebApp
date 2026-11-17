@@ -63,11 +63,16 @@
 
 <style>
 	.hero {
+		--musify-home-hero-height: 242px;
+		--musify-home-hero-anonymous-height: 254px;
+		--musify-home-hero-description-max-width: 455px;
+		--musify-home-hero-statistics-basis: 320px;
+		--musify-home-hero-statistic-row-height: 48px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-extra-large);
-		height: 242px;
+		height: var(--musify-home-hero-height);
 		padding: var(--musify-spacing-extra-large);
 		border-radius: var(--musify-radius-extra-large);
 		overflow: hidden;
@@ -97,41 +102,38 @@
 
 	h2 {
 		font-size: var(--musify-font-size-hero);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size44);
 		letter-spacing: var(--musify-letter-spacing-tight08);
 	}
 
 	.description {
-		max-width: 455px;
+		max-width: var(--musify-home-hero-description-max-width);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: normal;
 	}
 
 	.actions {
+		--musify-button-font-size: var(--musify-font-size-small);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--musify-spacing-small) var(--musify-spacing-large);
 		padding-top: var(--musify-spacing-medium);
 	}
-	.actions :global(button) {
-		font-size: var(--musify-font-size-small);
-	}
-
 	a {
 		color: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
 	}
 
 	.statistics {
 		display: flex;
-		flex: 0 0 320px;
+		flex: 0 0 var(--musify-home-hero-statistics-basis);
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 	}
@@ -141,25 +143,25 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--musify-spacing-medium);
-		height: 48px;
+		height: var(--musify-home-hero-statistic-row-height);
 	}
 
 	dt {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-medium);
 	}
 
 	dd {
 		font-size: var(--musify-font-size-metric);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-page-title);
 	}
 
 	@container application (max-width: 1024px) {
 		.hero.anonymous {
-			height: 254px;
+			height: var(--musify-home-hero-anonymous-height);
 		}
 	}
 

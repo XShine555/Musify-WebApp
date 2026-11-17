@@ -1,4 +1,5 @@
 import type { components } from '#lib/api/playback-schema';
+import type { PlaybackDevice, PlaybackDeviceType } from '#lib/types/music';
 
 export type TrackStream = components['schemas']['TrackStreamResponse'];
 
@@ -48,4 +49,38 @@ export function createStreamUrl(stream: TrackStream): string {
 	mediaUrl.searchParams.set('t', stream.ticket);
 
 	return mediaUrl.href;
+}
+
+const DEVICE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEVICE_TYPES: readonly PlaybackDeviceType[] = ['Web', 'Desktop', 'Mobile'];
+
+export function isPlaybackDeviceId(value: unknown): value is string {
+	return typeof value === 'string' && DEVICE_ID_PATTERN.test(value);
+}
+
+export function parsePlaybackDevices(value: unknown): PlaybackDevice[] {
+	if (!Array.isArray(value)) {
+		throw new Error('Invalid playback devices response.');
+	}
+
+	return value.map((item: unknown) => {
+		const device =
+			typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {};
+
+		if (
+			!isPlaybackDeviceId(device.id) ||
+			typeof device.name !== 'string' ||
+			!DEVICE_TYPES.includes(device.type as PlaybackDeviceType) ||
+			typeof device.isActive !== 'boolean'
+		) {
+			throw new Error('Invalid playback device.');
+		}
+
+		return {
+			id: device.id,
+			name: device.name,
+			type: device.type as PlaybackDeviceType,
+			isActive: device.isActive
+		};
+	});
 }

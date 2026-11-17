@@ -5,14 +5,25 @@ class TestEvents {
 	static latest: TestEvents;
 	onmessage: ((event: { data: string }) => void) | null = null;
 	closed = false;
-	constructor() {
+	url: string;
+	private listeners = new Map<string, ((event: { data: string }) => void)[]>();
+	constructor(url: string) {
+		this.url = url;
 		TestEvents.latest = this;
+	}
+	addEventListener(type: string, listener: (event: { data: string }) => void) {
+		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
 	}
 	close() {
 		this.closed = true;
 	}
 	emit(snapshot: QueueSnapshot) {
 		this.onmessage?.({ data: JSON.stringify(snapshot) });
+	}
+	emitDevices(payload: string) {
+		for (const listener of this.listeners.get('devices') ?? []) {
+			listener({ data: payload });
+		}
 	}
 }
 
@@ -168,5 +179,62 @@ describe('Server queue synchronization', () => {
 		expect(expectedVersions).toEqual([1, 2]);
 		expect(applied).toEqual([1, 2, 3, 4]);
 		queue.dispose();
+	});
+
+	it('connects the event stream with its device ID and relays validated device lists', async () => {
+		vi.stubGlobal('EventSource', TestEvents);
+		const deviceId = '11111111-1111-4111-8111-111111111111';
+		const onDevices = vi.fn();
+		const errors = vi.fn();
+		const queue = new RemoteQueue(
+			async () => Response.json(snapshot(1)),
+			async () => {},
+			errors,
+			{
+				deviceId,
+				onDevices
+			}
+		);
+
+		await vi.waitFor(() => expect(TestEvents.latest.url).toContain(deviceId));
+		expect(queue.deviceId).toBe(deviceId);
+		expect(
+			new URL(TestEvents.latest.url, 'https://web.example.test').searchParams.get('deviceId')
+		).toBe(deviceId);
+
+		const devices = [
+			{ id: deviceId, name: 'Chrome - Windows', type: 'Web', isActive: true },
+			{ id: '22222222-2222-4222-8222-222222222222', name: 'Phone', type: 'Mobile', isActive: false }
+		];
+		TestEvents.latest.emitDevices(JSON.stringify(devices));
+		TestEvents.latest.emitDevices('not json');
+		TestEvents.latest.emitDevices(JSON.stringify([{ id: 'invalid' }]));
+
+		expect(onDevices).toHaveBeenCalledOnce();
+		expect(onDevices).toHaveBeenCalledWith(devices);
+		expect(errors).not.toHaveBeenCalled();
+		queue.dispose();
+	});
+
+	it('keeps the same device ID in every command and generates distinct IDs without storage', async () => {
+		vi.stubGlobal('EventSource', TestEvents);
+		const commandDevices: string[] = [];
+		const fetcher: typeof fetch = async (_input, init) => {
+			if (init?.body) {
+				commandDevices.push(JSON.parse(String(init.body)).deviceId);
+			}
+
+			return Response.json(snapshot(commandDevices.length + 1));
+		};
+		const first = new RemoteQueue(fetcher, async () => {}, vi.fn());
+		const second = new RemoteQueue(fetcher, async () => {}, vi.fn());
+
+		await first.command({ type: 'Clear' });
+		await first.command({ type: 'Clear' });
+
+		expect(first.deviceId).not.toBe(second.deviceId);
+		expect(commandDevices).toEqual([first.deviceId, first.deviceId]);
+		first.dispose();
+		second.dispose();
 	});
 });

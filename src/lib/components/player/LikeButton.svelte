@@ -9,9 +9,17 @@
 		label: string;
 		onLike: () => void;
 		disabled?: boolean;
+		presentation?: 'default' | 'player-target';
 	};
 
-	let { trackId, isLiked, label, onLike, disabled = false }: Props = $props();
+	let {
+		trackId,
+		isLiked,
+		label,
+		onLike,
+		disabled = false,
+		presentation = 'default'
+	}: Props = $props();
 	let heartAnimation = $state<'like' | 'unlike' | null>(null);
 	let previousTrackId = $state<string | undefined>();
 	let previousLikedState = $state<boolean>();
@@ -51,6 +59,7 @@
 	{label}
 	icon={isLiked ? favoriteIcon : favoriteOutlineIcon}
 	tone={isLiked ? 'accent' : 'secondary'}
+	{presentation}
 	aria-pressed={isLiked}
 	onclick={onLike}
 	onanimationend={clearHeartAnimation}
@@ -58,16 +67,6 @@
 />
 
 <style>
-	:global(button.like-button) {
-		width: 24px;
-		height: 24px;
-	}
-
-	:global(button.like-button svg) {
-		width: 24px;
-		height: 24px;
-	}
-
 	:global(button.like-button.animate-like svg) {
 		animation: heart-fill 280ms cubic-bezier(0.22, 1, 0.36, 1);
 	}

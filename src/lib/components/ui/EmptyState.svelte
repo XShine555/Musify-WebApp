@@ -40,52 +40,78 @@
 		class:elevated={badgeTone === 'elevated'}
 		aria-hidden="true"
 	>
-		<Icon {icon} width={24} height={24} />
+		<Icon {icon} aria-hidden="true" />
 	</span>
 	<h2>{title}</h2>
 	<p>{description}</p>
 	<Button
 		label={actionLabel}
 		size={actionSize}
+		style="--musify-button-min-height: var(--musify-empty-state-action-min-height); --musify-button-height: var(--musify-empty-state-action-height)"
 		onclick={() => {
-			if (onAction) onAction();
-			else if (actionHref) void goto(actionHref);
+			if (onAction) {
+				onAction();
+			} else if (actionHref) {
+				void goto(actionHref);
+			}
 		}}
 	/>
 </section>
 
 <style>
 	.empty-state {
+		--musify-empty-state-height-default: 480px;
+		--musify-empty-state-gap-default: 20px;
+		--musify-empty-state-icon-badge-size: 56px;
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: flex-start;
-		gap: 20px;
+		gap: var(--musify-empty-state-gap, var(--musify-empty-state-gap-default));
 		width: 100%;
-		height: 480px;
-		padding: var(--musify-spacing-extra-extra-large);
+		height: var(--musify-empty-state-height, var(--musify-empty-state-height-default));
+		min-height: var(--musify-empty-state-min-height, auto);
+		padding-block: var(
+			--musify-empty-state-padding-block,
+			var(--musify-empty-state-padding, var(--musify-spacing-extra-extra-large))
+		);
+		padding-inline: var(
+			--musify-empty-state-padding-inline,
+			var(--musify-empty-state-padding, var(--musify-spacing-extra-extra-large))
+		);
 		border-radius: var(--musify-radius-extra-large);
 		color: var(--musify-color-text-primary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		text-align: center;
 	}
 	.empty-state.centered {
-		justify-content: center;
+		justify-content: var(--musify-empty-state-justify-content, center);
+	}
+
+	.empty-state:not(.centered) {
+		justify-content: var(--musify-empty-state-justify-content, flex-start);
 	}
 	.empty-state.content-sized {
-		height: auto;
-		padding: var(--musify-spacing-large);
+		height: var(--musify-empty-state-height, auto);
+		padding-block: var(
+			--musify-empty-state-padding-block,
+			var(--musify-empty-state-padding, var(--musify-spacing-large))
+		);
+		padding-inline: var(
+			--musify-empty-state-padding-inline,
+			var(--musify-empty-state-padding, var(--musify-spacing-large))
+		);
 	}
 
 	.icon-badge {
 		box-sizing: border-box;
 		display: flex;
-		flex: 0 0 56px;
+		flex: 0 0 var(--musify-empty-state-icon-badge-size);
 		align-items: center;
 		justify-content: center;
-		width: 56px;
-		height: 56px;
+		width: var(--musify-empty-state-icon-badge-size);
+		height: var(--musify-empty-state-icon-badge-size);
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-bg-surface);
 		color: var(--musify-color-icon-secondary);
@@ -99,6 +125,10 @@
 	.icon-badge.elevated {
 		background: var(--musify-color-bg-elevated);
 	}
+	.icon-badge :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
+	}
 	:global([data-theme='light']) .icon-badge.raised {
 		background: var(--musify-color-bg-elevated);
 	}
@@ -109,8 +139,8 @@
 	}
 
 	h2 {
-		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-size: var(--musify-empty-state-title-font-size, var(--musify-font-size-heading-medium));
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight04);
 	}
@@ -118,7 +148,8 @@
 	p {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-metric);
+		text-wrap: var(--musify-empty-state-description-text-wrap, initial);
 	}
 </style>

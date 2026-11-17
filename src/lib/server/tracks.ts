@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import createClient from 'openapi-fetch';
 
-import type { components, paths } from '#lib/api/schema';
+import type { paths } from '#lib/api/schema';
 import {
 	describeUploadFile,
 	isGenre,
@@ -9,7 +9,6 @@ import {
 	parseGenreOptions,
 	validateUploadMetadata
 } from '#lib/data/upload';
-import type { Genre } from '#lib/data/upload';
 import { unwrapApiResponse } from '#lib/server/api';
 import { getApiBaseUrl } from '#lib/server/config';
 
@@ -43,13 +42,8 @@ type TrackPictureRequest = {
 	expectedSizeBytes: number;
 };
 
-type TrackUpdateRequest = {
-	newTitle: string;
-	newTags: Genre[];
-	newPictureIntentId: string | null;
-};
-
-type TrackApiPaths = Omit<paths, '/tracks/{trackId}'> & {
+// The checked-in OpenAPI snapshot does not include the track picture reservation route.
+type TrackApiPaths = paths & {
 	'/tracks/upload-picture': {
 		parameters: { query?: never; header?: never; path?: never; cookie?: never };
 		post: {
@@ -59,25 +53,6 @@ type TrackApiPaths = Omit<paths, '/tracks/{trackId}'> & {
 				200: {
 					headers: Record<string, unknown>;
 					content: { 'application/json': TrackPictureResponse };
-				};
-				default: { headers: Record<string, unknown>; content?: never };
-			};
-		};
-	};
-	'/tracks/{trackId}': {
-		parameters: { query?: never; header?: never; path?: never; cookie?: never };
-		put: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path: { trackId: string };
-				cookie?: never;
-			};
-			requestBody: { content: { 'application/json': TrackUpdateRequest } };
-			responses: {
-				200: {
-					headers: Record<string, unknown>;
-					content: { 'application/json': components['schemas']['TrackApplicationResponse'] };
 				};
 				default: { headers: Record<string, unknown>; content?: never };
 			};
@@ -170,7 +145,7 @@ export async function reserveTrackPicture(api: ApiClient, value: unknown) {
 	return validatePictureReservation(response, request.contentType);
 }
 
-export async function updateTrack(api: ApiClient, trackId: string, value: unknown) {
+export async function changeTrack(api: ApiClient, trackId: string, value: unknown) {
 	if (!isUploadIntentId(trackId)) {
 		error(400, 'Invalid song ID.');
 	}
@@ -178,12 +153,11 @@ export async function updateTrack(api: ApiClient, trackId: string, value: unknow
 		error(400, 'Invalid song details.');
 	}
 
-	const request = value as Partial<TrackUpdateRequest>;
+	const request = value as { title?: unknown; tags?: unknown };
 	if (
-		typeof request.newTitle !== 'string' ||
-		!Array.isArray(request.newTags) ||
-		!request.newTags.every(isGenre) ||
-		(request.newPictureIntentId !== null && !isUploadIntentId(request.newPictureIntentId))
+		typeof request.title !== 'string' ||
+		!Array.isArray(request.tags) ||
+		!request.tags.every(isGenre)
 	) {
 		error(400, 'Invalid song details.');
 	}
@@ -194,7 +168,7 @@ export async function updateTrack(api: ApiClient, trackId: string, value: unknow
 	let availableGenres;
 	try {
 		availableGenres = parseGenreOptions(genresResponse);
-		validateUploadMetadata(request.newTitle, request.newTags, availableGenres);
+		validateUploadMetadata(request.title, request.tags, availableGenres);
 	} catch (failure) {
 		error(400, failure instanceof Error ? failure.message : 'Invalid song details.');
 	}
@@ -202,11 +176,26 @@ export async function updateTrack(api: ApiClient, trackId: string, value: unknow
 	return unwrapApiResponse(
 		await api.PUT('/tracks/{trackId}', {
 			params: { path: { trackId } },
-			body: {
-				newTitle: request.newTitle.trim(),
-				newTags: request.newTags,
-				newPictureIntentId: request.newPictureIntentId
-			},
+			body: { title: request.title.trim(), tags: request.tags },
+			cache: 'no-store'
+		})
+	);
+}
+
+export async function changeTrackImage(api: ApiClient, trackId: string, value: unknown) {
+	if (!isUploadIntentId(trackId)) {
+		error(400, 'Invalid song ID.');
+	}
+
+	const request = value && typeof value === 'object' ? (value as { imageIntentId?: unknown }) : {};
+	if (!isUploadIntentId(request.imageIntentId)) {
+		error(400, 'Invalid song cover.');
+	}
+
+	return unwrapApiResponse(
+		await api.PATCH('/tracks/{trackId}/image', {
+			params: { path: { trackId } },
+			body: { imageIntentId: request.imageIntentId },
 			cache: 'no-store'
 		})
 	);

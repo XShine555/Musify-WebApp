@@ -9,12 +9,12 @@
 	import editOutlineRoundedIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import CollectionHeader from '#lib/components/music/CollectionHeader.svelte';
-	import PlaylistDeletionConfirmation from '#lib/components/music/PlaylistDeletionConfirmation.svelte';
-	import PlaylistEditor from '#lib/components/music/PlaylistEditor.svelte';
-	import SongTable from '#lib/components/music/SongTable.svelte';
+	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
+	import PlaylistDeletionConfirmation from '#lib/components/playlists/PlaylistDeletionConfirmation.svelte';
+	import PlaylistEditor from '#lib/components/playlists/PlaylistEditor.svelte';
+	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import { validateDescriptionChange, validatePlaylistMetadata } from '#lib/data/playlists';
+	import { validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { PlaylistDraft } from '#lib/data/playlists';
 	import { PlaylistSaveError, savePlaylistDraft } from '#lib/playlists/save.ts';
 	import { PlaylistRemovalError, removePlaylistSong } from '#lib/playlists/membership.ts';
@@ -234,7 +234,6 @@
 
 		try {
 			validatePlaylistMetadata(draft.name, draft.description);
-			validateDescriptionChange(draft.description, data.details.playlist);
 			await saveDraft(draft);
 			editingName = false;
 			editingDescription = false;
@@ -374,8 +373,7 @@
 					type="button"
 					aria-label="Play playlist"
 					disabled={data.isIllustrative || !filteredTracks.length}
-					onclick={() => selectTrack(0)}
-					><Icon icon={playArrowIcon} width="24" height="24" /></button
+					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
 			{/if}
 			<button
@@ -383,15 +381,14 @@
 				type="button"
 				aria-label="Edit playlist"
 				disabled={!canOpenEditor}
-				onclick={openEditor}><Icon icon={editOutlineRoundedIcon} width="24" height="24" /></button
+				onclick={openEditor}><Icon icon={editOutlineRoundedIcon} /></button
 			>
 			<button
 				class="control-delete"
 				type="button"
 				aria-label="Delete playlist"
 				disabled={!canOpenDeletion}
-				onclick={openDeletion}
-				><Icon icon={deleteOutlineRoundedIcon} width="24" height="24" /></button
+				onclick={openDeletion}><Icon icon={deleteOutlineRoundedIcon} /></button
 			>
 		</div>
 		{#if data.details.tracks.length}
@@ -401,6 +398,8 @@
 					placeholder="Search this playlist"
 					icon={searchIcon}
 					variant="table"
+					style="--musify-search-field-height: var(--musify-playlist-search-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
+					inputStyle="--musify-search-field-font-size: var(--musify-font-size-small); --musify-search-field-line-height: var(--musify-line-height-large);"
 					bind:value={query}
 				/>
 			</div>
@@ -462,14 +461,36 @@
 </div>
 
 <style>
+	.playlist {
+		--musify-playlist-empty-header-height: 136px;
+		--musify-playlist-empty-header-cover-size: 112px;
+		--musify-playlist-controls-height-default: 64px;
+		--musify-playlist-controls-height-desktop: 56px;
+		--musify-playlist-controls-height-mobile: 124px;
+		--musify-playlist-controls-height-mobile-empty: 64px;
+		--musify-playlist-control-height-mobile: 48px;
+		--musify-playlist-controls-padding-bottom-desktop: 6px;
+		--musify-playlist-search-width-desktop: 420px;
+		--musify-playlist-search-height: var(--musify-search-field-height-compact);
+		--musify-playlist-search-height-mobile: 48px;
+		--musify-playlist-empty-height-desktop: 569px;
+		--musify-playlist-empty-min-height-mobile: 400px;
+		--musify-playlist-empty-action-height-mobile: 48px;
+		--musify-playlist-inline-editor-border-width: 1px;
+		--musify-playlist-inline-editor-padding-block: var(--musify-spacing-extra-extra-small);
+		--musify-playlist-inline-editor-padding-inline: var(--musify-spacing-extra-small);
+		--musify-playlist-inline-description-min-height: 48px;
+	}
 	.inline-title,
 	.inline-description {
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 100%;
-		border: 1px solid var(--musify-color-border-subtle);
+		border: var(--musify-playlist-inline-editor-border-width) solid
+			var(--musify-color-border-subtle);
 		border-radius: var(--musify-radius-small);
-		padding: 4px 8px;
+		padding-block: var(--musify-playlist-inline-editor-padding-block);
+		padding-inline: var(--musify-playlist-inline-editor-padding-inline);
 		background: var(--musify-color-bg-raised);
 		color: inherit;
 		font: inherit;
@@ -480,7 +501,7 @@
 		line-height: inherit;
 	}
 	.inline-description {
-		min-height: 48px;
+		min-height: var(--musify-playlist-inline-description-min-height);
 		resize: vertical;
 	}
 	.editable {
@@ -493,13 +514,13 @@
 		height: calc(100% - var(--musify-page-top-inset));
 		min-height: 0;
 		overflow-y: auto;
-		padding: 0 38px 0;
+		padding: 0 var(--musify-page-gutter) 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0;
+		gap: var(--musify-spacing-none);
 	}
 	:global(main.has-player) .playlist {
-		padding-bottom: 0;
+		padding-bottom: var(--musify-spacing-none);
 	}
 	.songs {
 		display: flex;
@@ -514,24 +535,25 @@
 	}
 	.songs.empty {
 		display: grid;
-		height: 569px;
-		min-height: 569px;
+		height: var(--musify-playlist-empty-height-desktop);
+		min-height: var(--musify-playlist-empty-height-desktop);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
 	.empty-area {
 		display: grid;
 		place-items: center;
-		padding: 40px;
+		padding: var(--musify-spacing-extra-large-plus);
 	}
 	.playlist-controls {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		flex: 0 0 64px;
+		flex: 0 0 var(--musify-playlist-controls-height-default);
 		min-width: 0;
-		padding: 4px 0 12px;
+		padding-block: var(--musify-spacing-extra-extra-small) var(--musify-spacing-small);
+		padding-inline: 0;
 		gap: var(--musify-spacing-medium);
 	}
 	.playlist-actions {
@@ -545,9 +567,9 @@
 		box-sizing: border-box;
 		display: grid;
 		place-items: center;
-		flex: 0 0 40px;
-		width: 40px;
-		height: 40px;
+		flex: 0 0 var(--musify-icon-button-size-collection);
+		width: var(--musify-icon-button-size-collection);
+		height: var(--musify-icon-button-size-collection);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
@@ -555,9 +577,9 @@
 		color: var(--musify-color-icon-secondary);
 	}
 	.control-play {
-		flex-basis: 48px;
-		width: 48px;
-		height: 48px;
+		flex-basis: var(--musify-icon-button-size-collection-play);
+		width: var(--musify-icon-button-size-collection-play);
+		height: var(--musify-icon-button-size-collection-play);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 	}
@@ -583,18 +605,14 @@
 		opacity: 0.5;
 	}
 	.playlist-search {
-		flex: 0 0 420px;
+		flex: 0 0 var(--musify-playlist-search-width-desktop);
 		min-width: 0;
 	}
-	.playlist-search :global(label[data-variant='table']) {
-		height: 44px;
-		gap: 12px;
-		padding: 0 16px;
-		background: var(--musify-control-background, var(--musify-color-bg-surface));
-	}
-	.playlist-search :global(label[data-variant='table'] input) {
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
+	.control-play :global(svg),
+	.control-edit :global(svg),
+	.control-delete :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
 	}
 	@container application (min-width: 1025px) {
 		.song-list {
@@ -606,69 +624,60 @@
 			padding-bottom: var(--musify-spacing-large);
 		}
 		.playlist-controls {
-			flex-basis: 56px;
-			padding-block: var(--musify-spacing-minimal) 6px;
+			flex-basis: var(--musify-playlist-controls-height-desktop);
+			padding-block: var(--musify-spacing-minimal)
+				var(--musify-playlist-controls-padding-bottom-desktop);
 		}
 	}
 
 	@container application (max-width: 1024px) {
 		.playlist {
+			--musify-playlist-search-height: var(--musify-playlist-search-height-mobile);
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
-		.playlist > :global(header) {
-			box-sizing: border-box;
-			padding: var(--musify-spacing-extra-small);
-		}
-		.playlist:has(.songs.empty) > :global(header) {
-			min-height: 136px;
-			padding: 12px 0;
-		}
-		.playlist:has(.songs.empty) > :global(header) :global(.cover) {
-			flex-basis: 112px;
-			width: 112px;
-			height: 112px;
+		.playlist:has(.songs.empty) {
+			--musify-collection-header-min-height: var(--musify-playlist-empty-header-height);
+			--musify-collection-header-cover-size: var(--musify-playlist-empty-header-cover-size);
+			--musify-collection-header-padding-block: var(--musify-spacing-small);
+			--musify-collection-header-padding-inline: var(--musify-spacing-none);
 		}
 		.playlist-controls {
-			flex-basis: 124px;
+			flex-basis: var(--musify-playlist-controls-height-mobile);
 			flex-direction: column;
 			align-items: stretch;
 			justify-content: flex-start;
-			gap: 12px;
+			gap: var(--musify-spacing-small);
 		}
 		.playlist-controls.empty-controls {
-			flex-basis: 64px;
+			flex-basis: var(--musify-playlist-controls-height-mobile-empty);
 			flex-direction: row;
 			justify-content: flex-start;
 		}
 		.playlist-search {
-			flex: 0 0 48px;
-			height: 48px;
-		}
-		.playlist-search :global(label[data-variant='table']) {
-			height: 48px;
-			background: var(--musify-control-background, var(--musify-color-bg-surface));
+			flex: 0 0 var(--musify-playlist-search-height);
+			height: var(--musify-playlist-search-height);
 		}
 		.control-play,
 		.control-edit,
 		.control-delete {
-			height: 48px;
+			height: var(--musify-playlist-control-height-mobile);
 		}
 		.control-delete {
 			background: transparent;
 		}
 		.control-edit {
-			flex-basis: 48px;
-			width: 48px;
-			height: 48px;
+			flex-basis: var(--musify-playlist-control-height-mobile);
+			width: var(--musify-playlist-control-height-mobile);
+			height: var(--musify-playlist-control-height-mobile);
 		}
 		.songs.empty {
 			height: auto;
-			min-height: 400px;
+			min-height: var(--musify-playlist-empty-min-height-mobile);
 			border-radius: var(--musify-radius-large);
 		}
-		.songs.empty .empty-area :global(button) {
-			min-height: 48px;
-			height: 48px;
+		.songs.empty .empty-area {
+			--musify-empty-state-action-min-height: var(--musify-playlist-empty-action-height-mobile);
+			--musify-empty-state-action-height: var(--musify-playlist-empty-action-height-mobile);
 		}
 	}
 </style>

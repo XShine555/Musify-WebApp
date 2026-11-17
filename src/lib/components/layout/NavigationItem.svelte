@@ -32,13 +32,9 @@
 	aria-current={state === 'active' ? 'page' : undefined}
 >
 	<span class="icon">
-		<span class="icon-layer icon-outline"
-			><Icon {icon} width="24" height="24" aria-hidden="true" /></span
-		>
+		<span class="icon-layer icon-outline"><Icon {icon} aria-hidden="true" /></span>
 		{#if activeIcon}
-			<span class="icon-layer icon-filled"
-				><Icon icon={activeIcon} width="24" height="24" aria-hidden="true" /></span
-			>
+			<span class="icon-layer icon-filled"><Icon icon={activeIcon} aria-hidden="true" /></span>
 		{/if}
 	</span>
 	<span class="label">{label}</span>
@@ -52,13 +48,14 @@
 		gap: var(--musify-spacing-small);
 		width: 100%;
 		min-width: 0;
-		min-height: 40px;
-		padding: 6px var(--musify-spacing-medium);
+		min-height: var(--musify-navigation-row-min-height);
+		padding-block: var(--musify-navigation-row-padding-block);
+		padding-inline: var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-small);
 		color: var(--musify-color-text-secondary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		letter-spacing: var(--musify-letter-spacing-normal);
 		text-decoration: none;
@@ -75,9 +72,9 @@
 	.icon {
 		position: relative;
 		display: block;
-		flex: 0 0 24px;
-		width: 24px;
-		height: 24px;
+		flex: 0 0 var(--musify-icon-size-navigation);
+		width: var(--musify-icon-size-navigation);
+		height: var(--musify-icon-size-navigation);
 		color: inherit;
 	}
 
@@ -88,6 +85,10 @@
 		align-items: center;
 		justify-content: center;
 		transition: opacity 220ms ease-in-out;
+	}
+	.icon-layer :global(svg) {
+		width: var(--musify-icon-size-navigation);
+		height: var(--musify-icon-size-navigation);
 	}
 
 	.icon-filled {

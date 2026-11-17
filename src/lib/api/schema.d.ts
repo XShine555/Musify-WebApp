@@ -31,11 +31,27 @@ export interface paths {
         };
         /** Get an album by id */
         get: operations["GetAlbumById"];
-        /** Update an album */
-        put: operations["UpdateAlbum"];
+        put?: never;
         post?: never;
         /** Delete an album */
         delete: operations["DeleteAlbum"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/albums/{albumId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an album */
+        put: operations["ChangeAlbum"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -144,7 +160,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/albums/{id}/picture": {
+    "/albums/{albumId}/image": {
         parameters: {
             query?: never;
             header?: never;
@@ -152,13 +168,13 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replace an album picture with an uploaded image */
-        put: operations["UpdateAlbumPicture"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change an album picture with an uploaded image */
+        patch: operations["ChangeAlbumImage"];
         trace?: never;
     };
     "/albums/{id}/tracks/{trackId}": {
@@ -340,11 +356,27 @@ export interface paths {
         };
         /** Get a playlist by id */
         get: operations["GetPlayListById"];
-        /** Update an existing playlist */
-        put: operations["UpdatePlayList"];
+        put?: never;
         post?: never;
         /** Delete a playlist */
         delete: operations["DeletePlayList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playlists/{playlistId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a playlist */
+        put: operations["ChangePlayList"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -419,7 +451,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/playlists/{id}/picture": {
+    "/playlists/{playlistId}/image": {
         parameters: {
             query?: never;
             header?: never;
@@ -427,13 +459,13 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replace a playlist picture with an uploaded image */
-        put: operations["UpdatePlayListPicture"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change a playlist picture with an uploaded image */
+        patch: operations["ChangePlayListImage"];
         trace?: never;
     };
     "/playlists/upload-picture": {
@@ -522,6 +554,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a track title and genres */
+        put: operations["ChangeTrack"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracks/{trackId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a track picture with an uploaded image */
+        patch: operations["ChangeTrackImage"];
         trace?: never;
     };
     "/tracks/{id}/cover": {
@@ -928,6 +994,33 @@ export interface components {
             genre: components["schemas"]["Genre"];
             incompatibleWith: components["schemas"]["Genre"][];
         };
+        ChangeAlbumImageRequest: {
+            /** Format: uuid */
+            imageIntentId: string;
+        };
+        ChangeAlbumRequest: {
+            title: string;
+            description: null | string;
+            /** Format: int32 */
+            releaseYear: null | number | string;
+        };
+        ChangePlayListImageRequest: {
+            /** Format: uuid */
+            imageIntentId: string;
+        };
+        ChangePlayListRequest: {
+            name: string;
+            description: null | string;
+            visibility: components["schemas"]["PlayListVisibility"];
+        };
+        ChangeTrackImageRequest: {
+            /** Format: uuid */
+            imageIntentId: string;
+        };
+        ChangeTrackRequest: {
+            title: string;
+            tags: components["schemas"]["Genre"][];
+        };
         CoauthorInvitationResponse: {
             /** Format: uuid */
             id: string;
@@ -1263,26 +1356,6 @@ export interface components {
             expiresInSeconds: number | string;
             audios: components["schemas"]["TrackAudioUpload"][];
         };
-        UpdateAlbumPictureRequest: {
-            /** Format: uuid */
-            pictureIntentId: string;
-        };
-        UpdateAlbumRequest: {
-            title: string;
-            description: null | string;
-            /** Format: int32 */
-            releaseYear: null | number | string;
-            type?: null | components["schemas"]["AlbumType"];
-        };
-        UpdatePlayListPictureRequest: {
-            /** Format: uuid */
-            pictureIntentId: string;
-        };
-        UpdatePlayListRequest: {
-            name: string;
-            description: null | string;
-            visibility: null | components["schemas"]["PlayListVisibility"];
-        };
         UserApplicationResponse: {
             id: string;
             name: string;
@@ -1455,18 +1528,18 @@ export interface operations {
             };
         };
     };
-    UpdateAlbum: {
+    ChangeAlbum: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                albumId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAlbumRequest"];
+                "application/json": components["schemas"]["ChangeAlbumRequest"];
             };
         };
         responses: {
@@ -1504,6 +1577,118 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChangeTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeTrackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackApplicationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChangeTrackImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeTrackImageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackApplicationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1825,18 +2010,18 @@ export interface operations {
             };
         };
     };
-    UpdateAlbumPicture: {
+    ChangeAlbumImage: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                albumId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAlbumPictureRequest"];
+                "application/json": components["schemas"]["ChangeAlbumImageRequest"];
             };
         };
         responses: {
@@ -2239,18 +2424,18 @@ export interface operations {
             };
         };
     };
-    UpdatePlayList: {
+    ChangePlayList: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                playlistId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlayListRequest"];
+                "application/json": components["schemas"]["ChangePlayListRequest"];
             };
         };
         responses: {
@@ -2531,18 +2716,18 @@ export interface operations {
             };
         };
     };
-    UpdatePlayListPicture: {
+    ChangePlayListImage: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                playlistId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdatePlayListPictureRequest"];
+                "application/json": components["schemas"]["ChangePlayListImageRequest"];
             };
         };
         responses: {

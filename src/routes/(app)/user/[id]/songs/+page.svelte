@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { getContext } from 'svelte';
 
-	import SongResults from '#lib/components/music/SongResults.svelte';
+	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]/songs';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
@@ -46,10 +46,15 @@
 
 <style>
 	.created-songs {
+		--musify-created-songs-padding-block-start-desktop: 17px;
+		--musify-created-songs-padding-inline-desktop: 38px;
+		--musify-created-songs-padding-block-end-desktop: 24px;
 		box-sizing: border-box;
 		height: 100%;
 		overflow: auto;
-		padding: 17px 38px 24px;
+		padding: var(--musify-created-songs-padding-block-start-desktop)
+			var(--musify-created-songs-padding-inline-desktop)
+			var(--musify-created-songs-padding-block-end-desktop);
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
@@ -58,7 +63,7 @@
 	a {
 		color: var(--musify-color-accent-primary);
 		font-size: var(--musify-font-size-label);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
 	}
@@ -72,7 +77,7 @@
 	h2 {
 		margin: 0;
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight02);
 	}
@@ -80,22 +85,12 @@
 	@container application (max-width: 1024px) {
 		.created-songs {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
-		}
-		.created-songs :global(.songs) {
-			gap: var(--musify-spacing-extra-small);
-		}
-		.created-songs :global(.songs button) {
-			height: 56px;
-			padding: var(--musify-spacing-small) var(--musify-spacing-extra-small);
-			gap: var(--musify-spacing-extra-small);
-		}
-		.created-songs :global(.songs button:nth-child(5)) {
-			margin-top: var(--musify-spacing-extra-small);
-		}
-		.created-songs :global(.songs .cover) {
-			flex-basis: 32px;
-			width: 32px;
-			height: 32px;
+			--musify-song-results-gap: var(--musify-spacing-extra-small);
+			--musify-song-results-row-height: 56px;
+			--musify-song-results-padding-block: var(--musify-spacing-small);
+			--musify-song-results-padding-inline: var(--musify-spacing-extra-small);
+			--musify-song-results-cover-size: 32px;
+			--musify-song-results-fifth-item-margin-top: var(--musify-spacing-extra-small);
 		}
 	}
 </style>

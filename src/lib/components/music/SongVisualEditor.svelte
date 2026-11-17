@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 
-	import { saveTrackDraft } from '#lib/music/save';
+	import { saveTrackDraft } from '#lib/tracks/save';
+	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import { isGenre, type GenreOption } from '#lib/data/upload';
-	import GenrePill from '#lib/components/music/GenrePill.svelte';
+
 	import type { ManagedTrack } from '#lib/types/music';
 
 	let {
@@ -27,6 +28,24 @@
 	const hasRequiredMetadata = $derived(title.trim().length > 0 && genres.length > 0);
 	let coverPreview = $state<string | null>(null);
 	let coverInput: HTMLInputElement;
+	let editorDialog: HTMLDialogElement;
+
+	onMount(() => {
+		const returnFocusTarget = document.activeElement;
+		editorDialog.showModal();
+
+		return () => {
+			if (editorDialog.open) {
+				editorDialog.close();
+			}
+
+			void tick().then(() => {
+				if (returnFocusTarget instanceof HTMLElement && returnFocusTarget.isConnected) {
+					returnFocusTarget.focus();
+				}
+			});
+		};
+	});
 
 	function close() {
 		if (!isSaving) {
@@ -85,15 +104,15 @@
 	}
 </script>
 
-<svelte:window
-	onkeydown={(event) => {
-		if (event.key === 'Escape') {
-			close();
-		}
+<dialog
+	bind:this={editorDialog}
+	class="editor"
+	aria-labelledby="editor-title"
+	oncancel={(event) => {
+		event.preventDefault();
+		close();
 	}}
-/>
-
-<div class="editor" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+>
 	<header>
 		<button type="button" class="cancel" disabled={isSaving} onclick={close}>Cancel</button>
 		<h1 id="editor-title">Edit song</h1>
@@ -161,25 +180,58 @@
 			>{isSaving ? 'Saving...' : 'Save changes'}</button
 		>
 	</footer>
-</div>
+</dialog>
 
 <style>
 	.editor {
+		--musify-song-visual-editor-header-side-column-width: 56px;
+		--musify-song-visual-editor-header-height: 80px;
+		--musify-song-visual-editor-cover-min-size: 160px;
+		--musify-song-visual-editor-cover-max-size: 200px;
+		--musify-song-visual-editor-cover-preferred-size: 60cqi;
+		--musify-song-visual-editor-cover-margin-block-start: 39px;
+		--musify-song-visual-editor-cover-copy-inset-inline: 24px;
+		--musify-song-visual-editor-cover-copy-min-font-size: 12px;
+		--musify-song-visual-editor-cover-copy-preferred-font-size: 5.44cqi;
+		--musify-song-visual-editor-cover-copy-min-line-height: 18px;
+		--musify-song-visual-editor-cover-copy-preferred-line-height: 8.16cqi;
+		--musify-song-visual-editor-control-radius: 10px;
+		--musify-song-visual-editor-field-height: 48px;
+		--musify-song-visual-editor-genre-select-min-width: 48px;
+		--musify-song-visual-editor-footer-height: 96px;
+		--musify-song-visual-editor-save-height: 48px;
+		box-sizing: border-box;
 		position: fixed;
 		inset: 0;
 		z-index: 100;
 		display: flex;
 		flex-direction: column;
+		width: auto;
+		max-width: none;
+		height: auto;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
 		background: var(--musify-color-bg-base);
 		color: var(--musify-color-text-primary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
+	.editor:not([open]) {
+		display: none;
+	}
+	.editor::backdrop {
+		background: transparent;
+	}
 	header {
 		display: grid;
-		grid-template-columns: 56px 1fr 56px;
+		grid-template-columns:
+			var(--musify-song-visual-editor-header-side-column-width) 1fr
+			var(--musify-song-visual-editor-header-side-column-width);
 		align-items: center;
 		gap: var(--musify-spacing-small);
-		flex: 0 0 80px;
+		flex: 0 0 var(--musify-song-visual-editor-header-height);
 		padding: 0 var(--musify-spacing-large);
 	}
 	header h1 {
@@ -187,7 +239,7 @@
 		text-align: center;
 		font-size: var(--musify-font-size-heading-small);
 		line-height: var(--musify-line-height-metric);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 	}
 	button {
 		font: inherit;
@@ -224,13 +276,20 @@
 		flex: 0 0 auto;
 		align-items: center;
 		justify-content: center;
-		width: min(100cqi, clamp(160px, 60cqi, 200px));
-		min-width: min(160px, 100cqi);
+		width: min(
+			100cqi,
+			clamp(
+				var(--musify-song-visual-editor-cover-min-size),
+				var(--musify-song-visual-editor-cover-preferred-size),
+				var(--musify-song-visual-editor-cover-max-size)
+			)
+		);
+		min-width: min(var(--musify-song-visual-editor-cover-min-size), 100cqi);
 		max-width: 100%;
-		min-height: min(160px, 100cqi);
-		max-height: 200px;
+		min-height: min(var(--musify-song-visual-editor-cover-min-size), 100cqi);
+		max-height: var(--musify-song-visual-editor-cover-max-size);
 		aspect-ratio: 1;
-		margin-top: 39px;
+		margin-top: var(--musify-song-visual-editor-cover-margin-block-start);
 		padding: 0;
 		overflow: hidden;
 		border: 0;
@@ -242,9 +301,17 @@
 		container-type: inline-size;
 	}
 	.cover > span {
-		max-width: calc(100% - 24px);
-		font-size: clamp(12px, 5.44cqi, var(--musify-font-size-medium));
-		line-height: clamp(18px, 8.16cqi, var(--musify-line-height-metric));
+		max-width: calc(100% - var(--musify-song-visual-editor-cover-copy-inset-inline));
+		font-size: clamp(
+			var(--musify-song-visual-editor-cover-copy-min-font-size),
+			var(--musify-song-visual-editor-cover-copy-preferred-font-size),
+			var(--musify-font-size-medium)
+		);
+		line-height: clamp(
+			var(--musify-song-visual-editor-cover-copy-min-line-height),
+			var(--musify-song-visual-editor-cover-copy-preferred-line-height),
+			var(--musify-line-height-metric)
+		);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
@@ -270,15 +337,15 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
 		font-size: var(--musify-font-size-label);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-heading-small);
 	}
 	.fields > label > input {
 		box-sizing: border-box;
-		min-height: 48px;
+		min-height: var(--musify-song-visual-editor-field-height);
 		padding: 0 var(--musify-spacing-medium);
 		border: 0;
-		border-radius: 10px;
+		border-radius: var(--musify-song-visual-editor-control-radius);
 		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
 		font: inherit;
@@ -290,39 +357,36 @@
 		gap: var(--musify-spacing-extra-small);
 		padding: 0 var(--musify-spacing-small);
 		background: var(--musify-color-bg-surface);
-	}
-	.genre-input :global(.genre-pill[data-variant='neutral-rounded']) {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
-		padding-right: var(--musify-spacing-small);
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
+		--musify-genre-pill-neutral-text-color: var(--musify-color-text-primary);
+		--musify-genre-pill-neutral-padding-right: var(--musify-spacing-small);
 	}
 	.genre-input select {
-		min-width: 80px;
-		min-width: 48px;
+		min-width: var(--musify-song-visual-editor-genre-select-min-width);
 		padding: 0;
 		border: 0;
 		background: transparent;
 		color: var(--musify-color-text-secondary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 	}
 	footer {
-		flex: 0 0 96px;
+		flex: 0 0 var(--musify-song-visual-editor-footer-height);
 		box-sizing: border-box;
 		padding: var(--musify-spacing-medium) var(--musify-spacing-large)
 			var(--musify-spacing-extra-large);
 	}
 	.save {
 		width: 100%;
-		height: 48px;
+		height: var(--musify-song-visual-editor-save-height);
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 		font-size: var(--musify-font-size-navigation);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 	}
 	.save:disabled {
 		background: var(--musify-color-bg-raised);

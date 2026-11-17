@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ManagedTrack } from '#lib/types/music';
-import { saveTrackDraft } from '#lib/music/save';
+import { saveTrackDraft } from '#lib/tracks/save';
 
 const trackId = '11111111-1111-4111-8111-111111111111';
 const pictureIntentId = '22222222-2222-4222-8222-222222222222';
@@ -17,7 +17,7 @@ const track: ManagedTrack = {
 const availableGenres = [{ genre: 'Rock' as const, incompatibleWith: [] }];
 
 describe('saveTrackDraft', () => {
-	it('updates only the supported metadata when no new cover is selected', async () => {
+	it('sends the full metadata without a picture change when no new cover is selected', async () => {
 		const requests: Request[] = [];
 		const request: typeof fetch = async (input, init) => {
 			const httpRequest = new Request(new URL(String(input), 'http://localhost'), init);
@@ -40,13 +40,12 @@ describe('saveTrackDraft', () => {
 		expect(requests[0].method).toBe('PUT');
 		expect(requests[0].url).toBe(`http://localhost/api/tracks/${trackId}`);
 		expect(await requests[0].json()).toEqual({
-			newTitle: 'Updated title',
-			newTags: ['Rock'],
-			newPictureIntentId: null
+			title: 'Updated title',
+			tags: ['Rock']
 		});
 	});
 
-	it('reserves and uploads a cover before sending its intent with the metadata update', async () => {
+	it('reserves and uploads a cover before changing it after the metadata update', async () => {
 		const requests: Request[] = [];
 		const request: typeof fetch = async (input, init) => {
 			const httpRequest = new Request(new URL(String(input), 'http://localhost'), init);
@@ -77,15 +76,14 @@ describe('saveTrackDraft', () => {
 			isIllustrative: false
 		});
 
-		expect(requests.map((item) => item.method)).toEqual(['POST', 'PUT', 'PUT']);
+		expect(requests.map((item) => item.method)).toEqual(['POST', 'PUT', 'PUT', 'PATCH']);
 		expect(requests[0].url).toBe('http://localhost/api/tracks/upload-picture');
 		expect(requests[1].url).toContain('storage.example');
 		expect(requests[1].credentials).toBe('omit');
-		expect(await requests[2].json()).toEqual({
-			newTitle: 'Updated title',
-			newTags: ['Rock'],
-			newPictureIntentId: pictureIntentId
-		});
+		expect(requests[2].url).toBe(`http://localhost/api/tracks/${trackId}`);
+		expect(await requests[2].json()).toEqual({ title: 'Updated title', tags: ['Rock'] });
+		expect(requests[3].url).toBe(`http://localhost/api/tracks/${trackId}`);
+		expect(await requests[3].json()).toEqual({ imageIntentId: pictureIntentId });
 	});
 
 	it('does not send illustrative songs to the API', async () => {

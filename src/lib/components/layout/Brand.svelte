@@ -12,6 +12,7 @@
 
 <style>
 	a {
+		--musify-brand-line-height: 34px;
 		display: flex;
 		align-items: center;
 		/* Balance the visual weight of the symbol and wordmark. */
@@ -19,8 +20,8 @@
 		gap: var(--musify-spacing-small);
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
-		line-height: 34px;
+		font-weight: var(--musify-font-weight-semi-bold);
+		line-height: var(--musify-brand-line-height);
 		text-decoration: none;
 	}
 
@@ -31,7 +32,7 @@
 
 	a:focus-visible {
 		border-radius: var(--musify-radius-small);
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 3px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset-artwork);
 	}
 </style>

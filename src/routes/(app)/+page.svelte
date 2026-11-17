@@ -115,11 +115,19 @@
 
 <style>
 	.page-content {
+		--musify-home-page-column-gap-desktop: 38px;
+		--musify-home-page-padding-inline-end-desktop: 38px;
+		--musify-home-page-padding-inline-start-desktop: 22px;
+		--musify-home-page-padding-block-start-tablet: 26px;
+		--musify-home-page-padding-inline-tablet: 32px;
+		--musify-home-page-padding-block-start-compact: 16px;
+		--musify-home-page-padding-inline-compact: 24px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: flex-start;
-		gap: 38px;
-		padding: var(--musify-page-top-inset) 38px 0 22px;
+		gap: var(--musify-home-page-column-gap-desktop);
+		padding: var(--musify-page-top-inset) var(--musify-home-page-padding-inline-end-desktop) 0
+			var(--musify-home-page-padding-inline-start-desktop);
 		width: 100%;
 		height: 100%;
 		min-height: 0;
@@ -154,37 +162,29 @@
 
 	@container application (max-width: 1024px) {
 		.page-content {
-			padding: 26px 32px 0;
+			padding: var(--musify-home-page-padding-block-start-tablet)
+				var(--musify-home-page-padding-inline-tablet) 0;
 		}
-		.home-empty :global(.empty-state) {
-			padding-inline: 0;
+		.home-empty {
+			--musify-empty-state-padding-inline: 0px;
+			--musify-empty-state-title-font-size: var(--musify-font-size-large);
+			--musify-empty-state-description-text-wrap: pretty;
+			--musify-empty-state-action-min-height: 48px;
 		}
-		.home-empty :global(.empty-state h2) {
-			font-size: var(--musify-font-size-large);
-		}
-		.home-empty :global(.empty-state p) {
-			text-wrap: pretty;
-		}
-		.home-empty :global(.empty-state button) {
-			min-height: 48px;
-		}
-		.home-no-login :global(.empty-state) {
-			height: auto;
-			min-height: 320px;
-			padding: var(--musify-spacing-large);
-			gap: var(--musify-spacing-medium);
-		}
-		.home-no-login :global(.empty-state h2) {
-			font-size: var(--musify-font-size-large);
-		}
-		.home-no-login :global(.empty-state button) {
-			min-height: 48px;
+		.home-no-login {
+			--musify-empty-state-height: auto;
+			--musify-empty-state-min-height: 320px;
+			--musify-empty-state-padding: var(--musify-spacing-large);
+			--musify-empty-state-gap: var(--musify-spacing-medium);
+			--musify-empty-state-title-font-size: var(--musify-font-size-large);
+			--musify-empty-state-action-min-height: 48px;
 		}
 	}
 
 	@container application (max-width: 600px) {
 		.page-content {
-			padding: 16px 24px 0;
+			padding: var(--musify-home-page-padding-block-start-compact)
+				var(--musify-home-page-padding-inline-compact) 0;
 		}
 
 		.hero-section {

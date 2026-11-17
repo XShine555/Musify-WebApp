@@ -17,7 +17,7 @@
 	<select {...attributes} aria-label={label} data-tone={tone} bind:value
 		>{@render children()}</select
 	>
-	<Icon icon={downIcon} width="14" height="14" aria-hidden="true" />
+	<Icon icon={downIcon} aria-hidden="true" />
 </label>
 
 <style>
@@ -25,13 +25,13 @@
 		position: relative;
 		display: flex;
 		width: 100%;
-		height: 44px;
+		height: var(--musify-select-field-height-default);
 	}
 	select {
 		appearance: none;
 		width: 100%;
 		min-width: 0;
-		padding: 0 44px 0 16px;
+		padding: 0 var(--musify-select-field-height-default) 0 var(--musify-spacing-medium);
 		border: 0;
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-raised);
@@ -41,12 +41,12 @@
 	}
 	label :global(svg) {
 		position: absolute;
-		right: 16px;
+		right: var(--musify-spacing-medium);
 		top: 50%;
 		transform: translateY(-50%);
 		display: block;
-		width: 14px;
-		height: 14px;
+		width: var(--musify-icon-size-select-chevron);
+		height: var(--musify-icon-size-select-chevron);
 		color: var(--musify-color-icon-secondary);
 		pointer-events: none;
 	}
@@ -54,7 +54,7 @@
 		color: var(--musify-color-text-secondary);
 	}
 	select:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

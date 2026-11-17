@@ -52,6 +52,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/PlayBack/Devices': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get The Online Playback Devices Of The Current User.
+		 * @description Lists devices whose presence heartbeat is within the configured window, with the session's active device flagged.
+		 */
+		get: operations['GetPlayBackDevices'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/tracks/{id}/stream': {
 		parameters: {
 			query?: never;
@@ -139,6 +159,15 @@ export interface components {
 			/** Format: uuid */
 			id: string;
 		};
+		PlayBackDeviceResponse: {
+			/** Format: uuid */
+			id: string;
+			name: string;
+			type: components['schemas']['PlayBackDeviceType'];
+			isActive: boolean;
+		};
+		/** @enum {unknown} */
+		PlayBackDeviceType: 'Web' | 'Desktop' | 'Mobile';
 		/** @enum {unknown} */
 		PlayBackEntryOrigin:
 			'Playlist' | 'Album' | 'Mix' | 'Favorites' | 'Library' | 'Track' | 'Selection';
@@ -162,7 +191,8 @@ export interface components {
 			| components['schemas']['PlayBackOperationRequestSettingsPlayBackOperationRequest']
 			| components['schemas']['PlayBackOperationRequestCheckpointPlayBackOperationRequest']
 			| components['schemas']['PlayBackOperationRequestSeekPlayBackOperationRequest']
-			| components['schemas']['PlayBackOperationRequestSetPlayingPlayBackOperationRequest'];
+			| components['schemas']['PlayBackOperationRequestSetPlayingPlayBackOperationRequest']
+			| components['schemas']['PlayBackOperationRequestTransferPlayBackOperationRequest'];
 		PlayBackOperationRequestCheckpointPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'Checkpoint';
@@ -255,6 +285,12 @@ export interface components {
 		PlayBackOperationRequestTakeOverPlayBackOperationRequest: {
 			/** @enum {string} */
 			type: 'TakeOver';
+		};
+		PlayBackOperationRequestTransferPlayBackOperationRequest: {
+			/** @enum {string} */
+			type: 'Transfer';
+			/** Format: uuid */
+			targetDeviceId: string;
 		};
 		/** @enum {unknown} */
 		PlayBackRepeatMode: 'Off' | 'Track';
@@ -452,6 +488,26 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	GetPlayBackDevices: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlayBackDeviceResponse'][];
+				};
 			};
 		};
 	};

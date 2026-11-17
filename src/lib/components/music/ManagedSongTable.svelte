@@ -1,20 +1,22 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { saveTrackDraft } from '#lib/music/save';
-	import { isGenre, type GenreOption } from '#lib/data/upload';
 	import Icon from '@iconify/svelte';
-	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
-	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
 	import addIcon from '@iconify-icons/material-symbols/add-rounded';
+	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
+	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 
-	import Dropdown from '#lib/components/ui/Dropdown.svelte';
-	import { genreDisplayName } from '#lib/data/genre-display';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import GenrePill from '#lib/components/music/GenrePill.svelte';
-	import StatusBadge from '#lib/components/music/StatusBadge.svelte';
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
+	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
+	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
+
 	import { coverSrcAtSize } from '#lib/data/artwork';
+	import { genreDisplayName } from '#lib/data/genre-display';
 	import { describeProcessingStatus } from '#lib/data/music';
 	import { formatTrackDuration } from '#lib/data/tracks';
+	import { isGenre, type GenreOption } from '#lib/data/upload';
+	import { saveTrackDraft } from '#lib/tracks/save';
+
 	import type { ManagedTrack } from '#lib/types/music';
 
 	type Props = {
@@ -43,11 +45,13 @@
 	let isSaving = $state(false);
 	let failure = $state('');
 	const hasRequiredMetadata = $derived(editedTitle.trim().length > 0 && editedGenres.length > 0);
+
 	function closeEditor() {
 		if (!isSaving) {
 			onCloseEdit();
 		}
 	}
+
 	function chooseCover(event: Event) {
 		const file = (event.currentTarget as HTMLInputElement).files?.[0];
 		if (!file) {
@@ -62,16 +66,19 @@
 		};
 		reader.readAsDataURL(file);
 	}
+
 	async function save(track: ManagedTrack) {
 		if (isSaving || playbackUnavailable || !hasRequiredMetadata) {
 			return;
 		}
+
 		isSaving = true;
 		failure = '';
 		try {
 			if (!editedGenres.every(isGenre)) {
 				throw new Error('Select valid genres.');
 			}
+
 			await saveTrackDraft({
 				request: fetch,
 				track,
@@ -111,6 +118,7 @@
 		Processing: 'processing',
 		Failed: 'error'
 	} as const;
+
 	const dateFormatter = new Intl.DateTimeFormat('en-US', {
 		month: 'short',
 		day: 'numeric',
@@ -122,6 +130,7 @@
 		if (isSaving) {
 			return;
 		}
+
 		editedTitle = track.title;
 		editedGenres = [...track.genres];
 		editedCover = null;
@@ -143,6 +152,7 @@
 		) {
 			return;
 		}
+
 		if (canPlay(track)) {
 			onPlay(track);
 		}
@@ -153,6 +163,7 @@
 			return;
 		}
 		event.preventDefault();
+
 		if (canPlay(track)) {
 			onPlay(track);
 		}
@@ -165,10 +176,12 @@
 		) {
 			return;
 		}
+
 		const row = event.target.closest<HTMLElement>('.compact-row');
 		if (!row || row.dataset.playbackAvailable !== 'true') {
 			return;
 		}
+
 		const track = tracks.find((candidate) => candidate.id === row.dataset.trackId);
 		if (track && canPlay(track)) {
 			onPlay(track);
@@ -179,10 +192,12 @@
 		if (event.key !== 'Enter' && event.key !== ' ') {
 			return;
 		}
+
 		const row = document.activeElement;
 		if (!(row instanceof HTMLElement) || !row.matches('.compact-row')) {
 			return;
 		}
+
 		const track = tracks.find((candidate) => candidate.id === row.dataset.trackId);
 		if (track && canPlay(track)) {
 			event.preventDefault();
@@ -210,7 +225,9 @@
 				hidden
 			/>
 			<CoverImage src={coverPreview ?? coverSrcAtSize(track.coverSrc, 'small')} />
-		</label>{:else}<span class="cover"><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span>{/if}
+		</label>{:else}<span class="cover"
+			><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
+		>{/if}
 {/snippet}
 {#snippet genrePicker()}
 	<Dropdown
@@ -224,7 +241,7 @@
 			}
 		}}
 	>
-		{#snippet trigger()}<Icon icon={addIcon} width="14" height="14" aria-hidden="true" />{/snippet}
+		{#snippet trigger()}<Icon class="add-genre-icon" icon={addIcon} aria-hidden="true" />{/snippet}
 	</Dropdown>
 {/snippet}
 <svelte:window onpointerup={handleCompactPointerUp} onkeydown={handleCompactKeydown} />
@@ -296,7 +313,7 @@
 										aria-label="Add author"
 										disabled
 										title="Author editing is not supported by the API"
-										><Icon icon={addIcon} width="14" height="14" /></button
+										><Icon class="add-genre-icon" icon={addIcon} /></button
 									>{/if}
 							</div></td
 						>
@@ -343,7 +360,7 @@
 										type="button"
 										aria-label={`Edit ${track.title}`}
 										onclick={() => openEditor(track)}
-										><Icon icon={editIcon} width="16" height="16" /></button
+										><Icon class="row-action-icon" icon={editIcon} /></button
 									>
 									<button
 										class="icon-action"
@@ -351,7 +368,7 @@
 										aria-label={`Delete ${track.title}`}
 										disabled
 										title="Song deletion interaction is not designed yet"
-										><Icon icon={deleteIcon} width="16" height="16" /></button
+										><Icon class="row-action-icon" icon={deleteIcon} /></button
 									>
 								{/if}
 							</div>
@@ -402,7 +419,7 @@
 										aria-label="Add author"
 										disabled
 										title="Author editing is not supported by the API"
-										><Icon icon={addIcon} width="14" height="14" /></button
+										><Icon class="add-genre-icon" icon={addIcon} /></button
 									>
 								</div>
 							</div>
@@ -458,7 +475,7 @@
 								type="button"
 								aria-label={`Edit ${track.title}`}
 								onclick={() => openEditor(track)}
-								><Icon icon={editIcon} width="16" height="16" /></button
+								><Icon class="row-action-icon" icon={editIcon} /></button
 							>
 							<button
 								class="icon-action"
@@ -466,7 +483,7 @@
 								aria-label={`Delete ${track.title}`}
 								disabled
 								title="Song deletion interaction is not designed yet"
-								><Icon icon={deleteIcon} width="16" height="16" /></button
+								><Icon class="row-action-icon" icon={deleteIcon} /></button
 							>
 						{/if}
 					</div>
@@ -485,6 +502,22 @@
 		cursor: pointer;
 	}
 	.managed-song-table {
+		--musify-managed-song-table-header-height: 40px;
+		--musify-managed-song-table-row-height: 72px;
+		--musify-managed-song-table-cover-size: 48px;
+		--musify-managed-song-table-title-input-end-inset: 28px;
+		--musify-managed-song-table-small-icon-size: 14px;
+		--musify-managed-song-table-action-icon-size: 16px;
+		--musify-managed-song-table-action-button-size: 32px;
+		--musify-managed-song-table-title-input-height: 36px;
+		--musify-managed-song-table-action-height: 28px;
+		--musify-managed-song-table-first-column-padding-inline-start: 20px;
+		--musify-managed-song-table-author-padding-block: 6px;
+		--musify-managed-song-table-compact-duration-width: 40px;
+		--musify-managed-song-table-compact-status-badge-width: 120px;
+		--musify-managed-song-table-compact-actions-width: 112px;
+		--musify-managed-song-table-compact-meta-indent: 60px;
+		--musify-managed-song-table-compact-edit-gap: calc(var(--musify-spacing-minimal) + 2px);
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		box-sizing: border-box;
 		min-width: 0;
@@ -525,19 +558,19 @@
 		vertical-align: middle;
 	}
 	th {
-		height: 40px;
+		height: var(--musify-managed-song-table-header-height);
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 	}
 	td {
-		height: 72px;
-		padding-top: 12px;
-		padding-bottom: 12px;
+		height: var(--musify-managed-song-table-row-height);
+		padding-top: var(--musify-spacing-small);
+		padding-bottom: var(--musify-spacing-small);
 	}
 	th:first-child,
 	td:first-child {
-		padding-left: 20px;
+		padding-left: var(--musify-managed-song-table-first-column-padding-inline-start);
 		text-align: left;
 	}
 	th:nth-child(2),
@@ -572,8 +605,8 @@
 	}
 	.cover {
 		display: block;
-		width: 48px;
-		height: 48px;
+		width: var(--musify-managed-song-table-cover-size);
+		height: var(--musify-managed-song-table-cover-size);
 		overflow: hidden;
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
@@ -591,7 +624,7 @@
 		overflow: hidden;
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -604,13 +637,13 @@
 		gap: var(--musify-spacing-extra-small);
 		min-width: 0;
 	}
-	.tags:hover :global(.genre-pill[data-variant='neutral-rounded']) {
-		background: var(--musify-color-bg-row-hover-content);
+	.tags:hover {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
 	}
 	.author {
 		box-sizing: border-box;
 		max-width: 100%;
-		padding: 6px var(--musify-spacing-small);
+		padding: var(--musify-managed-song-table-author-padding-block) var(--musify-spacing-small);
 		overflow: hidden;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-bg-on-raised);
@@ -666,19 +699,27 @@
 		flex-shrink: 0;
 		justify-content: center;
 		align-items: center;
-		width: 32px;
-		height: 32px;
+		width: var(--musify-managed-song-table-action-button-size);
+		height: var(--musify-managed-song-table-action-button-size);
 		padding: 0;
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
+	}
+	:global(svg.add-genre-icon) {
+		width: var(--musify-managed-song-table-small-icon-size);
+		height: var(--musify-managed-song-table-small-icon-size);
+	}
+	:global(svg.row-action-icon) {
+		width: var(--musify-managed-song-table-action-icon-size);
+		height: var(--musify-managed-song-table-action-icon-size);
 	}
 	button:disabled {
 		cursor: default;
 	}
 	.title-input {
 		box-sizing: border-box;
-		width: calc(100% - 28px);
-		height: 36px;
+		width: calc(100% - var(--musify-managed-song-table-title-input-end-inset));
+		height: var(--musify-managed-song-table-title-input-height);
 		padding: 0 var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-small);
@@ -689,7 +730,7 @@
 	}
 	.save,
 	.cancel {
-		height: 28px;
+		height: var(--musify-managed-song-table-action-height);
 		padding: 0 var(--musify-spacing-extra-small);
 		border-radius: var(--musify-radius-fully-rounded);
 		font-size: var(--musify-font-size-label);
@@ -704,8 +745,8 @@
 	}
 	button:focus-visible,
 	input:focus-visible {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.compact-list {
 		display: none;
@@ -740,7 +781,11 @@
 		}
 		.compact-primary-line {
 			display: grid;
-			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 120px 40px 112px;
+			grid-template-columns:
+				minmax(0, 2fr) minmax(0, 1fr)
+				var(--musify-managed-song-table-compact-status-badge-width)
+				var(--musify-managed-song-table-compact-duration-width)
+				var(--musify-managed-song-table-compact-actions-width);
 			align-items: center;
 			gap: var(--musify-spacing-small);
 			min-width: 0;
@@ -771,11 +816,11 @@
 			max-width: 100%;
 			overflow: hidden;
 		}
-		.compact-genres :global(.genre-pill) {
-			box-sizing: border-box;
-			max-width: 100%;
-			overflow: hidden;
-			text-overflow: ellipsis;
+		.compact-genres {
+			--musify-genre-pill-box-sizing: border-box;
+			--musify-genre-pill-max-width: 100%;
+			--musify-genre-pill-overflow: hidden;
+			--musify-genre-pill-text-overflow: ellipsis;
 		}
 		.compact-artist {
 			color: var(--musify-color-text-secondary);
@@ -792,7 +837,7 @@
 			width: 100%;
 		}
 		.compact-edit-song .compact-song-text {
-			gap: calc(var(--musify-spacing-minimal) + 2px);
+			gap: var(--musify-managed-song-table-compact-edit-gap);
 		}
 		.compact-duration {
 			white-space: nowrap;
@@ -816,7 +861,7 @@
 			align-items: center;
 			gap: var(--musify-spacing-extra-small) var(--musify-spacing-medium);
 			min-width: 0;
-			padding-left: 60px;
+			padding-left: var(--musify-managed-song-table-compact-meta-indent);
 		}
 		.compact-meta-line time {
 			margin-left: auto;

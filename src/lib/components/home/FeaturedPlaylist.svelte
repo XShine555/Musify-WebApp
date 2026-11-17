@@ -96,6 +96,13 @@
 
 <style>
 	.featured {
+		--musify-featured-playlist-cover-size: 220px;
+		--musify-featured-playlist-cover-size-compact: 185px;
+		--musify-featured-playlist-cover-radius: 13px;
+		--musify-featured-playlist-summary-width: 280px;
+		--musify-featured-playlist-actions-width: 220px;
+		--musify-featured-playlist-track-row-height: 66px;
+		--musify-featured-playlist-track-cover-size: 42px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
@@ -130,9 +137,9 @@
 	}
 
 	.cover {
-		width: 220px;
-		height: 220px;
-		border-radius: 13px;
+		width: var(--musify-featured-playlist-cover-size);
+		height: var(--musify-featured-playlist-cover-size);
+		border-radius: var(--musify-featured-playlist-cover-radius);
 		overflow: hidden;
 		background: var(--musify-color-bg-image-placeholder);
 	}
@@ -154,7 +161,7 @@
 
 	h2 {
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight02);
 	}
@@ -163,15 +170,15 @@
 	.metadata {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-medium);
 	}
 
 	.summary {
-		width: 280px;
+		width: var(--musify-featured-playlist-summary-width);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: normal;
 		text-wrap: balance;
 	}
@@ -180,12 +187,12 @@
 		display: flex;
 		justify-content: center;
 		gap: var(--musify-spacing-small);
-		width: 220px;
+		width: var(--musify-featured-playlist-actions-width);
 	}
 
 	h3 {
 		font-size: var(--musify-font-size-label);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 	}
 
@@ -203,7 +210,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		width: 100%;
-		height: 66px;
+		height: var(--musify-featured-playlist-track-row-height);
 		padding: var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-small);
@@ -214,8 +221,8 @@
 	}
 
 	.track-cover {
-		flex: 0 0 42px;
-		height: 42px;
+		flex: 0 0 var(--musify-featured-playlist-track-cover-size);
+		height: var(--musify-featured-playlist-track-cover-size);
 		border-radius: var(--musify-radius-small);
 		overflow: hidden;
 		background: var(--musify-color-bg-image-placeholder);
@@ -231,14 +238,14 @@
 
 	.track-title {
 		font-size: var(--musify-font-size-navigation);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
 	}
 
 	.artist {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-extra-small);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-heading-small);
 	}
 
@@ -252,14 +259,14 @@
 	.duration {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-heading-small);
 	}
 
 	@container application (max-width: 1024px) {
 		.cover {
-			width: 185px;
-			height: 185px;
+			width: var(--musify-featured-playlist-cover-size-compact);
+			height: var(--musify-featured-playlist-cover-size-compact);
 		}
 	}
 </style>

@@ -20,39 +20,49 @@
 <span class="empty-cover" aria-hidden="true">
 	<span class="icon" class:favorite-icon={type === 'favorite'}>
 		{#if type === 'song'}
-			<Icon icon={musicNoteIcon} width="100%" height="100%" />
+			<Icon icon={musicNoteIcon} />
 		{:else}
-			<Icon icon={icons[type]} width="100%" height="100%" />
+			<Icon icon={icons[type]} />
 		{/if}
 	</span>
 </span>
 
 <style>
 	.empty-cover {
+		--musify-empty-cover-radius-default: 13px;
+		--musify-empty-cover-icon-size-max-default: 56px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		width: 100%;
 		height: 100%;
-		border-radius: 13px;
+		border-radius: var(--musify-empty-cover-radius, var(--musify-empty-cover-radius-default));
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;
 	}
 
 	.icon {
-		display: block;
-		width: min(56px, 35%);
+		display: var(--musify-empty-cover-icon-display, block);
+		width: min(
+			var(--musify-empty-cover-icon-size-max, var(--musify-empty-cover-icon-size-max-default)),
+			35%
+		);
 		aspect-ratio: 1;
 		color: var(--musify-color-text-primary);
 	}
 
 	.icon.favorite-icon {
-		width: min(56px, 35.7142857%);
+		width: min(
+			var(--musify-empty-cover-icon-size-max, var(--musify-empty-cover-icon-size-max-default)),
+			35.7142857%
+		);
 		color: var(--musify-color-text-primary);
 	}
 
 	.icon :global(svg) {
 		display: block;
+		width: 100%;
+		height: 100%;
 	}
 </style>

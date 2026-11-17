@@ -6,7 +6,8 @@ import {
 	removePlaylistTrack,
 	loadPlaylistLibrary,
 	reservePlaylistCover,
-	updatePlaylist
+	changePlaylist,
+	changePlaylistImage
 } from '#lib/server/playlists';
 import { savePlaylistDraft } from '#lib/playlists/save';
 import { removePlaylistSong } from '#lib/playlists/membership';
@@ -175,7 +176,7 @@ describe('Playlist services', () => {
 		);
 	});
 
-	it('authorizes editing from the complete personal collection and preserves an unchanged cover', async () => {
+	it('authorizes editing from the complete personal collection and sends the full metadata', async () => {
 		let updates = 0;
 		const api = createTypedApiClient({
 			baseUrl: 'https://api.example',
@@ -185,11 +186,12 @@ describe('Playlist services', () => {
 					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
 				}
 				updates += 1;
+				expect(request.method).toBe('PUT');
+				expect(new URL(request.url).pathname).toBe(`/playlists/${playlistId}`);
 				expect(await request.json()).toEqual({
-					newName: metadata.name,
-					newDescription: metadata.description,
-					newVisibility: 'Public',
-					newPictureIntentId: null
+					name: metadata.name,
+					description: metadata.description,
+					visibility: 'Public'
 				});
 				return Response.json({
 					...playlist,
@@ -200,14 +202,68 @@ describe('Playlist services', () => {
 			}
 		});
 
-		expect((await updatePlaylist(api, 'owner', playlistId, metadata)).name).toBe(metadata.name);
-		await expect(updatePlaylist(api, 'owner', secondId, metadata)).rejects.toMatchObject({
+		expect((await changePlaylist(api, 'owner', playlistId, metadata)).name).toBe(metadata.name);
+		await expect(changePlaylist(api, 'owner', secondId, metadata)).rejects.toMatchObject({
 			status: 403
 		});
 		await expect(
-			updatePlaylist(api, 'owner', playlistId, { ...metadata, description: '' })
+			changePlaylist(api, 'owner', playlistId, { ...metadata, name: ' ' })
 		).rejects.toMatchObject({ status: 400 });
 		expect(updates).toBe(1);
+	});
+
+	it('clears the description by sending null in the full metadata', async () => {
+		const bodies: unknown[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const request = input as Request;
+				if (request.method === 'GET') {
+					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
+				}
+				bodies.push(await request.json());
+				return Response.json({ ...playlist, description: null });
+			}
+		});
+
+		await changePlaylist(api, 'owner', playlistId, { ...metadata, description: '' });
+
+		expect(bodies).toEqual([{ name: metadata.name, description: null, visibility: 'Public' }]);
+	});
+
+	it('changes only the picture through the owner-authorized PATCH route', async () => {
+		const sent: { method: string; path: string; body: unknown }[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const request = input as Request;
+				if (request.method === 'GET') {
+					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
+				}
+				sent.push({
+					method: request.method,
+					path: new URL(request.url).pathname,
+					body: await request.json()
+				});
+				return Response.json(playlist);
+			}
+		});
+
+		await changePlaylistImage(api, 'owner', playlistId, { imageIntentId: intentId });
+		await expect(
+			changePlaylistImage(api, 'owner', playlistId, { imageIntentId: 'not-a-guid' })
+		).rejects.toMatchObject({ status: 400 });
+		await expect(
+			changePlaylistImage(api, 'owner', secondId, { imageIntentId: intentId })
+		).rejects.toMatchObject({ status: 403 });
+
+		expect(sent).toEqual([
+			{
+				method: 'PATCH',
+				path: `/playlists/${playlistId}/image`,
+				body: { imageIntentId: intentId }
+			}
+		]);
 	});
 
 	it('rejects invalid metadata and cover formats before contacting the API', async () => {
@@ -247,8 +303,7 @@ describe('Playlist browser saves', () => {
 				expect(JSON.parse(String(options?.body))).toEqual({
 					name: 'Renamed',
 					description: 'New description',
-					visibility: 'Public',
-					pictureIntentId: null
+					visibility: 'Public'
 				});
 				return Response.json(playlist);
 			},
@@ -260,6 +315,46 @@ describe('Playlist browser saves', () => {
 
 		expect(paths).toEqual([`/api/playlists/${playlistId}`]);
 	});
+	it('uploads a new cover, sends the full metadata, then changes the picture', async () => {
+		const calls: { path: string; method?: string; body?: unknown }[] = [];
+		const cover = new File(['picture'], 'cover.png', { type: 'image/png' });
+		await savePlaylistDraft({
+			request: async (input, options) => {
+				const path = String(input);
+				calls.push({
+					path,
+					method: options?.method,
+					body: path.startsWith('/api/') ? JSON.parse(String(options?.body)) : undefined
+				});
+				if (path === '/api/playlists/upload-picture') {
+					return Response.json({
+						intentId,
+						contentType: 'image/png',
+						expiresInSeconds: 600,
+						uploadUrl: 'https://storage.example/cover'
+					});
+				}
+				return path.startsWith('https://')
+					? new Response(null, { status: 200 })
+					: Response.json(playlist);
+			},
+			original: playlist,
+			draft: { ...draft, name: 'Renamed', visibility: 'Public', cover },
+			signal: new AbortController().signal,
+			isIllustrative: false
+		});
+
+		const playlistPath = `/api/playlists/${playlistId}`;
+		expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
+			'POST /api/playlists/upload-picture',
+			'PUT https://storage.example/cover',
+			`PUT ${playlistPath}`,
+			`PATCH ${playlistPath}`
+		]);
+		expect(calls[2].body).toEqual({ name: 'Renamed', description: null, visibility: 'Public' });
+		expect(calls[3].body).toEqual({ imageIntentId: intentId });
+	});
+
 	it('never submits illustrative playlists', async () => {
 		let requests = 0;
 		await expect(

@@ -4,10 +4,10 @@
 	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import GenrePill from '#lib/components/music/GenrePill.svelte';
-	import SearchOverview from '#lib/components/music/SearchOverview.svelte';
-	import SongResults from '#lib/components/music/SongResults.svelte';
-	import UserResults from '#lib/components/music/UserResults.svelte';
+	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
+	import SearchOverview from '#lib/components/search/SearchOverview.svelte';
+	import SongResults from '#lib/components/catalog/SongResults.svelte';
+	import UserResults from '#lib/components/search/UserResults.svelte';
 	import { parseSearchPage, parseSearchUserPage, type SearchUser } from '#lib/data/search';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -342,15 +342,25 @@
 
 <style>
 	.search-page {
+		--musify-search-page-padding-inline-desktop: 38px;
+		--musify-search-page-padding-block-end-desktop: 13px;
+		--musify-search-results-header-height: 60px;
+		--musify-search-filters-height: 44px;
+		--musify-search-filters-min-height-songs-compact: 84px;
+		--musify-search-filter-height: 32px;
+		--musify-search-filter-height-songs-compact: 38px;
+		--musify-search-empty-state-height-compact: 304px;
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
 		height: calc(100% - var(--musify-page-top-inset));
 		overflow: auto;
-		padding: 0 38px 13px;
+		padding: 0 var(--musify-search-page-padding-inline-desktop)
+			var(--musify-search-page-padding-block-end-desktop);
 		overscroll-behavior: contain;
 	}
 	.content {
+		--musify-search-overview-margin-block-start: 0px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
@@ -361,7 +371,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
-		height: 60px;
+		height: var(--musify-search-results-header-height);
 	}
 	h2,
 	p {
@@ -369,7 +379,7 @@
 	}
 	h2 {
 		font-size: var(--musify-font-size-page-title);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 	}
 	p {
@@ -378,10 +388,22 @@
 		line-height: var(--musify-line-height-large);
 	}
 	.filters {
+		--musify-genre-pill-height: var(--musify-search-filter-height);
+		--musify-genre-pill-padding-block: 6px;
+		--musify-genre-pill-padding-inline: var(--musify-spacing-small);
+		--musify-genre-pill-neutral-padding-right: 10px;
+		--musify-genre-pill-font-size: var(--musify-font-size-small);
+		--musify-genre-pill-font-weight: var(--musify-font-weight-medium);
+		--musify-genre-pill-line-height: var(--musify-line-height-large);
+		--musify-genre-pill-neutral-background: var(
+			--musify-control-background,
+			var(--musify-color-bg-surface)
+		);
+		--musify-genre-pill-neutral-text-color: var(--musify-color-text-secondary);
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
-		height: 44px;
+		height: var(--musify-search-filters-height);
 	}
 	.filters button,
 	.filter {
@@ -395,19 +417,9 @@
 		font-family: inherit;
 		text-decoration: none;
 	}
-	.filters :global(.genre-pill[data-variant='neutral']) {
-		box-sizing: border-box;
-		height: 32px;
-		padding: 6px 10px 6px 12px;
-		background: var(--musify-control-background, var(--musify-color-bg-surface));
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		font-weight: 500;
-		line-height: var(--musify-line-height-large);
-	}
-	.filter.active :global(.genre-pill[data-variant='neutral']) {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
+	.filter.active {
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
+		--musify-genre-pill-neutral-text-color: var(--musify-color-text-primary);
 	}
 	.filters button:disabled {
 		cursor: default;
@@ -417,14 +429,10 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 	}
-	.results.song-list :global(.songs) {
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 389px), 1fr));
-	}
-	.results.song-list :global(.empty-cover .icon) {
-		display: none;
-	}
-	.results.song-list :global(.empty-cover) {
-		border-radius: var(--musify-radius-small);
+	.results.song-list {
+		--musify-song-results-grid-template-columns: repeat(auto-fit, minmax(min(100%, 389px), 1fr));
+		--musify-empty-cover-icon-display: none;
+		--musify-empty-cover-radius: var(--musify-radius-small);
 	}
 	.end-marker {
 		height: 1px;
@@ -434,41 +442,29 @@
 		.search-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
-		.content > .filters + :global(.overview) {
-			margin-block-start: calc(0px - var(--musify-spacing-extra-small));
+		.content {
+			--musify-search-overview-margin-block-start: calc(0px - var(--musify-spacing-extra-small));
 		}
 		.filters {
+			--musify-genre-pill-neutral-padding-right: var(--musify-spacing-compact);
 			height: auto;
 			min-height: 0;
 			align-content: flex-start;
 			flex-wrap: wrap;
 			gap: var(--musify-spacing-extra-small) var(--musify-spacing-small);
 		}
-		.filters :global(.genre-pill[data-variant='neutral']) {
-			padding-right: var(--musify-spacing-compact);
-		}
 		.search-page[data-category='songs'] .filters {
-			min-height: 84px;
-		}
-		.search-page[data-category='songs'] .filters :global(.genre-pill[data-variant='neutral']) {
-			height: 38px;
+			min-height: var(--musify-search-filters-min-height-songs-compact);
+			--musify-genre-pill-height: var(--musify-search-filter-height-songs-compact);
 		}
 		.content.empty-results {
 			gap: var(--musify-spacing-large);
+			--musify-empty-state-height: var(--musify-search-empty-state-height-compact);
 		}
-		.content.empty-results :global(.empty-state) {
-			height: 304px;
-		}
-		.results.song-list :global(.songs) {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.results.song-list :global(button) {
-			height: 88px;
-		}
-		.results.song-list :global(.cover) {
-			flex-basis: 64px;
-			width: 64px;
-			height: 64px;
+		.results.song-list {
+			--musify-song-results-grid-template-columns: minmax(0, 1fr);
+			--musify-song-results-row-height: 88px;
+			--musify-song-results-cover-size: 64px;
 		}
 	}
 </style>

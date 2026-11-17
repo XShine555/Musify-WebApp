@@ -3,7 +3,6 @@ import { error } from '@sveltejs/kit';
 import {
 	describePlaylistCover,
 	parsePlaylist,
-	validateDescriptionChange,
 	validatePlaylistMetadata
 } from '#lib/data/playlists';
 import type { Playlist, PlaylistSummary } from '#lib/data/playlists';
@@ -106,17 +105,16 @@ export async function loadPlaylistDetails(
 	return { playlist, tracks, isOwned: ownedPlaylists.some((owned) => owned.id === playlistId) };
 }
 
-function readMetadata(value: unknown) {
+function readDetails(value: unknown) {
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid playlist details.');
 	}
-	const request = value as Partial<Playlist> & { pictureIntentId?: unknown };
+	const request = value as Partial<Playlist>;
 
 	if (
 		typeof request.name !== 'string' ||
 		(request.description !== null && typeof request.description !== 'string') ||
-		(request.visibility !== 'Private' && request.visibility !== 'Public') ||
-		(request.pictureIntentId !== null && !isUploadIntentId(request.pictureIntentId))
+		(request.visibility !== 'Private' && request.visibility !== 'Public')
 	) {
 		error(400, 'Invalid playlist details.');
 	}
@@ -129,9 +127,29 @@ function readMetadata(value: unknown) {
 	return {
 		name: request.name.trim(),
 		description: request.description?.trim() || null,
-		visibility: request.visibility as Playlist['visibility'],
-		pictureIntentId: request.pictureIntentId
+		visibility: request.visibility as Playlist['visibility']
 	};
+}
+
+function readImageIntentId(value: unknown) {
+	const request = value && typeof value === 'object' ? (value as { imageIntentId?: unknown }) : {};
+
+	if (!isUploadIntentId(request.imageIntentId)) {
+		error(400, 'Invalid playlist cover.');
+	}
+
+	return request.imageIntentId;
+}
+
+function readMetadata(value: unknown) {
+	const details = readDetails(value);
+	const request = value as { pictureIntentId?: unknown };
+
+	if (request.pictureIntentId !== null && !isUploadIntentId(request.pictureIntentId)) {
+		error(400, 'Invalid playlist details.');
+	}
+
+	return { ...details, pictureIntentId: request.pictureIntentId };
 }
 
 export async function createPlaylist(api: ApiClient, value: unknown) {
@@ -139,7 +157,7 @@ export async function createPlaylist(api: ApiClient, value: unknown) {
 	return readPlaylist(unwrapApiResponse(await api.POST('/playlists', { body, cache: 'no-store' })));
 }
 
-export async function updatePlaylist(
+export async function changePlaylist(
 	api: ApiClient,
 	userId: string,
 	playlistId: string,
@@ -148,34 +166,52 @@ export async function updatePlaylist(
 	if (!isUploadIntentId(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
-	const metadata = readMetadata(value);
-	const original = await requireOwnedPlaylist(api, userId, playlistId);
-	try {
-		validateDescriptionChange(metadata.description, original);
-	} catch (failure) {
-		error(400, failure instanceof Error ? failure.message : 'Invalid description change.');
-	}
-	const updateBody = {
-		newName: metadata.name,
-		newDescription: metadata.description,
-		newVisibility: metadata.visibility,
-		newPictureIntentId: metadata.pictureIntentId
-	};
+	const details = readDetails(value);
+	await requireOwnedPlaylist(api, userId, playlistId);
+
+	// The change contract replaces every editable field, so each call sends the full metadata.
 	const response = unwrapApiResponse(
-		await api.PUT('/playlists/{id}', {
-			params: { path: { id: playlistId } },
+		await api.PUT('/playlists/{playlistId}', {
+			params: { path: { playlistId } },
 			cache: 'no-store',
-			body: updateBody
+			body: details
 		})
 	);
 
-	const updated = readPlaylist(response);
+	return readChangedPlaylist(response, playlistId);
+}
 
-	if (updated.id !== playlistId) {
+export async function changePlaylistImage(
+	api: ApiClient,
+	userId: string,
+	playlistId: string,
+	value: unknown
+) {
+	if (!isUploadIntentId(playlistId)) {
+		error(400, 'Invalid playlist ID.');
+	}
+	const imageIntentId = readImageIntentId(value);
+	await requireOwnedPlaylist(api, userId, playlistId);
+
+	const response = unwrapApiResponse(
+		await api.PATCH('/playlists/{playlistId}/image', {
+			params: { path: { playlistId } },
+			cache: 'no-store',
+			body: { imageIntentId }
+		})
+	);
+
+	return readChangedPlaylist(response, playlistId);
+}
+
+function readChangedPlaylist(response: unknown, playlistId: string) {
+	const changed = readPlaylist(response);
+
+	if (changed.id !== playlistId) {
 		error(502, 'Musify returned a different updated playlist.');
 	}
 
-	return updated;
+	return changed;
 }
 
 export async function deletePlaylist(

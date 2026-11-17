@@ -36,15 +36,20 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--musify-spacing-extra-small);
-		min-height: 40px;
-		padding: var(--musify-spacing-compact) var(--musify-spacing-medium);
+		flex: var(--musify-button-flex, 0 1 auto);
+		width: var(--musify-button-width, auto);
+		min-width: var(--musify-button-min-width, auto);
+		min-height: var(--musify-button-min-height, var(--musify-button-height-default));
+		height: var(--musify-button-height, auto);
+		padding-block: var(--musify-button-padding-block, var(--musify-spacing-compact));
+		padding-inline: var(--musify-button-padding-inline, var(--musify-spacing-medium));
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
-		font-size: var(--musify-font-size-label);
-		font-weight: 500;
+		font-size: var(--musify-button-font-size, var(--musify-font-size-label));
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		letter-spacing: var(--musify-letter-spacing-normal);
 	}
@@ -54,14 +59,15 @@
 	}
 
 	button[data-size='large'] {
-		min-height: 44px;
-		padding: var(--musify-spacing-small) var(--musify-spacing-large);
-		font-size: var(--musify-font-size-navigation);
+		min-height: var(--musify-button-min-height, var(--musify-button-height-large));
+		padding-block: var(--musify-button-padding-block, var(--musify-spacing-small));
+		padding-inline: var(--musify-button-padding-inline, var(--musify-spacing-large));
+		font-size: var(--musify-button-font-size, var(--musify-font-size-navigation));
 		line-height: var(--musify-line-height-large);
 	}
 
 	button[data-variant='secondary'][data-size='medium'] {
-		border-radius: 10px;
+		border-radius: var(--musify-button-radius-secondary);
 	}
 
 	button[data-variant='secondary'][data-surface='elevated'] {
@@ -77,11 +83,12 @@
 	}
 
 	button[data-size='compact'] {
-		min-height: 34px;
-		padding: var(--musify-spacing-extra-small) var(--musify-spacing-medium);
-		border-radius: 10px;
+		min-height: var(--musify-button-min-height, var(--musify-button-height-compact));
+		padding-block: var(--musify-button-padding-block, var(--musify-spacing-extra-small));
+		padding-inline: var(--musify-button-padding-inline, var(--musify-spacing-medium));
+		border-radius: var(--musify-button-radius-secondary);
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-label);
+		font-size: var(--musify-button-font-size, var(--musify-font-size-label));
 		line-height: var(--musify-line-height-heading-small);
 	}
 </style>

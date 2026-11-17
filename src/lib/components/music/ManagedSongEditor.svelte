@@ -2,7 +2,7 @@
 	import { onDestroy } from 'svelte';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import GenrePill from '#lib/components/music/GenrePill.svelte';
+	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import { GENRES } from '#lib/data/upload';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import type { ManagedTrack } from '#lib/types/music';
@@ -169,6 +169,19 @@
 	}
 
 	form {
+		--musify-managed-song-editor-max-width: 500px;
+		--musify-managed-song-editor-cover-size: 136px;
+		--musify-managed-song-editor-fields-width: 400px;
+		--musify-managed-song-editor-control-radius: 10px;
+		--musify-managed-song-editor-genres-min-height: 42px;
+		--musify-managed-song-editor-genre-select-width: 48px;
+		--musify-managed-song-editor-switch-width: 52px;
+		--musify-managed-song-editor-switch-height: 28px;
+		--musify-managed-song-editor-switch-padding: 3px;
+		--musify-managed-song-editor-switch-radius: 14px;
+		--musify-managed-song-editor-switch-thumb-size: 22px;
+		--musify-managed-song-editor-switch-thumb-radius: 11px;
+		--musify-managed-song-editor-switch-thumb-travel: 24px;
 		display: flex;
 		flex: 0 0 auto;
 		flex-direction: column;
@@ -176,8 +189,8 @@
 		align-self: start;
 		justify-self: start;
 		gap: var(--musify-spacing-medium);
-		width: min(500px, 100%);
-		max-width: 500px;
+		width: min(var(--musify-managed-song-editor-max-width), 100%);
+		max-width: var(--musify-managed-song-editor-max-width);
 		padding: var(--musify-spacing-large);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
@@ -191,7 +204,7 @@
 
 	h2 {
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 	}
 
@@ -226,19 +239,19 @@
 	}
 
 	.close {
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 	}
 
 	.cover-picker {
 		display: flex;
-		width: 136px;
-		height: 136px;
+		width: var(--musify-managed-song-editor-cover-size);
+		height: var(--musify-managed-song-editor-cover-size);
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: var(--musify-spacing-extra-extra-small);
 		overflow: hidden;
-		border-radius: 10px;
+		border-radius: var(--musify-managed-song-editor-control-radius);
 		background: var(--musify-color-bg-image-placeholder);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
@@ -248,7 +261,7 @@
 
 	.fields {
 		display: flex;
-		width: 400px;
+		width: var(--musify-managed-song-editor-fields-width);
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 	}
@@ -262,7 +275,7 @@
 	.field > span {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 	}
 
@@ -270,42 +283,39 @@
 		width: 100%;
 		padding: var(--musify-spacing-small);
 		border: 0;
-		border-radius: 10px;
+		border-radius: var(--musify-managed-song-editor-control-radius);
 		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 	}
 
 	.genres {
 		display: flex;
-		min-height: 42px;
+		min-height: var(--musify-managed-song-editor-genres-min-height);
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
 		padding: var(--musify-spacing-extra-small);
-		border-radius: 10px;
+		border-radius: var(--musify-managed-song-editor-control-radius);
 		background: var(--musify-color-bg-surface);
-	}
-
-	.genres :global(.genre-pill[data-variant='neutral-rounded']) {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
-		padding-right: var(--musify-spacing-small);
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
+		--musify-genre-pill-neutral-text-color: var(--musify-color-text-primary);
+		--musify-genre-pill-neutral-padding-right: var(--musify-spacing-small);
 	}
 
 	select {
 		appearance: none;
-		width: 48px;
+		width: var(--musify-managed-song-editor-genre-select-width);
 		padding: 0;
 		color: var(--musify-color-text-secondary);
 		border: 0;
 		background: transparent;
 		font: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 		cursor: pointer;
 	}
@@ -334,19 +344,19 @@
 
 	.switch {
 		display: flex;
-		width: 52px;
-		height: 28px;
+		width: var(--musify-managed-song-editor-switch-width);
+		height: var(--musify-managed-song-editor-switch-height);
 		align-items: center;
-		padding: 3px;
-		border-radius: 14px;
+		padding: var(--musify-managed-song-editor-switch-padding);
+		border-radius: var(--musify-managed-song-editor-switch-radius);
 		background: var(--musify-color-border-subtle);
 		cursor: pointer;
 	}
 
 	.switch span {
-		width: 22px;
-		height: 22px;
-		border-radius: 11px;
+		width: var(--musify-managed-song-editor-switch-thumb-size);
+		height: var(--musify-managed-song-editor-switch-thumb-size);
+		border-radius: var(--musify-managed-song-editor-switch-thumb-radius);
 		background: var(--musify-color-text-primary);
 		transition: transform 120ms ease;
 	}
@@ -356,7 +366,7 @@
 	}
 
 	.switch.enabled span {
-		transform: translateX(24px);
+		transform: translateX(var(--musify-managed-song-editor-switch-thumb-travel));
 	}
 
 	.actions {
@@ -367,13 +377,13 @@
 	}
 
 	.save {
-		min-height: 44px;
-		padding: 12px 24px;
+		min-height: var(--musify-button-height-large);
+		padding: var(--musify-spacing-small) var(--musify-spacing-large);
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 		font-size: var(--musify-font-size-navigation);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 		cursor: not-allowed;
 		opacity: 0.56;

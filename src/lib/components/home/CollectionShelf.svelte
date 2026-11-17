@@ -55,6 +55,14 @@
 
 <style>
 	.shelf {
+		--musify-collection-shelf-card-flex-basis: 205px;
+		--musify-collection-shelf-card-height: 258px;
+		--musify-collection-shelf-card-min-height-compact: 250px;
+		--musify-collection-playlist-card-height-compact: 218px;
+		--musify-collection-shelf-card-radius: 15px;
+		--musify-collection-cover-size: 185px;
+		--musify-collection-cover-radius: 13px;
+		--musify-collection-subtitle-width: 183px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);
@@ -79,7 +87,7 @@
 	h2 {
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-heading-large);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 		letter-spacing: var(--musify-letter-spacing-tight04);
 	}
@@ -93,7 +101,7 @@
 	p {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: normal;
 	}
 
@@ -107,13 +115,13 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		flex: 0 0 205px;
+		flex: 0 0 var(--musify-collection-shelf-card-flex-basis);
 		gap: var(--musify-spacing-extra-small);
-		height: 258px;
+		height: var(--musify-collection-shelf-card-height);
 		padding: var(--musify-spacing-compact);
 		padding-bottom: var(--musify-spacing-small);
 		border: 0;
-		border-radius: 15px;
+		border-radius: var(--musify-collection-shelf-card-radius);
 		overflow: hidden;
 		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
@@ -123,7 +131,7 @@
 
 	[data-variant='mixes'] button {
 		height: auto;
-		min-height: 258px;
+		min-height: var(--musify-collection-shelf-card-height);
 	}
 
 	button:not(:disabled):focus-visible {
@@ -136,9 +144,9 @@
 	}
 
 	.cover {
-		flex: 0 0 185px;
-		width: 185px;
-		border-radius: 13px;
+		flex: 0 0 var(--musify-collection-cover-size);
+		width: var(--musify-collection-cover-size);
+		border-radius: var(--musify-collection-cover-radius);
 		overflow: hidden;
 		background: var(--musify-color-bg-image-placeholder);
 	}
@@ -148,7 +156,7 @@
 		min-width: 0;
 		max-width: 100%;
 		font-size: var(--musify-font-size-navigation);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
 		overflow: hidden;
 		white-space: nowrap;
@@ -158,18 +166,12 @@
 	.subtitle {
 		flex: 0 0 auto;
 		min-width: 0;
-		width: 183px;
+		width: var(--musify-collection-subtitle-width);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-medium);
 		overflow-wrap: anywhere;
-	}
-
-	@container application (max-width: 1024px) {
-		[data-variant='mixes'] .items {
-			column-gap: var(--musify-spacing-medium);
-		}
 	}
 
 	@container application (max-width: 1024px) {
@@ -184,11 +186,11 @@
 
 		[data-variant='mixes'] button {
 			height: auto;
-			min-height: 250px;
+			min-height: var(--musify-collection-shelf-card-min-height-compact);
 		}
 
 		[data-variant='playlists'] button {
-			height: 218px;
+			height: var(--musify-collection-playlist-card-height-compact);
 		}
 
 		.cover {
@@ -205,20 +207,23 @@
 	@container application (min-width: 768px) and (max-width: 1024px) {
 		.items {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+			grid-template-columns: repeat(
+				auto-fill,
+				minmax(var(--musify-collection-shelf-card-flex-basis), 1fr)
+			);
 			row-gap: var(--musify-spacing-medium);
 		}
 		button {
 			width: 100%;
 			flex: none;
 			height: auto;
-			min-height: 258px;
+			min-height: var(--musify-collection-shelf-card-height);
 		}
 		.cover {
 			align-self: center;
-			flex: 0 0 185px;
-			width: 185px;
-			height: 185px;
+			flex: 0 0 var(--musify-collection-cover-size);
+			width: var(--musify-collection-cover-size);
+			height: var(--musify-collection-cover-size);
 			aspect-ratio: auto;
 		}
 	}

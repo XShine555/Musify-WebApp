@@ -7,6 +7,8 @@ maintain the independent Musify WebApp.
 
 - [Architecture](architecture.md): ownership boundaries, route responsibilities, and component placement.
 - [Improvement plan](ImprovementPlan.md): findings, implementation status and review verification.
+- [Frontend quality and design token plan](FrontendQualityAndDesignTokensPlan.md): current source audit, descriptive sizing variables, cleanup priorities, and phased validation.
+- [Frontend quality and design token execution](FrontendQualityAndDesignTokensExecution.md): delivered source changes, structural decisions, final automated verification, and remaining visual/service gates.
 - [Pending work](PendingWork.md): current backend gaps, missing designs, and integration gates.
 
 Historical plans, audits, and implementation notes are kept in the

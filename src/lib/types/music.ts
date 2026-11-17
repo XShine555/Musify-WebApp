@@ -1,4 +1,5 @@
 import type { components } from '#lib/api/schema';
+import type { components as PlaybackComponents } from '#lib/api/playback-schema';
 
 export interface PlaybackTrack {
 	id: string;
@@ -6,6 +7,10 @@ export interface PlaybackTrack {
 	artist: string;
 	coverSrc?: string;
 }
+
+export type PlaybackDevice = PlaybackComponents['schemas']['PlayBackDeviceResponse'];
+
+export type PlaybackDeviceType = PlaybackDevice['type'];
 
 export interface CatalogTrack extends PlaybackTrack {
 	playbackAvailable?: boolean;

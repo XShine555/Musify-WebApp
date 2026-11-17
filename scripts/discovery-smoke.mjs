@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import compassIcon from '@iconify-icons/material-symbols/explore';
+import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';

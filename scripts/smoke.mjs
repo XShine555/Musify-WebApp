@@ -330,12 +330,12 @@ const api = createServer((request, response) => {
 		request.on('end', () => {
 			const metadata = JSON.parse(body);
 			const isUpdate = request.method === 'PUT';
-			assert.equal(metadata[isUpdate ? 'newPictureIntentId' : 'pictureIntentId'], null);
+			assert.equal('pictureIntentId' in metadata, !isUpdate);
 			managedPlaylist = {
 				...managedPlaylist,
-				name: metadata[isUpdate ? 'newName' : 'name'],
-				description: metadata[isUpdate ? 'newDescription' : 'description'],
-				visibility: metadata[isUpdate ? 'newVisibility' : 'visibility']
+				name: metadata.name,
+				description: metadata.description,
+				visibility: metadata.visibility
 			};
 			response.setHeader('Content-Type', 'application/json');
 			response.end(JSON.stringify(managedPlaylist));
@@ -651,8 +651,7 @@ try {
 			const editBody = JSON.stringify({
 				name: 'Edited playlist',
 				description: 'New description',
-				visibility: 'Public',
-				pictureIntentId: null
+				visibility: 'Public'
 			});
 			assert.equal(
 				(
@@ -778,7 +777,9 @@ try {
 				})
 			).text();
 			assert.ok(searchHtml.includes('Verified search result'));
-			assert.ok(searchHtml.includes('Search Musify'));
+			// Match the unchanged Search route title and its accessible songs-results region.
+			assert.ok(searchHtml.includes('<title>Search - Musify</title>'));
+			assert.ok(searchHtml.includes('aria-label="Song results"'));
 			assert.ok(!searchHtml.includes('Midnight Rain'));
 			assert.ok(!searchHtml.includes(session.accessToken));
 			const favorites = await appFetch(`${origin}/api/likes`, { headers: libraryHeaders });

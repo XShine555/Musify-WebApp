@@ -1,5 +1,5 @@
 import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
-import type { CatalogTrack } from '#lib/types/music';
+import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
 
 import { ListenTracker } from '#lib/player/listen-tracker';
 
@@ -33,6 +33,9 @@ export interface PlaybackState {
 	isRepeating: boolean;
 	isShuffling: boolean;
 	error: 'stream' | 'audio' | 'playback' | null;
+	devices: readonly PlaybackDevice[];
+	activeDeviceId: string | null;
+	thisDeviceId: string | null;
 }
 
 export abstract class PlaybackController {
@@ -49,7 +52,10 @@ export abstract class PlaybackController {
 		isMuted: false,
 		isRepeating: false,
 		isShuffling: false,
-		error: null
+		error: null,
+		devices: [],
+		activeDeviceId: null,
+		thisDeviceId: null
 	};
 	private subscribers = new Set<(state: PlaybackState) => void>();
 	private listeners = new Map<string, EventListener>();
@@ -117,6 +123,9 @@ export abstract class PlaybackController {
 
 	protected abstract onEnded(): void;
 
+	// Called when the browser refuses to start audio that the session expected to be playing.
+	protected onPlaybackBlocked(): void {}
+
 	abstract playQueue(tracks: readonly CatalogTrack[], index?: number): Promise<void>;
 	abstract playNext(tracks: readonly CatalogTrack[]): void;
 	abstract addToQueue(tracks: readonly CatalogTrack[]): void;
@@ -128,7 +137,7 @@ export abstract class PlaybackController {
 	abstract clearUpcoming(): void;
 	abstract removeEntry(entryId: string): void;
 	abstract moveEntry(entryId: string, beforeEntryId: string | null): void;
-	abstract playOnThisDevice(): Promise<void>;
+	abstract transferPlayback(deviceId: string): Promise<void>;
 
 	subscribe(callback: (state: PlaybackState) => void): () => void {
 		this.subscribers.add(callback);
@@ -240,6 +249,10 @@ export abstract class PlaybackController {
 			if (generation === this.generation) {
 				this.listens.interrupt();
 				this.update({ isLoading: false, isPlaying: false, error: failure });
+
+				if (failure === 'playback') {
+					this.onPlaybackBlocked();
+				}
 			}
 		}
 	}
@@ -271,6 +284,7 @@ export abstract class PlaybackController {
 		} catch {
 			if (generation === this.generation) {
 				this.update({ isPlaying: false, error: 'playback' });
+				this.onPlaybackBlocked();
 			}
 		}
 	}

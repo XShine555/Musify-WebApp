@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import GenrePill from '#lib/components/music/GenrePill.svelte';
+	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import type { PageProps } from '#route-types/(app)/explore';
 
 	let { data }: PageProps = $props();
@@ -24,28 +24,31 @@
 	</header>
 	<div class="genres" aria-label="Genres">
 		{#each data.genres as item (item.genre)}
-			<GenrePill
-				label={item.label}
-				variant="neutral"
-				href={genreHref(item.genre)}
-			/>
+			<GenrePill label={item.label} variant="neutral" href={genreHref(item.genre)} />
 		{/each}
 	</div>
 </div>
 
 <style>
 	.explore-page {
+		--musify-explore-page-padding-block-start-desktop: 17px;
+		--musify-explore-page-padding-inline-desktop: 38px;
+		--musify-explore-page-padding-block-end-desktop: 24px;
+		--musify-explore-header-height: 60px;
+		--musify-explore-genre-list-width: 620px;
 		box-sizing: border-box;
 		height: 100%;
 		overflow: auto;
-		padding: 17px 38px 24px;
+		padding: var(--musify-explore-page-padding-block-start-desktop)
+			var(--musify-explore-page-padding-inline-desktop)
+			var(--musify-explore-page-padding-block-end-desktop);
 	}
 	header {
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
-		height: 60px;
+		height: var(--musify-explore-header-height);
 	}
 	h2,
 	p {
@@ -53,7 +56,7 @@
 	}
 	h2 {
 		font-size: var(--musify-font-size-page-title);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 	}
 	p {
@@ -65,16 +68,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--musify-spacing-medium);
-		width: min(620px, 100%);
+		width: min(var(--musify-explore-genre-list-width), 100%);
 		margin-top: var(--musify-spacing-medium);
 	}
 	@container application (min-width: 1025px) {
 		.genres {
 			--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
-		}
-		.genres :global(a.genre-pill:hover),
-		.genres :global(a.genre-pill:focus-visible) {
-			--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
+			--musify-genre-pill-neutral-hover-background: var(--musify-color-bg-on-raised);
 		}
 	}
 	@container application (max-width: 1024px) {
@@ -82,9 +82,8 @@
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
 
-		.genres :global(.genre-pill) {
-			box-sizing: border-box;
-			min-width: 48px;
+		.genres {
+			--musify-genre-pill-min-width: 48px;
 		}
 	}
 </style>

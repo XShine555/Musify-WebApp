@@ -3,8 +3,8 @@
 	import { page } from '$app/state';
 	import addRoundedIcon from '@iconify-icons/material-symbols/add-rounded';
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
-	import AlbumCard from '#lib/components/music/AlbumCard.svelte';
-	import AlbumGallery from '#lib/components/music/AlbumGallery.svelte';
+	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
+	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums';
@@ -58,7 +58,7 @@
 				{/each}
 			</section>
 			<a class="mobile-create" href={createHref} aria-label="Create album">
-				<Icon icon={addRoundedIcon} width="24" height="24" />
+				<Icon icon={addRoundedIcon} aria-hidden="true" />
 			</a>
 		{/if}
 	</div>
@@ -66,12 +66,19 @@
 
 <style>
 	.albums-page {
+		--musify-albums-page-padding-top: 17px;
+		--musify-albums-page-padding-inline: 38px;
+		--musify-albums-page-padding-bottom: 24px;
+		--musify-albums-page-header-min-height: 72px;
+		--musify-albums-page-create-button-size: 56px;
+		--musify-albums-page-create-button-bottom-offset: 160px;
 		box-sizing: border-box;
 		height: 100%;
 		min-height: 0;
 		flex: 1;
 		overflow: hidden;
-		padding: 17px 38px 24px;
+		padding: var(--musify-albums-page-padding-top) var(--musify-albums-page-padding-inline)
+			var(--musify-albums-page-padding-bottom);
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
@@ -82,7 +89,7 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
 		flex-shrink: 0;
-		min-height: 72px;
+		min-height: var(--musify-albums-page-header-min-height);
 		padding-bottom: var(--musify-spacing-small);
 	}
 	.album-content {
@@ -98,16 +105,20 @@
 	}
 	.mobile-create {
 		position: fixed;
-		right: 24px;
-		bottom: 160px;
+		right: var(--musify-spacing-large);
+		bottom: var(--musify-albums-page-create-button-bottom-offset);
 		z-index: 20;
 		place-items: center;
-		width: 56px;
-		height: 56px;
+		width: var(--musify-albums-page-create-button-size);
+		height: var(--musify-albums-page-create-button-size);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 		text-decoration: none;
+	}
+	.mobile-create :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
 	}
 	h1,
 	p {
@@ -115,7 +126,7 @@
 	}
 	h1 {
 		font-size: var(--musify-font-size-page-title);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 	}
 	p {
@@ -139,6 +150,11 @@
 			display: none;
 		}
 		.mobile-empty {
+			--musify-empty-state-height: 100%;
+			--musify-empty-state-min-height: 0;
+			--musify-empty-state-padding: var(--musify-spacing-large);
+			--musify-empty-state-gap: var(--musify-spacing-medium);
+			--musify-button-width: 100%;
 			display: block;
 			height: 100%;
 		}
@@ -157,15 +173,8 @@
 			display: grid;
 		}
 		.mobile-empty :global(.empty-state) {
-			height: 100%;
-			min-height: 0;
-			padding: var(--musify-spacing-large);
-			gap: var(--musify-spacing-medium);
 			border-radius: var(--musify-radius-large);
 			background: var(--musify-section-background, var(--musify-color-bg-surface));
-		}
-		.mobile-empty :global(button) {
-			width: 100%;
 		}
 	}
 </style>

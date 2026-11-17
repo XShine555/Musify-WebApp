@@ -14,7 +14,7 @@ export class PreviewPlaybackController extends PlaybackController {
 	clearUpcoming(): void {}
 	removeEntry(_entryId: string): void {}
 	moveEntry(_entryId: string, _beforeEntryId: string | null): void {}
-	async playOnThisDevice(): Promise<void> {}
+	async transferPlayback(_deviceId: string): Promise<void> {}
 
 	setRepeat(isRepeating: boolean): void {
 		this.update({ isRepeating });

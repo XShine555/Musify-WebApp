@@ -6,30 +6,38 @@
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
+
+	import AlbumSongTable from '#lib/components/albums/AlbumSongTable.svelte';
+	import AlbumTrackSelection from '#lib/components/albums/AlbumTrackSelection.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import AlbumSongTable from '#lib/components/music/AlbumSongTable.svelte';
-	import AlbumTrackSelection from '#lib/components/music/AlbumTrackSelection.svelte';
+
 	import { describePlaylistCover } from '#lib/data/playlists';
-	import { saveAlbum, AlbumSaveError } from '#lib/albums/save.ts';
+	import { AlbumSaveError, saveAlbum } from '#lib/albums/save.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+
 	import type { PageProps } from '#route-types/(app)/albums/create';
 
 	let { data }: PageProps = $props();
+
 	let title = $state('');
 	let description = $state('');
 	let query = $state('');
 	let cover = $state<File | null>(null);
 	let coverPreview = $state('');
 	let addedIds = $state<string[]>([]);
+
 	let isSaving = $state(false);
 	let isLocked = $state(false);
 	let message = $state('');
+
 	let mobileStep = $state<1 | 2>(1);
 	let mobileSelectionInitialized = $state(false);
+
 	const theme = $derived(resolveTheme(page.url));
 	const albumsHref = $derived(themeHref('/albums', theme));
 	const uploadHref = $derived(themeHref('/upload', theme));
+
 	const available = $derived(
 		data.tracks.filter(
 			(track) =>
@@ -168,7 +176,7 @@
 						<h3>Available songs</h3>
 					</div>
 					<label class="search"
-						><Icon icon={searchIcon} width="16" height="16" /><input
+						><Icon icon={searchIcon} aria-hidden="true" /><input
 							bind:value={query}
 							placeholder="Search by name"
 							aria-label="Search available songs"
@@ -218,7 +226,7 @@
 	<div class="mobile-creation no-songs">
 		<header class="mobile-nav">
 			<a class="back-link" href={albumsHref} aria-label="Back to albums">
-				<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
+				<Icon icon={chevronRightRoundedIcon} aria-hidden="true" />
 			</a>
 			<h2>Create album</h2>
 			<span></span>
@@ -250,7 +258,7 @@
 					onclick={() => (mobileStep = 1)}
 					aria-label="Back"
 				>
-					<Icon icon={chevronRightRoundedIcon} width="24" height="24" aria-hidden="true" />
+					<Icon icon={chevronRightRoundedIcon} aria-hidden="true" />
 				</button>
 				<h2>Choose songs</h2>
 				<span></span>
@@ -270,8 +278,7 @@
 						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<Icon
 								icon={cloudUploadOutlineRoundedIcon}
 								class="mobile-cover-icon"
-								width="24"
-								height="24"
+								aria-hidden="true"
 							/><span>Add cover</span><small>JPG/PNG · 10 MB</small>{/if}
 					</label>
 					<div class="mobile-fields">
@@ -315,6 +322,36 @@
 {/if}
 
 <style>
+	.create-page,
+	.mobile-creation {
+		--musify-album-create-page-header-height: 72px;
+		--musify-album-create-desktop-padding-inline: 38px;
+		--musify-album-create-input-border-radius: 10px;
+		--musify-album-create-text-input-height: 46px;
+		--musify-album-create-description-height: 88px;
+		--musify-album-create-mobile-nav-height: 72px;
+		--musify-album-create-mobile-nav-side-column-width: 56px;
+		--musify-album-create-mobile-action-width: 56px;
+		--musify-album-create-mobile-back-button-size: 48px;
+		--musify-album-create-mobile-input-height: 48px;
+		--musify-album-create-mobile-cover-size: 144px;
+		--musify-album-create-mobile-description-min-height: 160px;
+		--musify-album-create-mobile-submit-height: 48px;
+		--musify-album-create-mobile-form-max-width: 840px;
+		--musify-album-create-mobile-nav-max-width: 888px;
+		--musify-album-create-cover-picker-min-size: 176px;
+		--musify-album-create-cover-picker-max-size: 294px;
+		--musify-album-create-search-field-height: 36px;
+		--musify-album-create-search-field-width: 190px;
+		--musify-album-create-search-input-height: 18px;
+		--musify-album-create-search-icon-size: 16px;
+		--musify-album-create-search-optical-inset: -4px;
+		--musify-album-create-metadata-column-min-width: 280px;
+		--musify-album-create-action-gap: 22px;
+		--musify-album-create-edit-note-gap: 6px;
+		--musify-album-create-song-heading-height: 36px;
+		--musify-album-create-song-heading-padding-top: 4px;
+	}
 	.mobile-creation {
 		display: none;
 	}
@@ -327,7 +364,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
-		padding: 0 38px 0;
+		padding: 0 var(--musify-album-create-desktop-padding-inline) 0;
 	}
 	@container application (min-width: 1025px) {
 		:global([data-app-shell] .content-panel > [data-page-content].create-page) {
@@ -346,8 +383,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
-		flex: 0 0 72px;
-		height: 72px;
+		flex: 0 0 var(--musify-album-create-page-header-height);
+		height: var(--musify-album-create-page-header-height);
 		padding-bottom: var(--musify-spacing-small);
 	}
 	h1,
@@ -357,12 +394,12 @@
 	}
 	h1 {
 		font-size: var(--musify-font-size-page-title);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-page-title);
 	}
 	h3 {
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight02);
 	}
@@ -372,12 +409,12 @@
 		line-height: var(--musify-line-height-large);
 	}
 	.creation {
-		/* Center the 6px rail in the 24px right inset without narrowing the content. */
-		--album-scrollbar-center-offset: 15px;
-		--album-scrollbar-content-inset: 9px;
+		/* Center the 6px rail in the 24px right inset without narrowing content. */
 		display: grid;
 		flex: 1 1 auto;
-		grid-template-columns: 430px minmax(0, 1fr);
+		--musify-album-create-scrollbar-center-offset: 15px;
+		--musify-album-create-metadata-column-width: 430px;
+		grid-template-columns: var(--musify-album-create-metadata-column-width) minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr);
 		gap: var(--musify-spacing-large);
 		min-height: 0;
@@ -404,32 +441,32 @@
 		overflow: visible;
 	}
 	.metadata-fields > p {
-		margin-top: 6px;
+		margin-top: var(--musify-album-create-edit-note-gap);
 	}
 	.cover-picker {
 		position: relative;
 		box-sizing: border-box;
 		display: flex;
 		align-self: center;
-		flex: 1 0 176px;
+		flex: 1 0 var(--musify-album-create-cover-picker-min-size);
 		align-items: center;
 		justify-content: center;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
 		width: auto;
-		min-width: min(176px, 100cqi);
+		min-width: min(var(--musify-album-create-cover-picker-min-size), 100cqi);
 		max-width: 100%;
-		min-height: min(176px, 100cqi);
-		max-height: min(294px, 100cqi);
+		min-height: min(var(--musify-album-create-cover-picker-min-size), 100cqi);
+		max-height: min(var(--musify-album-create-cover-picker-max-size), 100cqi);
 		aspect-ratio: 1;
 		margin: var(--musify-spacing-large) auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 	}
 	.cover-picker > span {
-		max-width: calc(100% - 24px);
+		max-width: calc(100% - var(--musify-spacing-large));
 		font-size: var(--musify-font-size-medium);
 		line-height: var(--musify-line-height-metric);
 		text-align: center;
@@ -444,13 +481,13 @@
 		cursor: pointer;
 	}
 	.cover-picker:has(input:focus-visible) {
-		outline: 2px solid var(--musify-color-accent-primary);
-		outline-offset: 2px;
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.cover-picker small {
-		max-width: calc(100% - 24px);
+		max-width: calc(100% - var(--musify-spacing-large));
 		font-size: var(--musify-font-size-small);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		color: var(--musify-color-text-secondary);
 		line-height: var(--musify-line-height-large);
 		text-align: center;
@@ -467,7 +504,7 @@
 		gap: var(--musify-spacing-extra-small);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-medium);
 		letter-spacing: var(--musify-letter-spacing-wide04);
 	}
@@ -475,25 +512,25 @@
 	textarea {
 		box-sizing: border-box;
 		width: 100%;
-		padding: 12px 16px;
+		padding: var(--musify-spacing-small) var(--musify-spacing-medium);
 		border: 0;
-		border-radius: 10px;
+		border-radius: var(--musify-album-create-input-border-radius);
 		background: var(--musify-color-bg-elevated);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
-		font-weight: 400;
+		font-weight: var(--musify-font-weight-regular);
 		line-height: var(--musify-line-height-large);
 		letter-spacing: var(--musify-letter-spacing-normal);
 	}
 	.field input {
-		height: 46px;
+		height: var(--musify-album-create-text-input-height);
 	}
 	.description {
 		margin-top: var(--musify-spacing-large);
 	}
 	textarea {
-		height: 88px;
+		height: var(--musify-album-create-description-height);
 		resize: none;
 	}
 	.metadata-fields > .edit-note {
@@ -503,7 +540,7 @@
 		display: flex;
 		flex-shrink: 0;
 		justify-content: flex-end;
-		gap: 22px;
+		gap: var(--musify-album-create-action-gap);
 		margin-top: var(--musify-spacing-large);
 	}
 	.song-lists {
@@ -527,21 +564,19 @@
 		background: var(--musify-color-bg-raised);
 	}
 	.song-panel > h3 {
-		flex: 0 0 36px;
-		padding-top: 4px;
+		flex: 0 0 var(--musify-album-create-song-heading-height);
+		padding-top: var(--musify-album-create-song-heading-padding-top);
 		box-sizing: border-box;
 		margin-bottom: var(--musify-spacing-medium);
 	}
 	.no-available-songs {
+		--musify-empty-state-height: 100%;
+		--musify-empty-state-padding: var(--musify-spacing-large);
+		--musify-empty-state-gap: var(--musify-spacing-medium);
 		display: flex;
 		flex: 1;
 		min-height: 0;
 		align-items: center;
-	}
-	.no-available-songs :global(.empty-state) {
-		height: 100%;
-		padding: var(--musify-spacing-large);
-		gap: var(--musify-spacing-medium);
 	}
 	.song-heading {
 		display: flex;
@@ -550,7 +585,7 @@
 		gap: var(--musify-spacing-medium);
 		flex-shrink: 0;
 		align-items: center;
-		min-height: 36px;
+		min-height: var(--musify-album-create-song-heading-height);
 		margin-bottom: var(--musify-spacing-medium);
 	}
 	.search {
@@ -558,14 +593,14 @@
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
-		height: 36px;
-		width: 190px;
+		height: var(--musify-album-create-search-field-height);
+		width: var(--musify-album-create-search-field-width);
 		flex-shrink: 0;
 		max-width: 100%;
-		margin-right: -4px;
-		padding: 8px 12px;
+		margin-right: var(--musify-album-create-search-optical-inset, -4px);
+		padding: var(--musify-spacing-extra-small) var(--musify-spacing-small);
 		background: var(--musify-color-bg-elevated);
-		border-radius: 10px;
+		border-radius: var(--musify-album-create-input-border-radius);
 		color: var(--musify-color-icon-secondary);
 	}
 	.search input {
@@ -573,7 +608,7 @@
 		flex: 1;
 		width: auto;
 		min-width: 0;
-		height: 18px;
+		height: var(--musify-album-create-search-input-height);
 		padding: 0;
 		border: 0;
 		background: transparent;
@@ -583,7 +618,9 @@
 		line-height: var(--musify-line-height-heading-small);
 	}
 	.search :global(svg) {
-		flex: 0 0 16px;
+		flex: 0 0 var(--musify-album-create-search-icon-size);
+		width: var(--musify-album-create-search-icon-size);
+		height: var(--musify-album-create-search-icon-size);
 	}
 	input::placeholder,
 	textarea::placeholder {
@@ -592,7 +629,9 @@
 	}
 	@container application (max-width: 1440px) {
 		.creation {
-			grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+			grid-template-columns:
+				minmax(var(--musify-album-create-metadata-column-min-width), 1fr)
+				minmax(0, 2fr);
 			min-width: 0;
 		}
 	}
@@ -612,20 +651,22 @@
 		}
 		.mobile-nav {
 			display: grid;
-			grid-template-columns: 56px 1fr 56px;
+			grid-template-columns:
+				var(--musify-album-create-mobile-nav-side-column-width) 1fr
+				var(--musify-album-create-mobile-nav-side-column-width);
 			align-items: center;
-			flex: 0 0 72px;
+			flex: 0 0 var(--musify-album-create-mobile-nav-height);
 			padding: 0 var(--musify-spacing-large);
 		}
 		.no-songs .mobile-nav {
-			flex-basis: 72px;
+			flex-basis: var(--musify-album-create-mobile-nav-height);
 			padding: 0 var(--musify-spacing-large);
 		}
 		.mobile-nav h2 {
 			margin: 0;
 			text-align: center;
 			font-size: var(--musify-font-size-heading-small);
-			font-weight: 600;
+			font-weight: var(--musify-font-weight-semi-bold);
 			line-height: var(--musify-line-height-metric);
 		}
 		.mobile-nav.select-nav {
@@ -653,18 +694,18 @@
 		.mobile-nav > a:not(.back-link) {
 			display: grid;
 			place-items: center;
-			width: 56px;
-			height: 48px;
+			width: var(--musify-album-create-mobile-action-width);
+			height: var(--musify-album-create-mobile-back-button-size);
 			color: var(--musify-color-text-primary);
-			font-weight: 500;
+			font-weight: var(--musify-font-weight-medium);
 			line-height: var(--musify-line-height-heading-small);
 		}
 		.mobile-nav .back-link,
 		.mobile-nav .back-button {
 			display: grid;
 			place-items: center;
-			width: 48px;
-			height: 48px;
+			width: var(--musify-album-create-mobile-back-button-size);
+			height: var(--musify-album-create-mobile-back-button-size);
 			border-radius: var(--musify-radius-fully-rounded);
 			font-size: inherit;
 			color: var(--musify-color-icon-secondary);
@@ -675,23 +716,21 @@
 		}
 		.mobile-nav .back-link :global(svg),
 		.mobile-nav .back-button :global(svg) {
+			width: var(--musify-icon-size-default);
+			height: var(--musify-icon-size-default);
 			transform: rotate(180deg);
 		}
 		.mobile-no-songs {
+			--musify-empty-state-height: 100%;
+			--musify-empty-state-padding: 0;
+			--musify-empty-state-gap: var(--musify-spacing-medium);
+			--musify-empty-state-action-height: var(--musify-album-create-mobile-submit-height);
+			--musify-button-width: 100%;
 			display: flex;
 			flex: 1;
 			min-height: 0;
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large)
 				var(--musify-spacing-extra-large);
-		}
-		.mobile-no-songs :global(.empty-state) {
-			height: 100%;
-			padding: 0;
-			gap: var(--musify-spacing-medium);
-		}
-		.mobile-no-songs :global(button) {
-			width: 100%;
-			height: 48px;
 		}
 		.mobile-form {
 			display: flex;
@@ -722,8 +761,8 @@
 		.mobile-cover-picker {
 			display: flex;
 			align-self: center;
-			flex: 0 0 144px;
-			width: 144px;
+			flex: 0 0 var(--musify-album-create-mobile-cover-size);
+			width: var(--musify-album-create-mobile-cover-size);
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
@@ -748,11 +787,13 @@
 		.mobile-cover-picker span {
 			color: var(--musify-color-text-primary);
 			font-size: var(--musify-font-size-medium);
-			font-weight: 500;
+			font-weight: var(--musify-font-weight-medium);
 			line-height: var(--musify-line-height-metric);
 		}
 		:global(.mobile-cover-icon) {
-			flex: 0 0 24px;
+			flex: 0 0 var(--musify-icon-size-default);
+			width: var(--musify-icon-size-default);
+			height: var(--musify-icon-size-default);
 			color: var(--musify-color-icon-secondary);
 		}
 		.mobile-fields {
@@ -769,7 +810,7 @@
 			gap: var(--musify-spacing-extra-small);
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-label);
-			font-weight: 500;
+			font-weight: var(--musify-font-weight-medium);
 			line-height: var(--musify-line-height-heading-small);
 		}
 		.mobile-fields input,
@@ -784,22 +825,22 @@
 			font: inherit;
 		}
 		.mobile-fields input {
-			height: 48px;
-			padding: 12px var(--musify-spacing-medium);
+			height: var(--musify-album-create-mobile-input-height);
+			padding: var(--musify-spacing-small) var(--musify-spacing-medium);
 			font-size: var(--musify-font-size-small);
-			font-weight: 400;
+			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-line-height-large);
 		}
 		.mobile-fields textarea {
-			min-height: 160px;
+			min-height: var(--musify-album-create-mobile-description-min-height);
 			padding: var(--musify-spacing-medium);
 			font-size: var(--musify-font-size-small);
-			font-weight: 400;
+			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-line-height-large);
 			resize: none;
 		}
 		.mobile-submit {
-			flex: 0 0 48px;
+			flex: 0 0 var(--musify-album-create-mobile-submit-height);
 			margin-top: var(--musify-spacing-medium);
 			width: 100%;
 			border: 0;
@@ -808,7 +849,7 @@
 			color: var(--musify-color-text-on-accent);
 			font: inherit;
 			font-size: var(--musify-font-size-navigation);
-			font-weight: 500;
+			font-weight: var(--musify-font-weight-medium);
 			line-height: var(--musify-line-height-large);
 		}
 		.mobile-submit:disabled {
@@ -823,12 +864,12 @@
 		.mobile-nav {
 			box-sizing: border-box;
 			align-self: center;
-			width: min(100%, 888px);
+			width: min(100%, var(--musify-album-create-mobile-nav-max-width));
 		}
 		.mobile-form {
 			box-sizing: border-box;
 			align-self: center;
-			width: min(100%, 840px);
+			width: min(100%, var(--musify-album-create-mobile-form-max-width));
 			margin-inline: auto;
 		}
 	}

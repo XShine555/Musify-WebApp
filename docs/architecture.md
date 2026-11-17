@@ -29,7 +29,13 @@ src/
     components/
       ui/
       layout/
-      music/
+      music/       # Existing-track management only
+      upload/
+      albums/
+      playlists/
+      search/
+      catalog/     # Shared catalog presentation
+      collections/
       home/
       player/
     server/
@@ -82,13 +88,19 @@ Keep a small operation directly in its route when extraction would add no clarit
 
 Use **one flat directory per meaningful responsibility**, with one Svelte file per extracted component.
 
-| Directory            | Component criteria                                 | Examples, only if supported by Figma |
-| -------------------- | -------------------------------------------------- | ------------------------------------ |
-| `components/ui/`     | Reusable controls without music-specific knowledge | Button, icon button, search input    |
-| `components/layout/` | Shared application shell and navigation            | SideBar, TopBar                      |
-| `components/music/`  | Music presentation reused by multiple screens      | Track row, album card, playlist card |
-| `components/home/`   | Substantial Home-specific sections                 | Hero, listening statistics           |
-| `components/player/` | Playback presentation                              | Player bar, queue                    |
+| Directory                 | Component criteria                                         | Examples, only if supported by Figma                           |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| `components/ui/`          | Reusable controls without domain-specific knowledge        | Button, icon button, search input                              |
+| `components/layout/`      | Shared application shell and navigation                    | SideBar, TopBar                                                |
+| `components/music/`       | Existing-track management presentation                     | ManagedSongTable, SongVisualEditor, retained ManagedSongEditor |
+| `components/upload/`      | New-file upload and draft presentation                     | UploadReview, UploadEditor, UploadSongRow                      |
+| `components/albums/`      | Album presentation and creation sections                   | AlbumGallery, AlbumSongTable                                   |
+| `components/playlists/`   | Playlist presentation, editing, and selection              | PlaylistGallery, PlaylistEditor, PlaylistPicker                |
+| `components/search/`      | Search result composition and user result presentation     | SearchOverview, UserResults                                    |
+| `components/catalog/`     | Shared track identity, rows, results, and metadata display | TrackIdentity, SongTable, SongResults                          |
+| `components/collections/` | Presentation shared by collection types and their actions  | CollectionHeader, MusicContextMenu                             |
+| `components/home/`        | Substantial Home-specific sections                         | Hero, listening statistics                                     |
+| `components/player/`      | Playback presentation                                      | Player bar, queue                                              |
 
 These examples are placement guidance, not permission to invent a component or visual state.
 
@@ -158,7 +170,8 @@ Do not create separate DTO, entity, model, and view-model copies of the same str
 Keep `sidebar` and `placeholder` as complete words when normalizing Figma names: `SideBar` becomes `sidebar`, and `PlaceHolder` becomes `placeholder`.
 
 - Keep reusable Figma-derived variables in `theme/tokens.css` when that source is implemented.
-- Name CSS tokens directly after the full Figma variable path, converting separators and camel case to kebab case with the `--musify-` prefix. Preserve words and meaning instead of abbreviating them: `Radius/FullyRounded` becomes `--musify-radius-fully-rounded`, and `FontFamily/DmSans` becomes `--musify-font-family-dm-sans`. Figma web-syntax hints can use different names; the full design name is the naming authority for this project.
+- Name Figma-derived CSS tokens directly after the full Figma variable path, converting separators and camel case to kebab case with the `--musify-` prefix. Preserve words and meaning instead of abbreviating them: `Radius/FullyRounded` becomes `--musify-radius-fully-rounded`, and `FontFamily/DmSans` becomes `--musify-font-family-dm-sans`. Figma web-syntax hints can use different names; the full design name is the naming authority for this project.
+- Keep application-owned shared sizing contracts in `theme/component-tokens.css` only when actual callers consume them. These descriptive role names capture existing source measurements and are not claims of Figma variable bindings. Keep one-off role variables in their owning component or route.
 - `theme/tokens.css` contains the returned Figma variables and explicit dark/light scopes. `theme/fonts.css` declares the self-hosted DM Sans font. AppShell imports both once and sets its `data-theme` explicitly. Native authentication stays outside this theme scope.
 - Keep component-specific styles scoped within their Svelte file. Extract shared styles only for genuine reuse.
 - Use the exact variable bindings and theme variants from Figma, including different accent values across themes.
@@ -237,7 +250,7 @@ The user clarified that development must continue on the existing complete Home 
 
 `player/session.svelte.ts` bridges the controller's snapshots into Svelte runes, restores and persists volume/mute preferences in browser storage, and owns browser event cleanup. Each persistent application layout creates its own instance and provides it through context. Browser audio is created only on mount; navigating outside the application group disposes it. Home and queue retain independent scrolling with hidden scrollbars. Authenticated product sessions start without a fabricated current track. The development fixture instead initializes a display-only queue and source progress/volume fallback so the complete reviewed layout remains visible when no stored volume preference exists.
 
-The user's partial-delivery exception permits keeping unfinished controls visible with native disabled or `aria-disabled` semantics and without working hrefs. Profile, notifications, playlist navigation, the Favorites destination, and device selection remain inactive. Search navigation, favorite toggles, and Home playlist playback are connected as described below. No substitute routes or new disabled styles are added. Pause/mute labels and pressed attributes communicate the current audio state while the original icons remain until matching visual variants are verified. Loading and playback errors remain controller state; a custom visual treatment still requires design input. Normal server failures propagate through SvelteKit rather than becoming fake success data.
+The user's partial-delivery exception permits keeping unfinished controls visible with native disabled or `aria-disabled` semantics and without working hrefs. Profile, notifications, playlist navigation, and the Favorites destination remain inactive. Search navigation, favorite toggles, and Home playlist playback are connected as described below. No substitute routes or new disabled styles are added. Pause/mute labels and pressed attributes communicate the current audio state while the original icons remain until matching visual variants are verified. Loading and playback errors remain controller state; a custom visual treatment still requires design input. Normal server failures propagate through SvelteKit rather than becoming fake success data.
 
 `server/artwork.ts` streams validated raster image responses from the existing track/playlist cover endpoints, forwarding credentials only server-side. The BFF requires authentication, validates size, rejects redirects/active document content, and returns `private, no-store` plus `nosniff`. API storage keys and access tokens never appear in browser image URLs. A mix uses its actual first track's cover because the API has no mix-cover endpoint. Shared `ui/CoverImage.svelte` hides a failed decorative image within the existing plain cover surface; it does not invent fallback artwork.
 
@@ -273,7 +286,7 @@ Focused tests cover full pagination, private credentials, later-page failures, d
 
 `data/search.ts` validates the browser's paginated response. The Search route owns its local appended pages, scroll observer, cancellation, and cleanup. Reaching the end loads the next page into the same verified card grid without adding an undesigned pagination toolbar. The heading uses the API's total; selecting a song queues the currently loaded results, not an invented complete-catalog queue. A new query resets the list and invalidates outstanding reads. Failed subsequent reads stop automatic loading and retain an error flag; a custom retry/loading/error presentation remains pending design. Empty results show the truthful zero count and no cards, without an invented empty-state illustration.
 
-`components/music/SongResults.svelte` owns the verified four-column desktop grid and 88 px song cards. It receives tracks and selection callbacks and reuses CoverImage. Search category pills remain local to this route until another consumer justifies extraction. Songs is active; All, Albums, Playlists, and Users remain visible and disabled until their screens and contracts are integrated. No album or user result is synthesized from track data. The shared layout supplies the current user's playlists for Search's SideBar, and each playlist entry links to its existing detail route.
+`components/catalog/SongResults.svelte` owns the verified four-column desktop grid and 88 px song cards. It receives tracks and selection callbacks and reuses CoverImage. Search category pills remain local to this route until another consumer justifies extraction. Songs is active; All, Albums, Playlists, and Users remain visible and disabled until their screens and contracts are integrated. No album or user result is synthesized from track data. The shared layout supplies the current user's playlists for Search's SideBar, and each playlist entry links to its existing detail route.
 
 The development fixture contains the exact 24 source songs, filters by title, and has no artwork or sample audio. Unknown sample durations stay zero. It never calls protected endpoints. Authenticated searches always use API data; production does not fall back to these samples. Browser checks at 1920 × 1080 verified 389 × 88 px cards at the source positions in both themes, navigation, and no fixture API calls. Authenticated simulated-service checks verified native HTTP Range playback surviving Home/Search navigation, next-page loading, result playback, changed queries, and empty results. Real API, AAC gateway, and Zitadel verification remains pending.
 
@@ -301,7 +314,7 @@ Apply this structure incrementally as verified features are implemented. Do not 
 
 ## Favorites page
 
-`routes/(app)/liked/` loads every existing `/likes` page through `server/library.ts`, then composes the verified Favorites header and `components/music/SongTable.svelte`. The route owns local title/artist filtering and collection totals; filtering never changes the complete collection count or duration. The table owns presentation and communicates selection/removal through callbacks. Shared Button and SearchField variants preserve their existing defaults.
+`routes/(app)/liked/` loads every existing `/likes` page through `server/library.ts`, then composes the verified Favorites header and `components/catalog/SongTable.svelte`. The route owns local title/artist filtering and collection totals; filtering never changes the complete collection count or duration. The table owns presentation and communicates selection/removal through callbacks. Shared Button and SearchField variants preserve their existing defaults.
 
 Playback uses the persistent layout session. Removing a favorite uses the existing toggle operation and its returned boolean, without changing the current audio or queue. Membership changes invalidate the page's named dependency so newly added favorites can appear. Unknown membership and pending mutations disable removal; illustrative IDs cannot invoke API operations.
 
@@ -309,7 +322,7 @@ Album and Added cells remain blank because `/likes` exposes neither an album ass
 
 ## New-song upload
 
-`routes/(app)/upload/` coordinates the verified file-selection, review and local-editing views. `UploadDropZone`, `UploadReview` and `UploadEditor` live in the flat `components/music/` directory and own presentation, native controls and callbacks. The route owns the selected draft and subscribes to an instance of `upload/controller.ts`. The controller owns files, draft metadata, object URLs, cancellation and sequential upload state; disposal aborts requests and revokes object URLs. Shared route-heading context belongs in `types/layout.ts`, separate from playback state.
+`routes/(app)/upload/` coordinates the verified file-selection, review and local-editing views. `UploadDropZone`, `UploadReview` and `UploadEditor` live in the flat `components/upload/` directory and own presentation, native controls and callbacks. The route owns the selected draft and subscribes to an instance of `upload/controller.ts`. The controller owns files, draft metadata, object URLs, cancellation and sequential upload state; disposal aborts requests and revokes object URLs. Shared route-heading context belongs in `types/layout.ts`, separate from playback state.
 
 `data/upload.ts` contains pure format, byte-count, genre, metadata and reservation validation. `server/upload.ts` adapts the existing API contracts. The authenticated, same-origin `api/uploads/[operation]` endpoint permits only reservation and creation confirmation; it never forwards arbitrary API paths. Access tokens stay on the server. Available genres come from `/genres/available`, including incompatible combinations; unsupported names are rejected.
 
@@ -333,13 +346,13 @@ The genre picker uses a native select in Figma's existing Add slot because no ex
 
 Track deferred capabilities and their delivery conditions in [PendingWork.md](PendingWork.md). The presence of an API contract is distinct from an implemented frontend interaction or real-service verification.
 
-`routes/(app)/library/` loads the authenticated user's complete playlist collection. `routes/(app)/playlists/[id]/` loads metadata, every track page, and ownership separately. `components/music/PlaylistGallery.svelte` renders Figma's cards; the detail route reuses `SongTable`, `SearchField`, `CoverImage`, and `Button`. The route owns local title/artist filtering and playback selection through the persistent layout session. Unknown album and playlist-added dates remain blank.
+`routes/(app)/library/` loads the authenticated user's complete playlist collection. `routes/(app)/playlists/[id]/` loads metadata, every track page, and ownership separately. `components/playlists/PlaylistGallery.svelte` renders Figma's cards; the detail route reuses `SongTable`, `SearchField`, `CoverImage`, and `Button`. The route owns local title/artist filtering and playback selection through the persistent layout session. Unknown album and playlist-added dates remain blank.
 
 `data/playlists.ts` validates and transforms external metadata without side effects. It serializes cover-proxy URLs rather than private object keys. `server/playlists.ts` owns collection pagination, accurate song counts, metadata mutations, and cover reservations. Count reads use the tracks endpoint's `totalItemCount`, with at most five requests in flight; `coverTrackIds` is not the song count. Subject IDs stay strings. Ownership is established by membership in the authenticated user's complete personal collection, because the current playlist DTO does not expose an owner ID. Public visibility alone never grants edit permission. The backend remains the final authorization authority.
 
 The narrow BFF endpoints are `GET/POST /api/playlists`, `PUT/DELETE /api/playlists/[id]`, and `POST /api/playlists/upload-picture`. They require authentication; mutations also require the application's origin. They rebuild supported request fields and return private, non-cacheable responses. The collection GET exposes only the current user's playlist IDs for reconciling an uncertain deletion. No caller-supplied user ID, storage bucket, or arbitrary upstream path is forwarded. Tokens stay server-side.
 
-`components/music/PlaylistEditor.svelte` owns native form controls, local cover preview, validity, and submission locking. `playlists/save.ts` owns the browser save sequence. Optional JPEG/PNG covers, limited to the source's 10 MB, are reserved with exact byte size and uploaded directly before metadata confirmation. `upload/storage.ts` is shared with new-song upload and omits credentials from signed storage transfers. Backend quotas and expiration remain authoritative. A lost mutation confirmation is treated as uncertain and is never retried automatically; users must refresh before another attempt.
+`components/playlists/PlaylistEditor.svelte` owns native form controls, local cover preview, validity, and submission locking. `playlists/save.ts` owns the browser save sequence. Optional JPEG/PNG covers, limited to the source's 10 MB, are reserved with exact byte size and uploaded directly before metadata confirmation. `upload/storage.ts` is shared with new-song upload and omits credentials from signed storage transfers. Backend quotas and expiration remain authoritative. A lost mutation confirmation is treated as uncertain and is never retried automatically; users must refresh before another attempt.
 
 Names are required and limited to 50 characters; descriptions are limited to 256 characters. The current backend ignores empty description updates, so clearing an existing description is rejected rather than reported as saved. Omitting a replacement cover preserves the existing cover. New playlists may be created without a cover or songs. Library and SideBar share the `app:playlists` invalidation dependency so acknowledged changes refresh their metadata.
 
@@ -357,7 +370,7 @@ The shared application layout owns navigation, theme, authenticated identity and
 
 `server/explore.ts` validates populated genre responses and preserves their order. Explore renders only the inspected heading and wrapping pills, and links supported genres to the existing Songs search. `server/search.ts` owns validated song queries, genre filters and pagination. Each search track carries a playback-availability flag; SongResults disables unprocessed rows and the route filters the queue before playback. `server/discovery-search.ts` coordinates mixed results. It uses the real album-title and username filters and performs bounded full pagination plus local public-playlist name matching because the global playlist endpoint has no name filter. It never exposes private playlist metadata. The inspected All summary limits are eight songs and three results per other section; Songs keeps incremental pagination. A category without an inspected screen stays inactive.
 
-`data/albums.ts` validates album summaries and maps artwork gateway URLs. `server/albums.ts` collects all owned album pages, verifies returned ownership, reserves covers and creates albums with selected completed owned tracks. `components/music/AlbumGallery.svelte` presents source cards and the creation link; it does not invent detail navigation. `AlbumSongTable.svelte` presents the new-album draft selection controls, while the creation route owns local title/description/file/query/selection state. Keep these draft controls separate from backend membership operations on existing albums.
+`data/albums.ts` validates album summaries and maps artwork gateway URLs. `server/albums.ts` collects all owned album pages, verifies returned ownership, reserves covers and creates albums with selected completed owned tracks. `components/albums/AlbumGallery.svelte` presents source cards and the creation link; it does not invent detail navigation. `AlbumSongTable.svelte` presents the new-album draft selection controls, while the creation route owns local title/description/file/query/selection state. Keep these draft controls separate from backend membership operations on existing albums.
 
 `albums/save.ts` coordinates browser reservation, direct PUT and confirmation. Covers use the shared exact-size validation and credential-free storage transfer with signed headers. The backend requires a cover, limits titles to 200 characters and descriptions to 256. Validate ownership and completion before creation, then add songs sequentially in the selected order. Creation and additions are separate backend operations, not an atomic transaction. The server reports the known album ID and any unconfirmed additions; the browser locks creation on partial or uncertain outcomes rather than sending another POST. No automatic mutation retry, silent rollback or duplicate creation is introduced.
 
@@ -381,6 +394,6 @@ The panel supplies component presentation variables for raised cards and control
 
 ### Remote playback controls
 
-The audio device owns progress and completion reports. Authenticated sibling tabs control that device through typed HTTP commands and observe snapshots through the SignalR-to-SSE relay. Shared play/pause state drives controls in every route, while the native audio element only runs on the active device. Explicit device transfer uses the existing player device button. Persisted position revisions recover same-entry seeks/restarts independently of the initiating command response; settings and ordinary progress leave native audio uninterrupted. Queue presentation carries occurrence IDs separately from track IDs. The existing Clear control and queue context-menu actions operate on these occurrence IDs.
+The audio device owns progress and completion reports. Authenticated sibling tabs control that device through typed HTTP commands and observe snapshots through the SignalR-to-SSE relay. Shared play/pause state drives controls in every route, while the native audio element only runs on the active device. Explicit device transfer uses the `DevicePicker` popover on the player's device button and the `Transfer` command; see [PlayBackQueue.md](PlayBackQueue.md#play-on-other-devices). Persisted position revisions recover same-entry seeks/restarts independently of the initiating command response; settings and ordinary progress leave native audio uninterrupted. Queue presentation carries occurrence IDs separately from track IDs. The existing Clear control and queue context-menu actions operate on these occurrence IDs.
 
 Anonymous playback uses a separate single-track controller with an always-empty queue. The shared player snapshot exposes `currentTrack` independently from queue entries, so the same player UI can display an anonymous song without inventing a queue. Only authenticated playback creates the remote queue and synchronization connection. See [PlayBackQueue.md](PlayBackQueue.md#anonymous-single-track-listening) for route, stream-limit and identity-transition behavior.

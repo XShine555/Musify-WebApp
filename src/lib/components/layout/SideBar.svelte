@@ -108,14 +108,14 @@
 		box-sizing: border-box;
 		display: flex;
 		min-width: 0;
-		min-height: 40px;
+		min-height: var(--musify-navigation-row-min-height);
 		align-items: center;
 		padding-inline: var(--musify-spacing-medium);
-		padding-block: 6px;
+		padding-block: var(--musify-navigation-row-padding-block);
 		border-radius: var(--musify-radius-small);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-small);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
 	}

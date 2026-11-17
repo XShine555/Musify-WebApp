@@ -5,9 +5,9 @@
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import libraryMusicIcon from '@iconify-icons/material-symbols/library-music-rounded';
-	import PlaylistGallery from '#lib/components/music/PlaylistGallery.svelte';
-	import AlbumGallery from '#lib/components/music/AlbumGallery.svelte';
-	import SongResults from '#lib/components/music/SongResults.svelte';
+	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
+	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
+	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]';
@@ -87,10 +87,8 @@
 		<section class="profile-empty" aria-label="Profile has no shared content">
 			<div class="empty-profile-content">
 				<span class="empty-profile-badge" aria-hidden="true">
-					<span class="desktop-empty-icon"><Icon icon={searchIcon} width="24" height="24" /></span>
-					<span class="mobile-empty-icon"
-						><Icon icon={libraryMusicIcon} width="24" height="24" /></span
-					>
+					<span class="desktop-empty-icon"><Icon icon={searchIcon} /></span>
+					<span class="mobile-empty-icon"><Icon icon={libraryMusicIcon} /></span>
 				</span>
 				<h2>Aún no ha compartido nada</h2>
 				<p>Síguele para saber cuándo publique algo y vuelve más tarde.</p>
@@ -132,6 +130,7 @@
 			><SongResults
 				tracks={profile.tracks}
 				playbackUnavailable={data.isIllustrative}
+				compactVisibleCount={1}
 				onSelect={selectTrack}
 			/>
 		</section>
@@ -145,10 +144,46 @@
 <style>
 	.profile-page {
 		--musify-section-background: var(--musify-color-bg-surface);
+		--musify-profile-page-padding-block-start-desktop: 17px;
+		--musify-profile-page-padding-inline-desktop: 38px;
+		--musify-profile-page-padding-block-end-desktop: 24px;
+		--musify-profile-header-min-height-desktop: 196px;
+		--musify-profile-header-min-height-compact: 112px;
+		--musify-profile-identity-row-min-height-compact: 80px;
+		--musify-profile-visitor-header-height-compact: 176px;
+		--musify-profile-empty-copy-max-width: 294px;
+		--musify-profile-empty-copy-max-width-desktop: 448px;
+		--musify-profile-follow-button-height-compact: 48px;
+		--musify-profile-avatar-size-desktop: 148px;
+		--musify-profile-avatar-size-compact: 64px;
+		--musify-profile-heading-line-height-desktop: 52px;
+		--musify-profile-empty-height-desktop: 637px;
+		--musify-profile-empty-height-compact: 388px;
+		--musify-profile-empty-content-height-desktop: 480px;
+		--musify-profile-empty-content-height-compact: 388px;
+		--musify-profile-empty-content-gap-desktop: 20px;
+		--musify-profile-empty-badge-size: 56px;
+		--musify-profile-see-all-offset-block: 5px;
+		--musify-profile-gallery-card-desktop-width: 205px;
+		--musify-profile-gallery-card-width: 100%;
+		--musify-profile-gallery-card-height-tablet: 88px;
+		--musify-profile-gallery-card-height-compact: 72px;
+		--musify-profile-gallery-cover-size-tablet: 64px;
+		--musify-profile-gallery-cover-size-compact: 48px;
+		--musify-gallery-display: grid;
+		--musify-gallery-grid-template-columns: repeat(
+			auto-fill,
+			var(--musify-profile-gallery-card-desktop-width)
+		);
+		--musify-gallery-align-items: start;
+		--musify-gallery-gap: var(--musify-spacing-medium);
+		--musify-gallery-overflow-x: visible;
 		box-sizing: border-box;
 		height: 100%;
 		overflow: auto;
-		padding: 17px 38px 24px;
+		padding: var(--musify-profile-page-padding-block-start-desktop)
+			var(--musify-profile-page-padding-inline-desktop)
+			var(--musify-profile-page-padding-block-end-desktop);
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-large);
@@ -159,7 +194,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-large);
 		padding: var(--musify-spacing-large);
-		min-height: 196px;
+		min-height: var(--musify-profile-header-min-height-desktop);
 		background: var(--musify-color-bg-raised);
 		border-radius: var(--musify-radius-large);
 	}
@@ -171,15 +206,15 @@
 	}
 	.avatar {
 		display: flex;
-		flex: 0 0 148px;
-		height: 148px;
+		flex: 0 0 var(--musify-profile-avatar-size-desktop);
+		height: var(--musify-profile-avatar-size-desktop);
 		align-items: center;
 		justify-content: center;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 		font-size: var(--musify-font-size-display-large);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 	}
 	.identity {
 		display: flex;
@@ -192,13 +227,13 @@
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-extra-small);
 		line-height: var(--musify-line-height-medium);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 	}
 	h2 {
 		margin: 0;
 		font-size: var(--musify-font-size-display);
-		font-weight: 600;
-		line-height: 52px;
+		font-weight: var(--musify-font-weight-semi-bold);
+		line-height: var(--musify-profile-heading-line-height-desktop);
 	}
 	p {
 		margin: 0;
@@ -214,21 +249,11 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 	}
-	.profile-page :global(.gallery) {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, 205px);
-		align-items: start;
-		gap: var(--musify-spacing-medium);
-		overflow: visible;
-	}
-	.profile-page :global(.gallery .card) {
-		width: 205px;
-	}
 	h3 {
 		margin: 0;
 		font-size: var(--musify-font-size-heading-medium);
 		line-height: var(--musify-line-height-size28);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		letter-spacing: var(--musify-letter-spacing-tight02);
 	}
 	.created {
@@ -238,8 +263,8 @@
 		box-sizing: border-box;
 		display: grid;
 		place-items: center;
-		flex: 0 0 637px;
-		height: 637px;
+		flex: 0 0 var(--musify-profile-empty-height-desktop);
+		height: var(--musify-profile-empty-height-desktop);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
@@ -249,20 +274,20 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 20px;
+		gap: var(--musify-profile-empty-content-gap-desktop);
 		width: 100%;
-		height: 480px;
+		height: var(--musify-profile-empty-content-height-desktop);
 		padding: var(--musify-spacing-extra-extra-large);
 		text-align: center;
 	}
 	.empty-profile-badge {
 		box-sizing: border-box;
 		display: flex;
-		flex: 0 0 56px;
+		flex: 0 0 var(--musify-profile-empty-badge-size);
 		align-items: center;
 		justify-content: center;
-		width: 56px;
-		height: 56px;
+		width: var(--musify-profile-empty-badge-size);
+		height: var(--musify-profile-empty-badge-size);
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-icon-secondary);
@@ -270,81 +295,65 @@
 	.empty-profile-badge > span {
 		display: flex;
 	}
+	.empty-profile-badge :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
+	}
 	.mobile-empty-icon {
 		display: none;
 	}
 	.empty-profile-content h2 {
 		margin: 0;
 		font-size: var(--musify-font-size-heading-medium);
-		font-weight: 600;
+		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-size28);
 		letter-spacing: var(--musify-letter-spacing-tight04);
 	}
 	.empty-profile-content p {
-		max-width: 448px;
+		max-width: var(--musify-profile-empty-copy-max-width-desktop);
 	}
 	.empty-follow {
 		display: block;
 	}
 	.see-all {
 		position: absolute;
-		top: 5px;
-		right: 12px;
+		top: var(--musify-profile-see-all-offset-block);
+		right: var(--musify-spacing-small);
 		color: var(--musify-color-accent-primary);
 		font-size: var(--musify-font-size-label);
-		font-weight: 500;
+		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
 	}
 
 	@container application (max-width: 1024px) {
 		.profile-page {
-			padding-left: var(--musify-spacing-large);
-		}
-		.profile-page :global(.gallery) {
-			display: flex;
-			align-items: stretch;
-			flex-direction: column;
-		}
-		.profile-page :global(.gallery .card) {
-			box-sizing: border-box;
-			display: flex;
-			flex: 0 0 88px;
-			flex-direction: row;
-			align-items: center;
-			width: 100%;
-			height: 88px;
-			min-height: 88px;
-			padding: var(--musify-spacing-small);
-			border-radius: var(--musify-radius-medium);
-		}
-		.profile-page :global(.gallery .cover) {
-			box-sizing: border-box;
-			flex: 0 0 64px;
-			width: 64px;
-			height: 64px;
-			aspect-ratio: auto;
-			border-radius: var(--musify-radius-small);
-		}
-		.profile-page :global(.gallery .details) {
-			flex: 1;
-			min-width: 0;
-		}
-		.profile-page :global(.gallery .title),
-		.profile-page :global(.gallery .count),
-		.profile-page :global(.gallery .artist) {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-	}
-
-	@container application (max-width: 1024px) {
-		.profile-page {
+			--musify-gallery-display: flex;
+			--musify-gallery-flex-direction: column;
+			--musify-gallery-align-items: stretch;
+			--musify-gallery-card-flex-basis: var(--musify-profile-gallery-card-height-tablet);
+			--musify-gallery-card-width: var(--musify-profile-gallery-card-width);
+			--musify-gallery-card-height: var(--musify-profile-gallery-card-height-tablet);
+			--musify-gallery-card-min-height: var(--musify-profile-gallery-card-height-tablet);
+			--musify-gallery-card-padding: var(--musify-spacing-small);
+			--musify-gallery-card-padding-bottom: var(--musify-spacing-small);
+			--musify-gallery-card-radius: var(--musify-radius-medium);
+			--musify-gallery-card-flex-direction: row;
+			--musify-gallery-card-align-items: center;
+			--musify-gallery-card-gap: var(--musify-spacing-extra-small);
+			--musify-gallery-card-cover-width: var(--musify-profile-gallery-cover-size-tablet);
+			--musify-gallery-card-cover-height: var(--musify-profile-gallery-cover-size-tablet);
+			--musify-gallery-card-cover-aspect-ratio: auto;
+			--musify-gallery-card-cover-radius: var(--musify-radius-small);
+			--musify-gallery-card-details-flex: 1;
+			--musify-gallery-card-details-min-width: 0;
+			--musify-gallery-card-copy-overflow: hidden;
+			--musify-gallery-card-copy-text-overflow: ellipsis;
+			--musify-gallery-card-copy-white-space: nowrap;
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
 		.profile-header {
-			min-height: 112px;
+			min-height: var(--musify-profile-header-min-height-compact);
 			padding: var(--musify-spacing-medium);
 			gap: var(--musify-spacing-medium);
 		}
@@ -353,11 +362,11 @@
 			align-items: center;
 			gap: var(--musify-spacing-medium);
 			min-width: 0;
-			min-height: 80px;
+			min-height: var(--musify-profile-identity-row-min-height-compact);
 		}
 		.avatar {
-			flex-basis: 64px;
-			height: 64px;
+			flex-basis: var(--musify-profile-avatar-size-compact);
+			height: var(--musify-profile-avatar-size-compact);
 			font-size: var(--musify-font-size-page-title);
 		}
 		.identity h2 {
@@ -380,32 +389,30 @@
 		.profile-header.visitor-header {
 			flex-direction: column;
 			align-items: stretch;
-			min-height: 176px;
-			height: 176px;
+			min-height: var(--musify-profile-visitor-header-height-compact);
+			height: var(--musify-profile-visitor-header-height-compact);
 			gap: var(--musify-spacing-medium);
 		}
 		.profile-header.visitor-header form {
 			width: 100%;
-		}
-		.profile-header.visitor-header form :global(button) {
-			width: 100%;
-			min-height: 48px;
-			height: 48px;
+			--musify-button-width: 100%;
+			--musify-button-min-height: var(--musify-profile-follow-button-height-compact);
+			--musify-button-height: var(--musify-profile-follow-button-height-compact);
 		}
 		.profile-empty {
-			flex-basis: 388px;
-			height: 388px;
+			flex-basis: var(--musify-profile-empty-height-compact);
+			height: var(--musify-profile-empty-height-compact);
 		}
 		.empty-profile-content {
-			height: 388px;
+			height: var(--musify-profile-empty-content-height-compact);
 			gap: var(--musify-spacing-medium);
 			padding: var(--musify-spacing-large);
 		}
 		.empty-profile-content h2 {
-			max-width: 294px;
+			max-width: var(--musify-profile-empty-copy-max-width);
 		}
 		.empty-profile-content p {
-			max-width: 294px;
+			max-width: var(--musify-profile-empty-copy-max-width);
 			margin: 0;
 		}
 		.empty-follow {
@@ -417,39 +424,25 @@
 		.mobile-empty-icon {
 			display: block;
 		}
-		.profile-page :global(.gallery .card) {
-			flex-basis: 72px;
-			height: 72px;
-			min-height: 72px;
-		}
-		.profile-page :global(.gallery .cover) {
-			flex-basis: 48px;
-			width: 48px;
-			height: 48px;
-		}
-		.profile-page :global(.created .songs button:not(:first-child)) {
-			display: none;
+		.profile-page {
+			--musify-gallery-card-flex-basis: var(--musify-profile-gallery-card-height-compact);
+			--musify-gallery-card-height: var(--musify-profile-gallery-card-height-compact);
+			--musify-gallery-card-min-height: var(--musify-profile-gallery-card-height-compact);
+			--musify-gallery-card-cover-width: var(--musify-profile-gallery-cover-size-compact);
+			--musify-gallery-card-cover-height: var(--musify-profile-gallery-cover-size-compact);
 		}
 	}
 
 	@container application (min-width: 768px) and (max-width: 1024px) {
-		.profile-page :global(.gallery) {
-			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-			align-items: stretch;
-			gap: var(--musify-spacing-medium);
-		}
-		.profile-page :global(.gallery .card) {
-			box-sizing: border-box;
-			width: 100%;
-			height: 88px;
-			min-height: 88px;
-			flex: none;
-		}
-		.profile-page :global(.gallery .cover) {
-			flex-basis: 64px;
-			width: 64px;
-			height: 64px;
+		.profile-page {
+			--musify-gallery-display: grid;
+			--musify-gallery-grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+			--musify-gallery-align-items: stretch;
+			--musify-gallery-card-flex-basis: auto;
+			--musify-gallery-card-height: var(--musify-profile-gallery-card-height-tablet);
+			--musify-gallery-card-width: var(--musify-profile-gallery-card-width);
+			--musify-gallery-card-cover-width: var(--musify-profile-gallery-cover-size-tablet);
+			--musify-gallery-card-cover-height: var(--musify-profile-gallery-cover-size-tablet);
 		}
 	}
 </style>
