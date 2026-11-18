@@ -30,9 +30,9 @@ The BFF keeps the backend token on the server and forwards snapshots over same-o
 
 ## Generated playback API contract
 
-Run `npm run gen:playback-api` with an updated API at `API_BASE_URL` to regenerate `src/lib/api/playback-schema.d.ts`. The script filters the OpenAPI document to playback paths and referenced schemas because the broader checked-in API snapshot has unrelated drift. Do not edit generated types manually.
+Run `npm run gen:playback-api` with an updated API at `API_BASE_URL` to regenerate `Src/lib/api/playback-schema.d.ts`. The script filters the OpenAPI document to playback paths and referenced schemas because the broader checked-in API snapshot has unrelated drift. Do not edit generated types manually.
 
-Run `npm run check`, `npm run build`, and `npm test -- tests/RemoteQueue.test.ts tests/PlayBack.test.ts tests/library.test.ts` for the native audio lifecycle, display-only preview, and server-managed queue client. Radio recommendations and automatic continuation remain deferred.
+Run `npm run check`, `npm run build`, and `npm test -- Tests/RemoteQueue.test.ts Tests/PlayBack.test.ts Tests/Library.test.ts` for the native audio lifecycle, display-only preview, and server-managed queue client. Radio recommendations and automatic continuation remain deferred.
 
 Regression coverage includes independent owner/observer controllers, remote pause/resume without takeover, transfer to this and other devices, device registration, heartbeat and unregister-on-abort in the relay, seek, same-entry SSE restart, repeat/shuffle without interrupting the stream, occurrence-based queue edits, stale checkpoint conflicts, and the SignalR-to-SSE relay. These tests simulate SSE delivery; live gateway, broker and browser autoplay behavior still require deployment verification.
 

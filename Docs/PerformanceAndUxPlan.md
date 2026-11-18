@@ -5,11 +5,11 @@ Research date: 2026-11-07. Status: proposal, not implemented. This is a source a
 ## Current architecture and findings
 
 - `vite.config.ts` configures SvelteKit 3 with adapter-node. Routes use server loads; no explicit `ssr = false` was found in `src`. Keep SSR for the initial document and client navigation thereafter. This is an improvement of existing SSR, not an SSR migration.
-- `src/routes/(app)/+layout.server.ts` awaits `loadPlaylistLibrary` and sends `private, no-store`. The library loader fetches owned playlists, then requests a count for each playlist in batches of five. This creates additional API work on a shared load path. Measure how often this load reruns rather than assuming every navigation reruns it.
-- `src/lib/server/library.ts` collects every page sequentially, up to a guard of 1,000 pages. Music, favorites, and playlist loaders use this pattern. Initial response size and latency therefore grow with library size.
-- `src/lib/player/library.ts` updates likes after the toggle response, not before. It already reconciles ambiguous failures through a read instead of replaying a toggle. Preserve this correctness behavior.
-- `src/lib/playlists/mutations.svelte.ts` already has pending and uncertain operation locks. Extend this ownership model rather than introducing an unrelated global mutation framework.
-- `src/app.html` already preloads link data on hover. `CoverImage` already uses lazy images by default and fixed-size cover containers. Fonts already use `font-display: swap`, but the variable font is TTF.
+- `Src/routes/(app)/+layout.server.ts` awaits `loadPlaylistLibrary` and sends `private, no-store`. The library loader fetches owned playlists, then requests a count for each playlist in batches of five. This creates additional API work on a shared load path. Measure how often this load reruns rather than assuming every navigation reruns it.
+- `Src/lib/server/library.ts` collects every page sequentially, up to a guard of 1,000 pages. Music, favorites, and playlist loaders use this pattern. Initial response size and latency therefore grow with library size.
+- `Src/lib/player/library.ts` updates likes after the toggle response, not before. It already reconciles ambiguous failures through a read instead of replaying a toggle. Preserve this correctness behavior.
+- `Src/lib/playlists/mutations.svelte.ts` already has pending and uncertain operation locks. Extend this ownership model rather than introducing an unrelated global mutation framework.
+- `Src/app.html` already preloads link data on hover. `CoverImage` already uses lazy images by default and fixed-size cover containers. Fonts already use `font-display: swap`, but the variable font is TTF.
 - `PlaybackSession` creates browser audio on mount. Preserve player lifetime across navigation and keep browser APIs out of SSR.
 - Queue expansion currently animates flex-basis, which can repeatedly lay out the content and tables. Profile this before changing the approved behavior.
 

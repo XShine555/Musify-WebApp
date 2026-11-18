@@ -31,7 +31,7 @@ const result = spawnSync(
 		'openapi-typescript',
 		schemaUrl.href,
 		'-o',
-		'src/lib/api/schema.d.ts'
+		'Src/lib/api/schema.d.ts'
 	],
 	{ stdio: 'inherit' }
 );

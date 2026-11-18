@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verification for the WebApp repository. Run from anywhere: bash scripts/verify.sh
+# Verification for the WebApp repository. Run from anywhere: bash Scripts/Verify.sh
 # Local (Windows Git Bash) and CI (Linux) run the same steps. CI sets STANDARDS_DIR to a Standards checkout.
 set -euo pipefail
 
@@ -39,28 +39,29 @@ skip() {
   SKIPPED_STEPS+=("$1")
 }
 
-# Checks that the shared rules and configuration of this repository are current.
-sync_check() {
+# standards_check <script> <label>: runs a Standards script (Sync.mjs --check or CheckNames.mjs) on this repository.
+standards_check() {
+  local script="$1"
   local standards=""
   if [ -n "${STANDARDS_DIR:-}" ]; then
-    if [ -f "$STANDARDS_DIR/scripts/sync.mjs" ]; then
+    if [ -f "$STANDARDS_DIR/Scripts/$script" ]; then
       standards="$(cd "$STANDARDS_DIR" && pwd)"
     fi
-  elif [ -f "$ROOT/../Standards/scripts/sync.mjs" ]; then
+  elif [ -f "$ROOT/../Standards/Scripts/$script" ]; then
     standards="$(cd "$ROOT/../Standards" && pwd)"
   fi
 
   if [ -z "$standards" ]; then
-    echo "No Standards checkout found (STANDARDS_DIR=${STANDARDS_DIR:-unset}, no sibling ../Standards): skipping the sync check."
+    echo "No Standards checkout found (STANDARDS_DIR=${STANDARDS_DIR:-unset}, no sibling ../Standards): skipping."
     return 2
   fi
 
   if ! command -v node >/dev/null 2>&1; then
-    echo "node is not installed: skipping the sync check."
+    echo "node is not installed: skipping."
     return 2
   fi
 
-  # sync.mjs resolves repositories as <root>/<Name>. When this checkout has another folder name (CI), link it.
+  # The Standards scripts resolve repositories as <root>/<Name>. When this checkout has another folder name, link it.
   local workspace
   workspace="$(dirname "$ROOT")"
   if [ "$(basename "$ROOT")" != "$REPO_NAME" ]; then
@@ -68,21 +69,29 @@ sync_check() {
     ln -s "$ROOT" "$workspace/$REPO_NAME"
   fi
 
-  node "$(native_path "$standards")/scripts/sync.mjs" --check --repo "$REPO_NAME" --root "$(native_path "$workspace")"
+  local extra=()
+  if [ "$script" = "Sync.mjs" ]; then
+    extra=(--check)
+  fi
+
+  node "$(native_path "$standards")/Scripts/$script" "${extra[@]}" --repo "$REPO_NAME" --root "$(native_path "$workspace")"
 }
 
-run_sync_check() {
+# run_standards_check <script> <label>: records OK, FAILED, or SKIPPED (exit code 2).
+run_standards_check() {
+  local script="$1"
+  local label="$2"
   echo
-  echo "==> Shared configuration is in sync with Standards"
+  echo "==> $label"
   local code=0
-  sync_check || code=$?
+  standards_check "$script" || code=$?
   if [ "$code" -eq 0 ]; then
-    echo "<== OK: sync check"
+    echo "<== OK: $label"
   elif [ "$code" -eq 2 ]; then
-    SKIPPED_STEPS+=("sync check")
+    SKIPPED_STEPS+=("$label")
   else
-    echo "<== FAILED: sync check"
-    FAILED_STEPS+=("sync check")
+    echo "<== FAILED: $label"
+    FAILED_STEPS+=("$label")
   fi
 }
 
@@ -99,7 +108,8 @@ finish() {
   echo "All steps passed."
 }
 
-run_sync_check
+run_standards_check Sync.mjs "Shared configuration is in sync with Standards"
+run_standards_check CheckNames.mjs "File and folder names follow Standards"
 
 # --- Dependencies: only in CI (locally node_modules is managed by the developer) ---
 if [ "${CI:-}" = "true" ]; then

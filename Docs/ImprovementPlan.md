@@ -66,7 +66,7 @@ Button and IconButton already provide useful primitives. Consolidate repeated ac
 
 ### 2. Improve CSS ownership
 
-The highest-priority CSS issue is parent knowledge of child internals. For example, playlist detail overrides SongTable's `.filters`, `.desktop-table`, `.table-scroll`, column classes, cells, hover states, remove button and artist text starting around [line 484](<../src/routes/(app)/playlists/[id]/+page.svelte#L484>). ManagedSongTable similarly targets GenrePill internals.
+The highest-priority CSS issue is parent knowledge of child internals. For example, playlist detail overrides SongTable's `.filters`, `.desktop-table`, `.table-scroll`, column classes, cells, hover states, remove button and artist text starting around [line 484](<../Src/routes/(app)/playlists/[id]/+page.svelte#L484>). ManagedSongTable similarly targets GenrePill internals.
 
 1. Move each component's layout, internal selectors and interaction styling into that component. Replace parent structural overrides with a small documented variant, snippet or component custom property. Parents should control outer placement and available space.
 2. Keep one global stylesheet entry. `theme/global.css` and `routes/layout.css` currently contain identical rules, but only layout.css is imported. Consolidate the active entry and remove the unused duplicate after checking tool references. Keep shared theme imports owned by AppShell.
@@ -104,7 +104,7 @@ The existing flat component folders by responsibility are a good fit. Keep them,
 Illustrative target additions, to be created only when the corresponding migration starts:
 
 ```text
-src/lib/
+Src/lib/
   components/
     ui/
       Dialog.svelte                 # Shared lifecycle and accessible shell
@@ -135,8 +135,8 @@ These names are candidate boundaries, not an instruction to create scaffolding. 
 
 Repository hygiene tasks:
 
-- Resolve naming and documentation drift before renaming directories. OrganizationPlan describes Src/Scripts/Tests and a `files.src` setting, while the actual project uses src/scripts/tests and configures SvelteKit through vite.config.ts. Match documentation to the working tool configuration, then choose a single policy.
-- Consolidate `docs/PendingWork.md` and `docs/pending-work.md`, which differ in both spelling and content, into one maintained capability register. Fix Docs/README.md's Architecture.md reference to the actual file. Do not preserve parallel authoritative registers.
+- Resolve naming and documentation drift before renaming directories. OrganizationPlan describes Src/Scripts/Tests and a `files.src` setting, while the actual project uses Src/scripts/tests and configures SvelteKit through vite.config.ts. Match documentation to the working tool configuration, then choose a single policy.
+- Consolidate `Docs/PendingWork.md` and `Docs/pending-work.md`, which differ in both spelling and content, into one maintained capability register. Fix Docs/README.md's Architecture.md reference to the actual file. Do not preserve parallel authoritative registers.
 - Review paired scripts: GenerateApi/generate-api and PreviewLayout/preview-layout differ; DiscoverySmoke/discovery-smoke are identical. Keep the entry points used by package.json and migrate any required behavior and references before removing alternatives.
 - Verify dormant code before deletion: ManagedSongEditor has no observed application consumer; saveTrackDraft and RemoteQueue have test consumers but no observed active application wiring. Classify them as intentionally deferred, required migration work, or obsolete. No product behavior should disappear merely because import search did not find a route consumer.
 - Reconcile stale capability documentation with handwritten TrackApiPaths, track update endpoints and editing tests. AGENTS.md still defers existing-track editing. Check the authoritative backend contract; do not connect dormant update flows during this structural work.
@@ -153,13 +153,13 @@ Repository hygiene tasks:
 | 2. Extract persistent menu behavior        | P1 / Large               | Typed music interactions, shared menu lifecycle and playlist mutation coordination                            | Layout owns shell/context creation and playback lifetime. Context menu and card actions preserve permissions, keyboard behavior and uncertain-state locks. Navigation does not recreate audio.                  |
 | 3. Unify high-value visual building blocks | P1 / Medium              | Shared track identity, action controls, dialog shell and matching card frame                                  | A shared visual fix reaches migrated consumers without parent CSS patches; feature-specific layouts and semantics remain intact.                                                                                |
 | 4. Simplify editors and large pages        | P2 / Medium-Large        | Album form/selection sections, common cover/field presentation, explicit active/dormant editor classification | Routes read as composition plus coordination. Cover URLs are released, requests respect owner lifetime, partial album creation stays locked, and deferred editing remains inactive.                             |
-| 5. Consolidate structure and guardrails    | P2 / Medium              | Shared data placement, small HTTP helpers, canonical scripts/docs/imports, lint and CI checks                 | One authoritative path per script/document; no accidental browser-to-server dependencies; checks validate more than formatting.                                                                                 |
+| 5. Consolidate structure and guardrails    | P2 / Medium              | Shared data placement, small HTTP helpers, canonical Scripts/docs/imports, lint and CI checks                 | One authoritative path per script/document; no accidental browser-to-server dependencies; checks validate more than formatting.                                                                                 |
 
 Deliver these as small reviewable changes. Do not combine a directory rename, behavior correction and visual component migration into the same change. Phase 0 precedes behavior-sensitive refactors; phases 1 and 2 provide the highest structural return. Expand reuse to additional screens only after the first consumers prove the contract.
 
 ## Verification and completion criteria
 
-For each implementation slice, run the relevant meaningful tests plus check, formatting review and production build. The current `lint` command only runs Prettier: add ESLint with TypeScript/Svelte support and targeted import-boundary rules as a separate tooling change. Keep formatting as an explicit command/check, and include tests/scripts in appropriate type or lint coverage; the current tsconfig include is src and vite.config.ts.
+For each implementation slice, run the relevant meaningful tests plus check, formatting review and production build. The current `lint` command only runs Prettier: add ESLint with TypeScript/Svelte support and targeted import-boundary rules as a separate tooling change. Keep formatting as an explicit command/check, and include Tests/scripts in appropriate type or lint coverage; the current tsconfig include is src and vite.config.ts.
 
 Add behavior tests around the risks created by the refactor:
 
@@ -183,15 +183,15 @@ Completion means shared components own their internals, routes compose coherent 
 
 - Aligned playlist updates with the current backend request DTO at a narrow typed API-client boundary. Metadata and cover intent are sent in the single supported update request; the generated schema was not edited.
 - Corrected the discovery album fixture and top-result expectation to match the existing response mapper. Replaced the stale `RemotePlayBack.test.ts` expectations with an additional `RemoteQueue.test.ts` transport behavior check and documented that production remote orchestration is still pending.
-- Moved shared track mapping and duration formatting into `src/lib/data/tracks.ts`; migrated the Home, Library, Search, Music, and table consumers.
+- Moved shared track mapping and duration formatting into `Src/lib/data/tracks.ts`; migrated the Home, Library, Search, Music, and table consumers.
 - Moved collection table layout/interaction rules into `SongTable.svelte`, added explicit toolbar/presentation props, and removed route overrides of table internals.
 - Extracted `MusicContextMenu.svelte` with keyboard opening, item navigation, Escape handling, focus restoration, and a typed callback contract. A per-layout playlist mutation coordinator now shares pending/uncertain delete and membership locks between menu and detail-page consumers.
 - Added a reused `TrackIdentity.svelte` for collection rows, Home recent tracks, and search results, plus a mobile `AlbumTrackSelection.svelte` section. Moved `AuthorLink` from `ui/` to `music/` and made theme/illustrative navigation inputs explicit.
-- Consolidated global CSS into `src/lib/theme/global.css`, scoped focus/cursor rules to AppShell, centralized theme resolution/link generation, consolidated duplicate pending-work docs, corrected canonical paths, and added a package command for the playback API generator.
+- Consolidated global CSS into `Src/lib/theme/global.css`, scoped focus/cursor rules to AppShell, centralized theme resolution/link generation, consolidated duplicate pending-work docs, corrected canonical paths, and added a package command for the playback API generator.
 
 ### Deliberate deferrals and remaining work
 
-- Production remote playback remains local `PlaybackController` behavior. `RemoteQueue` is not mounted by `PlaybackSession`; restoration, cross-device takeover, remote context changes, and queue/UI synchronization remain explicit integration acceptance scenarios in `docs/PlayBackQueue.md` and `docs/PendingWork.md`.
+- Production remote playback remains local `PlaybackController` behavior. `RemoteQueue` is not mounted by `PlaybackSession`; restoration, cross-device takeover, remote context changes, and queue/UI synchronization remain explicit integration acceptance scenarios in `Docs/PlayBackQueue.md` and `Docs/PendingWork.md`.
 - Album creation now delegates mobile filtering/selection to a component, but desktop panels and shared metadata fields remain composed in the route. Moving those styles and bindings wholesale needs a separate visual pass. Existing-track editing remains inactive and backend/design dependent.
 - No common dialog shell or gallery-card frame was added: inspected consumers have different focus/dismissal and navigation semantics, and a visual reuse boundary has not yet been validated. AlbumCard still owns its album-specific menu lifecycle.
 - BFF authentication/origin/response handling stayed visible in its current route/service owners; this pass did not add a generic HTTP helper layer. ESLint was not installed or configured; the existing lint command remains a Prettier check.

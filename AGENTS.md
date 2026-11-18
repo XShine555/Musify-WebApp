@@ -8,7 +8,7 @@ These instructions apply to the entire WebApp repository. Write code that is eas
 
 - Keep new-song upload and existing-track editing as separate workflows. The upload editor prepares local metadata before `POST /tracks`; it must never be reused as an existing-track update operation. Existing songs use the owner-authorized track update flow and only submit fields supported by the API and inspected design.
 
-- Follow [the architecture guide](docs/architecture.md) for component placement, dependency boundaries, state ownership, and file extraction. It is the detailed source of truth; keep this file as the concise enforceable summary.
+- Follow [the architecture guide](Docs/Architecture.md) for component placement, dependency boundaries, state ownership, and file extraction. It is the detailed source of truth; keep this file as the concise enforceable summary.
 - Prefer flat component directories by responsibility: `ui`, `layout`, `music` (existing-track management only), `upload`, `albums`, `playlists`, `search`, `catalog`, `collections`, `home`, and `player`. Keep local prop types, small helpers, constants, and scoped styles in their component. Do not create a directory or several companion files for every component.
 - Create files and directories only for actual responsibilities or reuse. Avoid empty feature scaffolds, forwarding-only layers, duplicated DTO/model types, and barrel exports that obscure dependencies. Keep small single-use code local.
 
@@ -22,155 +22,272 @@ These instructions apply to the entire WebApp repository. Write code that is eas
 
 | Location                            | Responsibility                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/routes/`                       | Compose pages and adapt requests and responses. Handlers, actions, and `load` functions coordinate services; extract reusable logic. |
-| `src/lib/layout/`                   | Shared layout coordination and navigation state that is independent of individual page rendering.                                    |
-| `src/lib/server/`                   | Authentication, sessions, private configuration, API integration, and server-only operations.                                        |
-| `src/lib/types/`                    | Shared types without initialization, side effects, or access to secrets.                                                             |
-| `src/lib/api/schema.d.ts`           | Generated API contract. Regenerate it with the script; do not edit it manually.                                                      |
-| `src/lib/components/`               | Presentation components with well-defined props, events, and states. Create this directory when implementing the interface.          |
-| `src/lib/data/`                     | Domain transformations and helpers without side effects. Create when needed.                                                         |
-| `src/lib/utils/`                    | Generic utilities without domain knowledge. Do not use it as a catch-all for functions that are difficult to classify.               |
-| `src/lib/player/`, `src/lib/theme/` | Playback and theme logic when implemented.                                                                                           |
-| `scripts/`, `tests/`                | Development tools and behavioral verification.                                                                                       |
+| `Src/routes/`                       | Compose pages and adapt requests and responses. Handlers, actions, and `load` functions coordinate services; extract reusable logic. |
+| `Src/lib/layout/`                   | Shared layout coordination and navigation state that is independent of individual page rendering.                                    |
+| `Src/lib/server/`                   | Authentication, sessions, private configuration, API integration, and server-only operations.                                        |
+| `Src/lib/types/`                    | Shared types without initialization, side effects, or access to secrets.                                                             |
+| `Src/lib/api/schema.d.ts`           | Generated API contract. Regenerate it with the script; do not edit it manually.                                                      |
+| `Src/lib/components/`               | Presentation components with well-defined props, events, and states. Create this directory when implementing the interface.          |
+| `Src/lib/data/`                     | Domain transformations and helpers without side effects. Create when needed.                                                         |
+| `Src/lib/utils/`                    | Generic utilities without domain knowledge. Do not use it as a catch-all for functions that are difficult to classify.               |
+| `Src/lib/player/`, `Src/lib/theme/` | Playback and theme logic when implemented.                                                                                           |
+| `Scripts/`, `Tests/`                | Development tools and behavioral verification.                                                                                       |
 
 A component receives data and communicates interactions. A route validates context and coordinates an operation. A service understands an external protocol. A pure transformation converts data. Separate these responsibilities when a function performs all of them.
 
-<!-- BEGIN shared:general (generated from Standards/agents/general.md; edit it there) -->
+<!-- BEGIN shared:general (generated from Standards/Agents/General.md; edit it there) -->
 ## General rules
 
-These rules apply to every Musify repository and to every language. Language-specific details live in the language rules. Apply them to new and touched code; do not start repository-wide rewrites of existing files unless the task asks for it. Generated files keep their generator's layout and naming, and are never edited by hand.
+Base rules for every repository and every language. Language, framework, and infrastructure rules add to them. If two rules conflict, the more specific one wins, then the project's own `AGENTS.md`.
 
-### Language and written text
+Apply the rules to new and touched code. Do not rewrite untouched files unless the task asks for it. Never edit generated files by hand.
 
-- Write all written text in English: code, identifiers, comments, documentation (`AGENTS.md`, README files, plans, guides), error messages, log messages, diagnostics, scripts, configuration text, and commit messages. An explicitly requested exception may use another language.
-- Keep official framework, tool, and API contract names unchanged.
-- User-facing copy follows the product's localization requirements. It never determines the language of technical text.
-- The language of the chat is not regulated by these rules. The language used in a conversation does not change the language of what is written to the repository: do not introduce Spanish or mixed-language documentation, comments, or messages.
-- Use the ASCII hyphen (`-`) instead of an em dash (Unicode U+2014) in documentation, comments, developer-facing text, and user-facing copy.
+### Language and text
 
-### Code quality and maintainability
+- Write all technical text in English: code, comments, docs, logs, errors, scripts, commit messages.
+- User-facing copy follows the product's localization. The language of the chat does not change the language of the repository.
+- Keep official framework, tool, and API names unchanged.
+- Use `-`, never the em dash.
 
-- Keep code clean, readable, maintainable, and consistently formatted. Prefer clear, maintainable solutions over quick workarounds, and avoid unnecessary duplication and unjustified complexity.
-- Apply the Single Responsibility Principle. Separate validation, data access, transformations, state changes, transport, and presentation into readable logical blocks and focused methods, modules, or components. Avoid classes, methods, and files that take on unrelated responsibilities, and layers that only forward calls.
-- Create files, directories, and abstractions only for a real responsibility or reuse. Avoid empty scaffolding, one folder per class, catch-all directories, and duplicated models or DTOs.
-- Use descriptive names for variables, methods, classes, and properties. Avoid ambiguous names such as `x`, `tmp`, `aux`, `obj`, `res`, `cfg`, or `val` when a more precise meaning exists.
-- Boolean names express a condition (`isLoading`, `hasSession`, `canUpload`). Avoid unnecessary negation and names that leave the meaning of `true` unclear.
-- Include units in names when ambiguity is possible (`timeoutMilliseconds`, `durationSeconds`, `sizeBytes`).
-- Name significant limits, durations, and domain values. Avoid scattered magic numbers and repeated configuration strings, but do not extract trivial literals into constants unless that adds meaning.
-- Avoid nested conditional expressions, excessive chaining, and operators that hide side effects or branching. Introduce intermediate variables when they explain an operation's meaning.
-- Prefer early returns for validation and error cases to reduce nesting.
-- Do not mutate arguments or shared data unless mutation is an explicit part of the function's responsibility.
-- Handle errors at the appropriate layer and keep useful diagnostic information. Do not replace failures with empty data, and do not catch exceptions only to ignore them. Expected or recoverable failures need explicit recovery.
-- Keep one consistent style across the repository. Introduce a different pattern only when there is a clear technical reason, and document that reason.
-- Review both file boundaries and function responsibilities before completing a change. Refactor violations in the touched feature instead of repeating them. Existing violations are not a precedent for new code.
-- Never commit secrets, signing keys, `.env` files, tokens, or real connection strings. Use placeholders in samples and documentation, and never log credentials.
+### Code quality
+
+- One responsibility per function, file, and component. Split validation, data access, transformation, state changes, and presentation.
+- Create files, folders, and abstractions only for a real responsibility or real reuse. No empty scaffolding, no layer that only forwards calls.
+- Use descriptive names. Booleans read as conditions. Add units when unclear.
+
+  | Avoid | Use |
+  | --- | --- |
+  | `tmp`, `obj`, `res`, `cfg` | `pendingUpload`, `userProfile`, `response`, `retryOptions` |
+  | `loading`, `notEnabled` | `isLoading`, `isDisabled` |
+  | `timeout`, `size` | `timeoutMilliseconds`, `sizeBytes` |
+
+- Name meaningful limits and durations (`maxRetries = 3`). Do not extract trivial literals.
+- Return early on invalid input:
+
+  ```ts
+  // Wrong
+  if (user) {
+      if (user.isActive) {
+          save(user);
+      }
+  }
+
+  // Right
+  if (!user || !user.isActive) {
+      return;
+  }
+
+  save(user);
+  ```
+
+- Do not mutate arguments or shared data unless that is the function's job.
+- Handle errors at the right layer and keep the diagnostic detail. Never swallow them:
+
+  ```ts
+  // Wrong
+  try { return load(id); } catch { return []; }
+
+  // Right: recover only when you can, otherwise let it reach the layer that can.
+  ```
+
+- Keep one style per repository. A different pattern needs a documented reason.
+- Never commit secrets, keys, tokens, `.env` files, or real connection strings. Use placeholders. Never log credentials.
 
 ### Data modeling
 
-- Make required data non-nullable by default. Do not make a field nullable or optional merely because a different operation does not use it.
-- Use `null` only for meaningful absence in the domain or lifecycle, such as a missing related entity, an unsuccessful lookup, or no current queue entry. Document the meaning when it is not obvious.
-- Do not replace `null` with empty strings, empty ids, fake objects, arbitrary defaults, or null-forgiving assertions. An empty collection is valid only when it represents a real empty result; it is not a substitute for required input. Use a default value only when the default is defined behavior, such as starting without shuffle.
-- Model distinct operations with specific typed payloads or discriminated unions; keep only genuinely shared metadata in a common envelope. Avoid one request type with many mutually exclusive optional fields, because it hides invariants and permits invalid combinations.
-- For partial changes, distinguish unchanged from explicitly cleared with a specific change or operation model, not by making every property nullable.
-- Reject missing or null required input at the boundary, and update generated client contracts when a model changes.
-- Model finite, application-defined sets (operation types, visibility, states, modes, sources, placements, upload stages, and other discriminators) as enums in C# or unions of string literals in TypeScript, never as free strings or collections of allowed strings. Use one enum or union per concept, and do not reuse a generic one for unrelated concepts. Reserve strings for real text, identifiers, and externally open-ended values.
-- Convert external text and wire values into those closed types at one clearly defined boundary, validate input from clients and external data (including undefined numeric values and invalid defaults), and preserve existing wire and persistence contracts when introducing them.
-- Give grouped values a name and a type that can evolve (a `record` in C#, a named type in TypeScript) instead of positional tuples.
-- Do not use optional parameters to hide cases, and do not make a parameter nullable when a plain value already expresses "none". Cancellation is always passed explicitly.
+- Required data is non-nullable. Use `null` only for real absence (no current item, lookup found nothing).
+- Do not replace `null` with `""`, an empty id, a fake object, or a null-forgiving assertion (`!`).
+- One payload per operation. Do not build one type with many optional fields:
+
+  ```ts
+  // Wrong
+  type Command = { kind: string; trackId?: string; position?: number; volume?: number };
+
+  // Right
+  type Command =
+      | { kind: 'Play'; trackId: string }
+      | { kind: 'Seek'; position: number }
+      | { kind: 'SetVolume'; volume: number };
+  ```
+
+- A closed set (state, mode, kind, source) is an enum or a union of literals, never a free string. Convert wire values at one boundary and validate external input.
+- A partial update marks "unchanged" and "cleared" explicitly. Do not make every field nullable.
+- Use a named type or record instead of a tuple. Do not use optional parameters to hide cases.
 
 ### Comments
 
-- Write comments only when they are strictly necessary: a decision, constraint, workaround, or non-obvious reason that the code and its names cannot express. Do not write documentation comments by default.
-- Never write a comment that narrates what the next line does. Comments do not replace blank-line separation or good names.
+- Comment only a decision, constraint, or workaround that the code and its names cannot show.
+- Never narrate the next line. A comment does not replace a good name or a blank line.
 
 ### Logging
 
-- Log what matters for diagnosing the application, at the right level: `Debug` for development detail (request flow, state transitions), `Information` for expected significant events (sign-in, upload completed, playback session started), `Warning` for recoverable problems (a retry, a fallback, an ignored stale response, an authorization failure), and `Error` for failures that the user sees or that lose data, always with the exception.
-- Use structured message templates with named placeholders, never string interpolation. Name the entity and its id in the message.
-- Never log tokens, passwords, authorization codes, or other secrets.
+| Level | Use | Example |
+| --- | --- | --- |
+| Debug | Development detail | request flow, state change |
+| Information | Expected, significant event | sign-in, upload completed |
+| Warning | Recoverable problem | retry, fallback, stale response |
+| Error | Failure the user sees or data loss, with the exception | save failed |
+
+- Use templates with named placeholders, not string interpolation: `"Playlist {PlaylistId} not found"`.
+- Never log tokens, passwords, or other secrets.
 
 ### Blocks and formatting
 
-Code must never be a dense sequence of statements without spacing. Formatters normalize whitespace but do not decide which statements belong together: whoever writes the code must write that separation, in every change, including small edits.
+A formatter fixes whitespace. It does not decide which statements belong together. You do, in every change.
 
-- Write one statement per line. Never join statements with `;` on one line.
-- Inside a function, separate conceptual steps with one blank line: read inputs, validate, load data, check existence and ownership, change state, perform the external operation, save or publish, and build or return the result.
-- Keep the statements of one step together. Do not put a blank line between every statement, and do not put a whole function in one block. Do not add meaningless intermediate variables just to imitate an example.
-- Leave a blank line after the closing `}` of a block (`if`, loops, `try`, and so on) when another statement follows in the same scope. `else`, `catch`, `finally`, and the `while` of a `do` loop stay attached to their block.
-- Separate a guard clause (an early `return` or `throw`) from the code it protects, and leave a blank line before the final `return` when it follows a different step. A function with only one step needs none.
-- Use exactly one blank line between blocks. No consecutive blank lines, and no blank line right after `{` or right before `}`.
-- Write long argument lists, conditions, object initializers, collection literals, and call chains across several lines, one argument or clause per line, when a line passes the line width of the language or when that makes the parts easier to read.
-- Before finishing, reread every touched function as a whole and check its blocks. Passing the formatter or the linter does not mean the code is well organized.
+- One statement per line.
+- One blank line between steps: read input, validate, load, check, change, save, return.
+- Keep the statements of one step together. No blank line between every statement.
+- Blank line after a closing `}` when more code follows. `else`, `catch`, `finally` stay attached.
+- Blank line after a guard clause and before the final `return` (unless the function has one step).
+- No double blank lines, none after `{` or before `}`.
+- Long argument lists, conditions, and chains go one item per line.
+- Before finishing, reread each touched function as a whole.
+
+```ts
+// Wrong
+const user = await loadUser(id);
+if (!user) return;
+user.name = name; await save(user);
+return user;
+
+// Right
+const user = await loadUser(id);
+
+if (!user) {
+    return;
+}
+
+user.name = name;
+await save(user);
+
+return user;
+```
+
+### Paths
+
+Every folder and file name is PascalCase, with a lowercase extension. The only exception is everything inside `Src/`, `static/`, and `public/` of a web project, which follows the framework's convention.
+
+```text
+Docs/ConnectedDevelopment.md
+Compose/Overlays/Production.yml
+Scripts/Verify.sh
+Api.Tests/PlaylistServiceTests.cs
+Src/routes/user-settings/+page.svelte        (web project, inside Src/)
+Src/lib/components/PlayerBar.svelte
+Src/lib/stores/audio-player.svelte.ts
+```
+
+| Wrong | Right |
+| --- | --- |
+| `docs/connected-development.md` | `Docs/ConnectedDevelopment.md` |
+| `compose_overlays/prod.yml` | `Compose/Overlays/Production.yml` |
+| `my script.sh` | `MyScript.sh` |
+| `Verify.SH` | `Verify.sh` |
+
+Rules:
+
+- No hyphens, underscores, or spaces. A dot separates PascalCase parts: `Api.Tests`, `Api.ConnectedDevelopment.Dockerfile`.
+- A numeric prefix is allowed where order matters: `00-Common.conf`, `01-Default.conf` (two digits, hyphen, PascalCase).
+- Tool-mandated names stay as the tool requires:
+  - Leading-dot names and everything inside a leading-dot folder (`.gitea`, `.vscode`, `.env`, `.gitignore`).
+  - `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `compose.yml`, `package.json`, `tsconfig.json`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, lock files, and `<tool>.config.<ext>` (`vite.config.ts`).
+  - Folders `node_modules`, `static`, `public`, `bin`, `obj`.
+  - Compound extensions that tools pair by name: `Page.axaml.cs`, `Name.test.ts`, `Name.d.ts`.
+- Generated files (EF Core migrations, generated API clients) keep the generator's names.
+- Other justified exceptions go in `naming.allow` of the repository in `Standards/Repos.json`, with a reason.
+
+Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`, and `public/`:
+
+| What | Convention | Example |
+| --- | --- | --- |
+| Route folders | lowercase kebab-case (URL segments) | `Src/routes/user-settings` |
+| Route special files | framework names | `+page.svelte`, `+layout.ts`, `+server.ts` |
+| Components | PascalCase | `PlayerBar.svelte` |
+| Modules, styles, assets, other folders | kebab-case | `audio-player.svelte.ts`, `theme-tokens.css`, `logo-dark.svg` |
+
+The source root itself is named `Src/` (SvelteKit: `kit.files.src = 'Src'`); everything below it follows the table. Outside `Src/` a web project follows the general rule: `Docs/`, `Scripts/`, `Tests/`.
+
+To add another framework, add its convention to this table and a new `webSource` value in `Scripts/CheckNames.mjs`.
+
+Rename with `git mv`. On a case-insensitive file system a case-only rename takes two steps (`git mv a a.tmp && git mv a.tmp A`).
+
+Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--root <workspace>`). It lists each violation with the suggested name and exits with 1.
 
 ### Types and files
 
-- Keep one top-level type per file, named after the file. Independently meaningful records, DTOs, interfaces, and enums also have their own named files. Do not collect unrelated types in generic `Contracts` or `Models` files.
-- Keep small, consumer-specific data shapes and component prop types beside their consumer.
+- One top-level type per file, named after the file. Records, DTOs, interfaces, and enums with their own meaning get their own file. No catch-all `Models` or `Contracts` files.
+- Small types used by one consumer (props, local shapes) stay beside it.
 
 ### Asynchronous work
 
-- Never block on asynchronous work (`.Result`, `.Wait()`, `.GetAwaiter().GetResult()`, or an equivalent).
-- Every task or promise has an owner: it is awaited, returned, or deliberately observed with its failures handled. No fire-and-forget work with unobserved exceptions.
-- Run independent operations in parallel when useful. Keep operations sequential when they depend on earlier results, permissions, or state changes.
+- Never block on async work (`.Result`, `.Wait()`, a sync wrapper).
+- Every task or promise has an owner: awaited, returned, or observed with its failures handled. No fire-and-forget.
+- Run independent work in parallel. Keep dependent work sequential.
 
 ### Tooling
 
-- A rule that a tool can check is enforced by that tool (`.editorconfig`, analyzers, ESLint, Prettier). The text explains why and gives the example; the tool makes it stick.
-- The shared configuration files carry the header "Generated from Standards. Edit it there." Do not edit them in a project repository; change `Standards` and run its sync script.
-- Line endings are LF in every repository, enforced by `.gitattributes` (`* text=auto eol=lf`) and `end_of_line = lf` in `.editorconfig`.
+- If a tool can check a rule (`.editorconfig`, analyzer, ESLint, Prettier), the tool enforces it. The text gives the reason and an example.
+- Shared config files start with "Generated from Standards. Edit it there." Change `Standards`, then run its sync script. Do not edit them in a project.
+- Line endings are LF everywhere (`.gitattributes`: `* text=auto eol=lf`, `.editorconfig`: `end_of_line = lf`).
 <!-- END shared:general -->
 
-<!-- BEGIN shared:typescript-svelte (generated from Standards/agents/typescript-svelte.md; edit it there) -->
+<!-- BEGIN shared:typescript-svelte (generated from Standards/Agents/TypeScriptSvelte.md; edit it there) -->
 ## TypeScript and Svelte rules
 
-These rules apply to handwritten TypeScript, JavaScript, and Svelte code. Generated files (such as the OpenAPI schema types and SvelteKit's generated route types) are never edited by hand. Prettier and ESLint enforce what they can; the rules below explain the intent.
+For handwritten TypeScript, JavaScript, and Svelte. Generated files (OpenAPI types, SvelteKit route types) are never edited by hand. Prettier and ESLint enforce what they can. Rules marked with a rule name are checked by ESLint.
 
-### Names and variables
+### TypeScript
 
-- Use `camelCase` for variables, functions, properties, and parameters, `PascalCase` for types, enums, and components, and `UPPER_SNAKE_CASE` for global configuration constants and fixed limits. Follow existing file naming conventions.
-- Follow [Microsoft's TypeScript coding guidelines](https://github.com/microsoft/TypeScript/wiki/Coding-guidelines) where they fit this SvelteKit project. Do not prefix TypeScript private properties or methods with `_`, and do not add an `I` prefix to interface names. Keep this project's explicit Svelte, import, constant, and Prettier rules; do not apply unrelated conventions from the TypeScript compiler repository.
-- Prefer descriptive names such as `authSettings`, `authorizationUrl`, `sessionExpiresAt`, `pageNumber`, `trackItems`, and `isSubmitting`. Framework conventions such as `data`, `locals`, `fetch`, and `params` are valid; name variables derived from them precisely.
-- Name functions with verbs that describe their operation: `validateUpload`, `createApiClient`, `refreshSession`, and `formatDuration`. Do not use `get...` for a function whose main effect is to modify state.
-- Boolean names express a condition (`isLoading`, `hasSession`, `canUpload`). Include units when ambiguity is possible (`timeoutMilliseconds`, `durationSeconds`, `sizeBytes`, `expiresAtSeconds`).
-- Use `const` by default and `let` only for reassignment. Keep variables close to their use and within the smallest appropriate scope.
-- Name significant limits, durations, and domain values. Do not extract trivial literals into constants unless that adds meaning.
+#### Names
 
-### Functions, types, and control flow
+| Element | Style | Example |
+| --- | --- | --- |
+| Variables, functions, properties, parameters | `camelCase` | `sessionExpiresAt` |
+| Types, enums, components | `PascalCase` | `TrackPage`, `PlayerBar` |
+| Global constants, fixed limits | `UPPER_SNAKE_CASE` | `TRACK_PAGE_SIZE` |
 
-- Each function performs one coherent task. Separate validation, transformation, and external effects when combining them makes an operation hard to understand or test.
-- Prefer early returns for validation and error cases to reduce conditional nesting.
-- Always use braces in `if`, `else`, loops, and control blocks, even for a single statement. Do not compress multiple operations onto one line (`curly: all`, `@stylistic/max-statements-per-line`).
-- Compare with `===` and `!==` only (`eqeqeq`).
-- Avoid nested ternaries, excessive chaining, and operators that hide side effects. Introduce intermediate variables when they explain an operation's meaning.
-- Define types for relevant props, inputs, and outputs. Use generated SvelteKit and OpenAPI types before creating duplicate contracts. Let TypeScript infer obvious types; annotate boundaries and contracts when it improves clarity.
-- Do not use `any`, double assertions, or non-null assertions (`!`) to silence type problems (`no-explicit-any`, `no-non-null-assertion`). Validate external data and narrow types with actual checks. A TypeScript assertion does not validate an HTTP response, cookie, form, or environment variable.
-- Do not leave promises unhandled: await them, return them, or handle their failures explicitly (`no-floating-promises`, `no-misused-promises`). Make cancelable requests accept an `AbortSignal` and pass it to the underlying call, so cancellation is always explicit.
-- Model closed sets of values (states, modes, kinds, visibility) as unions of string literals, not free `string` values. Convert wire values into the union at the boundary, and make `switch` statements over a union exhaustive (`switch-exhaustiveness-check`).
-- Use named types or interfaces for grouped values instead of positional tuples. Do not use optional parameters to hide cases; declare separate functions or an explicit options object.
-- Use `import type` for type-only imports (`consistent-type-imports`).
-- Do not mutate arguments or shared data unless mutation is an explicit part of the function's responsibility.
-- Handle errors at the appropriate layer and retain useful diagnostic information. Do not replace failures with empty data or catch exceptions only to ignore them. Expected or recoverable failures need explicit recovery.
-- Run independent operations in parallel when useful (`Promise.all`). Keep operations sequential when they depend on earlier results, permissions, or state changes.
+- No `_` prefix for private members, no `I` prefix for interfaces.
+- Functions start with a verb: `validateUpload`, `refreshSession`, `formatDuration`. Do not name a state-changing function `get...`.
+- Framework names (`data`, `locals`, `params`, `fetch`) are fine. Name what you derive from them precisely.
+- `const` by default, `let` only to reassign, in the smallest scope.
 
-### Formatting and separation into blocks
+#### Types and control flow
 
-Code **must not appear as a dense sequence of statements without spacing**. Prettier normalizes formatting but does not decide which statements form a conceptual unit: whoever writes the code must write that separation. These rules apply to every model and every change, including small edits.
+- Braces on every `if`, `else`, and loop, even for one statement (`curly`). One statement per line.
+- `===` and `!==` only (`eqeqeq`).
+- No nested ternaries. Use a variable that explains the step.
+- No `any`, double assertions, or `!` (`no-explicit-any`, `no-non-null-assertion`). An assertion does not validate an HTTP response, cookie, form, or env variable: check it.
+- No floating promises (`no-floating-promises`, `no-misused-promises`). A cancelable request takes an `AbortSignal` and passes it on.
+- Closed sets are unions of literals. Make `switch` over them exhaustive (`switch-exhaustiveness-check`):
 
-- Write one statement per line.
-- Leave a blank line after the closing `}` of a block (`if`, loops, `try`, and so on) when another statement follows in the same scope (`@stylistic/padding-line-between-statements`). `else`, `catch`, and `finally` stay attached to their block.
-- Separate a guard clause (an early `return` or `throw`) from the code it protects, and leave a blank line before the final `return` when it follows a different step.
-- Use a blank line between import groups, type declarations, constants, functions, and different sections.
-- Group imports by origin and responsibility: external dependencies and framework modules, then project modules using configured prefixes. Keep related imports together and avoid unnecessary single-line groups.
-- Inside a function, separate conceptual steps with a blank line: read inputs, validate, transform, perform an external operation, and construct or return the result.
-- Separate a variable declaration from the following control block when it begins another stage of the flow. Separate validation from subsequent processing and processing from the final return.
-- Keep declarations that form one unit of work together. Do not insert a blank line between every variable or statement.
-- Use a single blank line between blocks. Avoid consecutive blank lines, blank lines at the start or end of a block, and decorative spacing.
-- Write long objects, argument lists, arrays, and conditions across multiple lines when it makes their parts easier to understand. Let Prettier handle the exact wrapping.
-- In Svelte `<script>` blocks, separate imports, types, props, state, derived values, effects, and handlers. Separate `<script>`, `<svelte:head>`, markup, and `<style>` with a blank line.
-- In markup, write nested structural blocks across multiple lines and separate major sections. Do not compress an entire section, form, or conditional block onto a single line.
-- Comments do not replace spacing or good names. Explain decisions, constraints, and non-obvious reasons; avoid comments that simply narrate the next statement.
+  ```ts
+  type RepeatMode = 'Off' | 'One' | 'All';
 
-Expected style:
+  function nextRepeatMode(mode: RepeatMode): RepeatMode {
+  	switch (mode) {
+  		case 'Off':
+  			return 'All';
+  		case 'All':
+  			return 'One';
+  		case 'One':
+  			return 'Off';
+  	}
+  }
+  ```
+
+- Named types or interfaces instead of tuples. For optional behavior, use an options object, not optional parameters.
+- `import type` for type-only imports (`consistent-type-imports`).
+- Use generated OpenAPI and SvelteKit types before writing new ones. Let TypeScript infer obvious types, and annotate boundaries.
+- `Promise.all` for independent work.
+
+#### Formatting and blocks
+
+The general block rules apply. Prettier fixes whitespace but not grouping.
+
+- Blank line after a closing `}` when more code follows (`@stylistic/padding-line-between-statements`).
+- Blank line between import groups, types, constants, and functions. Imports: external first, then project modules.
+- Keep one unit of work together. Do not add a blank line between every statement.
 
 ```ts
 export async function loadTrackPage(options: LoadTrackPageOptions): Promise<TrackPage> {
@@ -182,39 +299,37 @@ export async function loadTrackPage(options: LoadTrackPageOptions): Promise<Trac
 	}
 
 	const apiClient = createApiClient({ fetch, accessToken });
-	const trackResponse = await apiClient.GET('/tracks', {
-		params: {
-			query: {
-				pageNumber,
-				pageSize: TRACK_PAGE_SIZE
-			}
-		}
+	const response = await apiClient.GET('/tracks', {
+		params: { query: { pageNumber, pageSize: TRACK_PAGE_SIZE } }
 	});
 
-	const trackPage = unwrapApiResponse(trackResponse);
-
-	return trackPage;
+	return unwrapApiResponse(response);
 }
 ```
 
-The types, exception, and constant above are illustrative, not existing APIs. The example separates inputs, validation, the request, and the result. Do not add meaningless intermediate variables just to copy its structure.
+The names above are illustrative.
 
-### Formatter and linter configuration
+#### Formatter and linter
 
-- Follow `.prettierrc`: tabs for indentation, single quotes in JavaScript and TypeScript, semicolons, no trailing commas, and a target line width of 100 characters. The Svelte plugin formats Svelte files. Do not align columns manually with spaces or change these rules during unrelated work.
-- ESLint (`eslint.config.js`, generated from Standards) enforces the rules above that a tool can check. Do not disable a rule inline to get past it; fix the code or change the rule in `Standards`.
-- Apply `npm run format` when finishing. Then reread every touched function and component as a whole and review conceptual separation: passing Prettier and ESLint does not guarantee well-organized code. Avoid formatting or refactoring files unrelated to the task.
+- `.prettierrc`: tabs, single quotes, semicolons, no trailing commas, width 100. Do not align with spaces.
+- `eslint.config.js` is generated from Standards. Do not disable a rule inline. Fix the code, or change the rule in Standards.
+- Run `npm run format` before finishing, then reread each touched function.
 
 ### Svelte and SvelteKit
 
-- Use Svelte 5: `$props()`, `$state`, `$derived`, and `$effect`. Do not introduce `export let`, reactive `$:` declarations, or legacy event syntax.
-- Use `$derived` for computed values. Reserve `$effect` for necessary synchronization or effects, and clean up subscriptions, timers, and resources when appropriate.
-- Use stable keys in `{#each}` blocks. Give handlers clear names and keep complex logic out of markup.
-- Components must not manage credentials or import `server/` modules. Obtain data through `load`, actions, or endpoints and pass it through props.
-- Isolate each user's state during SSR. Do not store sessions, tokens, or personalized data in mutable singletons shared across requests.
-- Validate and authorize on the server. Disabling a button or hiding an action in the browser does not replace permission checks.
-- Keep API and identity-provider tokens out of serialized data and JavaScript-accessible storage. Do not log credentials.
-- Account for loading, empty, error, and submitting states. Use semantic HTML, labels, visible focus, and keyboard-accessible controls.
+- Svelte 5 only: `$props()`, `$state`, `$derived`, `$effect`. No `export let`, no `$:`, no legacy event syntax.
+- `$derived` for computed values. `$effect` only for real synchronization, with cleanup of timers and subscriptions.
+- Stable keys in `{#each}`. Keep complex logic out of markup.
+- In `<script>`, separate imports, types, props, state, derived values, effects, and handlers with blank lines. Separate `<script>`, markup, and `<style>` the same way.
+- Components never handle credentials or import `server/` modules. Get data from `load`, actions, or endpoints, and pass it as props.
+- Isolate each user's state in SSR. No sessions, tokens, or personal data in shared mutable singletons.
+- Validate and authorize on the server. Hiding a button is not a permission check.
+- Keep tokens out of serialized data and JavaScript-readable storage.
+- Handle loading, empty, error, and submitting states. Use semantic HTML, labels, visible focus, and keyboard access.
+
+### Adding another framework
+
+React, Vue, or others get their own section here (or their own file in `Agents/` with a matching id in `Repos.json`). Keep the TypeScript part and replace only the framework part.
 <!-- END shared:typescript-svelte -->
 
 ## Import paths
@@ -226,7 +341,7 @@ The types, exception, and constant above are illustrative, not existing APIs. Th
 
 ## Naming exceptions and design tokens
 
-- Name the sidebar component **`SideBar`**, with a capital **B**, and store it in `src/lib/components/layout/SideBar.svelte`. This is an explicit user naming preference. Related changes to filenames, imports, component references, and documentation are intentional and must not be reported as spelling or capitalization errors, reverted, or normalized back to `Sidebar`.
+- Name the sidebar component **`SideBar`**, with a capital **B**, and store it in `Src/lib/components/layout/SideBar.svelte`. This is an explicit user naming preference. Related changes to filenames, imports, component references, and documentation are intentional and must not be reported as spelling or capitalization errors, reverted, or normalized back to `Sidebar`.
 
 - Keep `sidebar` and `placeholder` as complete words in CSS token names, even when Figma spells them `SideBar` or `PlaceHolder`. Use `--musify-color-bg-sidebar` and `--musify-color-bg-image-placeholder`.
 
@@ -254,16 +369,16 @@ The types, exception, and constant above are illustrative, not existing APIs. Th
 
 ## Verification and delivery
 
-- Run `bash scripts/verify.sh` before finishing a change. CI (Gitea Actions, `.gitea/workflows/ci.yml`) runs the same script on every push to `master` and on every pull request. It checks out the public Standards repository into `_standards` for the sync check; no secret is needed.
+- Run `bash Scripts/verify.sh` before finishing a change.
 - The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository; `npm ci` (only when `CI=true`); `npm run lint`; `npm run check`; `npm test`; and `npm run build`. `npm run test:smoke` is not part of it; run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
-- After a change in `Standards`, run `node ../Standards/scripts/sync.mjs` (without `--check`) to update the generated files.
+- After a change in `Standards`, run `node ../Standards/Scripts/Sync.mjs` (without `--check`) to update the generated files.
 - For code changes, run `npm run check`, `npm run lint`, `npm test`, and `npm run build` as appropriate to the scope. Run `npm run test:smoke` when changing sessions, permissions, API integration, startup, or compiled server behavior.
 - Documentation-only changes require content and formatting review; they do not require an application rebuild or behavioral tests.
 - Do not commit build artifacts.
 - Explain what changed, how it was verified, and which real integrations remain pending. Do not claim an external integration was validated when it was only tested with mocks.
-- `npm run lint` runs `prettier --check . && eslint .`: Prettier checks formatting and ESLint applies the shared `eslint.config.js` (generated from Standards) to `src/`, `tests/`, and the configuration files. ESLint rules are warnings for now, so the command exits 0 while warnings remain; report the warning count of touched files and do not add new warnings.
+- `npm run lint` runs `prettier --check . && eslint .`: Prettier checks formatting and ESLint applies the shared `eslint.config.js` (generated from Standards) to `Src/`, `Tests/`, and the configuration files. ESLint rules are warnings for now, so the command exits 0 while warnings remain; report the warning count of touched files and do not add new warnings.
 
-<!-- BEGIN shared:version-control (generated from Standards/agents/version-control.md; edit it there) -->
+<!-- BEGIN shared:version-control (generated from Standards/Agents/VersionControl.md; edit it there) -->
 ## Version control
 
 - Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.

@@ -8,7 +8,7 @@ Status: source migration and compiled-server SSR evidence passed. Browser inspec
 
 ### Changes
 
-- Replaced all `#lib/icons/google-material` consumers and deleted `src/lib/icons/google-material.ts`. The Material Symbols icon data now comes from individual `@iconify-icons/material-symbols/{icon}` imports.
+- Replaced all `#lib/icons/google-material` consumers and deleted `Src/lib/icons/google-material.ts`. The Material Symbols icon data now comes from individual `@iconify-icons/material-symbols/{icon}` imports.
 - Replaced all `@iconify-svelte/material-symbols` component imports with individual data imports rendered by `@iconify/svelte`. The application no longer depends on that component package.
 - Replaced copied standard paths in `EmptyCover.svelte`, Search, and `AlbumCard.svelte` with library data. The Musify brand SVG assets remain original artwork.
 - Changed `IconButton` to accept only `IconifyIcon`; removed its Svelte-component constructor adapter and `any` types. `DropdownAction.icon` also accepts only `IconifyIcon`, not runtime icon-name strings.
@@ -72,7 +72,7 @@ Status: accessibility and scrollbar cleanups complete. Card/editor extraction wa
 
 Status: retain the icon verification assets, retain the complete Figma token inventory, and keep Tailwind tooling because the source still uses its utility.
 
-- Retained all 29 SVGs under `src/lib/assets/icons/`. The source scan found no application, script, or dynamic asset-path references, but `assets/icons/README.md` records their Figma source IDs and intended slots and explicitly requires preserving the reference paths and artwork. `Docs/architecture.md` also names them as historical design-verification references. No evidence establishes that provenance as obsolete. Brand artwork remains separate.
+- Retained all 29 SVGs under `Src/lib/assets/icons/`. The source scan found no application, script, or dynamic asset-path references, but `assets/icons/README.md` records their Figma source IDs and intended slots and explicitly requires preserving the reference paths and artwork. `Docs/architecture.md` also names them as historical design-verification references. No evidence establishes that provenance as obsolete. Brand artwork remains separate.
 - A static scan found no `var()` consumers for these 20 declared tokens. They remain in the returned Figma source inventory and are not proven redundant with replacements:
 
 | Token                                    | Classification                                        |
@@ -102,7 +102,7 @@ Status: retain the icon verification assets, retain the complete Figma token inv
 
 ## Verification limits
 
-- Final verification passed: `npm run check` (0 errors, 0 warnings), `npm test` (16 test files, 117 tests), `npm run test:smoke`, `node scripts/discovery-smoke.mjs`, `npm run build`, `npm run lint`, `npm run format`, and `git diff --check`. The discovery smoke uses the compiled test-mode server and simulated API; it checks five authenticated routes for the imported icon path in initial HTML and absence of an Iconify API URL.
+- Final verification passed: `npm run check` (0 errors, 0 warnings), `npm test` (16 test files, 117 tests), `npm run test:smoke`, `node Scripts/DiscoverySmoke.mjs`, `npm run build`, `npm run lint`, `npm run format`, and `git diff --check`. The discovery smoke uses the compiled test-mode server and simulated API; it checks five authenticated routes for the imported icon path in initial HTML and absence of an Iconify API URL.
 - No real audio playback, server-side mutation, or browser network capture was validated. Playback preview was disabled in the fixture. The browser checks below describe UI behavior only.
 - No new unit tests were added. The existing discovery smoke script was extended with compiled-server SSR assertions. The ArrowUp correction was reviewed directly; there was no existing pure navigation helper suitable for a focused unit test.
 

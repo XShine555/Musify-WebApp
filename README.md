@@ -8,7 +8,7 @@ Independent SvelteKit 3 application using Svelte 5, TypeScript 6, Vite 8, Tailwi
 
 All project documentation, code comments, test descriptions, and developer-facing diagnostics must be in English. See [AGENTS.md](AGENTS.md) for architecture, naming, and formatting conventions.
 
-Implement only pages and designs present in Figma. Report missing designs and leave them pending. The user-approved exceptions are a basic login/register page without custom styles and thin, theme-aware scrollbars (dark in the dark theme, white/light in the light theme). Shared scrollbar styling is implemented in `src/lib/theme/scrollbars.css` and applies to the designed application, including the independent queue. See the [Figma audit](docs/figma-audit.md) for the current inventory and evidence limitations.
+Implement only pages and designs present in Figma. Report missing designs and leave them pending. The user-approved exceptions are a basic login/register page without custom styles and thin, theme-aware scrollbars (dark in the dark theme, white/light in the light theme). Shared scrollbar styling is implemented in `Src/lib/theme/scrollbars.css` and applies to the designed application, including the independent queue. See the [Figma audit](Docs/figma-audit.md) for the current inventory and evidence limitations.
 
 ## Getting started
 
@@ -22,7 +22,7 @@ Unit tests, compiled-server authorization/origin checks and Chrome uploads again
 
 ### Development Home
 
-Music is available at `/music`, including owned uploads, local search, processing filters and playback of completed songs. Upload navigation preserves the theme. CreatedSongs is available directly at `/user/[id]/songs`, with the actual creator's completed owned songs and the existing song cards; profile navigation remains pending. In development fixture mode both views retain inspected Figma examples with audio and mutations disabled. See [PendingWork.md](docs/PendingWork.md) for editing, deletion and missing design variants.
+Music is available at `/music`, including owned uploads, local search, processing filters and playback of completed songs. Upload navigation preserves the theme. CreatedSongs is available directly at `/user/[id]/songs`, with the actual creator's completed owned songs and the existing song cards; profile navigation remains pending. In development fixture mode both views retain inspected Figma examples with audio and mutations disabled. See [PendingWork.md](Docs/PendingWork.md) for editing, deletion and missing design variants.
 
 Run `npm run preview:layout` and continue working at `http://127.0.0.1:5184/#home`. This now starts the **SvelteKit application itself**, using the same Home route, persistent layout, components, and playback integration as the product. There is no separate standalone preview page to complete. `?theme=light` selects the light theme. Home and queue retain independent scrolling with hidden scrollbars.
 
@@ -30,7 +30,7 @@ The launcher enables `HOME_LAYOUT_PREVIEW=true` in development. Without a sessio
 
 With a valid session, the same page loads real Home data and connects recent songs, mixes, and personal playlist cards to the existing streaming API. Both current-track hearts share the real favorite state. Playlist playback loads all pages; favorite mutations use the API-returned state and do not automatically retry an ambiguous toggle. The illustrative featured section remains visible in this development workflow until its API contract exists, with its playback actions disabled. Other incomplete destinations/actions remain visible but inactive. Authentication callbacks must match this development origin and be registered on the existing Zitadel application; for this launcher use `http://127.0.0.1:5184/auth/callback` and `http://127.0.0.1:5184/` as the corresponding configured destinations.
 
-The flag is ignored in production. Compiled/container builds continue to require an authenticated session and never use fixture data as a fallback for failed API requests. Fixtures are isolated in `src/lib/server/home-layout-fixture.ts`; all UI changes go into the actual route/components. Real API, AAC gateway, and Zitadel validation still requires their configuration and availability. Stop the development server with Ctrl+C.
+The flag is ignored in production. Compiled/container builds continue to require an authenticated session and never use fixture data as a fallback for failed API requests. Fixtures are isolated in `Src/lib/server/home-layout-fixture.ts`; all UI changes go into the actual route/components. Real API, AAC gateway, and Zitadel validation still requires their configuration and availability. Stop the development server with Ctrl+C.
 
 ### Application setup
 
@@ -111,7 +111,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 
 `GET /api/tracks?q=indie&page=1` is a protected example: it returns 401 without a session, calls the API with the server-held token, and marks the response private and non-cacheable. The API client is created per request to avoid sharing headers between users.
 
-`src/lib/api/schema.d.ts` is a standalone copy of the existing generated contract. Update it from the backend running in Development mode:
+`Src/lib/api/schema.d.ts` is a standalone copy of the existing generated contract. Update it from the backend running in Development mode:
 
 ```sh
 npm run gen:api
@@ -121,19 +121,19 @@ The script reads `API_BASE_URL` and requests `/openapi/v1.json`. OpenAPI TypeScr
 
 ## Structure
 
-See the [architecture guide](docs/architecture.md) for component locations, responsibility boundaries, data flow, state ownership, and rules for keeping the file structure small.
+See the [architecture guide](Docs/Architecture.md) for component locations, responsibility boundaries, data flow, state ownership, and rules for keeping the file structure small.
 
 - `AGENTS.md`: English-only documentation policy and code conventions.
-- `src/env.ts`: private SvelteKit 3 environment variables.
-- `src/lib/server/`: configuration, OIDC, sessions, redirects, and API access.
-- `src/lib/api/`: independent generated schema.
-- `src/lib/types/`: shared types without server logic.
-- `src/lib/components/`: presentation controls and verified layout/Home sections.
-- `src/lib/player/`: native audio, cumulative listening progress, and the per-layout Svelte bridge.
-- `src/lib/theme/tokens.css`: Figma variables with separate dark/light scopes applied by AppShell.
-- `src/routes/(app)/`: authenticated persistent layout and partial Home composition.
-- `src/routes/auth/`: authentication page and OIDC endpoints.
-- `tests/`: sessions, redirects, and cookie and token isolation.
+- `Src/env.ts`: private SvelteKit 3 environment variables.
+- `Src/lib/server/`: configuration, OIDC, sessions, redirects, and API access.
+- `Src/lib/api/`: independent generated schema.
+- `Src/lib/types/`: shared types without server logic.
+- `Src/lib/components/`: presentation controls and verified layout/Home sections.
+- `Src/lib/player/`: native audio, cumulative listening progress, and the per-layout Svelte bridge.
+- `Src/lib/theme/tokens.css`: Figma variables with separate dark/light scopes applied by AppShell.
+- `Src/routes/(app)/`: authenticated persistent layout and partial Home composition.
+- `Src/routes/auth/`: authentication page and OIDC endpoints.
+- `Tests/`: sessions, redirects, and cookie and token isolation.
 
 The `#lib/server/*`, `#lib/data/*`, and `#lib/types/*` imports resolve explicitly to TypeScript files. There are no workspaces, links, or imports into `../web-player`. Future components and tokens will be built from Musify - MusicWebApp in Figma.
 
@@ -162,11 +162,11 @@ The standalone WebApp image needs neither secrets nor files from the old `web-pl
 
 ## Remaining work
 
-See [pending work and delivery gates](docs/PendingWork.md) for the current list of missing capabilities, backend limitations, design gaps, and integration checks. Playlist editing and song removal are available; the next independent phase is Music / CreatedSongs. Keep this register updated as capabilities are implemented or blocked.
+See [pending work and delivery gates](Docs/PendingWork.md) for the current list of missing capabilities, backend limitations, design gaps, and integration checks. Playlist editing and song removal are available; the next independent phase is Music / CreatedSongs. Keep this register updated as capabilities are implemented or blocked.
 
 Song search is available from the top search field: enter a title and press Enter. The `/search` route implements Figma's Search - AllSongs screen, loads more results while scrolling, and plays the loaded results through the persistent player. Moving between Home and Search preserves audio and queue state. At port 5184 without a session, it filters the 24 source sample songs for layout review and never requests sample audio. With configured services and a valid session, it uses real catalog data. All now presents the inspected mixed-results screen; Songs provides the full paginated list. Albums, Playlists and Users category screens remain inactive until their designs are supplied.
 
-The partial Home, private artwork delivery, persistent playback binding, synchronized favorite toggles, and complete personal-playlist playback are implemented. The authenticated BFF endpoints keep OIDC tokens server-side. See [playback ownership and protocol](docs/architecture.md#playback-ownership-and-protocol) for lifecycle responsibilities. Complete navigation, playlist management, unsupported Favorites metadata, missing visual states, and real gateway verification remain pending; the development Home preserves illustrative sections until their real integrations are available.
+The partial Home, private artwork delivery, persistent playback binding, synchronized favorite toggles, and complete personal-playlist playback are implemented. The authenticated BFF endpoints keep OIDC tokens server-side. See [playback ownership and protocol](Docs/Architecture.md#playback-ownership-and-protocol) for lifecycle responsibilities. Complete navigation, playlist management, unsupported Favorites metadata, missing visual states, and real gateway verification remain pending; the development Home preserves illustrative sections until their real integrations are available.
 
 Align local configuration with the existing Zitadel client and test real login, refresh, and logout; regenerate OpenAPI from the API; complete verified screens and pending actions; add reproducible browser integration tests. Unit tests and the build do not validate OIDC against a real service. Implement only designs present in Figma and report missing designs without creating substitutes. The user-approved exceptions include the basic unstyled authentication page, theme-aware scrollbars with the later Home/queue hiding override, and visible inactive controls for the partial Home.
 
@@ -174,7 +174,7 @@ Favorites is available at `/liked` with existing API collection reads, local sea
 
 Library is available at `/library`, including complete personal listings, actual song counts, playlist detail navigation, local song filtering, playback, and creation with optional JPEG/PNG covers. The SideBar lists the user's playlists after Library and Favorites, with cover art when available, and links to `/playlists/[id]`. Try the existing layout preview at `http://127.0.0.1:5184/library`; illustrative data cannot trigger API mutations.
 
-Playlist metadata editing uses the user-authorized creation layout with prefilled values. Song removal uses the existing playlist table control and preserves current audio. Playlist deletion uses the inspected Library confirmation modal and returns to the library after success. These mutations require ownership; illustrative mode cannot save or remove playlists or songs. Adding playlist songs remains inactive because no addition flow was found in the inspected designs. Clearing an existing description is unsupported by the current backend and is explicitly rejected. See [Library architecture](docs/architecture.md#library-and-playlist-management) for responsibility and permission boundaries.
+Playlist metadata editing uses the user-authorized creation layout with prefilled values. Song removal uses the existing playlist table control and preserves current audio. Playlist deletion uses the inspected Library confirmation modal and returns to the library after success. These mutations require ownership; illustrative mode cannot save or remove playlists or songs. Adding playlist songs remains inactive because no addition flow was found in the inspected designs. Clearing an existing description is unsupported by the current backend and is explicitly rejected. See [Library architecture](Docs/Architecture.md#library-and-playlist-management) for responsibility and permission boundaries.
 
 ## Discovery continuation
 
@@ -182,10 +182,10 @@ For the client connected to the existing local API/Zitadel stack in Docker, use 
 
 Explore is available at `/explore`, owned Albums at `/albums`, new-album creation at `/albums/create`, and public profiles at `/user/[id]`. The existing development preview at port 5184 keeps the complete source layouts. A real session loads API data instead of fixtures. Profile/CreatedSongs navigation and follow/unfollow are connected. New albums require a JPEG/PNG cover and may include completed owned uploads; draft Add/Remove controls prepare the selection before creation. Unknown or partial creation results lock the form to prevent duplicates.
 
-Mixed Search reads supported song, album and user queries and filters public playlists locally across the bounded collection. No real top-result ranking or absent role/count/artist metadata is fabricated. Album detail/edit/delete flows and the other search category screens need designs. See [PendingWork.md](docs/PendingWork.md) for the complete remaining work. Run `npm run test:discovery` for compiled-server checks; real API/Zitadel/storage validation remains separate.
+Mixed Search reads supported song, album and user queries and filters public playlists locally across the bounded collection. No real top-result ranking or absent role/count/artist metadata is fabricated. Album detail/edit/delete flows and the other search category screens need designs. See [PendingWork.md](Docs/PendingWork.md) for the complete remaining work. Run `npm run test:discovery` for compiled-server checks; real API/Zitadel/storage validation remains separate.
 
 Existing songs can be edited from the pencil in Music. The editor updates title, JPEG/PNG cover, and genres through the owner-authorized update endpoint. Cover replacement uses an upload intent and asynchronous image processing. Fixture mode permits local form inspection and disables persistence. Real deployed API/storage verification remains pending.
 
 ## Verification
 
-Run `bash scripts/verify.sh` from the repository root before finishing a change. Gitea Actions runs the same script on every push to `master` and on pull requests (`.gitea/workflows/ci.yml`). See `AGENTS.md` for the list of steps.
+Run `bash Scripts/verify.sh` from the repository root before finishing a change. See `AGENTS.md` for the list of steps.
