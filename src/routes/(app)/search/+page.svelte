@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 
 	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/material-symbols/search';
@@ -14,6 +15,7 @@
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/search';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -92,13 +94,15 @@
 	);
 	const hasNextResultsPage = $derived(data.category === 'users' ? hasNextUserPage : hasNextPage);
 	function categoryHref(category: string) {
-		const parameters = new URLSearchParams({ query: data.search.query, category });
+		const parameters = new SvelteURLSearchParams({ query: data.search.query, category });
 		if (data.search.genre && category === 'songs') {
 			parameters.set('genre', data.search.genre);
 		}
+
 		if (theme === 'light') {
 			parameters.set('theme', theme);
 		}
+
 		return '/search?' + parameters;
 	}
 	function canNavigateToCategory(category: string) {
@@ -153,6 +157,7 @@
 	async function loadNextPage() {
 		if (data.category === 'users') {
 			await loadNextUserSearchPage();
+
 			return;
 		}
 
@@ -167,10 +172,11 @@
 		const requestedPage = nextPage;
 
 		try {
-			const parameters = new URLSearchParams({ query, page: String(requestedPage) });
+			const parameters = new SvelteURLSearchParams({ query, page: String(requestedPage) });
 			if (data.search.genre) {
 				parameters.set('genre', data.search.genre);
 			}
+
 			const response = await fetch(`/api/search?${parameters}`, {
 				cache: 'no-store',
 				signal: request.signal
@@ -215,7 +221,7 @@
 		const requestedPage = nextUserPage;
 
 		try {
-			const parameters = new URLSearchParams({ query, page: String(requestedPage) });
+			const parameters = new SvelteURLSearchParams({ query, page: String(requestedPage) });
 			const response = await fetch(`/api/search/users?${parameters}`, {
 				cache: 'no-store',
 				signal: request.signal
@@ -252,11 +258,13 @@
 		if (data.isIllustrative) {
 			return;
 		}
+
 		const playableTracks = tracks.filter((track) => track.playbackAvailable !== false);
 		const index = playableTracks.findIndex((track) => track.id === trackId);
 		if (index < 0) {
 			return;
 		}
+
 		playback.library?.cancelPlaylist();
 
 		void playback.controller?.playQueue(playableTracks, index);
@@ -288,7 +296,7 @@
 							disabled><GenrePill label={filter.label} variant="neutral" /></button
 						>
 					{:else}
-						<a class="filter" href={categoryHref(filter.category)}
+						<a class="filter" href={resolveHref(categoryHref(filter.category))}
 							><GenrePill label={filter.label} variant="neutral" /></a
 						>
 					{/if}

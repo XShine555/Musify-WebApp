@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 
 	import Button from '#lib/components/ui/Button.svelte';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		title: string;
@@ -52,7 +53,7 @@
 			if (onAction) {
 				onAction();
 			} else if (actionHref) {
-				void goto(actionHref);
+				void goto(resolveHref(actionHref));
 			}
 		}}
 	/>

@@ -142,6 +142,7 @@ describe('Uploaded and published songs', () => {
 			baseUrl: 'https://api.example',
 			fetch: async () => {
 				requests += 1;
+
 				return Response.json({});
 			}
 		});
@@ -149,6 +150,7 @@ describe('Uploaded and published songs', () => {
 		for (const invalidId of ['abc', '0', '-1', '9223372036854775808']) {
 			await expect(loadCreatedSongs(api, invalidId)).rejects.toMatchObject({ status: 400 });
 		}
+
 		expect(requests).toBe(0);
 	});
 

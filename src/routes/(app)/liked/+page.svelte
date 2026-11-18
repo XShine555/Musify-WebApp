@@ -62,6 +62,7 @@
 		if (previousMembership !== null && previousMembership !== membership) {
 			void invalidate('app:favorites');
 		}
+
 		previousMembership = membership;
 	});
 
@@ -69,6 +70,7 @@
 		playback.library?.cancelPlaylist();
 		if (data.isIllustrative) {
 			playback.controller?.prepareQueue(filteredTracks, index);
+
 			return;
 		}
 

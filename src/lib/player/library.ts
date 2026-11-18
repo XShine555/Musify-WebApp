@@ -154,6 +154,7 @@ export class LibraryController {
 				this.update({ pendingPlaylistId: null });
 			}
 		}
+
 		return completed;
 	}
 

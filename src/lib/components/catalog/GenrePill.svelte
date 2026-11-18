@@ -3,6 +3,7 @@
 	import closeIcon from '@iconify-icons/material-symbols/close';
 
 	import { genreDisplayName } from '#lib/data/genre-display';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let {
 		label,
@@ -65,7 +66,9 @@
 </script>
 
 {#if href}
-	<a class="genre-pill" data-tone={tone} data-variant={variant} {href}>{displayLabel}</a>
+	<a class="genre-pill" data-tone={tone} data-variant={variant} href={resolveHref(href)}
+		>{displayLabel}</a
+	>
 {:else}
 	<span class="genre-pill" data-tone={tone} data-variant={variant}
 		>{displayLabel}{#if onRemove}<button

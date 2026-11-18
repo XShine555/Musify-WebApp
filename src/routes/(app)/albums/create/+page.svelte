@@ -17,6 +17,7 @@
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	import type { PageProps } from '#route-types/(app)/albums/create';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 
@@ -50,6 +51,7 @@
 	$effect(() => {
 		const preview = cover ? URL.createObjectURL(cover) : '';
 		coverPreview = preview;
+
 		return () => {
 			if (preview) {
 				URL.revokeObjectURL(preview);
@@ -62,6 +64,7 @@
 		if (!selected) {
 			return;
 		}
+
 		try {
 			describePlaylistCover(selected);
 			cover = selected;
@@ -75,6 +78,7 @@
 		if (data.isIllustrative && !mobileSelectionInitialized) {
 			addedIds = data.tracks.slice(0, 2).map((track) => track.id);
 		}
+
 		mobileSelectionInitialized = true;
 		mobileStep = 2;
 	}
@@ -84,6 +88,7 @@
 		if (data.isIllustrative || isSaving || isLocked || !cover) {
 			return;
 		}
+
 		isSaving = true;
 		message = '';
 		try {
@@ -101,7 +106,7 @@
 					result.failedTrackIds.length +
 					' song additions were not confirmed. Check Albums; do not recreate it.';
 			} else {
-				await goto(albumsHref, { invalidateAll: true });
+				await goto(resolveHref(albumsHref), { invalidateAll: true });
 			}
 		} catch (failure) {
 			isLocked = failure instanceof AlbumSaveError && failure.isUncertain;
@@ -164,7 +169,7 @@
 					size="medium"
 					label="Cancel"
 					disabled={isSaving}
-					onclick={() => goto(albumsHref)}
+					onclick={() => goto(resolveHref(albumsHref))}
 				/>
 			</div>
 			{#if message}<p role="status">{message}</p>{/if}
@@ -225,7 +230,7 @@
 {#if data.tracks.length === 0}
 	<div class="mobile-creation no-songs">
 		<header class="mobile-nav">
-			<a class="back-link" href={albumsHref} aria-label="Back to albums">
+			<a class="back-link" href={resolveHref(albumsHref)} aria-label="Back to albums">
 				<Icon icon={chevronRightRoundedIcon} aria-hidden="true" />
 			</a>
 			<h2>Create album</h2>
@@ -248,7 +253,7 @@
 	<div class="mobile-creation">
 		<header class="mobile-nav" class:select-nav={mobileStep === 2}>
 			{#if mobileStep === 1}
-				<a href={albumsHref}>Cancel</a>
+				<a href={resolveHref(albumsHref)}>Cancel</a>
 				<h2>Create album</h2>
 				<span></span>
 			{:else}

@@ -39,5 +39,6 @@ export function navigateMenuItems(event: KeyboardEvent, menuRoot: HTMLElement): 
 
 	event.preventDefault();
 	menuItems[nextIndex]?.focus();
+
 	return true;
 }

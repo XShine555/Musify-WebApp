@@ -48,6 +48,7 @@ describe('Discovery and album creation', () => {
 			client((request) => {
 				expect(request.cache).toBe('no-store');
 				expect(request.headers.get('authorization')).toBe('Bearer private-token');
+
 				return Response.json([
 					{ genre: 'Indie', trackCount: 8 },
 					{ genre: 'RnB', trackCount: 3 }
@@ -70,6 +71,7 @@ describe('Discovery and album creation', () => {
 		const results = await loadSearchPage({
 			api: client((request) => {
 				expect(new URL(request.url).searchParams.get('genre')).toBe('Indie');
+
 				return Response.json(
 					page([{ track }, { track: { ...track, id: 'pending', audioStatus: 'Pending' } }])
 				);
@@ -92,6 +94,7 @@ describe('Discovery and album creation', () => {
 		const albums = await loadUserAlbums(
 			client((request) => {
 				const pageNumber = Number(new URL(request.url).searchParams.get('pageNumber'));
+
 				return Response.json({
 					items: [{ ...album, id: pageNumber === 1 ? albumId : intentId }],
 					pageNumber,
@@ -119,6 +122,7 @@ describe('Discovery and album creation', () => {
 			const requests: string[] = [];
 			const api = client((request) => {
 				requests.push(request.method);
+
 				return Response.json(page([song]));
 			});
 			await expect(
@@ -141,9 +145,11 @@ describe('Discovery and album creation', () => {
 			if (path.startsWith('/tracks/users/')) {
 				return Response.json(page([track]));
 			}
+
 			if (path === '/albums') {
 				return Response.json(album, { status: 201 });
 			}
+
 			return Response.json({}, { status: 503 });
 		});
 		const result = await createAlbumWithTracks(api, ownerId, {
@@ -168,8 +174,10 @@ describe('Discovery and album creation', () => {
 					isFollowing: false
 				});
 			}
+
 			if (url.pathname.startsWith('/playlists/users/')) {
 				expect(url.searchParams.get('onlyPublic')).toBe('true');
+
 				return Response.json(
 					page([
 						{
@@ -183,9 +191,11 @@ describe('Discovery and album creation', () => {
 					])
 				);
 			}
+
 			if (url.pathname.startsWith('/playlists/')) {
 				throw new Error('Private membership must not be read.');
 			}
+
 			return Response.json(page([]));
 		});
 		const profile = await loadProfile(api, ownerId, '42');
@@ -197,6 +207,7 @@ describe('Discovery and album creation', () => {
 		const methods: string[] = [];
 		const api = client((request) => {
 			methods.push(request.method);
+
 			return new Response(null, { status: 204 });
 		});
 		await setFollowing(api, '42', ownerId, true);
@@ -212,15 +223,19 @@ describe('Discovery and album creation', () => {
 			if (path === '/tracks') {
 				return Response.json(page([{ track }]));
 			}
+
 			if (path === '/albums') {
 				return Response.json(page([album]));
 			}
+
 			if (path === '/users') {
 				return Response.json(page([{ id: ownerId, name: 'Creator' }]));
 			}
+
 			if (path === '/playlists') {
 				return Response.json(page([{ visibility: 'Private', name: 'Secret' }]));
 			}
+
 			throw new Error('Unexpected request.');
 		});
 		const results = await loadDiscoverySearch(api, 'Secret');
@@ -249,11 +264,14 @@ describe('Discovery and album creation', () => {
 					expiresInSeconds: 60
 				});
 			}
+
 			if (path.startsWith('https://storage.example')) {
 				return new Response(null, { status: 200 });
 			}
+
 			throw new TypeError('Lost response');
 		};
+
 		await expect(
 			saveAlbum(
 				request,
@@ -261,7 +279,12 @@ describe('Discovery and album creation', () => {
 				new AbortController().signal
 			)
 		).rejects.toMatchObject({ isUncertain: true });
-		const storage = requests[1].options!;
+		const storage = requests[1].options;
+
+		if (!storage) {
+			throw new Error('The cover storage request was sent without options.');
+		}
+
 		expect(storage.credentials).toBe('omit');
 		expect(storage.headers).toMatchObject({ 'Content-Type': 'image/png', 'If-None-Match': '*' });
 		expect(requests.filter((item) => item.path === '/api/albums')).toHaveLength(1);

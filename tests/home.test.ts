@@ -22,6 +22,7 @@ describe('Home API coordination', () => {
 
 			return Response.json([]);
 		};
+
 		const firstApi = createTypedApiClient({
 			baseUrl: 'https://api.example',
 			fetch: fetcher,
@@ -107,6 +108,7 @@ describe('Home API coordination', () => {
 			baseUrl: 'https://api.example',
 			fetch: async () => {
 				requestCount++;
+
 				return Response.json([]);
 			}
 		});

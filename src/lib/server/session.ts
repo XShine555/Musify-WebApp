@@ -9,8 +9,12 @@ const MAX_CHUNKS = 12;
 const AUDIENCE = 'musify-web-app';
 
 function isSession(value: unknown): value is Session {
-	if (!value || typeof value !== 'object') return false;
+	if (!value || typeof value !== 'object') {
+		return false;
+	}
+
 	const session = value as Partial<Session>;
+
 	return Boolean(
 		session.user &&
 		typeof session.user.sub === 'string' &&
@@ -32,9 +36,11 @@ export function createSessionCodec(secret: string) {
 	if (secret.length < 32) {
 		throw new Error('SESSION_SECRET must contain at least 32 characters.');
 	}
+
 	const key = crypto.subtle
 		.digest('SHA-256', new TextEncoder().encode(secret))
 		.then((digest) => new Uint8Array(digest));
+
 	return {
 		async encode(session: Session, ttl = SESSION_TTL): Promise<string> {
 			return new EncryptJWT({ ...session })
@@ -46,7 +52,10 @@ export function createSessionCodec(secret: string) {
 				.encrypt(await key);
 		},
 		async decode(token: string | undefined): Promise<Session | null> {
-			if (!token) return null;
+			if (!token) {
+				return null;
+			}
+
 			try {
 				const { payload } = await jwtDecrypt(token, await key, {
 					issuer: AUDIENCE,
@@ -54,7 +63,10 @@ export function createSessionCodec(secret: string) {
 					keyManagementAlgorithms: ['dir'],
 					contentEncryptionAlgorithms: ['A256GCM']
 				});
-				if (!isSession(payload)) return null;
+				if (!isSession(payload)) {
+					return null;
+				}
+
 				return {
 					user: payload.user,
 					accessToken: payload.accessToken,
@@ -77,16 +89,22 @@ export function readSessionCookie(cookies: Cookies): string | undefined {
 	const chunks: string[] = [];
 	for (let index = 0; index < MAX_CHUNKS; index++) {
 		const value = cookies.get(chunkName(index));
-		if (value === undefined) return chunks.length ? chunks.join('') : undefined;
+		if (value === undefined) {
+			return chunks.length ? chunks.join('') : undefined;
+		}
+
 		chunks.push(value);
 	}
+
 	return cookies.get(chunkName(MAX_CHUNKS)) === undefined ? chunks.join('') : undefined;
 }
 
 export function clearSessionCookie(cookies: Cookies, keep = 0): void {
 	for (const { name } of cookies.getAll()) {
 		const index = name === SESSION_COOKIE ? 0 : /^musify_web_app_session\.(\d+)$/.exec(name)?.[1];
-		if (index !== undefined && Number(index) >= keep) cookies.delete(name, { path: '/' });
+		if (index !== undefined && Number(index) >= keep) {
+			cookies.delete(name, { path: '/' });
+		}
 	}
 }
 
@@ -95,6 +113,7 @@ export function writeSessionCookie(cookies: Cookies, token: string, url: URL): v
 	if (count > MAX_CHUNKS) {
 		throw new Error('The session exceeds the maximum allowed size.');
 	}
+
 	for (let index = 0; index < count; index++) {
 		cookies.set(chunkName(index), token.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE), {
 			path: '/',
@@ -104,5 +123,6 @@ export function writeSessionCookie(cookies: Cookies, token: string, url: URL): v
 			maxAge: SESSION_TTL
 		});
 	}
+
 	clearSessionCookie(cookies, count);
 }

@@ -10,7 +10,10 @@ import { createMixesLayoutFixture } from '#lib/server/home-layout-fixture';
 export const load: PageServerLoad = async ({ locals, fetch, url, params }) => {
 	if (isLayoutPreviewEnabled() && !locals.user) {
 		const mix = createMixesLayoutFixture().find((item) => item.id === params.id);
-		if (!mix) error(404, 'Mix not found.');
+		if (!mix) {
+			error(404, 'Mix not found.');
+		}
+
 		return { mix };
 	}
 
@@ -26,6 +29,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url, params }) => {
 		if (collection.id !== params.id) {
 			throw new Error('Musify returned a different mix.');
 		}
+
 		return { mix: { ...collection, tracks } };
 	} catch (cause) {
 		const detail = dev && cause instanceof Error ? ` ${cause.message}` : '';

@@ -106,9 +106,15 @@ describe('Server queue synchronization', () => {
 		const applied: number[] = [];
 		const queue = new RemoteQueue(
 			async (_input, init) => {
-				if (!init?.body) return Response.json(snapshot(4));
+				if (!init?.body) {
+					return Response.json(snapshot(4));
+				}
+
 				requests.push(String(init.body));
-				if (requests.length === 1) throw new Error('Response lost after commit');
+				if (requests.length === 1) {
+					throw new Error('Response lost after commit');
+				}
+
 				return Response.json(snapshot(5));
 			},
 			async (value) => {
@@ -135,9 +141,12 @@ describe('Server queue synchronization', () => {
 				if (!init?.body) {
 					const current = snapshot(++reads === 1 ? 2 : 7);
 					current.state.currentEntryId = reads === 1 ? 'old-entry' : 'new-entry';
+
 					return Response.json(current);
 				}
+
 				mutations++;
+
 				return new Response(null, { status: 409 });
 			},
 			async () => {},
@@ -161,6 +170,7 @@ describe('Server queue synchronization', () => {
 					expectedVersions.push(JSON.parse(String(init.body)).expectedVersion);
 					version++;
 				}
+
 				return Response.json(snapshot(version));
 			},
 			async (value) => {
@@ -226,6 +236,7 @@ describe('Server queue synchronization', () => {
 
 			return Response.json(snapshot(commandDevices.length + 1));
 		};
+
 		const first = new RemoteQueue(fetcher, async () => {}, vi.fn());
 		const second = new RemoteQueue(fetcher, async () => {}, vi.fn());
 

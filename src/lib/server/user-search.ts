@@ -54,6 +54,7 @@ export async function loadUserSearchPage(options: {
 			hasNextPage: result.hasNextPage,
 			users: result.items.map((user) => {
 				const userSummary = readUserSummary(user);
+
 				return { id: userSummary.id, name: userSummary.name, subtitle: '' };
 			})
 		};
@@ -84,6 +85,7 @@ function isNonnegativeInteger(value: unknown): boolean {
 	if (typeof value !== 'number' && typeof value !== 'string') {
 		return false;
 	}
+
 	if (typeof value === 'string' && !/^\d+$/.test(value)) {
 		return false;
 	}

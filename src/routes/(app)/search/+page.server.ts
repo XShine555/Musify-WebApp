@@ -15,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	if (category !== 'songs' && category !== 'all' && category !== 'users') {
 		error(400, 'This search category is not implemented.');
 	}
+
 	if (isLayoutPreviewEnabled() && !locals.user) {
 		const search = { ...createSearchLayoutFixture(parameters.query), genre: parameters.genre };
 		const overview = createSearchOverviewFixture(search.tracks);
@@ -32,6 +33,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 				}
 			};
 		}
+
 		return {
 			category,
 			search,
@@ -39,6 +41,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			userSearch: null
 		};
 	}
+
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	if (category === 'users') {
 		const [overview, userSearch] = await Promise.all([
@@ -64,8 +67,10 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			userSearch
 		};
 	}
+
 	if (category === 'all') {
 		const overview = await loadDiscoverySearch(api, parameters.query);
+
 		return {
 			category,
 			overview,
@@ -80,6 +85,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			}
 		};
 	}
+
 	const [search, overview] = await Promise.all([
 		loadSearchPage({ api, ...parameters }),
 		loadDiscoverySearch(api, parameters.query)

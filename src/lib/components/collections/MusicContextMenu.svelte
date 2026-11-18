@@ -84,6 +84,7 @@
 		if (!target) {
 			return;
 		}
+
 		const targetRectangle = target.getBoundingClientRect();
 		const anchorX = event.clientX || targetRectangle.left;
 		const anchorY = event.clientY || targetRectangle.bottom;
@@ -349,6 +350,7 @@
 			} else {
 				closeContextMenu(true);
 			}
+
 			return;
 		}
 

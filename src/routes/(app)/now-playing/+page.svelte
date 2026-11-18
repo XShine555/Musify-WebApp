@@ -16,6 +16,7 @@
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -32,14 +33,13 @@
 	const isLiked = $derived(
 		Boolean(currentTrack && playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))
 	);
-	let positionSeconds = $state(0);
-
-	$effect(() => {
-		positionSeconds = snapshot?.positionSeconds ?? initialPlayback?.positionSeconds ?? 0;
-	});
+	let positionSeconds = $derived(
+		snapshot?.positionSeconds ?? initialPlayback?.positionSeconds ?? 0
+	);
 
 	function formatTime(seconds: number): string {
 		const wholeSeconds = Math.max(0, Math.floor(seconds));
+
 		return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`;
 	}
 
@@ -47,7 +47,7 @@
 		if (typeof window !== 'undefined' && window.history.length > 1) {
 			window.history.back();
 		} else {
-			void goto('/');
+			void goto(resolveHref('/'));
 		}
 	}
 
@@ -65,6 +65,7 @@
 			const index =
 				(snapshot.currentIndex + offset + snapshot.queue.length) % snapshot.queue.length;
 			playback.controller?.prepareQueue(snapshot.queue, index);
+
 			return;
 		}
 

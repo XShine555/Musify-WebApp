@@ -11,6 +11,7 @@
 	import type { AlbumCard } from '#lib/data/albums';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { CatalogTrack } from '#lib/types/music';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Results = {
 		tracks: CatalogTrack[];
@@ -63,7 +64,9 @@
 					disabled={playbackUnavailable}
 					onclick={() => {
 						const topResult = results.topResult;
-						if (topResult) onSelect(topResult.id);
+						if (topResult) {
+							onSelect(topResult.id);
+						}
 					}}
 				>
 					<Icon class="play-icon" icon={playArrowIcon} />
@@ -82,7 +85,7 @@
 					</div>
 					{#if results.trackCount > results.tracks.length}<a
 							class="see-all"
-							href={categoryHref('songs')}>See all</a
+							href={resolveHref(categoryHref('songs'))}>See all</a
 						>{/if}
 				</div>
 				<SongResults tracks={results.tracks} {playbackUnavailable} {onSelect} />
@@ -97,7 +100,7 @@
 					</div>
 					{#if results.albumCount > results.albums.length}<a
 							class="see-all"
-							href={categoryHref('albums')}>See all</a
+							href={resolveHref(categoryHref('albums'))}>See all</a
 						>{/if}
 				</div>
 				<AlbumGallery albums={results.albums} />
@@ -112,7 +115,7 @@
 					</div>
 					{#if results.playlistCount > results.playlists.length}<a
 							class="see-all"
-							href={categoryHref('playlists')}>See all</a
+							href={resolveHref(categoryHref('playlists'))}>See all</a
 						>{/if}
 				</div>
 				<PlaylistGallery playlists={results.playlists} {theme} ownerPrefix />
@@ -127,7 +130,7 @@
 					</div>
 					{#if results.userCount > results.users.length}<a
 							class="see-all"
-							href={categoryHref('users')}>See all</a
+							href={resolveHref(categoryHref('users'))}>See all</a
 						>{/if}
 				</div>
 				<UserResults users={results.users} {theme} />

@@ -6,13 +6,22 @@ import { getOidcConfig } from '#lib/server/oidc';
 import { clearSessionCookie, createSessionCodec, readSessionCookie } from '#lib/server/session';
 
 export const POST: RequestHandler = async ({ url, cookies, request }) => {
-	if (request.headers.get('origin') !== url.origin) error(403, 'Origen de la solicitud inválido.');
+	if (request.headers.get('origin') !== url.origin) {
+		error(403, 'Origen de la solicitud inválido.');
+	}
+
 	const token = readSessionCookie(cookies);
 	clearSessionCookie(cookies);
-	if (!isAuthConfigured() || !token) redirect(303, '/');
+	if (!isAuthConfigured() || !token) {
+		redirect(303, '/');
+	}
+
 	const settings = getAuthSettings();
 	const session = await createSessionCodec(settings.sessionSecret).decode(token);
-	if (!session) redirect(303, '/');
+	if (!session) {
+		redirect(303, '/');
+	}
+
 	const config = await getOidcConfig();
 	const destination = oidc.buildEndSessionUrl(config, {
 		post_logout_redirect_uri: settings.postLogoutUri,

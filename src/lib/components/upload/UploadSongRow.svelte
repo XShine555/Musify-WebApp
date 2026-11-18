@@ -99,6 +99,7 @@
 				if (file) {
 					saveChanges({ cover: file });
 				}
+
 				coverInput.value = '';
 			}}
 		/><button

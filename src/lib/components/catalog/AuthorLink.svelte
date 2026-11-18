@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { themeHref, type Theme } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		name: string;
@@ -29,7 +30,7 @@
 </script>
 
 {#if href}
-	<a {href}>{name}</a>
+	<a href={resolveHref(href)}>{name}</a>
 {:else}
 	<span>{name}</span>
 {/if}

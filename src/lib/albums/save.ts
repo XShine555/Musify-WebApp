@@ -30,6 +30,7 @@ export async function saveAlbum(
 	if (!reservationResponse.ok) {
 		throw new AlbumSaveError('The cover could not be reserved.', false);
 	}
+
 	const reservation = await reservationResponse.json();
 	const url = new URL(reservation.uploadUrl);
 	if (
@@ -44,6 +45,7 @@ export async function saveAlbum(
 	) {
 		throw new AlbumSaveError('Invalid cover reservation.', false);
 	}
+
 	const expiresAt = Date.now() + reservation.expiresInSeconds * 1000;
 	await uploadToStorage(
 		request,
@@ -55,6 +57,7 @@ export async function saveAlbum(
 	if (Date.now() >= expiresAt) {
 		throw new AlbumSaveError('The cover reservation expired. Choose the cover again.', false);
 	}
+
 	let response: Response;
 	try {
 		response = await request('/api/albums', {
@@ -74,12 +77,14 @@ export async function saveAlbum(
 			true
 		);
 	}
+
 	if (!response.ok) {
 		throw new AlbumSaveError(
 			'The album request failed (' + response.status + ').',
 			response.status >= 500
 		);
 	}
+
 	try {
 		const result = await response.json();
 		if (
@@ -89,6 +94,7 @@ export async function saveAlbum(
 		) {
 			throw new Error('Invalid creation response.');
 		}
+
 		return result as { albumId: string; failedTrackIds: string[] };
 	} catch {
 		throw new AlbumSaveError(

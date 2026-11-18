@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Needs the STANDARDS_TOKEN secret (a token with read access to the Standards repository)
+      # when that repository is private. Without it the sync check is skipped.
+      - name: Check out Standards
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: NotS1mp/Musify-Standard
+          token: ${{ secrets.STANDARDS_TOKEN }}
+          path: _standards
+
+      # Move the checkout out of the repository so Prettier and ESLint do not scan it.
+      - name: Move Standards out of the workspace
+        run: |
+          if [ -d _standards ]; then mv _standards "$RUNNER_TEMP/standards"; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Verify
+        env:
+          CI: 'true'
+          STANDARDS_DIR: ${{ runner.temp }}/standards
+        run: bash scripts/verify.sh

@@ -5,8 +5,10 @@ it('isolates tokens between users and serializes filters', async () => {
 	const requests: Request[] = [];
 	const fetcher: typeof fetch = async (input) => {
 		requests.push(input as Request);
+
 		return Response.json({ items: [], totalItemCount: 0 });
 	};
+
 	const first = createTypedApiClient({
 		baseUrl: 'https://api.example',
 		fetch: fetcher,

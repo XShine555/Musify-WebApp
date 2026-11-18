@@ -11,6 +11,7 @@ export async function uploadToStorage(
 	if (signedHeaders.includes('if-none-match')) {
 		headers['If-None-Match'] = '*';
 	}
+
 	const response = await request(url, {
 		method: 'PUT',
 		body: file,

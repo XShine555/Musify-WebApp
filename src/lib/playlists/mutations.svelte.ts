@@ -25,6 +25,7 @@ export class PlaylistMutationCoordinator {
 		}
 
 		const playlistPrefix = `${playlistId}\u0000`;
+
 		return Object.keys(this.locks.remove).some((key) => key.startsWith(playlistPrefix));
 	}
 
@@ -34,6 +35,7 @@ export class PlaylistMutationCoordinator {
 		}
 
 		const playlistPrefix = `${playlistId}\u0000`;
+
 		return Object.entries(this.locks.remove).some(
 			([key, status]) => key.startsWith(playlistPrefix) && status === 'uncertain'
 		);
@@ -46,6 +48,7 @@ export class PlaylistMutationCoordinator {
 		}
 
 		this.locks[operation][key] = 'pending';
+
 		return true;
 	}
 

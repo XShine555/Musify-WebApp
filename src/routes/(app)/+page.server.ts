@@ -17,6 +17,7 @@ import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 	if (dev && url.searchParams.get('homeState') === 'no-login') {
 		const home = createHomeLayoutFixture();
+
 		return {
 			home: {
 				...home,
@@ -60,6 +61,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 			}
 		};
 	}
+
 	const user = locals.user;
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const home = await loadHomeData({ api, userId: user.sub });

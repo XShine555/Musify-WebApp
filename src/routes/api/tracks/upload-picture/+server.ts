@@ -7,6 +7,7 @@ export const POST: RequestHandler = async ({ locals, request, url, fetch }) => {
 	if (!locals.user) {
 		error(401, 'Sign in to upload song covers.');
 	}
+
 	if (request.headers.get('origin') !== url.origin) {
 		error(403, 'Invalid request origin.');
 	}
@@ -19,6 +20,7 @@ export const POST: RequestHandler = async ({ locals, request, url, fetch }) => {
 	}
 
 	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
+
 	return json(await reserveTrackPicture(api, body), {
 		headers: { 'Cache-Control': 'private, no-store' }
 	});

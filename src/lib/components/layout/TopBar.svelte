@@ -64,6 +64,7 @@
 		const query = inputValue.trim();
 		if (!query) {
 			searchTimeout = undefined;
+
 			return;
 		}
 

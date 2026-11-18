@@ -33,6 +33,7 @@
 			previousTrackId = currentTrackId;
 			previousLikedState = currentLikedState;
 			hasObservedState = true;
+
 			return;
 		}
 

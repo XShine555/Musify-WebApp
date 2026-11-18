@@ -26,6 +26,7 @@
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/playlists/[id]';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -94,6 +95,7 @@
 		if (data.isIllustrative) {
 			return;
 		}
+
 		playback.library?.cancelPlaylist();
 		void playback.controller?.playQueue(filteredTracks, index);
 	}
@@ -147,6 +149,7 @@
 		if (!canOpenDeletion) {
 			return;
 		}
+
 		const status = playlistMutations.status('delete', data.details.playlist.id);
 		deletionError =
 			status === 'uncertain'
@@ -161,6 +164,7 @@
 		if (!canDelete) {
 			return;
 		}
+
 		const playlistId = data.details.playlist.id;
 		if (!playlistMutations.begin('delete', playlistId)) {
 			return;
@@ -178,7 +182,7 @@
 			playlistMutations.complete('delete', playlistId);
 			deletionOpen = false;
 			busy = false;
-			await goto(themeHref('/library', resolveTheme(page.url)));
+			await goto(resolveHref(themeHref('/library', resolveTheme(page.url))));
 			await invalidate('app:playlists');
 		} catch (failure) {
 			const isUncertain =
@@ -189,6 +193,7 @@
 			} else {
 				playlistMutations.complete('delete', playlistId);
 			}
+
 			if (!deletionRequest.signal.aborted) {
 				deletionError =
 					failure instanceof Error ? failure.message : 'The playlist could not be deleted.';
@@ -202,6 +207,7 @@
 		if (!canEdit) {
 			return;
 		}
+
 		if (field === 'name') {
 			nameDraft = data.details.playlist.name;
 			editingName = true;
@@ -220,6 +226,7 @@
 		if (busy || !data.details.isOwned || data.isIllustrative) {
 			return;
 		}
+
 		const draft = currentDraft(
 			field === 'name' ? { name: nameDraft } : { description: descriptionDraft }
 		);
@@ -229,6 +236,7 @@
 		) {
 			editingName = false;
 			editingDescription = false;
+
 			return;
 		}
 
@@ -275,6 +283,7 @@
 			} else {
 				playlistMutations.complete('remove', playlistId, trackId);
 			}
+
 			if (!removalRequest.signal.aborted) {
 				window.alert(failure instanceof Error ? failure.message : 'The song could not be removed.');
 			}
@@ -307,7 +316,10 @@
 					disabled={busy}
 					onblur={() => void saveText('name')}
 					onkeydown={(event) => {
-						if (event.key === 'Enter') nameInput?.blur();
+						if (event.key === 'Enter') {
+							nameInput?.blur();
+						}
+
 						if (event.key === 'Escape') {
 							nameDraft = data.details.playlist.name;
 							editingName = false;
@@ -454,7 +466,9 @@
 			errorMessage={deletionError}
 			onConfirm={confirmDeletion}
 			onClose={() => {
-				if (!busy && !deletionPending) deletionOpen = false;
+				if (!busy && !deletionPending) {
+					deletionOpen = false;
+				}
 			}}
 		/>
 	{/if}

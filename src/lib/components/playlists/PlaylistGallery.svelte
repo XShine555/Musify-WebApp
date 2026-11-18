@@ -4,6 +4,7 @@
 	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import { themeHref } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		playlists: readonly (PlaylistSummary & { ownerLabel?: string })[];
@@ -23,7 +24,7 @@
 			data-playlist-name={playlist.name}
 			data-playlist-track-count={playlist.trackCount}
 			data-playlist-owned={!playlist.ownerLabel}
-			href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
+			href={resolveHref(themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme))}
 		>
 			<span class="cover" aria-hidden="true">
 				<CoverImage src={coverSrcAtSize(playlist.coverSrc, coverSize)} type="playlist" />

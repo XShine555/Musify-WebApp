@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
-import { PlaybackController, type PlaybackState } from '#lib/player/controller';
+import type { PlaybackController } from '#lib/player/controller';
+import { type PlaybackState } from '#lib/player/controller';
 import { AnonymousPlaybackController } from '#lib/player/anonymous-playback-controller';
 import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
 import type { CatalogTrack } from '#lib/types/music';
@@ -115,8 +116,10 @@ describe('Remote playback ownership', () => {
 		const player = new RemotePlaybackController(audio, async (input, init) => {
 			if (String(input).endsWith('/stream')) {
 				streamRequests++;
+
 				return streamResponse();
 			}
+
 			if (!init?.body) {
 				return Response.json(initial);
 			}
@@ -124,6 +127,7 @@ describe('Remote playback ownership', () => {
 			const command = JSON.parse(String(init.body));
 			operations.push(command.operation.type);
 			activeDeviceId = command.deviceId;
+
 			return Response.json({
 				...initial,
 				version: Number(command.expectedVersion) + 1,
@@ -202,6 +206,7 @@ describe('Playback controller ownership and lifecycle', () => {
 		let requests = 0;
 		const player = new TestPlaybackController(audio, async () => {
 			requests += 1;
+
 			return streamResponse();
 		});
 		const state = observe(player);
@@ -216,6 +221,7 @@ describe('Playback controller ownership and lifecycle', () => {
 	});
 	it('ignores a late response after a newer selection, even if fetch ignores cancellation', async () => {
 		let completeFirst: (response: Response) => void = () => {};
+
 		const audio = new TestAudio();
 		const player = new TestPlaybackController(audio, async (input) => {
 			if (String(input).includes('/first/')) {
@@ -261,6 +267,7 @@ describe('Playback controller ownership and lifecycle', () => {
 
 	it('does not start audio when a pending selection finishes after disposal', async () => {
 		let completeRequest: (response: Response) => void = () => {};
+
 		let requestSignal: AbortSignal | null | undefined;
 		const audio = new TestAudio();
 		const player = new TestPlaybackController(audio, async (_input, options) => {

@@ -15,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			isIllustrative: true
 		};
 	}
+
 	const user = requireUser(locals, url);
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const [albums, playlists] = await Promise.all([

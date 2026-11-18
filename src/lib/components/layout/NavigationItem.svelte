@@ -2,6 +2,7 @@
 	import Icon from '@iconify/svelte';
 	import type { IconifyIcon } from '@iconify/svelte';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = Omit<HTMLAnchorAttributes, 'children' | 'href' | 'aria-current'> & {
 		label: string;
@@ -25,7 +26,7 @@
 
 <a
 	{...attributes}
-	href={disabled ? undefined : href}
+	href={disabled ? undefined : resolveHref(href)}
 	data-sveltekit-reload={href.startsWith('/auth/login') ? '' : undefined}
 	aria-disabled={disabled || undefined}
 	tabindex={disabled ? -1 : undefined}

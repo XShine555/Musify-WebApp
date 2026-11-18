@@ -103,6 +103,7 @@ function validatePictureReservation(value: unknown, contentType: string) {
 	if (!value || typeof value !== 'object') {
 		error(502, 'Musify returned an invalid song cover reservation.');
 	}
+
 	const response = value as Partial<TrackPictureResponse>;
 	if (
 		!isUploadIntentId(response.intentId) ||
@@ -149,6 +150,7 @@ export async function changeTrack(api: ApiClient, trackId: string, value: unknow
 	if (!isUploadIntentId(trackId)) {
 		error(400, 'Invalid song ID.');
 	}
+
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid song details.');
 	}

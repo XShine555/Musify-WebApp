@@ -16,6 +16,7 @@ describe('Artwork delivery', () => {
 			fetch: async (input, options) => {
 				requestedUrl = String(input);
 				requestOptions = options;
+
 				return new Response(new Uint8Array([1, 2, 3]), {
 					headers: { 'Content-Type': 'image/webp' }
 				});

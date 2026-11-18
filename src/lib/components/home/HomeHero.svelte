@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		stats: { newSongs: string; listeningTime: string; streak: string };
@@ -37,7 +38,7 @@
 			<div class="actions">
 				<Button label="Listen now" onclick={onListen} disabled={!canListen} />
 				<a
-					href={explorePending ? undefined : exploreHref}
+					href={explorePending ? undefined : resolveHref(exploreHref)}
 					aria-disabled={explorePending || undefined}
 					tabindex={explorePending ? -1 : undefined}>Explore</a
 				>

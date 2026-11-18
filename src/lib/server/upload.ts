@@ -29,6 +29,7 @@ export function readReservationRequest(value: unknown): ReservationRequest {
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid upload request.');
 	}
+
 	const request = value as Partial<ReservationRequest>;
 
 	if (
@@ -93,6 +94,7 @@ export async function createUploadedTrack(api: ApiClient, value: unknown) {
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid track creation request.');
 	}
+
 	const request = value as Partial<CreationRequest>;
 
 	if (

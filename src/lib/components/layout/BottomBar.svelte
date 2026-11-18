@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import type { IconifyIcon } from '@iconify/svelte';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type BottomLink = {
 		id: string;
@@ -21,7 +22,7 @@
 <nav aria-label={navigationLabel}>
 	{#each links as link (link.id)}
 		<a
-			href={link.href}
+			href={resolveHref(link.href)}
 			data-sveltekit-reload={link.href.startsWith('/auth/login') ? '' : undefined}
 			aria-current={link.active ? 'page' : undefined}
 		>

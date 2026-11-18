@@ -51,8 +51,10 @@
 	$effect(() => {
 		if (!cover) {
 			coverPreview = undefined;
+
 			return;
 		}
+
 		const objectUrl = URL.createObjectURL(cover);
 		coverPreview = objectUrl;
 
@@ -64,12 +66,14 @@
 		if (!selected) {
 			return;
 		}
+
 		try {
 			describePlaylistCover(selected);
 			cover = selected;
 		} catch (failure) {
 			window.alert(failure instanceof Error ? failure.message : 'Invalid playlist cover.');
 		}
+
 		coverInput.value = '';
 	}
 
@@ -93,6 +97,7 @@
 			if (abortController.signal.aborted) {
 				return;
 			}
+
 			isUncertain = failure instanceof PlaylistSaveError && failure.isUncertain;
 			saveErrorMessage =
 				failure instanceof Error ? failure.message : 'The playlist could not be saved.';

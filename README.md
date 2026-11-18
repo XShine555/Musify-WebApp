@@ -185,3 +185,7 @@ Explore is available at `/explore`, owned Albums at `/albums`, new-album creatio
 Mixed Search reads supported song, album and user queries and filters public playlists locally across the bounded collection. No real top-result ranking or absent role/count/artist metadata is fabricated. Album detail/edit/delete flows and the other search category screens need designs. See [PendingWork.md](docs/PendingWork.md) for the complete remaining work. Run `npm run test:discovery` for compiled-server checks; real API/Zitadel/storage validation remains separate.
 
 Existing songs can be edited from the pencil in Music. The editor updates title, JPEG/PNG cover, and genres through the owner-authorized update endpoint. Cover replacement uses an upload intent and asynchronous image processing. Fixture mode permits local form inspection and disables persistence. Real deployed API/storage verification remains pending.
+
+## Verification
+
+Run `bash scripts/verify.sh` from the repository root before finishing a change. Gitea Actions runs the same script on every push to `master` and on pull requests (`.gitea/workflows/ci.yml`; the Standards sync check needs the `STANDARDS_TOKEN` secret). See `AGENTS.md` for the list of steps.

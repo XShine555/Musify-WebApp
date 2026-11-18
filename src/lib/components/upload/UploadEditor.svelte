@@ -33,12 +33,14 @@
 		if (previewUrl) {
 			URL.revokeObjectURL(previewUrl);
 		}
+
 		previewUrl = file ? URL.createObjectURL(file) : undefined;
 		coverSrc = previewUrl ?? draft.coverSrc;
 	}
 
 	onMount(() => {
 		updateCoverPreview(cover);
+
 		return () => {
 			if (previewUrl) {
 				URL.revokeObjectURL(previewUrl);
@@ -59,6 +61,7 @@
 		} catch (failure) {
 			window.alert(failure instanceof Error ? failure.message : 'Invalid cover.');
 		}
+
 		coverInput.value = '';
 	}
 
@@ -78,6 +81,7 @@
 		if (option && canSelectGenre(option)) {
 			tags = [...tags, option.genre];
 		}
+
 		select.value = '';
 	}
 

@@ -5,18 +5,26 @@ import { join } from 'node:path';
 
 const baseUrl = process.env.API_BASE_URL || 'http://localhost:5111';
 const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/openapi/v1.json`);
-if (!response.ok) throw new Error('Could not load the playback API contract.');
+if (!response.ok) {
+	throw new Error('Could not load the playback API contract.');
+}
+
 const schema = await response.json();
 schema.paths = Object.fromEntries(
 	Object.entries(schema.paths).filter(
 		([path]) => path.startsWith('/PlayBack/') || path === '/tracks/{id}/stream'
 	)
 );
-if (!Object.keys(schema.paths).length)
+if (!Object.keys(schema.paths).length) {
 	throw new Error('The API does not expose playback endpoints.');
+}
+
 const referencedSchemas = new Set();
 function visit(value) {
-	if (!value || typeof value !== 'object') return;
+	if (!value || typeof value !== 'object') {
+		return;
+	}
+
 	if (typeof value.$ref === 'string' && value.$ref.startsWith('#/components/schemas/')) {
 		const name = value.$ref.slice('#/components/schemas/'.length);
 		if (!referencedSchemas.has(name)) {
@@ -24,8 +32,12 @@ function visit(value) {
 			visit(schema.components.schemas[name]);
 		}
 	}
-	for (const child of Object.values(value)) visit(child);
+
+	for (const child of Object.values(value)) {
+		visit(child);
+	}
 }
+
 visit(schema.paths);
 schema.components.schemas = Object.fromEntries(
 	Object.entries(schema.components.schemas).filter(([name]) => referencedSchemas.has(name))
@@ -58,7 +70,10 @@ try {
 		],
 		{ stdio: 'inherit' }
 	);
-	if (result.error) throw result.error;
+	if (result.error) {
+		throw result.error;
+	}
+
 	process.exitCode = result.status ?? 1;
 } finally {
 	rmSync(join(temporaryDirectory, 'OpenApi.json'), { force: true });

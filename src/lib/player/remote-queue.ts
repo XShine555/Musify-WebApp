@@ -110,6 +110,7 @@ export class RemoteQueue {
 			.then(() => this.executeCommand(operation))
 			.catch(() => {
 				this.onError();
+
 				return false;
 			});
 
@@ -159,6 +160,7 @@ export class RemoteQueue {
 
 		if (response.status === 204 && operation.type === 'Checkpoint' && this.snapshot) {
 			this.snapshot = { ...this.snapshot, version: Number(request.expectedVersion) + 1 };
+
 			return true;
 		}
 
@@ -172,6 +174,7 @@ export class RemoteQueue {
 
 	private controlState(snapshot: QueueSnapshot): string {
 		const { positionSeconds: _position, updatedAt: _updatedAt, ...controls } = snapshot.state;
+
 		return JSON.stringify(controls);
 	}
 

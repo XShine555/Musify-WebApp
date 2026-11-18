@@ -23,6 +23,7 @@
 	import type { PageProps } from '#route-types/(app)/music';
 
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -68,7 +69,7 @@
 	}
 
 	function openUpload() {
-		void goto(themeHref('/upload', resolveTheme(page.url)));
+		void goto(resolveHref(themeHref('/upload', resolveTheme(page.url))));
 	}
 
 	function canPlay(track: ManagedTrack) {
@@ -87,10 +88,12 @@
 		if (!(event.target instanceof Element) || event.target.closest('button, input, a')) {
 			return;
 		}
+
 		const row = event.target.closest<HTMLElement>('.mobile-song-row');
 		if (!row || row.dataset.playbackAvailable !== 'true') {
 			return;
 		}
+
 		const track = data.music.tracks.find((candidate) => candidate.id === row.dataset.trackId);
 		if (track) {
 			playTrack(track);
@@ -101,14 +104,17 @@
 		if (event.key !== 'Enter' && event.key !== ' ') {
 			return;
 		}
+
 		const row = document.activeElement;
 		if (!(row instanceof HTMLElement) || !row.matches('.mobile-song-row')) {
 			return;
 		}
+
 		const track = data.music.tracks.find((candidate) => candidate.id === row.dataset.trackId);
 		if (!track || !canPlay(track)) {
 			return;
 		}
+
 		event.preventDefault();
 		playTrack(track);
 	}
@@ -183,7 +189,7 @@
 				</div>
 				<div class="mobile-songs">
 					{#each data.music.tracks as track (track.id)}
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 						<div
 							class="mobile-song-row"
 							role="group"

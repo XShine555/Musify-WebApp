@@ -38,6 +38,7 @@
 	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { MusicContextMenuAction, MusicContextMenuItem } from '#lib/types/music-interaction';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 	let { data, children }: LayoutProps = $props();
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || navigation.shallow) {
@@ -65,6 +66,7 @@
 	$effect(() => {
 		const identity = playbackIdentity;
 		const isIllustrative = identity === 'illustrative';
+
 		return untrack(() => {
 			const initialPlayback = data.illustrativePlayback;
 			const cleanup = playback.mount(
@@ -79,6 +81,7 @@
 					initialPlayback.positionSeconds
 				);
 			}
+
 			return cleanup;
 		});
 	});
@@ -230,6 +233,7 @@
 			const index =
 				(snapshot.currentIndex + offset + snapshot.queue.length) % snapshot.queue.length;
 			playback.controller?.prepareQueue(snapshot.queue, index);
+
 			return;
 		}
 
@@ -253,10 +257,13 @@
 			window.location.assign(
 				'/auth/login?returnTo=' + encodeURIComponent(page.url.pathname + page.url.search)
 			);
+
 			return;
 		}
+
 		if (item.kind === 'playlist' && (action === 'play-next' || action === 'queue')) {
 			void queueContextPlaylist(item, action === 'play-next' ? 'next' : 'end');
+
 			return;
 		}
 
@@ -265,19 +272,28 @@
 			const entries = snapshot?.entryIds ?? [];
 			if (action === 'play') {
 				void playback.controller?.select(entries.indexOf(entryId));
+
 				return;
 			}
+
 			if (action === 'play-next') {
 				const nextEntryId = entries[(snapshot?.currentIndex ?? -1) + 1];
-				if (nextEntryId) playback.controller?.moveEntry(entryId, nextEntryId);
+				if (nextEntryId) {
+					playback.controller?.moveEntry(entryId, nextEntryId);
+				}
+
 				return;
 			}
+
 			if (action === 'queue') {
 				playback.controller?.moveEntry(entryId, null);
+
 				return;
 			}
+
 			if (action === 'remove-from-queue') {
 				playback.controller?.removeEntry(entryId);
+
 				return;
 			}
 		}
@@ -307,6 +323,7 @@
 			) {
 				void removeContextTrackFromPlaylist(item.playlistId, item.track);
 			}
+
 			return;
 		}
 
@@ -323,6 +340,7 @@
 			} else if (action === 'queue') {
 				playback.controller?.addToQueue(item.tracks);
 			}
+
 			return;
 		}
 
@@ -369,6 +387,7 @@
 			} else {
 				playlistMutations.complete('remove', playlistId, track.id);
 			}
+
 			contextMenuMessage =
 				failure instanceof Error
 					? failure.message
@@ -404,10 +423,12 @@
 		if (!target || playlistDeletionBusy || playlistDeletionUncertain || data.isIllustrative) {
 			return;
 		}
+
 		if (!playlistMutations.begin('delete', target.id)) {
 			const status = playlistMutations.status('delete', target.id);
 			playlistDeletionBusy = status === 'pending';
 			playlistDeletionUncertain = status === 'uncertain';
+
 			return;
 		}
 
@@ -428,9 +449,11 @@
 			} else {
 				playlistMutations.complete('delete', target.id);
 			}
+
 			playlistDeletionErrorMessage =
 				failure instanceof Error ? failure.message : 'The playlist could not be deleted.';
 			playlistDeletionBusy = false;
+
 			return;
 		}
 
@@ -438,7 +461,7 @@
 		playlistDeletionBusy = false;
 		playlistDeletionTarget = null;
 		if (page.params.id === target.id && page.url.pathname.startsWith('/playlists/')) {
-			await goto(themeHref('/library', theme), { invalidateAll: true });
+			await goto(resolveHref(themeHref('/library', theme)), { invalidateAll: true });
 		} else {
 			await invalidate('app:playlists');
 		}
@@ -557,7 +580,7 @@
 			showSearchOnMobile={isCreatedSongs}
 			searchQuery={page.url.searchParams.get('query') ?? ''}
 			onSearch={(query) => {
-				void goto(`/search?${new URLSearchParams({ query, theme })}`);
+				void goto(resolveHref(`/search?${new URLSearchParams({ query, theme })}`));
 			}}
 			pendingActions
 			onNotifications={() => {}}

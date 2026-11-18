@@ -26,7 +26,9 @@
 	class="backdrop"
 	role="presentation"
 	onclick={(event) => {
-		if (event.target === event.currentTarget && !isBusy) onClose();
+		if (event.target === event.currentTarget && !isBusy) {
+			onClose();
+		}
 	}}
 >
 	<div

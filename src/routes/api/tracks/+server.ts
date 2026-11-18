@@ -10,5 +10,6 @@ export const GET: RequestHandler = async ({ locals, url, fetch }) => {
 			query: { pageNumber: page, pageSize: 24, name: url.searchParams.get('q') || undefined }
 		}
 	});
+
 	return json(unwrapApiResponse(result), { headers: { 'Cache-Control': 'private, no-store' } });
 };

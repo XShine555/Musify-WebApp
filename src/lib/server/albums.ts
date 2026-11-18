@@ -22,6 +22,7 @@ export async function loadUserAlbums(api: ApiClient, userId: string, ownerName: 
 		if (albums.some((album) => album.ownerUserId !== userId)) {
 			throw new Error('Unexpected album owner.');
 		}
+
 		return albums.map((album) => toAlbumCard(album, ownerName));
 	} catch {
 		error(502, 'Musify returned invalid owned albums.');
@@ -32,6 +33,7 @@ export async function reserveAlbumCover(api: ApiClient, value: unknown) {
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid album cover request.');
 	}
+
 	const body = value as { fileType: string; contentType: string; expectedSizeBytes: number };
 	try {
 		const description = describePlaylistCover({
@@ -44,6 +46,7 @@ export async function reserveAlbumCover(api: ApiClient, value: unknown) {
 	} catch {
 		error(400, 'Choose a JPEG or PNG cover of up to 10 MB.');
 	}
+
 	const result = unwrapApiResponse(
 		await api.POST('/albums/upload-picture', {
 			body: {
@@ -71,6 +74,7 @@ export async function reserveAlbumCover(api: ApiClient, value: unknown) {
 	} catch {
 		error(502, 'Musify returned an invalid album cover reservation.');
 	}
+
 	return {
 		intentId: result.intentId,
 		uploadUrl: result.uploadUrl,
@@ -83,6 +87,7 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid album request.');
 	}
+
 	const request = value as {
 		title: string;
 		description: string | null;
@@ -102,6 +107,7 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	) {
 		error(400, 'Invalid album details or songs.');
 	}
+
 	const ownedTracks = await loadUserMusic(api, userId);
 	if (
 		request.trackIds.some(
@@ -110,6 +116,7 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	) {
 		error(403, 'Only your completed uploaded songs can be added.');
 	}
+
 	const response = unwrapApiResponse(
 		await api.POST('/albums', {
 			body: {
@@ -124,6 +131,7 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	if (!isUploadIntentId(response?.id) || response.ownerUserId !== userId) {
 		error(502, 'Musify returned an invalid created album.');
 	}
+
 	const failedTrackIds: string[] = [];
 	for (const trackId of request.trackIds) {
 		try {
@@ -139,5 +147,6 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 			failedTrackIds.push(trackId);
 		}
 	}
+
 	return { albumId: response.id, failedTrackIds };
 }

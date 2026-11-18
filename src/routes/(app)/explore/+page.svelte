@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import type { PageProps } from '#route-types/(app)/explore';
 
@@ -7,10 +8,11 @@
 	const theme = $derived(page.url.searchParams.get('theme'));
 
 	function genreHref(genre: string) {
-		const parameters = new URLSearchParams({ genre, category: 'songs' });
+		const parameters = new SvelteURLSearchParams({ genre, category: 'songs' });
 		if (theme === 'light') {
 			parameters.set('theme', theme);
 		}
+
 		return '/search?' + parameters;
 	}
 </script>

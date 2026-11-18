@@ -12,6 +12,7 @@
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	import type { PageProps } from '#route-types/(app)/upload';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
@@ -24,6 +25,7 @@
 
 	$effect(() => {
 		heading.subtitle = 'Review your files before continuing.';
+
 		return () => {
 			heading.subtitle = null;
 		};
@@ -68,6 +70,7 @@
 		} catch (failure) {
 			window.alert(failure instanceof Error ? failure.message : 'Invalid audio file.');
 		}
+
 		fileInput.value = '';
 	}
 
@@ -80,7 +83,7 @@
 	}
 
 	function returnToMusic() {
-		void goto(themeHref('/music', resolveTheme(page.url)));
+		void goto(resolveHref(themeHref('/music', resolveTheme(page.url))));
 	}
 </script>
 

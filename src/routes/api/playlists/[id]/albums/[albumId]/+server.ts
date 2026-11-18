@@ -10,9 +10,11 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 	if (!locals.user) {
 		error(401, 'Sign in to manage playlists.');
 	}
+
 	if (request.headers.get('origin') !== url.origin) {
 		error(403, 'Invalid request origin.');
 	}
+
 	if (!isUploadIntentId(params.id) || !isUploadIntentId(params.albumId)) {
 		error(404, 'Playlist or album not found.');
 	}

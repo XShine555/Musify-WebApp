@@ -13,9 +13,13 @@ function createApiClient(options: { fetch: typeof fetch; accessToken?: string | 
 }
 
 export const GET: RequestHandler = async ({ locals, fetch }) => {
-	if (!locals.user) error(401, 'Sign in to use the playback queue.');
+	if (!locals.user) {
+		error(401, 'Sign in to use the playback queue.');
+	}
+
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const result = await api.GET('/PlayBack/Queue', { cache: 'no-store' });
+
 	return json(result.data ?? result.error, {
 		status: result.response.status,
 		headers: { 'Cache-Control': 'private, no-store' }
@@ -26,6 +30,7 @@ export const POST: RequestHandler = async ({ locals, fetch, request, url }) => {
 	if (!locals.user) {
 		error(401, 'Sign in to use the playback queue.');
 	}
+
 	if (request.headers.get('origin') !== url.origin) {
 		error(403, 'The request origin is invalid.');
 	}
@@ -39,6 +44,7 @@ export const POST: RequestHandler = async ({ locals, fetch, request, url }) => {
 	if (result.response.status === 204) {
 		return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
 	}
+
 	return json(result.data ?? result.error, {
 		status: result.response.status,
 		headers: { 'Cache-Control': 'private, no-store' }

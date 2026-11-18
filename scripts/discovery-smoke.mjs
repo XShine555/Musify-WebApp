@@ -41,6 +41,7 @@ const api = createServer(async (request, response) => {
 	for await (const chunk of request) {
 		body += chunk;
 	}
+
 	requests.push({
 		path: url.pathname,
 		method: request.method,
@@ -53,22 +54,29 @@ const api = createServer(async (request, response) => {
 		response.writeHead(status, { 'Content-Type': 'application/json' });
 		response.end(JSON.stringify(value));
 	};
+
 	if (url.pathname === '/storage') {
 		response.setHeader('Access-Control-Allow-Origin', '*');
 		response.setHeader('Access-Control-Allow-Methods', 'PUT, OPTIONS');
 		response.setHeader('Access-Control-Allow-Headers', 'content-type, if-none-match');
 		response.writeHead(200);
 		response.end();
+
 		return;
 	}
+
 	if (request.headers.authorization !== 'Bearer discovery-private-token') {
 		send({}, 401);
+
 		return;
 	}
+
 	if (url.pathname === '/genres') {
 		send([{ genre: 'Indie', trackCount: 1 }]);
+
 		return;
 	}
+
 	if (url.pathname.startsWith('/tracks/users/')) {
 		send(
 			page(
@@ -81,12 +89,16 @@ const api = createServer(async (request, response) => {
 					: [{ ...track, ownerUserId: '43', title: 'Creator song' }]
 			)
 		);
+
 		return;
 	}
+
 	if (url.pathname === '/tracks') {
 		send(page([{ track }]));
+
 		return;
 	}
+
 	if (url.pathname.endsWith('/profile')) {
 		send({
 			id: '43',
@@ -95,34 +107,48 @@ const api = createServer(async (request, response) => {
 			followingCount: 4,
 			isFollowing: following
 		});
+
 		return;
 	}
+
 	if (url.pathname.endsWith('/follow')) {
 		following = request.method === 'POST';
 		response.writeHead(204);
 		response.end();
+
 		return;
 	}
+
 	if (url.pathname === '/users/43') {
 		send({ id: '43', name: 'Actual creator' });
+
 		return;
 	}
+
 	if (url.pathname === '/users') {
 		send(page([{ id: '43', name: 'Actual creator' }]));
+
 		return;
 	}
+
 	if (url.pathname.startsWith('/playlists/users/')) {
 		send(page([]));
+
 		return;
 	}
+
 	if (url.pathname === '/playlists') {
 		send(page([{ name: 'Secret playlist', visibility: 'Private' }]));
+
 		return;
 	}
+
 	if (url.pathname.startsWith('/albums/users/')) {
 		send(page(created && url.pathname.endsWith('/42') ? [album] : []));
+
 		return;
 	}
+
 	if (url.pathname === '/albums/upload-picture') {
 		const port = api.address().port;
 		send({
@@ -132,28 +158,38 @@ const api = createServer(async (request, response) => {
 			contentType: 'image/png',
 			expiresInSeconds: 60
 		});
+
 		return;
 	}
+
 	if (url.pathname === '/albums' && request.method === 'POST') {
 		created = true;
 		album.title = JSON.parse(body).title;
 		send(album, 201);
+
 		return;
 	}
+
 	if (url.pathname === '/albums') {
 		send(page(created ? [{ album }] : []));
+
 		return;
 	}
+
 	if (url.pathname.startsWith('/albums/') && request.method === 'POST') {
 		album.trackCount += 1;
 		response.writeHead(204);
 		response.end();
+
 		return;
 	}
+
 	if (url.pathname === '/likes') {
 		send(page([]));
+
 		return;
 	}
+
 	send({}, 404);
 });
 api.listen(0, '127.0.0.1');
@@ -206,16 +242,20 @@ try {
 		if (server.exitCode !== null) {
 			throw new Error(output);
 		}
+
 		try {
 			ready = (await fetch(origin + '/health')).ok;
 		} catch {
 			/* Startup has not completed yet. */
 		}
+
 		if (ready) {
 			break;
 		}
+
 		await new Promise((resolve) => setTimeout(resolve, 100));
 	}
+
 	assert.ok(ready, output);
 	for (const path of ['/explore', '/albums', '/albums/create', '/user/43', '/search?query=own']) {
 		const response = await fetch(origin + path, { headers });
@@ -233,6 +273,7 @@ try {
 			assert.ok(!html.includes('Foreign song'));
 		}
 	}
+
 	for (const path of ['/api/albums', '/api/albums/upload-picture']) {
 		assert.equal(
 			(
@@ -255,6 +296,7 @@ try {
 			401
 		);
 	}
+
 	const creation = await fetch(origin + '/api/albums', {
 		method: 'POST',
 		headers,
@@ -349,6 +391,7 @@ try {
 				await tab.getByRole('link', { name: 'Back to profile' }).click();
 				await tab.getByRole('heading', { name: 'Actual creator' }).waitFor();
 			}
+
 			assert.deepEqual(errors, []);
 			assert.ok(
 				requests

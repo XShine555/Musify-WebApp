@@ -109,6 +109,7 @@ function isTrackSearchItem(value: unknown): value is TrackSearchItem {
 	}
 
 	const track = value.track;
+
 	return (
 		typeof track.id === 'string' &&
 		typeof track.title === 'string' &&
@@ -126,6 +127,7 @@ function isNonnegativeInteger(value: unknown): boolean {
 	if (typeof value !== 'number' && typeof value !== 'string') {
 		return false;
 	}
+
 	if (typeof value === 'string' && !/^\d+$/.test(value)) {
 		return false;
 	}

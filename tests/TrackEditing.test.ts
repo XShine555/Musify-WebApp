@@ -22,6 +22,7 @@ describe('saveTrackDraft', () => {
 		const request: typeof fetch = async (input, init) => {
 			const httpRequest = new Request(new URL(String(input), 'http://localhost'), init);
 			requests.push(httpRequest);
+
 			return Response.json({ id: trackId });
 		};
 
@@ -58,11 +59,14 @@ describe('saveTrackDraft', () => {
 					uploadUrl: 'https://storage.example/upload?X-Amz-SignedHeaders=content-type'
 				});
 			}
+
 			if (httpRequest.url.startsWith('https://storage.example/')) {
 				return new Response(null, { status: 200 });
 			}
+
 			return Response.json({ id: trackId });
 		};
+
 		const cover = new File(['cover'], 'cover.png', { type: 'image/png' });
 
 		await saveTrackDraft({

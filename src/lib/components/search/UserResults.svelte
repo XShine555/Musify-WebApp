@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { themeHref } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let {
 		users,
@@ -9,7 +10,8 @@
 </script>
 
 <div class="users">
-	{#each users as user (user.id)}<a href={themeHref(`/user/${encodeURIComponent(user.id)}`, theme)}
+	{#each users as user (user.id)}<a
+			href={resolveHref(themeHref(`/user/${encodeURIComponent(user.id)}`, theme))}
 			><span class="avatar" aria-hidden="true"></span><span class="details"
 				><span class="name">{user.name}</span><span class="subtitle">{user.subtitle}</span></span
 			></a

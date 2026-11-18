@@ -39,7 +39,9 @@ class TestEvents {
 		TestEvents.clients.delete(this);
 	}
 	static broadcast(snapshot: QueueSnapshot, recipients: Iterable<TestEvents> = this.clients) {
-		for (const client of recipients) client.onmessage?.({ data: JSON.stringify(snapshot) });
+		for (const client of recipients) {
+			client.onmessage?.({ data: JSON.stringify(snapshot) });
+		}
 	}
 	static broadcastDevices(devices: unknown) {
 		for (const client of this.clients) {
@@ -85,16 +87,23 @@ class SharedQueue {
 	fetcher: typeof fetch = async (input, init) => {
 		if (String(input).endsWith('/stream')) {
 			this.streams++;
+
 			return Response.json({
 				manifestUrl: 'https://media.example/audio.m4a',
 				ticket: 'test-ticket',
 				expiresInSeconds: 3600
 			});
 		}
-		if (!init?.body) return Response.json(this.snapshot);
+
+		if (!init?.body) {
+			return Response.json(this.snapshot);
+		}
+
 		const command = JSON.parse(String(init.body));
-		if (Number(command.expectedVersion) !== Number(this.snapshot.version))
+		if (Number(command.expectedVersion) !== Number(this.snapshot.version)) {
 			return new Response(null, { status: 409 });
+		}
+
 		const op: QueueOperation = command.operation;
 		this.operations.push(op);
 		const state = structuredClone(this.snapshot.state);
@@ -106,6 +115,7 @@ class SharedQueue {
 			case 'Transfer':
 				if (!this.onlineDeviceIds.has(op.targetDeviceId)) {
 					this.operations.pop();
+
 					return new Response(null, { status: 409 });
 				}
 
@@ -129,24 +139,32 @@ class SharedQueue {
 				break;
 			case 'Settings':
 				for (const change of op.changes) {
-					if (change.type === 'Repeat') state.repeat = change.repeat;
-					else state.shuffle = change.shuffle;
+					if (change.type === 'Repeat') {
+						state.repeat = change.repeat;
+					} else {
+						state.shuffle = change.shuffle;
+					}
 				}
+
 				break;
 			case 'Next': {
-				const i = state.items!.findIndex((e) => e.id === state.currentEntryId);
-				state.currentEntryId = state.items![Math.min(i + 1, state.items!.length - 1)].id;
+				const items = requireValue(state.items, 'queue items');
+				const i = items.findIndex((e) => e.id === state.currentEntryId);
+				state.currentEntryId = items[Math.min(i + 1, items.length - 1)].id;
 				state.positionSeconds = 0;
 				state.positionRevision = Number(state.positionRevision) + 1;
 				break;
 			}
+
 			case 'Previous': {
-				const i = state.items!.findIndex((e) => e.id === state.currentEntryId);
-				state.currentEntryId = state.items![Math.max(i - 1, 0)].id;
+				const items = requireValue(state.items, 'queue items');
+				const i = items.findIndex((e) => e.id === state.currentEntryId);
+				state.currentEntryId = items[Math.max(i - 1, 0)].id;
 				state.positionSeconds = 0;
 				state.positionRevision = Number(state.positionRevision) + 1;
 				break;
 			}
+
 			case 'Select':
 				state.currentEntryId = op.entryId;
 				state.positionSeconds = 0;
@@ -156,24 +174,33 @@ class SharedQueue {
 				state.positionSeconds = 0;
 				state.positionRevision = Number(state.positionRevision) + 1;
 				break;
-			case 'Clear':
-				state.items = state.items!.slice(
-					0,
-					state.items!.findIndex((e) => e.id === state.currentEntryId) + 1
-				);
+			case 'Clear': {
+				const items = requireValue(state.items, 'queue items');
+				state.items = items.slice(0, items.findIndex((e) => e.id === state.currentEntryId) + 1);
 				break;
+			}
+
 			case 'Remove':
-				state.items = state.items!.filter((e) => e.id !== op.entryId);
+				state.items = requireValue(state.items, 'queue items').filter((e) => e.id !== op.entryId);
 				break;
 			case 'MoveToEnd': {
-				const item = state.items!.find((e) => e.id === op.entryId)!;
-				state.items = state.items!.filter((e) => e.id !== op.entryId);
+				const items = requireValue(state.items, 'queue items');
+				const item = requireValue(
+					items.find((e) => e.id === op.entryId),
+					'queue entry'
+				);
+				state.items = items.filter((e) => e.id !== op.entryId);
 				state.items.push(item);
 				break;
 			}
+
 			case 'Move': {
-				const item = state.items!.find((e) => e.id === op.entryId)!;
-				state.items = state.items!.filter((e) => e.id !== op.entryId);
+				const items = requireValue(state.items, 'queue items');
+				const item = requireValue(
+					items.find((e) => e.id === op.entryId),
+					'queue entry'
+				);
+				state.items = items.filter((e) => e.id !== op.entryId);
 				state.items.splice(
 					state.items.findIndex((e) => e.id === op.beforeEntryId),
 					0,
@@ -181,14 +208,17 @@ class SharedQueue {
 				);
 				break;
 			}
+
 			default:
 				throw new Error('Unexpected test operation.');
 		}
+
 		this.snapshot = { ...this.snapshot, version: Number(this.snapshot.version) + 1, state };
 		const snapshot = structuredClone(this.snapshot);
 		// Capture the recipients now so a late timer cannot leak into a later test's clients.
 		const recipients = [...TestEvents.clients];
 		setTimeout(() => TestEvents.broadcast(snapshot, recipients), 0);
+
 		return Response.json(snapshot);
 	};
 	async client() {
@@ -197,14 +227,26 @@ class SharedQueue {
 		let latest: PlaybackState | undefined;
 		player.subscribe((state) => (latest = state));
 		await vi.waitFor(() => expect(latest?.currentIndex).toBe(0));
+
 		return {
 			audio,
 			player,
 			get state() {
-				return latest!;
+				return requireValue(latest, 'latest playback state');
+			},
+			get deviceId() {
+				return requireValue(latest?.thisDeviceId, 'device id');
 			}
 		};
 	}
+}
+
+function requireValue<T>(value: T | null | undefined, description: string): T {
+	if (value === null || value === undefined) {
+		throw new Error(`The test double has no ${description}.`);
+	}
+
+	return value;
 }
 
 async function setup() {
@@ -214,7 +256,8 @@ async function setup() {
 	await owner.player.resume();
 	await vi.waitFor(() => expect(owner.audio.paused).toBe(false));
 	const remote = await server.client();
-	server.onlineDeviceIds = new Set([owner.state.thisDeviceId!, remote.state.thisDeviceId!]);
+	server.onlineDeviceIds = new Set([owner.deviceId, remote.deviceId]);
+
 	return {
 		server,
 		owner,
@@ -304,7 +347,7 @@ describe('Playback controls across tabs and SSE', () => {
 			expect(c.remote.state.isPlaying).toBe(true);
 			expect(c.remote.audio.src).toBe('');
 
-			await c.remote.player.transferPlayback(c.remote.state.thisDeviceId!);
+			await c.remote.player.transferPlayback(c.remote.deviceId);
 
 			await vi.waitFor(() => expect(c.remote.audio.paused).toBe(false));
 			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
@@ -351,7 +394,7 @@ describe('Playback controls across tabs and SSE', () => {
 			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(true));
 			const streams = c.server.streams;
 
-			await c.remote.player.transferPlayback(c.remote.state.thisDeviceId!);
+			await c.remote.player.transferPlayback(c.remote.deviceId);
 
 			await vi.waitFor(() =>
 				expect(c.remote.state.activeDeviceId).toBe(c.remote.state.thisDeviceId)
@@ -388,7 +431,7 @@ describe('Playback controls across tabs and SSE', () => {
 	it('does not send a transfer for the device that already owns playback', async () => {
 		const c = await setup();
 		try {
-			await c.owner.player.transferPlayback(c.owner.state.thisDeviceId!);
+			await c.owner.player.transferPlayback(c.owner.deviceId);
 
 			expect(c.server.operations.filter((op) => op.type === 'Transfer')).toHaveLength(0);
 		} finally {
@@ -416,7 +459,7 @@ describe('Playback controls across tabs and SSE', () => {
 				throw new DOMException('Autoplay was blocked.', 'NotAllowedError');
 			};
 
-			await c.remote.player.transferPlayback(c.remote.state.thisDeviceId!);
+			await c.remote.player.transferPlayback(c.remote.deviceId);
 
 			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
 			expect(c.server.snapshot.state.activeDeviceId).toBe(c.remote.state.thisDeviceId);
@@ -431,8 +474,8 @@ describe('Playback controls across tabs and SSE', () => {
 		const c = await setup();
 		try {
 			const devices = [
-				{ id: c.owner.state.thisDeviceId!, name: 'Owner', type: 'Web', isActive: true },
-				{ id: c.remote.state.thisDeviceId!, name: 'Remote', type: 'Web', isActive: false }
+				{ id: c.owner.deviceId, name: 'Owner', type: 'Web', isActive: true },
+				{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }
 			];
 
 			TestEvents.broadcastDevices(devices);
@@ -450,7 +493,7 @@ describe('Playback controls across tabs and SSE', () => {
 		const c = await setup();
 		try {
 			TestEvents.broadcastDevices([
-				{ id: c.remote.state.thisDeviceId!, name: 'Remote', type: 'Web', isActive: false }
+				{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }
 			]);
 			await vi.waitFor(() => expect(c.remote.state.devices).toHaveLength(1));
 			c.remote.player.pause();
@@ -470,8 +513,8 @@ describe('Playback controls across tabs and SSE', () => {
 		const c = await setup();
 		try {
 			TestEvents.broadcastDevices([
-				{ id: c.owner.state.thisDeviceId!, name: 'Owner', type: 'Web', isActive: true },
-				{ id: c.remote.state.thisDeviceId!, name: 'Remote', type: 'Web', isActive: false }
+				{ id: c.owner.deviceId, name: 'Owner', type: 'Web', isActive: true },
+				{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }
 			]);
 			await vi.waitFor(() => expect(c.remote.state.devices).toHaveLength(2));
 			c.remote.player.pause();

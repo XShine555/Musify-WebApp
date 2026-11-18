@@ -11,6 +11,7 @@
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const isNoLoginPreview = $derived(
@@ -76,7 +77,7 @@
 				collections={data.home.mixes}
 				variant="mixes"
 				onSelect={(mixId) => {
-					void goto(themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme));
+					void goto(resolveHref(themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme)));
 				}}
 			/>
 
@@ -84,7 +85,7 @@
 				collections={data.home.playlists}
 				variant="playlists"
 				onSelect={(playlistId) => {
-					void goto(themeHref(`/playlists/${encodeURIComponent(playlistId)}`, theme));
+					void goto(resolveHref(themeHref(`/playlists/${encodeURIComponent(playlistId)}`, theme)));
 				}}
 			/>
 		{:else}

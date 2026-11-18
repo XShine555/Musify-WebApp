@@ -57,12 +57,14 @@
 		if (isSaving || isIllustrative || !hasRequiredMetadata) {
 			return;
 		}
+
 		isSaving = true;
 		failure = '';
 		try {
 			if (!genres.every(isGenre)) {
 				throw new Error('Select valid genres.');
 			}
+
 			await saveTrackDraft({
 				request: fetch,
 				track,
@@ -158,10 +160,11 @@
 							if (genre && !genres.includes(genre)) {
 								genres = [...genres, genre];
 							}
+
 							event.currentTarget.value = '';
 						}}
 						><option value="">+ Add</option
-						>{#each availableGenres.filter((option) => !genres.includes(option.genre)) as option}<option
+						>{#each availableGenres.filter((option) => !genres.includes(option.genre)) as option (option.genre)}<option
 								value={option.genre}>{option.genre}</option
 							>{/each}</select
 					>

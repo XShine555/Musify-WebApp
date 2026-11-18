@@ -10,6 +10,7 @@
 		const usePointerInput = () => {
 			document.documentElement.dataset.inputModality = 'pointer';
 		};
+
 		const useKeyboardInput = (event: KeyboardEvent) => {
 			if (event.key === 'Tab') {
 				delete document.documentElement.dataset.inputModality;

@@ -94,6 +94,7 @@ export abstract class PlaybackController {
 				this.audio.pause();
 				this.audio.currentTime = this.previewDurationSeconds;
 			}
+
 			this.update({ positionSeconds: this.audio.currentTime });
 		});
 		this.listen('durationchange', () => {
@@ -229,8 +230,10 @@ export abstract class PlaybackController {
 				return;
 			}
 
+			const previewDurationSeconds = stream.previewDurationSeconds ?? null;
+
 			this.previewDurationSeconds =
-				stream.previewDurationSeconds == null ? null : Number(stream.previewDurationSeconds);
+				previewDurationSeconds === null ? null : Number(previewDurationSeconds);
 			this.update({
 				durationSeconds: Math.min(track.durationSeconds, this.previewDurationSeconds ?? Infinity)
 			});
@@ -238,6 +241,7 @@ export abstract class PlaybackController {
 			if (positionSeconds > 0) {
 				this.audio.currentTime = positionSeconds;
 			}
+
 			this.listens.begin(this.tracksListening ? (stream.listenId ?? null) : null);
 			failure = 'playback';
 			await this.audio.play();
@@ -274,6 +278,7 @@ export abstract class PlaybackController {
 				this.state.currentIndex,
 				this.state.positionSeconds
 			);
+
 			return;
 		}
 
@@ -365,6 +370,7 @@ export abstract class PlaybackController {
 					null
 			};
 		}
+
 		this.state = Object.freeze({ ...this.state, ...changes });
 
 		for (const callback of this.subscribers) {

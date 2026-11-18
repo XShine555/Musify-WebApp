@@ -101,6 +101,7 @@
 		if (event.key === 'Escape' && isOpen) {
 			event.preventDefault();
 			closeMenu(true);
+
 			return;
 		}
 
@@ -108,6 +109,7 @@
 			event.preventDefault();
 			if (!isOpen) {
 				openMenu(true);
+
 				return;
 			}
 
@@ -119,11 +121,13 @@
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			closeMenu(true);
+
 			return;
 		}
 
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			moveActiveOption(event, event.key === 'ArrowDown' ? 1 : -1);
+
 			return;
 		}
 
@@ -132,6 +136,7 @@
 			const startIndex = event.key === 'Home' ? 0 : options.length - 1;
 			const direction = event.key === 'Home' ? 1 : -1;
 			void focusOption(findEnabledOption(startIndex, direction));
+
 			return;
 		}
 
@@ -148,6 +153,7 @@
 		} else {
 			value = option.value;
 		}
+
 		closeMenu(true);
 	}
 

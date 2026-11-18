@@ -8,6 +8,7 @@ import { createSessionCodec, SESSION_COOKIE } from '#lib/server/session';
 function appFetch(input, options = {}) {
 	const headers = new Headers(options.headers);
 	headers.set('x-forwarded-proto', 'http');
+
 	return fetch(input, { ...options, headers });
 }
 
@@ -17,6 +18,7 @@ async function availablePort() {
 	await once(socket, 'listening');
 	const port = socket.address().port;
 	await new Promise((resolve) => socket.close(resolve));
+
 	return port;
 }
 
@@ -51,12 +53,18 @@ async function withApp(settings, run) {
 			if (server.exitCode !== null) {
 				throw new Error(`The server exited: ${output}`);
 			}
+
 			try {
 				ready = (await appFetch(`${origin}/health`)).ok;
 			} catch {}
-			if (ready) break;
+
+			if (ready) {
+				break;
+			}
+
 			await new Promise((resolve) => setTimeout(resolve, 100));
 		}
+
 		assert.ok(ready, `The server did not start: ${output}`);
 		await run(origin);
 	} finally {
@@ -92,6 +100,7 @@ await withApp({ HOME_LAYOUT_PREVIEW: 'true' }, async (origin) => {
 			401
 		);
 	}
+
 	for (const operation of ['reserve', 'confirm']) {
 		assert.equal(
 			(
@@ -103,6 +112,7 @@ await withApp({ HOME_LAYOUT_PREVIEW: 'true' }, async (origin) => {
 			401
 		);
 	}
+
 	assert.equal((await appFetch(`${origin}/api/playlists/playlist-one/tracks`)).status, 503);
 	assert.equal(
 		(
@@ -279,13 +289,17 @@ const api = createServer((request, response) => {
 				]
 			})
 		);
+
 		return;
 	}
+
 	if (requestUrl.pathname === '/users/42') {
 		response.setHeader('Content-Type', 'application/json');
 		response.end(JSON.stringify({ id: '42', name: 'Actual creator' }));
+
 		return;
 	}
+
 	if (
 		request.method === 'DELETE' &&
 		requestUrl.pathname ===
@@ -293,8 +307,10 @@ const api = createServer((request, response) => {
 	) {
 		response.writeHead(204);
 		response.end();
+
 		return;
 	}
+
 	if (requestUrl.pathname === '/playlists/users/42') {
 		response.setHeader('Content-Type', 'application/json');
 		response.end(
@@ -305,20 +321,26 @@ const api = createServer((request, response) => {
 				items: [managedPlaylist]
 			})
 		);
+
 		return;
 	}
+
 	if (requestUrl.pathname === `/playlists/${managedPlaylistId}/tracks`) {
 		response.setHeader('Content-Type', 'application/json');
 		response.end(
 			JSON.stringify({ pageNumber: 1, hasNextPage: false, totalItemCount: 0, items: [] })
 		);
+
 		return;
 	}
+
 	if (requestUrl.pathname === `/playlists/${managedPlaylistId}` && request.method === 'GET') {
 		response.setHeader('Content-Type', 'application/json');
 		response.end(JSON.stringify(managedPlaylist));
+
 		return;
 	}
+
 	if (
 		(requestUrl.pathname === '/playlists' && request.method === 'POST') ||
 		(requestUrl.pathname === `/playlists/${managedPlaylistId}` && request.method === 'PUT')
@@ -340,12 +362,14 @@ const api = createServer((request, response) => {
 			response.setHeader('Content-Type', 'application/json');
 			response.end(JSON.stringify(managedPlaylist));
 		});
+
 		return;
 	}
 
 	if (requestUrl.pathname === '/genres/available') {
 		response.setHeader('Content-Type', 'application/json');
 		response.end(JSON.stringify([{ genre: 'Indie', incompatibleWith: [] }]));
+
 		return;
 	}
 
@@ -375,6 +399,7 @@ const api = createServer((request, response) => {
 				);
 			}
 		});
+
 		return;
 	}
 
@@ -401,6 +426,7 @@ const api = createServer((request, response) => {
 				]
 			})
 		);
+
 		return;
 	}
 
@@ -424,6 +450,7 @@ const api = createServer((request, response) => {
 				]
 			})
 		);
+
 		return;
 	}
 
@@ -437,6 +464,7 @@ const api = createServer((request, response) => {
 			response.setHeader('Content-Type', 'application/json');
 			response.end('false');
 		});
+
 		return;
 	}
 
@@ -451,6 +479,7 @@ const api = createServer((request, response) => {
 				'base64'
 			)
 		);
+
 		return;
 	}
 
@@ -461,18 +490,21 @@ const api = createServer((request, response) => {
 				{ id: 'first', title: 'Real API track', artist: 'API artist', duration: 120 }
 			])
 		);
+
 		return;
 	}
 
 	if (request.url.endsWith('/listening-stats')) {
 		response.setHeader('Content-Type', 'application/json');
 		response.end(JSON.stringify({ tracksThisWeek: 2, secondsThisWeek: 120, streakDays: 1 }));
+
 		return;
 	}
 
 	if (request.url === '/mixes') {
 		response.setHeader('Content-Type', 'application/json');
 		response.end('[]');
+
 		return;
 	}
 
@@ -487,6 +519,7 @@ const api = createServer((request, response) => {
 				previewDurationSeconds: request.headers.authorization ? null : 20
 			})
 		);
+
 		return;
 	}
 
@@ -500,6 +533,7 @@ const api = createServer((request, response) => {
 			response.writeHead(204);
 			response.end();
 		});
+
 		return;
 	}
 
@@ -535,6 +569,7 @@ try {
 			for (const path of ['/api/playback/queue', '/api/playback/events', '/api/likes']) {
 				assert.equal((await appFetch(origin + path)).status, 401);
 			}
+
 			assert.equal(requests.length, beforePrivateRequests);
 			requests.length = 0;
 			const authenticationPage = await (await appFetch(origin + '/auth')).text();
@@ -686,6 +721,7 @@ try {
 				assert.ok(!html.includes(session.accessToken));
 				assert.ok(!html.includes(session.idToken));
 			}
+
 			const uploadResponse = await appFetch(`${origin}/upload`, { headers: libraryHeaders });
 			assert.equal(uploadResponse.status, 200);
 			const uploadHtml = await uploadResponse.text();

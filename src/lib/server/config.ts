@@ -18,11 +18,16 @@ export function isAuthConfigured(): boolean {
 }
 
 function requireHttpUrl(value: string | undefined, name: string): string {
-	if (!value) error(503, `Falta configurar ${name} en el servidor.`);
+	if (!value) {
+		error(503, `Falta configurar ${name} en el servidor.`);
+	}
+
 	try {
 		const url = new URL(value);
-		if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+		if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
 			throw new Error();
+		}
+
 		return url.href;
 	} catch {
 		error(503, `La configuración ${name} no es una URL HTTP válida.`);
@@ -30,16 +35,22 @@ function requireHttpUrl(value: string | undefined, name: string): string {
 }
 
 export function getAuthSettings() {
-	if (!isAuthConfigured()) error(503, 'La conexión con Zitadel todavía no está configurada.');
+	const clientId = env.ZITADEL_CLIENT_ID;
+	const sessionSecret = env.SESSION_SECRET;
+
+	if (!isAuthConfigured() || !clientId || !sessionSecret) {
+		error(503, 'La conexión con Zitadel todavía no está configurada.');
+	}
+
 	return {
 		issuer: requireHttpUrl(env.ZITADEL_ISSUER, 'ZITADEL_ISSUER'),
-		clientId: env.ZITADEL_CLIENT_ID!,
+		clientId,
 		clientSecret: env.ZITADEL_CLIENT_SECRET || undefined,
 		redirectUri: requireHttpUrl(env.AUTH_REDIRECT_URI, 'AUTH_REDIRECT_URI'),
 		postLogoutUri: requireHttpUrl(env.AUTH_POST_LOGOUT_URI, 'AUTH_POST_LOGOUT_URI'),
 		scope: env.OIDC_SCOPE || 'openid profile email offline_access',
 		allowInsecureHttp: dev || env.AUTH_ALLOW_INSECURE_HTTP === 'true',
-		sessionSecret: env.SESSION_SECRET!
+		sessionSecret
 	};
 }
 

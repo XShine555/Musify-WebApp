@@ -9,7 +9,10 @@ import { createMixesLayoutFixture } from '#lib/server/home-layout-fixture';
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	const theme = resolveTheme(url);
 	const openFirstMix = (mixId?: string) => {
-		if (mixId) redirect(307, themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme));
+		if (mixId) {
+			redirect(307, themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme));
+		}
+
 		redirect(307, themeHref('/', theme));
 	};
 

@@ -37,6 +37,7 @@ export function getOidcConfig(): Promise<oidc.Configuration> {
 		discovery = undefined;
 		throw reason;
 	});
+
 	return discovery;
 }
 
@@ -46,7 +47,10 @@ export function toSessionUser(
 ): SessionUser {
 	const text = (key: string) => (typeof claims[key] === 'string' ? claims[key] : undefined);
 	const sub = text('sub') ?? fallback?.sub;
-	if (!sub) error(401, 'Zitadel no devolvió un identificador de usuario válido.');
+	if (!sub) {
+		error(401, 'Zitadel no devolvió un identificador de usuario válido.');
+	}
+
 	return {
 		sub,
 		name: text('name') ?? text('preferred_username') ?? fallback?.name ?? sub,
@@ -83,6 +87,7 @@ async function requestRefreshedSession(
 ): Promise<Session | null> {
 	try {
 		const tokens = await oidc.refreshTokenGrant(await getOidcConfig(), refreshToken);
+
 		return {
 			user: toSessionUser(tokens.claims() ?? {}, session.user),
 			accessToken: tokens.access_token,

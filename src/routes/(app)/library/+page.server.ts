@@ -7,6 +7,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!isLayoutPreviewEnabled()) {
 		requireUser(locals, url);
 	}
+
 	const layout = await parent();
+
 	return { library: layout.playlists };
 };

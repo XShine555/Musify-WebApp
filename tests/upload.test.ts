@@ -63,6 +63,7 @@ describe('Upload validation and server integration', () => {
 		]) {
 			expect(() => describeUploadFile(file, 'audio')).toThrow();
 		}
+
 		expect(() =>
 			readReservationRequest({
 				audioFileType: 'wav',
@@ -141,6 +142,7 @@ describe('Upload validation and server integration', () => {
 				if (request.method === 'GET') {
 					return Response.json(genres);
 				}
+
 				expect(await request.json()).toMatchObject({
 					title: 'Song',
 					tags: ['Indie'],
@@ -184,6 +186,7 @@ describe('Upload browser coordination', () => {
 			if (path === '/api/uploads/reserve') {
 				return Response.json(reservation);
 			}
+
 			if (path === '/api/uploads/confirm') {
 				return Response.json({ id: reservation.audioIntentId });
 			}
@@ -234,10 +237,13 @@ describe('Upload browser coordination', () => {
 			if (input === '/api/uploads/reserve') {
 				return Response.json(reservation);
 			}
+
 			if (input === '/api/uploads/confirm') {
 				submittedTitle = JSON.parse(String(options?.body)).title;
+
 				return Response.json({ id: reservation.audioIntentId });
 			}
+
 			return new Response();
 		}, genres);
 		const drafts = prepareDrafts(controller);
@@ -261,6 +267,7 @@ describe('Upload browser coordination', () => {
 			if (input === '/api/uploads/reserve') {
 				return Response.json(reservation);
 			}
+
 			if (input === '/api/uploads/confirm') {
 				confirmations += 1;
 				throw new Error('Response lost after commit.');
@@ -294,6 +301,7 @@ describe('Upload browser coordination', () => {
 		const preview = new UploadController(
 			async () => {
 				requests += 1;
+
 				return new Response();
 			},
 			genres,

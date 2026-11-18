@@ -91,6 +91,7 @@ export async function loadPlaylistDetails(
 	if (!isUploadIntentId(playlistId)) {
 		error(404, 'Playlist not found.');
 	}
+
 	const [response, ownedPlaylists, tracks] = await Promise.all([
 		api.GET('/playlists/{id}', { params: { path: { id: playlistId } }, cache: 'no-store' }),
 		userId ? loadOwnedPlaylists(api, userId) : Promise.resolve([]),
@@ -109,6 +110,7 @@ function readDetails(value: unknown) {
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid playlist details.');
 	}
+
 	const request = value as Partial<Playlist>;
 
 	if (
@@ -118,6 +120,7 @@ function readDetails(value: unknown) {
 	) {
 		error(400, 'Invalid playlist details.');
 	}
+
 	try {
 		validatePlaylistMetadata(request.name, request.description);
 	} catch (failure) {
@@ -154,6 +157,7 @@ function readMetadata(value: unknown) {
 
 export async function createPlaylist(api: ApiClient, value: unknown) {
 	const body = readMetadata(value);
+
 	return readPlaylist(unwrapApiResponse(await api.POST('/playlists', { body, cache: 'no-store' })));
 }
 
@@ -166,6 +170,7 @@ export async function changePlaylist(
 	if (!isUploadIntentId(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
+
 	const details = readDetails(value);
 	await requireOwnedPlaylist(api, userId, playlistId);
 
@@ -190,6 +195,7 @@ export async function changePlaylistImage(
 	if (!isUploadIntentId(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
+
 	const imageIntentId = readImageIntentId(value);
 	await requireOwnedPlaylist(api, userId, playlistId);
 
@@ -280,6 +286,7 @@ export async function reservePlaylistCover(api: ApiClient, value: unknown) {
 	if (!value || typeof value !== 'object') {
 		error(400, 'Invalid cover upload request.');
 	}
+
 	const request = value as {
 		fileType?: unknown;
 		contentType?: unknown;
@@ -292,6 +299,7 @@ export async function reservePlaylistCover(api: ApiClient, value: unknown) {
 	) {
 		error(400, 'Invalid cover upload description.');
 	}
+
 	try {
 		const description = describePlaylistCover({
 			name: `cover.${request.fileType}`,
@@ -306,6 +314,7 @@ export async function reservePlaylistCover(api: ApiClient, value: unknown) {
 	} catch {
 		error(400, 'Invalid cover upload description.');
 	}
+
 	const result = unwrapApiResponse(
 		await api.POST('/playlists/upload-picture', {
 			body: {
@@ -324,6 +333,7 @@ export async function reservePlaylistCover(api: ApiClient, value: unknown) {
 	) {
 		error(502, 'Musify returned an invalid playlist cover reservation.');
 	}
+
 	try {
 		const url = new URL(result.uploadUrl);
 		if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {

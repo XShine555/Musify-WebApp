@@ -80,6 +80,7 @@ describe('Playlist services', () => {
 			fetch: async (input) => {
 				const request = input as Request;
 				requests.push(request);
+
 				return request.method === 'DELETE'
 					? new Response(null, { status: 204 })
 					: Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
@@ -127,6 +128,7 @@ describe('Playlist services', () => {
 				if (url.pathname.includes('/users/')) {
 					expect(url.pathname).toBe(`/playlists/users/${subject}`);
 					const pageNumber = Number(url.searchParams.get('pageNumber'));
+
 					return Response.json({
 						pageNumber,
 						hasNextPage: pageNumber === 1,
@@ -139,6 +141,7 @@ describe('Playlist services', () => {
 						]
 					});
 				}
+
 				return Response.json({
 					totalItemCount: '17',
 					pageNumber: 1,
@@ -167,6 +170,7 @@ describe('Playlist services', () => {
 				const request = input as Request;
 				expect(request.method).toBe('POST');
 				expect(await request.json()).toEqual(metadata);
+
 				return Response.json(playlist);
 			}
 		});
@@ -185,6 +189,7 @@ describe('Playlist services', () => {
 				if (request.method === 'GET') {
 					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
 				}
+
 				updates += 1;
 				expect(request.method).toBe('PUT');
 				expect(new URL(request.url).pathname).toBe(`/playlists/${playlistId}`);
@@ -193,6 +198,7 @@ describe('Playlist services', () => {
 					description: metadata.description,
 					visibility: 'Public'
 				});
+
 				return Response.json({
 					...playlist,
 					name: metadata.name,
@@ -221,7 +227,9 @@ describe('Playlist services', () => {
 				if (request.method === 'GET') {
 					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
 				}
+
 				bodies.push(await request.json());
+
 				return Response.json({ ...playlist, description: null });
 			}
 		});
@@ -240,11 +248,13 @@ describe('Playlist services', () => {
 				if (request.method === 'GET') {
 					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
 				}
+
 				sent.push({
 					method: request.method,
 					path: new URL(request.url).pathname,
 					body: await request.json()
 				});
+
 				return Response.json(playlist);
 			}
 		});
@@ -272,6 +282,7 @@ describe('Playlist services', () => {
 			baseUrl: 'https://api.example',
 			fetch: async () => {
 				requests += 1;
+
 				return Response.json(playlist);
 			}
 		});
@@ -305,6 +316,7 @@ describe('Playlist browser saves', () => {
 					description: 'New description',
 					visibility: 'Public'
 				});
+
 				return Response.json(playlist);
 			},
 			original: playlist,
@@ -334,6 +346,7 @@ describe('Playlist browser saves', () => {
 						uploadUrl: 'https://storage.example/cover'
 					});
 				}
+
 				return path.startsWith('https://')
 					? new Response(null, { status: 200 })
 					: Response.json(playlist);
@@ -361,6 +374,7 @@ describe('Playlist browser saves', () => {
 			savePlaylistDraft({
 				request: async () => {
 					requests += 1;
+
 					return Response.json(playlist);
 				},
 				draft,
@@ -382,6 +396,7 @@ describe('Playlist browser saves', () => {
 					visibility: 'Private',
 					pictureIntentId: null
 				});
+
 				return Response.json(playlist);
 			},
 			draft,
@@ -407,6 +422,7 @@ describe('Playlist browser saves', () => {
 						uploadUrl: 'https://storage.example/cover'
 					});
 				}
+
 				if (input === 'https://storage.example/cover') {
 					expect(options).toMatchObject({
 						method: 'PUT',
@@ -414,9 +430,12 @@ describe('Playlist browser saves', () => {
 						redirect: 'error',
 						body: cover
 					});
+
 					return new Response(null, { status: 200 });
 				}
+
 				expect(JSON.parse(String(options?.body)).pictureIntentId).toBe(intentId);
+
 				return Response.json(playlist);
 			},
 			draft: { ...draft, cover },
@@ -437,6 +456,7 @@ describe('Playlist browser saves', () => {
 			savePlaylistDraft({
 				request: async (input) => {
 					paths.push(String(input));
+
 					return input === '/api/playlists/upload-picture'
 						? Response.json({
 								intentId,
@@ -480,6 +500,7 @@ describe('Playlist membership reconciliation', () => {
 				if (options?.method === 'DELETE') {
 					throw new Error('Confirmation lost after commit');
 				}
+
 				return Response.json([{ id: intentId }]);
 			},
 			playlistId,
@@ -497,6 +518,7 @@ describe('Playlist membership reconciliation', () => {
 			removePlaylistSong({
 				request: async () => {
 					requests += 1;
+
 					return new Response(null, { status: 503 });
 				},
 				playlistId,
@@ -527,8 +549,10 @@ describe('Playlist membership reconciliation', () => {
 		let requests = 0;
 		const request: typeof fetch = async () => {
 			requests += 1;
+
 			return new Response(null, { status: 403 });
 		};
+
 		const options = {
 			request,
 			playlistId,

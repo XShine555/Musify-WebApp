@@ -98,6 +98,18 @@ function openRelay(
 	};
 }
 
+async function openReader(
+	response: Promise<Response>
+): Promise<ReadableStreamDefaultReader<Uint8Array>> {
+	const { body } = await response;
+
+	if (!body) {
+		throw new Error('The playback relay response has no body.');
+	}
+
+	return body.getReader();
+}
+
 async function readUntil(
 	reader: ReadableStreamDefaultReader<Uint8Array>,
 	expected: string
@@ -129,7 +141,7 @@ afterEach(() => {
 describe('Playback event relay', () => {
 	it('relays pause, seek and repeat snapshots from SignalR into authenticated SSE', async () => {
 		const { response, fetcher } = openRelay();
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		try {
 			expect(await readUntil(reader, 'retry: 3000')).toContain('retry: 3000');
@@ -162,7 +174,7 @@ describe('Playback event relay', () => {
 
 	it('registers the browser as a named web device and publishes the device list', async () => {
 		const { response } = openRelay();
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		try {
 			const event = await readUntil(reader, 'event: devices');
@@ -181,7 +193,7 @@ describe('Playback event relay', () => {
 
 	it('refreshes the device list when the hub announces a device change', async () => {
 		const { response, fetcher } = openRelay();
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		try {
 			await readUntil(reader, 'event: devices');
@@ -202,7 +214,7 @@ describe('Playback event relay', () => {
 	it('sends presence heartbeats on the relay timer and registers again when one is rejected', async () => {
 		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
 		const { response } = openRelay();
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		try {
 			await readUntil(reader, 'event: devices');
@@ -224,7 +236,7 @@ describe('Playback event relay', () => {
 
 	it('registers again after an automatic reconnect', async () => {
 		const { response } = openRelay();
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		try {
 			await readUntil(reader, 'event: devices');
@@ -243,7 +255,7 @@ describe('Playback event relay', () => {
 
 	it('unregisters the device before stopping when the browser aborts the request', async () => {
 		const { response, abort } = openRelay();
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		await readUntil(reader, 'event: devices');
 		abort.abort();
@@ -257,7 +269,7 @@ describe('Playback event relay', () => {
 	it('keeps the device registered when the stream closes for token renewal', async () => {
 		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
 		const { response } = openRelay({ expiresInSeconds: 1 });
-		const reader = (await response).body!.getReader();
+		const reader = await openReader(response);
 
 		await readUntil(reader, 'event: devices');
 		await vi.advanceTimersByTimeAsync(1_000);
@@ -269,10 +281,10 @@ describe('Playback event relay', () => {
 
 	it('does not unregister a device that a newer relay has already taken over', async () => {
 		const first = openRelay();
-		const firstReader = (await first.response).body!.getReader();
+		const firstReader = await openReader(first.response);
 		await readUntil(firstReader, 'event: devices');
 		const second = openRelay();
-		const secondReader = (await second.response).body!.getReader();
+		const secondReader = await openReader(second.response);
 
 		try {
 			await readUntil(secondReader, 'event: devices');

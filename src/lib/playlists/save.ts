@@ -51,6 +51,7 @@ async function changeCover(
 				failure.isUncertain
 			);
 		}
+
 		throw failure;
 	}
 }
@@ -66,6 +67,7 @@ export async function savePlaylistDraft(options: {
 	if (isIllustrative) {
 		throw new PlaylistSaveError('Illustrative playlists cannot be saved.', false);
 	}
+
 	validatePlaylistMetadata(draft.name, draft.description);
 	let pictureIntentId: string | null = null;
 
@@ -86,6 +88,7 @@ export async function savePlaylistDraft(options: {
 		if (!value || typeof value !== 'object') {
 			throw new PlaylistSaveError('Invalid playlist cover reservation.', false);
 		}
+
 		const reservation = value as {
 			intentId?: unknown;
 			uploadUrl?: unknown;
@@ -101,6 +104,7 @@ export async function savePlaylistDraft(options: {
 		) {
 			throw new PlaylistSaveError('Invalid playlist cover reservation.', false);
 		}
+
 		const uploadUrl = new URL(reservation.uploadUrl);
 		if (
 			!['http:', 'https:'].includes(uploadUrl.protocol) ||
@@ -115,6 +119,7 @@ export async function savePlaylistDraft(options: {
 		if (Date.now() >= startedAt + Number(reservation.expiresInSeconds) * 1000) {
 			throw new PlaylistSaveError('The cover upload reservation expired.', false);
 		}
+
 		pictureIntentId = reservation.intentId;
 	}
 
@@ -139,6 +144,7 @@ export async function savePlaylistDraft(options: {
 		if (original && pictureIntentId) {
 			value = await changeCover(request, playlistPath, pictureIntentId, signal);
 		}
+
 		if (
 			!value ||
 			typeof value !== 'object' ||
@@ -157,6 +163,7 @@ export async function savePlaylistDraft(options: {
 		if (failure instanceof PlaylistSaveError) {
 			throw failure;
 		}
+
 		throw new PlaylistSaveError(
 			'The save result is uncertain. Refresh Library before trying again.',
 			true

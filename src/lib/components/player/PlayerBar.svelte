@@ -16,6 +16,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import type { PlaybackDevice, PlaybackTrack } from '#lib/types/music';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Actions = {
 		onPlay: () => void;
@@ -112,7 +113,7 @@
 <footer aria-label="Playback controls">
 	<div class="current-track">
 		{#if track}
-			<a class="cover" href={nowPlayingHref} aria-label="Open now playing">
+			<a class="cover" href={resolveHref(nowPlayingHref)} aria-label="Open now playing">
 				<CoverImage src={track.coverSrc} loading="eager" />
 			</a>
 		{:else}

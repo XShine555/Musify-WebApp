@@ -10,7 +10,9 @@ export const load: PageServerLoad = async ({ locals, params, fetch, url }) => {
 	if (isLayoutPreviewEnabled() && !locals.user) {
 		return { profile: createProfileLayoutFixture(params.id) };
 	}
+
 	const viewer = locals.user;
+
 	return {
 		profile: await loadProfile(
 			createApiClient({ fetch, accessToken: locals.accessToken }),
@@ -26,17 +28,20 @@ export const actions: Actions = {
 		if (request.headers.get('origin') !== url.origin) {
 			error(403, 'Invalid request origin.');
 		}
+
 		const form = await request.formData();
 		const following = form.get('following');
 		if (following !== 'true' && following !== 'false') {
 			error(400, 'Invalid follow request.');
 		}
+
 		await setFollowing(
 			createApiClient({ fetch, accessToken: locals.accessToken }),
 			user.sub,
 			params.id,
 			following === 'true'
 		);
+
 		return { saved: true };
 	}
 };

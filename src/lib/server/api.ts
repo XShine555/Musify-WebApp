@@ -12,5 +12,6 @@ export function requireUser(locals: App.Locals, url: URL) {
 	if (!locals.user) {
 		redirect(303, `/auth?returnTo=${encodeURIComponent(url.pathname + url.search)}`);
 	}
+
 	return locals.user;
 }

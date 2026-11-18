@@ -5,6 +5,7 @@
 	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
 	import type { AlbumCard as Album } from '#lib/data/albums';
 	import type { Playlist } from '#lib/data/playlists';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		albums: readonly Album[];
@@ -23,7 +24,7 @@
 </script>
 
 <div class="gallery" aria-label="Albums">
-	{#if createHref}<a class="card create" href={createHref}
+	{#if createHref}<a class="card create" href={resolveHref(createHref)}
 			><span class="cover"><Icon icon={plusIcon} /></span><span class="details"
 				><span class="title">Create album</span><span class="artist">Add a new album</span></span
 			></a

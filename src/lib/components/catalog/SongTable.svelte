@@ -54,9 +54,11 @@
 		if (sort === 'title') {
 			items.sort((first, second) => first.track.title.localeCompare(second.track.title));
 		}
+
 		if (sort === 'duration') {
 			items.sort((first, second) => first.track.durationSeconds - second.track.durationSeconds);
 		}
+
 		return items;
 	});
 	const currentPage = $derived(
@@ -98,7 +100,9 @@
 					data-playback-available={!playbackUnavailable}
 					aria-disabled={playbackUnavailable}
 					onclick={() => {
-						if (!playbackUnavailable) onSelect(index);
+						if (!playbackUnavailable) {
+							onSelect(index);
+						}
 					}}
 				>
 					<TrackIdentity {track} density="compact" {coverSize} />
@@ -174,7 +178,9 @@
 									aria-disabled={playbackUnavailable}
 									aria-label={`Play ${track.title} by ${track.artist}`}
 									onclick={() => {
-										if (!playbackUnavailable) onSelect(index);
+										if (!playbackUnavailable) {
+											onSelect(index);
+										}
 									}}
 								>
 									<TrackIdentity {track} density="compact" {coverSize} />

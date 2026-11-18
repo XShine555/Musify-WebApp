@@ -348,6 +348,7 @@ export class RemotePlaybackController extends PlaybackController {
 	override async dispose(): Promise<boolean> {
 		clearInterval(this.checkpointTimer);
 		this.remote.dispose();
+
 		return super.dispose();
 	}
 }

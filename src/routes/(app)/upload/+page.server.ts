@@ -16,6 +16,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 			{ genre: 'Lofi', incompatibleWith: [] },
 			{ genre: 'HipHop', incompatibleWith: [] }
 		];
+
 		return { upload: { genres } };
 	}
 

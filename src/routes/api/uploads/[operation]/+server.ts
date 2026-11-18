@@ -8,9 +8,11 @@ export const POST: RequestHandler = async ({ locals, request, url, fetch, params
 	if (!locals.user) {
 		error(401, 'Sign in to upload songs.');
 	}
+
 	if (request.headers.get('origin') !== url.origin) {
 		error(403, 'Invalid request origin.');
 	}
+
 	if (!['reserve', 'confirm'].includes(params.operation)) {
 		error(404, 'Unknown upload operation.');
 	}

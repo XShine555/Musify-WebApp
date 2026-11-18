@@ -19,6 +19,7 @@ export function parsePlaylist(value: unknown): Playlist {
 	if (!value || typeof value !== 'object') {
 		throw new Error('Invalid playlist response.');
 	}
+
 	const playlist = value as Partial<ApiPlaylist>;
 
 	if (
@@ -58,6 +59,7 @@ export function validatePlaylistMetadata(name: string, description: string | nul
 	if (!name.trim() || name.trim().length > 50) {
 		throw new Error('A playlist name of up to 50 characters is required.');
 	}
+
 	if (description !== null && description.length > 256) {
 		throw new Error('The description must not exceed 256 characters.');
 	}

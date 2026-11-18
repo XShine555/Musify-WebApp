@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	const theme = $derived(resolveTheme(page.url));
 </script>
@@ -9,7 +10,7 @@
 
 <div data-page-content class="mixes-fallback">
 	<p>Open a mix from Made for you.</p>
-	<a href={themeHref('/', theme)}>Back to Home</a>
+	<a href={resolveHref(themeHref('/', theme))}>Back to Home</a>
 </div>
 
 <style>

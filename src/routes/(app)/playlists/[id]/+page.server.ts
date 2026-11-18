@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch, params, depends
 			}
 		};
 	}
+
 	const user = locals.user;
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 

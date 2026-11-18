@@ -12,6 +12,7 @@ export function coverSrcAtSize(src: string | undefined, size: ArtworkSize): stri
 		}
 
 		url.searchParams.set('size', size);
+
 		return `${url.pathname}${url.search}${url.hash}`;
 	} catch {
 		return src;

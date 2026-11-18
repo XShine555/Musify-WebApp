@@ -13,6 +13,7 @@
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
 	import type { PageProps } from '#route-types/(app)/library';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	let editorOpen = $state(false);
@@ -51,10 +52,10 @@
 		{/if}
 	</header>
 	<nav class="mobile-shortcuts" aria-label="Library shortcuts">
-		<a href={themeHref('/music', theme)}>My songs</a>
-		<a href={themeHref('/albums', theme)}>Albums</a>
-		<a href={themeHref('/liked', theme)}>Favorites</a>
-		<a href={themeHref('/upload', theme)}>Upload music</a>
+		<a href={resolveHref(themeHref('/music', theme))}>My songs</a>
+		<a href={resolveHref(themeHref('/albums', theme))}>Albums</a>
+		<a href={resolveHref(themeHref('/liked', theme))}>Favorites</a>
+		<a href={resolveHref(themeHref('/upload', theme))}>Upload music</a>
 	</nav>
 	{#if data.library.length === 0}
 		<div class="empty-area">

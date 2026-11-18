@@ -118,6 +118,7 @@ export class PlaybackSession {
 			void controller.flushListening();
 			remoteController?.checkpoint();
 		};
+
 		const onVisibilityChange = () => {
 			if (document.visibilityState === 'hidden') {
 				flushListening();

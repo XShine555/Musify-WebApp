@@ -124,6 +124,7 @@ function collectVariableReferences(source) {
 			} else if (character === ',' && depth === 1 && commaIndex === -1) {
 				commaIndex = cursor;
 			}
+
 			cursor += 1;
 		}
 
@@ -191,6 +192,7 @@ for (const { filePath, source } of fileContents) {
 			definitions.add(name);
 		}
 	}
+
 	for (const match of activeSource.matchAll(/\bstyle:(--musify-[\w-]+)/g)) {
 		definitions.add(match[1]);
 	}
@@ -244,6 +246,7 @@ if (errors.length > 0) {
 	for (const error of errors) {
 		console.error('  ' + error);
 	}
+
 	process.exitCode = 1;
 } else {
 	console.log('Style contract checks passed.');

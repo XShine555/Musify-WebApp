@@ -23,10 +23,12 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			}))
 		};
 	}
+
 	const user = requireUser(locals, url);
 	const tracks = await loadUserMusic(
 		createApiClient({ fetch, accessToken: locals.accessToken }),
 		user.sub
 	);
+
 	return { tracks: tracks.filter((track) => track.audioStatus === 'Completed') };
 };

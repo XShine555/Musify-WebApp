@@ -8,6 +8,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const createHref = $derived(themeHref('/albums/create', resolveTheme(page.url)));
@@ -57,7 +58,7 @@
 					/>
 				{/each}
 			</section>
-			<a class="mobile-create" href={createHref} aria-label="Create album">
+			<a class="mobile-create" href={resolveHref(createHref)} aria-label="Create album">
 				<Icon icon={addRoundedIcon} aria-hidden="true" />
 			</a>
 		{/if}

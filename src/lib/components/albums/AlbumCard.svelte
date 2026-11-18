@@ -187,6 +187,7 @@
 
 		if (event.detail === 0) {
 			openMenuAtCard();
+
 			return;
 		}
 
@@ -206,6 +207,7 @@
 			} else {
 				closeMenu(true);
 			}
+
 			return;
 		}
 
@@ -224,6 +226,7 @@
 			playlistPickerElement
 				?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled):not([aria-disabled="true"])')
 				?.focus();
+
 			return;
 		}
 
@@ -262,7 +265,9 @@
 
 	function schedulePlaylistPickerClose() {
 		clearPlaylistPickerCloseTimer();
-		if (!isPlaylistPickerOpen) return;
+		if (!isPlaylistPickerOpen) {
+			return;
+		}
 
 		playlistPickerCloseTimer = setTimeout(() => {
 			isPlaylistPickerOpen = false;

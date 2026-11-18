@@ -37,6 +37,7 @@ export async function loadDiscoverySearch(api: ApiClient, query: string) {
 		) {
 			throw new Error('Invalid search results.');
 		}
+
 		const topResult = songs.tracks[0] ?? null;
 
 		return {

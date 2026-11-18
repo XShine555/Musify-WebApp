@@ -35,9 +35,11 @@ export function uploadStatus(draft: UploadDraft): {
 	if (draft.stage === 'uploaded') {
 		return { label: 'Uploaded', tone: 'uploaded' };
 	}
+
 	if (draft.stage === 'uploading') {
 		return { label: 'Uploading', tone: 'uploading' };
 	}
+
 	if (draft.stage === 'failed') {
 		return { label: 'Need info', tone: 'incomplete' };
 	}
@@ -50,6 +52,7 @@ export function uploadStatus(draft: UploadDraft): {
 	if (!missingCount) {
 		return { label: 'Ready', tone: 'ready' };
 	}
+
 	if (missingCount > 1 || missingTitle) {
 		return { label: 'Need info', tone: 'incomplete' };
 	}
@@ -93,6 +96,7 @@ export class UploadController {
 		if (this.disposed || this.state.isUploading) {
 			return;
 		}
+
 		files.forEach((file) => describeUploadFile(file, 'audio'));
 		const drafts = files.map((audio): UploadDraft => ({
 			id: crypto.randomUUID(),
@@ -117,12 +121,15 @@ export class UploadController {
 		) {
 			return;
 		}
+
 		if (changes.title.trim().length > 200) {
 			throw new Error('The title must not exceed 200 characters.');
 		}
+
 		if (changes.tags.length) {
 			validateUploadGenres(changes.tags, this.genres);
 		}
+
 		if (changes.cover) {
 			describeUploadFile(changes.cover, 'picture');
 		}
@@ -132,6 +139,7 @@ export class UploadController {
 			if (coverSrc) {
 				URL.revokeObjectURL(coverSrc);
 			}
+
 			coverSrc = changes.cover ? URL.createObjectURL(changes.cover) : undefined;
 		}
 
@@ -150,6 +158,7 @@ export class UploadController {
 		if (this.disposed || this.state.isUploading || !draft) {
 			return;
 		}
+
 		if (draft.coverSrc) {
 			URL.revokeObjectURL(draft.coverSrc);
 		}
@@ -193,6 +202,7 @@ export class UploadController {
 				if (this.disposed) {
 					return;
 				}
+
 				this.updateDraft(draft.id, { stage: 'uploading', error: undefined });
 
 				try {
@@ -200,6 +210,7 @@ export class UploadController {
 					if (!draft.cover) {
 						throw new Error('A cover is required.');
 					}
+
 					const audio = describeUploadFile(draft.audio, 'audio');
 					const picture = describeUploadFile(draft.cover, 'picture');
 					const startedAt = Date.now();
@@ -271,6 +282,7 @@ export class UploadController {
 								failure instanceof Error ? failure.message : 'The upload could not be completed.'
 						});
 					}
+
 					break;
 				}
 			}

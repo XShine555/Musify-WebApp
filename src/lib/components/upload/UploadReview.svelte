@@ -97,18 +97,23 @@
 		if (draft.stage === 'uploaded') {
 			return 'Uploaded';
 		}
+
 		if (draft.stage === 'uploading') {
 			return 'Processing';
 		}
+
 		if (draft.stage === 'failed') {
 			return 'Error';
 		}
+
 		if (!draft.title.trim()) {
 			return 'Missing title';
 		}
+
 		if (!draft.cover) {
 			return 'Missing cover';
 		}
+
 		if (!draft.tags.length) {
 			return 'Missing genres';
 		}

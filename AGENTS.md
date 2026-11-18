@@ -254,7 +254,9 @@ The types, exception, and constant above are illustrative, not existing APIs. Th
 
 ## Verification and delivery
 
-- Run `node ../Standards/scripts/sync.mjs --check` to confirm the shared rules and configuration are current (run it without `--check` after a change in `Standards`).
+- Run `bash scripts/verify.sh` before finishing a change. CI (Gitea Actions, `.gitea/workflows/ci.yml`) runs the same script on every push to `master` and on every pull request. It checks out Standards into `_standards` using the `STANDARDS_TOKEN` secret (a token with read access to the Standards repository, needed because the repository is private); without the secret the sync check is skipped with a message and the rest still runs.
+- The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository; `npm ci` (only when `CI=true`); `npm run lint`; `npm run check`; `npm test`; and `npm run build`. `npm run test:smoke` is not part of it; run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
+- After a change in `Standards`, run `node ../Standards/scripts/sync.mjs` (without `--check`) to update the generated files.
 - For code changes, run `npm run check`, `npm run lint`, `npm test`, and `npm run build` as appropriate to the scope. Run `npm run test:smoke` when changing sessions, permissions, API integration, startup, or compiled server behavior.
 - Documentation-only changes require content and formatting review; they do not require an application rebuild or behavioral tests.
 - Do not commit build artifacts.

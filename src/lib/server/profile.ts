@@ -33,11 +33,13 @@ export async function loadProfile(api: ApiClient, userId: string, viewerId: stri
 	) {
 		error(502, 'Musify returned an invalid profile.');
 	}
+
 	const [playlists, songs, albums] = await Promise.all([
 		loadPlaylistLibrary(api, userId, userId !== viewerId),
 		loadUserMusic(api, userId),
 		loadUserAlbums(api, userId, user.name)
 	]);
+
 	return {
 		user,
 		playlists: playlists.slice(0, 5),
@@ -56,6 +58,7 @@ export async function setFollowing(
 	if (viewerId === userId) {
 		error(400, 'You cannot follow yourself.');
 	}
+
 	const options = { params: { path: { id: userId } }, cache: 'no-store' as RequestCache };
 	const result = following
 		? await api.POST('/users/{id}/follow', options)

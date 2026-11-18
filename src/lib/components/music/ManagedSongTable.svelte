@@ -57,6 +57,7 @@
 		if (!file) {
 			return;
 		}
+
 		editedCover = file;
 		const reader = new FileReader();
 		reader.onload = () => {
@@ -64,6 +65,7 @@
 				coverPreview = reader.result;
 			}
 		};
+
 		reader.readAsDataURL(file);
 	}
 
@@ -162,6 +164,7 @@
 		if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
 			return;
 		}
+
 		event.preventDefault();
 
 		if (canPlay(track)) {
@@ -272,7 +275,6 @@
 			<tbody>
 				{#each tracks as track (track.id)}
 					{@const editing = selectedTrackId === track.id}
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<tr
 						tabindex={canPlay(track) ? 0 : undefined}
 						aria-disabled={!canPlay(track)}
@@ -381,7 +383,7 @@
 	<div class="compact-list" role="list" aria-label="Your uploaded songs">
 		{#each tracks as track (track.id)}
 			{@const editing = selectedTrackId === track.id}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<article
 				class="compact-row"
 				tabindex={canPlay(track) ? 0 : undefined}

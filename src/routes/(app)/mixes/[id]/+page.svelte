@@ -36,8 +36,10 @@
 		playback.library?.cancelPlaylist();
 		if (data.isIllustrative) {
 			playback.controller?.prepareQueue(filteredTracks, index);
+
 			return;
 		}
+
 		void playback.controller?.playQueue(filteredTracks, index);
 	}
 </script>

@@ -40,11 +40,14 @@ export const PUT: RequestHandler = async ({ locals, request, url, fetch, params 
 	if (!locals.user) {
 		error(401, 'Sign in to edit songs.');
 	}
+
 	if (request.headers.get('origin') !== url.origin) {
 		error(403, 'Invalid request origin.');
 	}
+
 	const body = await readJsonBody(request);
 	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
+
 	return json(await changeTrack(api, params.id, body), {
 		headers: { 'Cache-Control': 'private, no-store' }
 	});
@@ -54,11 +57,14 @@ export const PATCH: RequestHandler = async ({ locals, request, url, fetch, param
 	if (!locals.user) {
 		error(401, 'Sign in to edit songs.');
 	}
+
 	if (request.headers.get('origin') !== url.origin) {
 		error(403, 'Invalid request origin.');
 	}
+
 	const body = await readJsonBody(request);
 	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
+
 	return json(await changeTrackImage(api, params.id, body), {
 		headers: { 'Cache-Control': 'private, no-store' }
 	});

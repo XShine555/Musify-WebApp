@@ -21,8 +21,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 			let session = await codec.decode(token);
 			if (session && session.expiresAt <= Math.floor(Date.now() / 1000) + 30) {
 				session = await refreshSession(session);
-				if (session) writeSessionCookie(event.cookies, await codec.encode(session), event.url);
+				if (session) {
+					writeSessionCookie(event.cookies, await codec.encode(session), event.url);
+				}
 			}
+
 			if (session) {
 				event.locals.user = session.user;
 				event.locals.accessToken = session.accessToken;
@@ -32,5 +35,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		}
 	}
+
 	return resolve(event);
 };

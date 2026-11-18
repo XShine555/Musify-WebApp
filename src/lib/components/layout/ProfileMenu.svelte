@@ -5,6 +5,7 @@
 	import personOutlineIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 
 	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		displayName: string;
@@ -47,6 +48,7 @@
 
 		document.addEventListener('pointerdown', closeWhenOutside);
 		document.addEventListener('focusin', closeWhenOutside);
+
 		return () => {
 			document.removeEventListener('pointerdown', closeWhenOutside);
 			document.removeEventListener('focusin', closeWhenOutside);
@@ -72,7 +74,7 @@
 		{#if isOpen}
 			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
 				<a
-					href={profilePending ? undefined : profileHref}
+					href={profilePending ? undefined : resolveHref(profileHref)}
 					aria-disabled={profilePending || undefined}
 					tabindex={profilePending ? -1 : undefined}
 					onclick={() => (isOpen = false)}
@@ -89,7 +91,9 @@
 			</nav>
 		{/if}
 	{:else}
-		<a class="trigger guest-trigger" href={profileHref} data-sveltekit-reload>{displayName}</a>
+		<a class="trigger guest-trigger" href={resolveHref(profileHref)} data-sveltekit-reload
+			>{displayName}</a
+		>
 	{/if}
 </div>
 

@@ -116,12 +116,14 @@ describe('Library API coordination', () => {
 describe('Library browser coordination', () => {
 	it('locks duplicate toggles and applies the returned state to the original track', async () => {
 		let completeToggle: (response: Response) => void = () => {};
+
 		let mutations = 0;
 		const library = new LibraryController(
 			async (input) => {
 				if (input === '/api/likes') {
 					return Response.json([]);
 				}
+
 				mutations += 1;
 
 				return new Promise<Response>((resolve) => {
@@ -151,6 +153,7 @@ describe('Library browser coordination', () => {
 				if (input === '/api/likes') {
 					return Response.json(isLiked ? ['first'] : []);
 				}
+
 				isLiked = true;
 				mutations += 1;
 				throw new Error('Response lost after commit.');
@@ -169,6 +172,7 @@ describe('Library browser coordination', () => {
 
 	it('ignores an older playlist response after another queue is selected', async () => {
 		let completeRequest: (response: Response) => void = () => {};
+
 		const queues: unknown[] = [];
 		const library = new LibraryController(
 			async () =>
@@ -193,6 +197,7 @@ describe('Library browser coordination', () => {
 				if (String(input).includes('/empty/')) {
 					return Response.json([]);
 				}
+
 				if (String(input).includes('/failed/')) {
 					return new Response(null, { status: 503 });
 				}

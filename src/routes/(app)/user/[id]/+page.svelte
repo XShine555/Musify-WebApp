@@ -12,6 +12,7 @@
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -36,10 +37,12 @@
 		if (data.isIllustrative) {
 			return;
 		}
+
 		const index = profile.tracks.findIndex((track) => track.id === trackId);
 		if (index < 0) {
 			return;
 		}
+
 		playback.library?.cancelPlaylist();
 		void playback.controller?.playQueue(profile.tracks, index);
 	}
@@ -65,6 +68,7 @@
 			action="?/follow"
 			use:enhance={() => {
 				isSaving = true;
+
 				return async ({ update }) => {
 					try {
 						await update();
@@ -98,6 +102,7 @@
 					action="?/follow"
 					use:enhance={() => {
 						isSaving = true;
+
 						return async ({ update }) => {
 							try {
 								await update();
@@ -126,7 +131,8 @@
 			<h3>Created songs</h3>
 			<a
 				class="see-all"
-				href={themeHref(`/user/${encodeURIComponent(profile.user.id)}/songs`, theme)}>See all</a
+				href={resolveHref(themeHref(`/user/${encodeURIComponent(profile.user.id)}/songs`, theme))}
+				>See all</a
 			><SongResults
 				tracks={profile.tracks}
 				playbackUnavailable={data.isIllustrative}

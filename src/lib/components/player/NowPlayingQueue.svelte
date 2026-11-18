@@ -7,6 +7,7 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		currentTrack: PlaybackTrack;
@@ -51,7 +52,7 @@
 		</div>
 	</div>
 
-	<a class="current-cover" href={nowPlayingHref} aria-label="Open now playing">
+	<a class="current-cover" href={resolveHref(nowPlayingHref)} aria-label="Open now playing">
 		<CoverImage src={currentTrack.coverSrc} loading="eager" />
 	</a>
 	<div class="current-details">
@@ -69,7 +70,11 @@
 	</div>
 	<div class="mobile-now-playing-label">Now playing</div>
 	<div class="mobile-current-track">
-		<a class="mobile-current-cover" href={nowPlayingHref} aria-label="Open now playing">
+		<a
+			class="mobile-current-cover"
+			href={resolveHref(nowPlayingHref)}
+			aria-label="Open now playing"
+		>
 			<CoverImage src={currentTrack.coverSrc} loading="eager" />
 		</a>
 		<div class="mobile-current-details">

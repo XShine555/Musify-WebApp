@@ -149,6 +149,7 @@ export function parseUploadReservation(value: unknown): UploadReservation {
 	if (!value || typeof value !== 'object') {
 		throw new Error('Invalid upload reservation.');
 	}
+
 	const reservation = value as Partial<UploadReservation>;
 
 	if (
@@ -169,6 +170,7 @@ export function parseUploadReservation(value: unknown): UploadReservation {
 		if (typeof value !== 'string') {
 			throw new Error('Invalid storage upload URL.');
 		}
+
 		const url = new URL(value);
 		if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.hash) {
 			throw new Error('Invalid storage upload URL.');

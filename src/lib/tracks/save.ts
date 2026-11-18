@@ -86,6 +86,7 @@ export async function saveTrackDraft(options: {
 	if (isIllustrative) {
 		throw new TrackSaveError('Illustrative songs cannot be saved.');
 	}
+
 	validateUploadMetadata(title, genres, availableGenres);
 
 	let pictureIntentId: string | null = null;
@@ -109,6 +110,7 @@ export async function saveTrackDraft(options: {
 		if (Date.now() >= startedAt + reservation.expiresInSeconds * 1000) {
 			throw new TrackSaveError('The cover upload reservation expired.');
 		}
+
 		pictureIntentId = reservation.intentId;
 	}
 
@@ -131,6 +133,7 @@ export async function saveTrackDraft(options: {
 			signal
 		);
 	}
+
 	if (
 		!savedTrack ||
 		typeof savedTrack !== 'object' ||
