@@ -1,5 +1,3 @@
-// Generated from Standards. Edit it there.
-
 import stylistic from '@stylistic/eslint-plugin';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, globalIgnores } from 'eslint/config';

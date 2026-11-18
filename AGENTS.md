@@ -35,7 +35,6 @@ These instructions apply to the entire WebApp repository. Write code that is eas
 
 A component receives data and communicates interactions. A route validates context and coordinates an operation. A service understands an external protocol. A pure transformation converts data. Separate these responsibilities when a function performs all of them.
 
-<!-- BEGIN shared:general (generated from Standards/Agents/General.md; edit it there) -->
 ## General rules
 
 Base rules for every repository and every language. Language, framework, and infrastructure rules add to them. If two rules conflict, the more specific one wins, then the project's own `AGENTS.md`.
@@ -195,9 +194,9 @@ Rules:
   - Folders `node_modules`, `static`, `public`, `bin`, `obj`.
   - Compound extensions that tools pair by name: `Page.axaml.cs`, `Name.test.ts`, `Name.d.ts`.
 - Generated files (EF Core migrations, generated API clients) keep the generator's names.
-- Other justified exceptions go in `naming.allow` of the repository in `Standards/Repos.json`, with a reason.
+- Document any other justified exception in this file, with the reason.
 
-Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`, and `public/`:
+Web projects, inside `Src/`, `static/`, and `public/`:
 
 | What | Convention | Example |
 | --- | --- | --- |
@@ -208,11 +207,7 @@ Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`,
 
 The source root itself is named `Src/` (SvelteKit: `kit.files.src = 'Src'`); everything below it follows the table. Outside `Src/` a web project follows the general rule: `Docs/`, `Scripts/`, `Tests/`.
 
-To add another framework, add its convention to this table and a new `webSource` value in `Scripts/CheckNames.mjs`.
-
 Rename with `git mv`. On a case-insensitive file system a case-only rename takes two steps (`git mv a a.tmp && git mv a.tmp A`).
-
-Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--root <workspace>`). It lists each violation with the suggested name and exits with 1.
 
 ### Types and files
 
@@ -228,11 +223,8 @@ Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--roo
 ### Tooling
 
 - If a tool can check a rule (`.editorconfig`, analyzer, ESLint, Prettier), the tool enforces it. The text gives the reason and an example.
-- Shared config files start with "Generated from Standards. Edit it there." Change `Standards`, then run its sync script. Do not edit them in a project.
 - Line endings are LF everywhere (`.gitattributes`: `* text=auto eol=lf`, `.editorconfig`: `end_of_line = lf`).
-<!-- END shared:general -->
 
-<!-- BEGIN shared:typescript-svelte (generated from Standards/Agents/TypeScriptSvelte.md; edit it there) -->
 ## TypeScript and Svelte rules
 
 For handwritten TypeScript, JavaScript, and Svelte. Generated files (OpenAPI types, SvelteKit route types) are never edited by hand. Prettier and ESLint enforce what they can. Rules marked with a rule name are checked by ESLint.
@@ -312,7 +304,7 @@ The names above are illustrative.
 #### Formatter and linter
 
 - `.prettierrc`: tabs, single quotes, semicolons, no trailing commas, width 100. Do not align with spaces.
-- `eslint.config.js` is generated from Standards. Do not disable a rule inline. Fix the code, or change the rule in Standards.
+- Do not disable an ESLint rule inline. Fix the code, or change the rule in `eslint.config.js`.
 - Run `npm run format` before finishing, then reread each touched function.
 
 ### Svelte and SvelteKit
@@ -326,11 +318,6 @@ The names above are illustrative.
 - Validate and authorize on the server. Hiding a button is not a permission check.
 - Keep tokens out of serialized data and JavaScript-readable storage.
 - Handle loading, empty, error, and submitting states. Use semantic HTML, labels, visible focus, and keyboard access.
-
-### Adding another framework
-
-React, Vue, or others get their own section here (or their own file in `Agents/` with a matching id in `Repos.json`). Keep the TypeScript part and replace only the framework part.
-<!-- END shared:typescript-svelte -->
 
 ## Import paths
 
@@ -370,19 +357,16 @@ React, Vue, or others get their own section here (or their own file in `Agents/`
 ## Verification and delivery
 
 - Run `bash Scripts/verify.sh` before finishing a change.
-- The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository; `npm ci` (only when `CI=true`); `npm run lint`; `npm run check`; `npm test`; and `npm run build`. `npm run test:smoke` is not part of it; run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
-- After a change in `Standards`, run `node ../Standards/Scripts/Sync.mjs` (without `--check`) to update the generated files.
+- The script runs, in order, and reports every failed step at the end: `npm ci` (only when `CI=true`); `npm run lint`; `npm run check`; `npm test`; and `npm run build`. `npm run test:smoke` is not part of it; run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
 - For code changes, run `npm run check`, `npm run lint`, `npm test`, and `npm run build` as appropriate to the scope. Run `npm run test:smoke` when changing sessions, permissions, API integration, startup, or compiled server behavior.
 - Documentation-only changes require content and formatting review; they do not require an application rebuild or behavioral tests.
 - Do not commit build artifacts.
 - Explain what changed, how it was verified, and which real integrations remain pending. Do not claim an external integration was validated when it was only tested with mocks.
-- `npm run lint` runs `prettier --check . && eslint .`: Prettier checks formatting and ESLint applies the shared `eslint.config.js` (generated from Standards) to `Src/`, `Tests/`, and the configuration files. ESLint rules are warnings for now, so the command exits 0 while warnings remain; report the warning count of touched files and do not add new warnings.
+- `npm run lint` runs `prettier --check . && eslint .`: Prettier checks formatting and ESLint applies `eslint.config.js` to `Src/`, `Tests/`, and the configuration files. ESLint rules are warnings for now, so the command exits 0 while warnings remain; report the warning count of touched files and do not add new warnings.
 
-<!-- BEGIN shared:version-control (generated from Standards/Agents/VersionControl.md; edit it there) -->
 ## Version control
 
 - Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.
 - Write commit messages in English. Make one logical change per commit.
 - Do not bypass hooks or verification (for example `--no-verify`).
 - Change only files that belong to the task. Leave unrelated modified files untouched and unstaged.
-<!-- END shared:version-control -->

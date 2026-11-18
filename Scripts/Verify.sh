@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verification for the WebApp repository. Run from anywhere: bash Scripts/Verify.sh
-# Local (Windows Git Bash) and CI (Linux) run the same steps. CI sets STANDARDS_DIR to a Standards checkout.
+# Local (Windows Git Bash) and CI (Linux) run the same steps.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -39,62 +39,6 @@ skip() {
   SKIPPED_STEPS+=("$1")
 }
 
-# standards_check <script> <label>: runs a Standards script (Sync.mjs --check or CheckNames.mjs) on this repository.
-standards_check() {
-  local script="$1"
-  local standards=""
-  if [ -n "${STANDARDS_DIR:-}" ]; then
-    if [ -f "$STANDARDS_DIR/Scripts/$script" ]; then
-      standards="$(cd "$STANDARDS_DIR" && pwd)"
-    fi
-  elif [ -f "$ROOT/../Standards/Scripts/$script" ]; then
-    standards="$(cd "$ROOT/../Standards" && pwd)"
-  fi
-
-  if [ -z "$standards" ]; then
-    echo "No Standards checkout found (STANDARDS_DIR=${STANDARDS_DIR:-unset}, no sibling ../Standards): skipping."
-    return 2
-  fi
-
-  if ! command -v node >/dev/null 2>&1; then
-    echo "node is not installed: skipping."
-    return 2
-  fi
-
-  # The Standards scripts resolve repositories as <root>/<Name>. When this checkout has another folder name, link it.
-  local workspace
-  workspace="$(dirname "$ROOT")"
-  if [ "$(basename "$ROOT")" != "$REPO_NAME" ]; then
-    workspace="$(mktemp -d)"
-    ln -s "$ROOT" "$workspace/$REPO_NAME"
-  fi
-
-  local extra=()
-  if [ "$script" = "Sync.mjs" ]; then
-    extra=(--check)
-  fi
-
-  node "$(native_path "$standards")/Scripts/$script" "${extra[@]}" --repo "$REPO_NAME" --root "$(native_path "$workspace")"
-}
-
-# run_standards_check <script> <label>: records OK, FAILED, or SKIPPED (exit code 2).
-run_standards_check() {
-  local script="$1"
-  local label="$2"
-  echo
-  echo "==> $label"
-  local code=0
-  standards_check "$script" || code=$?
-  if [ "$code" -eq 0 ]; then
-    echo "<== OK: $label"
-  elif [ "$code" -eq 2 ]; then
-    SKIPPED_STEPS+=("$label")
-  else
-    echo "<== FAILED: $label"
-    FAILED_STEPS+=("$label")
-  fi
-}
-
 finish() {
   echo
   echo "================ verify summary ($REPO_NAME) ================"
@@ -108,8 +52,6 @@ finish() {
   echo "All steps passed."
 }
 
-run_standards_check Sync.mjs "Shared configuration is in sync with Standards"
-run_standards_check CheckNames.mjs "File and folder names follow Standards"
 
 # --- Dependencies: only in CI (locally node_modules is managed by the developer) ---
 if [ "${CI:-}" = "true" ]; then
