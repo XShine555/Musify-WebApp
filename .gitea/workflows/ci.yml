@@ -11,14 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Needs the STANDARDS_TOKEN secret (a token with read access to the Standards repository)
+      # Needs the MUSIFY_IC_STANDARDS_TOKEN secret (a token with read access to the Standards repository)
       # when that repository is private. Without it the sync check is skipped.
       - name: Check out Standards
         uses: actions/checkout@v4
         continue-on-error: true
         with:
           repository: NotS1mp/Musify-Standard
-          token: ${{ secrets.STANDARDS_TOKEN }}
+          token: ${{ secrets.MUSIFY_IC_STANDARDS_TOKEN }}
           path: _standards
 
       # Move the checkout out of the repository so Prettier and ESLint do not scan it.
