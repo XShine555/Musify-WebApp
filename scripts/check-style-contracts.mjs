@@ -3,12 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sourceRoots = ['Src', 'Tests', 'Scripts'];
+const sourceRoots = ['src', 'tests', 'scripts'];
 const sourceExtensions = new Set(['.css', '.js', '.mjs', '.svelte', '.ts']);
 const styleExtensions = new Set(['.css', '.svelte']);
 const optionalForwardedHookTargets = new Map([
 	[
-		'Src/lib/components/ui/EmptyState.svelte',
+		'src/lib/components/ui/EmptyState.svelte',
 		new Map([
 			['--musify-empty-state-action-min-height', '--musify-button-min-height'],
 			['--musify-empty-state-action-height', '--musify-button-height']
@@ -207,7 +207,7 @@ for (const { filePath, source } of fileContents) {
 			errors.push(relativePath + ':' + lineNumberAt(source, index) + ': stale #lib/music/ import');
 		}
 
-		if (relativePath.startsWith('Src/lib/components/') && specifier.startsWith('#lib/server/')) {
+		if (relativePath.startsWith('src/lib/components/') && specifier.startsWith('#lib/server/')) {
 			errors.push(
 				relativePath +
 					':' +

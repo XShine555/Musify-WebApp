@@ -17,7 +17,7 @@ The replacement reuses the existing Zitadel application and API contracts. Its s
 The current server files remain in place. The presentation directories below are destinations for future implementation, not instructions to create empty folders.
 
 ```text
-Src/
+src/
   routes/
     +layout.svelte
     +layout.server.ts
@@ -59,9 +59,9 @@ Src/
     assets/
   hooks.server.ts
   env.ts
-Tests/
-Scripts/
-Docs/
+tests/
+scripts/
+docs/
 ```
 
 Create each directory only when it has actual contents. Other verified Figma features may receive a component directory when implemented; do not pre-create a directory for every proposed screen.
@@ -292,7 +292,7 @@ The development fixture contains the exact 24 source songs, filters by title, an
 
 ## When to create another file
 
-The development launcher on port 5184 now serves the SvelteKit application itself. `isLayoutPreviewEnabled()` requires both framework development mode and the explicit server flag. Layout/page loaders return fresh illustrative data only without an actual session; they do not create credentials or populate authenticated locals. With a session, the same Home uses real API data. API endpoints retain their normal authentication/origin checks. The illustrative featured section remains visible during development until its contract exists. Production ignores the flag, which is covered by the compiled-server smoke test. The former standalone `Scripts/layout-preview/` page was removed to prevent two UI implementations from diverging.
+The development launcher on port 5184 now serves the SvelteKit application itself. `isLayoutPreviewEnabled()` requires both framework development mode and the explicit server flag. Layout/page loaders return fresh illustrative data only without an actual session; they do not create credentials or populate authenticated locals. With a session, the same Home uses real API data. API endpoints retain their normal authentication/origin checks. The illustrative featured section remains visible during development until its contract exists. Production ignores the flag, which is covered by the compiled-server smoke test. The former standalone `scripts/layout-preview/` page was removed to prevent two UI implementations from diverging.
 
 Create a file when it provides at least one concrete benefit:
 
@@ -308,7 +308,7 @@ Before adding a file, identify its owner, consumers, dependencies, and what resp
 
 ## Verification and evolution
 
-Tests mirror meaningful behavior and risk, not every file. Keep the existing focused tests in `Tests/`; add tests for permissions, request isolation, transformations with edge cases, and meaningful regressions. UI verification must use the actual design and real assets.
+Tests mirror meaningful behavior and risk, not every file. Keep the existing focused tests in `tests/`; add tests for permissions, request isolation, transformations with edge cases, and meaningful regressions. UI verification must use the actual design and real assets.
 
 Apply this structure incrementally as verified features are implemented. Do not reorganize working modules to make the directory tree look more elaborate. Update this guide when a justified boundary changes; avoid maintaining competing architecture descriptions in multiple documents.
 

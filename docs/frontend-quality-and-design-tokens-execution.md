@@ -7,7 +7,7 @@ This document records delivered source changes associated with [FrontendQualityA
 
 ## Structural summary
 
-Batch S reorganized 29 components (26 moved and 3 retained) into their mapped feature owners. The `components/music/` directory now holds only `ManagedSongTable`, `SongVisualEditor`, and the retained dormant `ManagedSongEditor`. The six dormant components remain in their documented owners. The existing-track save module moved from `lib/music/save.ts` to `lib/tracks/save.ts`; its alias and callers were updated. Placement guidance was updated in `AGENTS.md` and `Docs/architecture.md`. The detailed destination map and retention evidence remain in the plan's [Batch S record](FrontendQualityAndDesignTokensPlan.md#batch-s-implementation-record-2026-11-12).
+Batch S reorganized 29 components (26 moved and 3 retained) into their mapped feature owners. The `components/music/` directory now holds only `ManagedSongTable`, `SongVisualEditor`, and the retained dormant `ManagedSongEditor`. The six dormant components remain in their documented owners. The existing-track save module moved from `lib/music/save.ts` to `lib/tracks/save.ts`; its alias and callers were updated. Placement guidance was updated in `AGENTS.md` and `docs/architecture.md`. The detailed destination map and retention evidence remain in the plan's [Batch S record](FrontendQualityAndDesignTokensPlan.md#batch-s-implementation-record-2026-11-12).
 
 Existing-track update compatibility with the deployed API remains unverified. This work did not expand or repurpose its save workflow.
 
@@ -15,21 +15,21 @@ Existing-track update compatibility with the deployed API remains unverified. Th
 
 ### Navigation and profile copy
 
-`Src/lib/layout/navigation.ts` now resolves app route metadata in one pure function. It centralizes theme-aware navigation links, selected navigation states, route headings, and contextual bottom navigation. The app layout uses this resolver instead of repeating route checks and keeps upload heading context intact.
+`src/lib/layout/navigation.ts` now resolves app route metadata in one pure function. It centralizes theme-aware navigation links, selected navigation states, route headings, and contextual bottom navigation. The app layout uses this resolver instead of repeating route checks and keeps upload heading context intact.
 
 The layout derives profile copy from the authenticated user's trimmed name, falling back to the trimmed email when the name is blank. It does not identify authentication by comparing a display label with a sentinel string, so an account actually named "Sign in" still receives its own greeting. Created-song headings use the creator name when it has non-whitespace content and otherwise use a neutral fallback.
 
 ### Modal lifecycle and focus
 
-`Src/lib/components/upload/UploadReview.svelte` uses a native modal dialog for file-removal confirmation. It opens after rendering, focuses the keep-file action, closes on cancellation, and restores focus to its opener. After removal, focus moves to the nearest remaining enabled mobile row, or the mobile file list when no enabled row remains.
+`src/lib/components/upload/UploadReview.svelte` uses a native modal dialog for file-removal confirmation. It opens after rendering, focuses the keep-file action, closes on cancellation, and restores focus to its opener. After removal, focus moves to the nearest remaining enabled mobile row, or the mobile file list when no enabled row remains.
 
-`Src/lib/components/music/SongVisualEditor.svelte` uses a native modal dialog, handles Escape through its cancel event, closes through the existing owner callback, and restores focus to the opener when the editor is destroyed.
+`src/lib/components/music/SongVisualEditor.svelte` uses a native modal dialog, handles Escape through its cancel event, closes through the existing owner callback, and restores focus to the opener when the editor is destroyed.
 
 These lifecycle changes are source-reviewed. Keyboard containment, backdrop behavior, and focus return have not received browser verification.
 
 ### Static guard
 
-`npm run check` now runs the dependency-free `Scripts/CheckStyleContracts.mjs` check after `svelte-check`. The focused `npm run check:style-contracts` command remains available. The check reports:
+`npm run check` now runs the dependency-free `scripts/check-style-contracts.mjs` check after `svelte-check`. The focused `npm run check:style-contracts` command remains available. The check reports:
 
 - `var(--musify-...)` references without a fallback when no declaration is found in scanned CSS or Svelte styles;
 - stale `#lib/music/` imports in source, tests, and scripts;
@@ -49,7 +49,7 @@ These are source changes only. The album gallery contracts and resulting respons
 
 ### Shared UI, shell, player, Home, domain, and route styling
 
-`Src/lib/theme/component-tokens.css`, imported by `AppShell`, records application-owned defaults for shared button, field, avatar, navigation, menu, icon-button, shell, player, queue, font-weight, and focus-ring roles. `Button`, `SearchField`, `IconButton`, `EmptyState`, and `EmptyCover` expose inherited geometry hooks used by their callers. Icon artwork dimensions remain independent from target dimensions; IconButton's player transport and target presentations preserve desktop and compact target sizes.
+`src/lib/theme/component-tokens.css`, imported by `AppShell`, records application-owned defaults for shared button, field, avatar, navigation, menu, icon-button, shell, player, queue, font-weight, and focus-ring roles. `Button`, `SearchField`, `IconButton`, `EmptyState`, and `EmptyCover` expose inherited geometry hooks used by their callers. Icon artwork dimensions remain independent from target dimensions; IconButton's player transport and target presentations preserve desktop and compact target sizes.
 
 `AppShell`, the layout components, `PlayerBar`, and `NowPlayingQueue` now express reviewed dimensions through shared roles or descriptive local variables. Player heights remain 112px desktop, 96px tablet, and 72px compact; compact transport targets remain 48px around the 40px play artwork. Player controls use explicit presentation props instead of nth-child sizing. Scrollbars keep native scrolling and use thin, theme-aware rails within `[data-theme]`; only Home and the independent queue hide their rails. Authentication remains outside this themed styling. Dropdown's hidden custom rail was unreachable, so its markup, metrics, observers, and drag behavior were removed while keyboard navigation and native scrolling remain.
 
@@ -97,7 +97,7 @@ The combined frozen source passed these checks:
 | Import graph review                                 | Pass; 179 source modules with no unresolved imports, cycles, or component-to-server imports                         |
 | `git diff --check`                                  | Pass                                                                                                                |
 
-The navigation resolver has focused coverage in `Tests/LayoutNavigation.test.ts` (15 tests). Temporary negative probes also confirmed the style-contract guard catches nested and direct undefined variables, an inline undefined variable, a stale import, and a component-to-server import; the probe file was removed afterward.
+The navigation resolver has focused coverage in `tests/layout-navigation.test.ts` (15 tests). Temporary negative probes also confirmed the style-contract guard catches nested and direct undefined variables, an inline undefined variable, a stale import, and a component-to-server import; the probe file was removed afterward.
 
 Two compiled smoke expectations were corrected to match unchanged source in `HEAD`: the Search route uses `<title>Search - Musify</title>` and an accessible `Song results` region, and the app layout imports `explore-outline-rounded`. The prior smoke fixtures expected the unsupported string `Search Musify` and `material-symbols/explore`. Product copy, route markup, and navigation icon were not changed to satisfy those stale expectations; the smoke checks still assert rendered results/SVG and the existing privacy and token safeguards.
 

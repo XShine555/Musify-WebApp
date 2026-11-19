@@ -59,14 +59,14 @@ WebApp uses the existing Zitadel OIDC application, issuer, client configuration,
 - Before implementing a screen, inspect its actual frame and relevant component variants. Route names below are mappings to verify, not authorization to invent screens.
 - If a required design is missing, report the missing item and leave that visual implementation pending. Continue independent work supported by available designs; do not fill the gap with an improvised UI.
 - Approved page exception: when login/register is missing, implement a basic page using native HTML without custom styles, branding, illustrations, or decorative layout. Delegate authentication and registration to the existing Zitadel flow; do not build a separate credential system.
-- Approved scrollbar exception: Figma does not specify scrollbar styling, but the user explicitly requires thin scrollbars with a dark appearance for the dark theme and a white/light appearance for the light theme. This is implemented in `Src/lib/theme/scrollbars.css`, imported by AppShell, for all designed application scroll regions, including the independent queue. It preserves native scrolling with `scrollbar-width: thin`, theme-scoped colors, and a 6 px fallback for older WebKit implementations. Follow the selected application theme, and keep the basic unstyled authentication page outside this styling. This requirement must not be rejected as an invented design.
+- Approved scrollbar exception: Figma does not specify scrollbar styling, but the user explicitly requires thin scrollbars with a dark appearance for the dark theme and a white/light appearance for the light theme. This is implemented in `src/lib/theme/scrollbars.css`, imported by AppShell, for all designed application scroll regions, including the independent queue. It preserves native scrolling with `scrollbar-width: thin`, theme-scoped colors, and a 6 px fallback for older WebKit implementations. Follow the selected application theme, and keep the basic unstyled authentication page outside this styling. This requirement must not be rejected as an invented design.
 - Functional server endpoints, validation, and security checks do not require a visual design, but they must not introduce unsupported product screens.
 
 ## Technical foundation
 
 - New official scaffold: SvelteKit 3, Svelte 5 with runes, TypeScript 6, Vite 8, Tailwind 4, and adapter-node.
 - Development port 5174 and preview port 4174 to coexist with the other client.
-- Private variables declared in `Src/env.ts` and independent configuration in `.env`.
+- Private variables declared in `src/env.ts` and independent configuration in `.env`.
 - OIDC with discovery, authorization code, PKCE S256, state, nonce, callback, and refresh. POST logout with origin validation.
 - Encrypted sessions in HttpOnly cookies with the `musify_web_app_` prefix and a dedicated secret; the layout returns only the user to the browser.
 - An `openapi-fetch` client per request and a protected `GET /api/tracks` example.
@@ -104,15 +104,15 @@ WebApp/
   package.json / package-lock.json
   vite.config.ts / vitest.config.ts
   .env.example / Dockerfile / README.md
-  Docs/
+  docs/
     Architecture.md
     PendingWork.md
     README.md
     Plans/  # Local archive, excluded from version control
-  Scripts/GenerateApi.mjs
-  Scripts/Smoke.mjs
-  Tests/
-  Src/
+  scripts/generate-api.mjs
+  scripts/smoke.mjs
+  tests/
+  src/
     env.ts
     hooks.ts
     hooks.server.ts
@@ -143,7 +143,7 @@ WebApp/
       Upload/
 ```
 
-The interface is organized under `Src/lib/components/{ui,layout,music,player,home}/` and `Src/lib/{theme,player,data,assets}/`. These modules stay within this WebApp repository.
+The interface is organized under `src/lib/components/{ui,layout,music,player,home}/` and `src/lib/{theme,player,data,assets}/`. These modules stay within this WebApp repository.
 
 ## Reviewed design and limitations
 
@@ -157,7 +157,7 @@ Other screens require detailed inspection during their implementation phase. The
 
 ### Current design foundation progress
 
-The [architecture guide](../Architecture.md) defines a small structure with explicit ownership and file-extraction rules. All 115 returned Figma variables are prepared in `Src/lib/theme/tokens.css`, preserving aliases and separate light/dark scopes. Button and NavigationItem are implemented with scoped styles, typed native HTML attributes, and Figma-derived variants. DM Sans is self-hosted with its license, and four House state/theme SVGs were exported from Figma. Isolated Chrome verification checked measurements, colors, font loading, keyboard behavior, links, and form semantics. No product demo route was added; AppShell applies the theme to the authenticated partial Home, while basic authentication remains outside that scope. The remaining controls and reusable shell sections are now complete; the user prefers Iconify for standard icons, with local data imports and original brand assets; missing visual states and the outdated-plugin warning are recorded in the [audit](FigmaAudit.md).
+The [architecture guide](../Architecture.md) defines a small structure with explicit ownership and file-extraction rules. All 115 returned Figma variables are prepared in `src/lib/theme/tokens.css`, preserving aliases and separate light/dark scopes. Button and NavigationItem are implemented with scoped styles, typed native HTML attributes, and Figma-derived variants. DM Sans is self-hosted with its license, and four House state/theme SVGs were exported from Figma. Isolated Chrome verification checked measurements, colors, font loading, keyboard behavior, links, and form semantics. No product demo route was added; AppShell applies the theme to the authenticated partial Home, while basic authentication remains outside that scope. The remaining controls and reusable shell sections are now complete; the user prefers Iconify for standard icons, with local data imports and original brand assets; missing visual states and the outdated-plugin warning are recorded in the [audit](FigmaAudit.md).
 
 ### Sequence
 
@@ -230,9 +230,9 @@ Compare screenshots per screen and theme with controlled fonts and data. Validat
 
 - Project setup: [README.md](../../README.md).
 - Coding and documentation conventions: [AGENTS.md](../../AGENTS.md).
-- API contract: `Src/lib/api/schema.d.ts` is the generated contract consumed by WebApp.
+- API contract: `src/lib/api/schema.d.ts` is the generated contract consumed by WebApp.
 - Design: Musify - MusicWebApp, using the nodes listed above.
-- [Svelte generator](https://svelte.dev/Docs/cli/sv-create), [private environment variables](https://svelte.dev/Docs/kit/environment-variables), [adapter-node](https://svelte.dev/Docs/kit/adapter-node), and [openid-client](https://github.com/panva/openid-client).
+- [Svelte generator](https://svelte.dev/docs/cli/sv-create), [private environment variables](https://svelte.dev/docs/kit/environment-variables), [adapter-node](https://svelte.dev/docs/kit/adapter-node), and [openid-client](https://github.com/panva/openid-client).
 
 ## Latest delivery status - discovery continuation
 
@@ -246,4 +246,4 @@ Final checks for this continuation: Svelte check reports zero errors and warning
 
 The shared infrastructure and Musify API/worker/gateway are now running. The replacement client uses the existing registered origin at localhost:3000; the disconnected standalone frontend at port 5174 was stopped. Local API configuration, OIDC discovery, frontend/gateway health and the real Login V2 username page pass. Existing credentials, database, bucket, virtual host and OIDC client are retained, with a dedicated client session key. Explicit local HTTP support and restricted external login/logout redirects fix the compiled-client connection failures. Smoke coverage verifies these behaviors while HTTPS remains the default.
 
-The restricted Cloudflare development tunnel is active, serving the native access page and rejecting anonymous BFF access and identity-console routes. The user explicitly authorized administrative configuration. The existing Musify Web callback and Login V2 base URI now use the public HTTPS origin, and the existing identity instance is configured through a development overlay retaining its database, master key, users and clients. Remote login/registration, Secure/HttpOnly OIDC flow cookies, real client-secret introspection and signed storage HEAD checks pass. `Deploy/Scripts/SyncRemoteDevelopment.ps1` reproduces synchronization without changing credentials. See `Deploy/Docs/ConnectedDevelopment.md` for commands and evidence. Full authenticated real-service and upload/processing validation remain pending; initial service-unavailability notes above are historical.
+The restricted Cloudflare development tunnel is active, serving the native access page and rejecting anonymous BFF access and identity-console routes. The user explicitly authorized administrative configuration. The existing Musify Web callback and Login V2 base URI now use the public HTTPS origin, and the existing identity instance is configured through a development overlay retaining its database, master key, users and clients. Remote login/registration, Secure/HttpOnly OIDC flow cookies, real client-secret introspection and signed storage HEAD checks pass. `Deploy/scripts/SyncRemoteDevelopment.ps1` reproduces synchronization without changing credentials. See `Deploy/docs/ConnectedDevelopment.md` for commands and evidence. Full authenticated real-service and upload/processing validation remain pending; initial service-unavailability notes above are historical.

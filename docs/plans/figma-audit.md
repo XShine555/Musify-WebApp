@@ -115,7 +115,7 @@ Compiled-server tests checked authenticated rendering, sample-data exclusion, pr
 
 The architecture follow-up obtained full context and a screenshot for SideBar `11:441`, component property contracts, and a fresh read of all 115 variables. The plugin version warning still applies. These reads improve section evidence without establishing whole-screen or browser fidelity.
 
-`Src/lib/theme/tokens.css` now contains the returned primitive, layout, typography, and semantic color variables in one file. CSS names follow the full Figma variable names with a `--musify-` prefix, lowercase words, and hyphens for path separators and camel-case boundaries. No abbreviations or renamed purposes are introduced: `Spacing/ExtraSmall` becomes `--musify-spacing-extra-small`, and `Spacing/Compact` becomes `--musify-spacing-compact`. Alias relationships and values are preserved. Existing Figma web-syntax hints in the inventory below describe the design file and can differ from the project's full-name convention. Dark and light colors use explicit `[data-theme='dark']` and `[data-theme='light']` scopes. Font-style strings retain Figma's names and must not be used directly as CSS font-weight values.
+`src/lib/theme/tokens.css` now contains the returned primitive, layout, typography, and semantic color variables in one file. CSS names follow the full Figma variable names with a `--musify-` prefix, lowercase words, and hyphens for path separators and camel-case boundaries. No abbreviations or renamed purposes are introduced: `Spacing/ExtraSmall` becomes `--musify-spacing-extra-small`, and `Spacing/Compact` becomes `--musify-spacing-compact`. Alias relationships and values are preserved. Existing Figma web-syntax hints in the inventory below describe the design file and can differ from the project's full-name convention. Dark and light colors use explicit `[data-theme='dark']` and `[data-theme='light']` scopes. Font-style strings retain Figma's names and must not be used directly as CSS font-weight values.
 
 The token file is prepared for the future designed layout and is not imported into the scaffold or basic authentication page. No global reset, themed login page, or additional screen has been introduced. The isolated shared controls have since been rendered with the installed font and exported assets; full-page verification remains pending.
 
@@ -125,8 +125,8 @@ Token naming keeps `sidebar` and `placeholder` as complete words, including when
 
 | Figma component           | Node ID   | Returned contract                                            | Planned ownership                                         |
 | ------------------------- | --------- | ------------------------------------------------------------ | --------------------------------------------------------- |
-| NavigationItem            | `8:172`   | Text label; State: Active or Default                         | `Src/lib/`                                                |
-| Button                    | `8:8`     | Text label; Style: Primary or Secondary; State: Default only | `Src/lib/`                                                |
+| NavigationItem            | `8:172`   | Text label; State: Active or Default                         | `src/lib/`                                                |
+| Button                    | `8:8`     | Text label; Style: Primary or Secondary; State: Default only | `src/lib/`                                                |
 | Switch/PlaylistVisibility | `46:2692` | Component set found; property inspection pending             | Feature-specific presentation; placement after inspection |
 | UploadStatus              | `20:355`  | Component set found; property inspection pending             | Upload presentation                                       |
 | SongStatus                | `22:911`  | Component set found; property inspection pending             | Shared music presentation if actual reuse is confirmed    |
@@ -297,8 +297,8 @@ Shared controls and the reusable shell sections are implemented. The user-select
 
 | Component      | Dark source                                  | Light source                                             | Implementation                                    |
 | -------------- | -------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
-| Button         | Set `8:8`, primary `8:4`, secondary `8:6`    | Set `141:8584`, primary `141:8585`, secondary `141:8587` | `Src/lib/components/ui/Button.svelte`             |
-| NavigationItem | Set `8:172`, active `8:164`, default `8:168` | Set `141:8577`, active `141:8578`, default `141:8581`    | `Src/lib/components/layout/NavigationItem.svelte` |
+| Button         | Set `8:8`, primary `8:4`, secondary `8:6`    | Set `141:8584`, primary `141:8585`, secondary `141:8587` | `src/lib/components/ui/Button.svelte`             |
+| NavigationItem | Set `8:172`, active `8:164`, default `8:168` | Set `141:8577`, active `141:8578`, default `141:8581`    | `src/lib/components/layout/NavigationItem.svelte` |
 
 Actual House SVGs were initially exported from `8:165`, `8:169`, `141:8579`, and `141:8582`, retaining their original paths and colors. That first implementation supplied a state/theme-specific asset. The later Iconify migration below supersedes this implementation strategy while retaining the exports as reference evidence.
 

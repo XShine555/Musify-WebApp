@@ -66,7 +66,7 @@ try {
 			'openapi-typescript',
 			input,
 			'-o',
-			'Src/lib/api/playback-schema.d.ts'
+			'src/lib/api/playback-schema.d.ts'
 		],
 		{ stdio: 'inherit' }
 	);

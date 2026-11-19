@@ -11,7 +11,7 @@ Musify web client: SvelteKit 3, Svelte 5 (runes), strict TypeScript.
 - The app is independent of `web-player/`. Read it to understand the API and Zitadel protocols, but never import its components, styles, config, or modules.
 - This app replaces `web-player` and reuses its OIDC configuration and API contracts. Change registered redirect destinations only when the origin changes.
 - Check the manifest and installed types before using an API from another SvelteKit or Svelte version.
-- Details of placement, dependencies, and state ownership are in [Docs/Architecture.md](Docs/Architecture.md). This file is the short enforceable summary.
+- Details of placement, dependencies, and state ownership are in [docs/architecture.md](docs/architecture.md). This file is the short enforceable summary.
 
 ## Architecture
 
@@ -23,16 +23,16 @@ Musify web client: SvelteKit 3, Svelte 5 (runes), strict TypeScript.
 
 Where things go:
 
-- `Src/routes/`: compose pages, adapt requests and responses. Handlers, actions, and `load` coordinate services; extract reusable logic.
-- `Src/lib/layout/`: shared layout and navigation state.
-- `Src/lib/server/`: authentication, sessions, private config, API integration, server-only code.
-- `Src/lib/types/`: shared types with no side effects or secrets.
-- `Src/lib/api/schema.d.ts`: generated API contract. Regenerate with the script; never edit.
-- `Src/lib/components/`: presentation components with clear props, events, and states.
-- `Src/lib/data/`: pure domain transformations.
-- `Src/lib/utils/`: generic helpers without domain knowledge. Not a catch-all.
-- `Src/lib/player/`, `Src/lib/theme/`: playback and theme logic.
-- `Scripts/`, `Tests/`: tools and behavior tests.
+- `src/routes/`: compose pages, adapt requests and responses. Handlers, actions, and `load` coordinate services; extract reusable logic.
+- `src/lib/layout/`: shared layout and navigation state.
+- `src/lib/server/`: authentication, sessions, private config, API integration, server-only code.
+- `src/lib/types/`: shared types with no side effects or secrets.
+- `src/lib/api/schema.d.ts`: generated API contract. Regenerate with the script; never edit.
+- `src/lib/components/`: presentation components with clear props, events, and states.
+- `src/lib/data/`: pure domain transformations.
+- `src/lib/utils/`: generic helpers without domain knowledge. Not a catch-all.
+- `src/lib/player/`, `src/lib/theme/`: playback and theme logic.
+- `scripts/`, `tests/`: tools and behavior tests.
 
 ## Code rules
 
@@ -50,16 +50,18 @@ Apply to new and touched code only. Generated files (OpenAPI types, SvelteKit ro
 
 ### Paths
 
-Every folder and file name is PascalCase with a lowercase extension (`Docs/Architecture.md`, `Scripts/Verify.sh`, `Tests/Api.test.ts`). The source root is `Src/` (`kit.files.src`). Inside `Src/`, `static/`, and `public/` the framework convention applies:
+Follow the standard SvelteKit and JavaScript ecosystem conventions. Folders and files are lowercase `kebab-case`, with no spaces, and the source root is the default `src/`. Svelte components are the exception and are PascalCase.
 
 | What | Style | Example |
 | --- | --- | --- |
-| Route folders | kebab-case (URL segments) | `Src/routes/user-settings` |
+| Top-level folders | lowercase | `src`, `static`, `tests`, `docs`, `scripts` |
+| Route folders | kebab-case (URL segments) | `src/routes/user-settings` |
 | Route special files | framework names | `+page.svelte`, `+layout.ts`, `+server.ts` |
 | Components | PascalCase | `PlayerBar.svelte` |
-| Modules, styles, assets, other folders | kebab-case | `audio-player.svelte.ts`, `theme-tokens.css` |
+| Tests | kebab-case with `.test.ts` | `tests/layout-navigation.test.ts` |
+| Modules, styles, assets, scripts, docs, other folders | kebab-case | `audio-player.svelte.ts`, `theme-tokens.css`, `scripts/generate-api.mjs`, `docs/pending-work.md` |
 
-Exceptions: names a tool requires (`README.md`, `AGENTS.md`, `package.json`, `tsconfig.json`, `vite.config.ts`, lock files, leading-dot names, `node_modules`, `static`, `public`). Rename with `git mv`; on Windows a case-only rename takes two steps.
+Exceptions: names a tool requires (`README.md`, `AGENTS.md`, `Dockerfile`, `package.json`, `tsconfig.json`, `vite.config.ts`, lock files, leading-dot names, `node_modules`). Rename with `git mv`; on Windows a case-only rename takes two steps.
 
 ### TypeScript
 
@@ -143,7 +145,7 @@ export async function loadTrackPage(options: LoadTrackPageOptions): Promise<Trac
 
 ## Naming exceptions and design tokens
 
-- The sidebar component is `SideBar` (capital B) in `Src/lib/components/layout/SideBar.svelte`. This is an explicit user preference. Do not revert it to `Sidebar` or report it as a typo.
+- The sidebar component is `SideBar` (capital B) in `src/lib/components/layout/SideBar.svelte`. This is an explicit user preference. Do not revert it to `Sidebar` or report it as a typo.
 - CSS tokens keep `sidebar` and `placeholder` as full lowercase words: `--musify-color-bg-sidebar`, `--musify-color-bg-image-placeholder`.
 - Figma-derived token names match the Figma variable: keep all words and their order, turn `/` and camel-case boundaries into hyphens, use the `--musify-` prefix. Never shorten to `xs`, `sm`, `md`. Example: `Spacing/ExtraExtraSmall` becomes `--musify-spacing-extra-extra-small`. Update all aliases when renaming.
 - Shared sizing contracts in `theme/component-tokens.css` may use descriptive role names. Keep one-off variables in their owner. Promote one to shared scope only when callers use it.
@@ -171,9 +173,9 @@ export async function loadTrackPage(options: LoadTrackPageOptions): Promise<Trac
 
 ## Verification
 
-- Run `bash Scripts/Verify.sh` before finishing. It runs, and reports every failed step at the end: `npm ci` (only when `CI=true`), `npm run lint`, `npm run check`, `npm test`, `npm run build`.
-- `npm run test:smoke` is not in the script. Run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
-- `npm run lint` runs `prettier --check . && eslint .` over `Src/`, `Tests/`, and config files. Do not add new warnings, and report the warning count of touched files.
+- Before finishing, run `npm run lint`, `npm run check`, `npm test` and `npm run build` (and `npm ci` first when `CI=true`).
+- Run `npm run test:smoke` when changing sessions, permissions, API integration, startup, or compiled server behavior.
+- `npm run lint` runs `prettier --check . && eslint .` over `src/`, `tests/`, and config files. Do not add new warnings, and report the warning count of touched files.
 - Documentation-only changes need a content and format review, not a rebuild.
 - Do not commit build artifacts.
 - Say what changed, how it was verified, and which real integrations are still pending. Never call an integration validated if it was only tested with mocks.

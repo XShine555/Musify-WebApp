@@ -36,7 +36,7 @@ The running application on port 3000 serves the updated table modules. Visual an
 - Production and test-mode builds compile successfully.
 - Unit suite: 96 of 99 tests pass, including all upload tests and the strengthened uncertain-confirmation regression.
 - Three existing unit failures remain in artwork mix-kind fixtures, discovery-result fixtures and the playlist-update request expectation. Their implementation files were not changed by this refresh.
-- The compiled smoke suite stops at `Scripts/Smoke.mjs:334`, where the existing playlist test expects a null picture-intent field that the current metadata request omits.
+- The compiled smoke suite stops at `scripts/smoke.mjs:334`, where the existing playlist test expects a null picture-intent field that the current metadata request omits.
 - All files changed by this refresh pass Prettier. Whole-project lint also reports the existing formatting issue in `PlaylistDeletionConfirmation.svelte`.
 
 Real API, object-storage and Zitadel interactions were not revalidated by these visual checks.

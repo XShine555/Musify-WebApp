@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 // Files covered by tsconfig.json get type-aware rules. Tests and tool configs sit outside it, so
 // they are parsed without type information and only receive the rules that do not need it.
-const TYPED_FILES = ['Src/**/*.ts', 'Src/**/*.svelte', 'Src/**/*.svelte.ts'];
+const TYPED_FILES = ['src/**/*.ts', 'src/**/*.svelte', 'src/**/*.svelte.ts'];
 const UNTYPED_TS_FILES = ['**/*.ts'];
 const SCRIPT_FILES = ['**/*.js', '**/*.mjs', '**/*.cjs'];
 
@@ -44,9 +44,9 @@ export default defineConfig(
 		'build/',
 		'node_modules/',
 		'static/',
-		'Static/',
-		'Src/lib/api/schema.d.ts',
-		'Src/lib/api/playback-schema.d.ts'
+		'static/',
+		'src/lib/api/schema.d.ts',
+		'src/lib/api/playback-schema.d.ts'
 	]),
 
 	tseslint.configs.base,

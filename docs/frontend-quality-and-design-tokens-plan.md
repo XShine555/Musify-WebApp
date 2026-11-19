@@ -26,7 +26,7 @@ Follow [AGENTS.md](../AGENTS.md) and [architecture.md](architecture.md). The del
 | `npm test`                                      | Pass: 18 test files, 130 tests                                    |
 | `npm run lint`                                  | Fail: formatting in ManagedSongTable, Explore, and Now Playing    |
 
-Counts come from recursive source scans of `Src/`, extracting Svelte style blocks and standalone CSS. Pixel counts include query thresholds, comments, shadows, and deliberate visual corrections. They indicate review scope, not 1,063 defects or a target of zero literals. Global selectors also include legitimate SVG and shell styling. Passing unit tests does not establish compatibility with the deployed services. Build and integration smoke checks were not rerun for this planning task.
+Counts come from recursive source scans of `src/`, extracting Svelte style blocks and standalone CSS. Pixel counts include query thresholds, comments, shadows, and deliberate visual corrections. They indicate review scope, not 1,063 defects or a target of zero literals. Global selectors also include legitimate SVG and shell styling. Passing unit tests does not establish compatibility with the deployed services. Build and integration smoke checks were not rerun for this planning task.
 
 ### Complete style coverage
 
@@ -63,7 +63,7 @@ Existing-track editing is present in current source, while AGENTS.md and older i
 
 ### Diagnosis
 
-Before Batch S, `Src/lib/components/music/` held 29 mixed-responsibility components and `Src/lib/music/` held the existing-track save operation. The actual `/music` route directory contains only `+page.svelte` and `+page.server.ts`. These three uses of "music" described different scopes.
+Before Batch S, `src/lib/components/music/` held 29 mixed-responsibility components and `src/lib/music/` held the existing-track save operation. The actual `/music` route directory contains only `+page.svelte` and `+page.server.ts`. These three uses of "music" described different scopes.
 
 The component folder mixes upload drafts, album creation, playlists, search composition, reusable catalog presentation, collection actions and existing-track management. The import graph establishes actual owners: UploadReview belongs to Upload; SearchOverview belongs to Search; AlbumSongTable and AlbumTrackSelection belong to album creation. Shared use is also real: SongResults serves Search and profile pages, while SongTable serves Favorites, playlist detail and mix detail. These shared components must not move under one consuming page.
 
@@ -71,7 +71,7 @@ The revised structure keeps flat directories per meaningful responsibility and e
 
 ### Applied destination map
 
-Destinations below are relative to `Src/lib/components/`. Keep existing component names during the move; evaluate renames in separate changes where their meaning is misleading.
+Destinations below are relative to `src/lib/components/`. Keep existing component names during the move; evaluate renames in separate changes where their meaning is misleading.
 
 | Destination    | Current components                                                                                                  | Ownership and limits                                                                                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -87,21 +87,21 @@ Static review found no direct route consumers for UploadDropZone, ManagedSongEdi
 
 | Dormant component | Usage and retention evidence                                                                                                                                                              | Batch S disposition                                                                                              |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| UploadDropZone    | No application import. `Docs/Plans/FigmaComponentMap.md` maps the Music/UploadSongs full-screen design to this component.                                                                 | Retain in `upload/` as the file-selection surface with recorded design provenance; it is not currently rendered. |
+| UploadDropZone    | No application import. `docs/plans/figma-component-map.md` maps the Music/UploadSongs full-screen design to this component.                                                                 | Retain in `upload/` as the file-selection surface with recorded design provenance; it is not currently rendered. |
 | ManagedSongEditor | No application import. `PendingWork.md` tracks existing-song editing, and `HardcodingAndCssExecution.md` records this editor as deferred while deployed compatibility remains unverified. | Retain in `music/` as dormant management UI. Do not activate it or reuse it for new-song upload.                 |
 | CollectionActions | No application import or documented retirement decision; the component contains playlist action presentation.                                                                             | Retain in `playlists/` as dormant collection action UI, pending a consumer.                                      |
 | CollectionTabs    | No application import or documented retirement decision; the component contains collection section tabs.                                                                                  | Retain in `collections/` as dormant shared collection presentation, pending a consumer.                          |
 | AuthorPill        | No route import; it composes AuthorLink. Existing implementation notes retain author metadata presentation.                                                                               | Retain in `catalog/` with AuthorLink; neither component is currently reachable from a route.                     |
-| AuthorLink        | Imported only by AuthorPill. `Docs/ImprovementPlan.md` records its domain-aware profile-link behavior and prior extraction.                                                               | Retain in `catalog/` with AuthorPill until that author presentation is explicitly retired.                       |
+| AuthorLink        | Imported only by AuthorPill. `docs/improvement-plan.md` records its domain-aware profile-link behavior and prior extraction.                                                               | Retain in `catalog/` with AuthorPill until that author presentation is explicitly retired.                       |
 
 ### Batch S implementation record (2026-11-12)
 
-All 29 original component filenames now live in their mapped responsibility directories. `components/music/` contains only ManagedSongTable and SongVisualEditor plus the retained dormant ManagedSongEditor. `lib/music/save.ts` moved to `lib/tracks/save.ts`; component callers and the TrackEditing test use `#lib/tracks/save`, and package.json no longer exposes `#lib/music/*`. The six dormant-file outcomes and evidence are listed above. Architecture placement guidance was updated in both `Docs/architecture.md` and `AGENTS.md`.
+All 29 original component filenames now live in their mapped responsibility directories. `components/music/` contains only ManagedSongTable and SongVisualEditor plus the retained dormant ManagedSongEditor. `lib/music/save.ts` moved to `lib/tracks/save.ts`; component callers and the TrackEditing test use `#lib/tracks/save`, and package.json no longer exposes `#lib/music/*`. The six dormant-file outcomes and evidence are listed above. Architecture placement guidance was updated in both `docs/architecture.md` and `AGENTS.md`.
 
 The source inventory confirms the destination files exist and no music module directory remains. This structural move did not change component markup, behavior, or CSS. Automated checks and visual comparison are not claimed here; run the implementation checks after the concurrent presentation work settles, and retain visual verification in the batch validation record.
 The `catalog/` boundary is shared track identity, rows, result lists and metadata presentation. It must not absorb upload forms, playlist mutations, page-level search, player state or server integration. `ui/` remains domain-independent; `home/`, `layout/` and `player/` retain their existing responsibilities. Do not introduce ambiguous `shared/`, `common/` or `misc/` destinations.
 
-For non-component code, Batch S moved `lib/music/save.ts` to `lib/tracks/save.ts` to name its existing-track operation explicitly. Its callers and test import now use `#lib/tracks/save`, and package.json maps `#lib/tracks/*` to `Src/lib/tracks/`; the obsolete `#lib/music/*` mapping is removed. Keep server access in `lib/server/`, pure transformations in `lib/data/`, generated contracts in `lib/api/` and styles in `lib/theme/`. Do not reorganize every layer into a parallel feature tree or split `types/music.ts` merely to imitate component folders.
+For non-component code, Batch S moved `lib/music/save.ts` to `lib/tracks/save.ts` to name its existing-track operation explicitly. Its callers and test import now use `#lib/tracks/save`, and package.json maps `#lib/tracks/*` to `src/lib/tracks/`; the obsolete `#lib/music/*` mapping is removed. Keep server access in `lib/server/`, pure transformations in `lib/data/`, generated contracts in `lib/api/` and styles in `lib/theme/`. Do not reorganize every layer into a parallel feature tree or split `types/music.ts` merely to imitate component folders.
 
 ### Dependency rules and migration procedure
 
