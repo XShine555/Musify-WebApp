@@ -1,39 +1,38 @@
-# Code conventions for web-app
+# WebApp
 
-These instructions apply to the entire WebApp repository. Write code that is easy to read, verify, and maintain, with separate responsibilities, descriptive names, and visual blocks that make the flow clear.
+Musify web client: SvelteKit 3, Svelte 5 (runes), strict TypeScript.
 
-## Scope and architecture
+## Scope
 
-- Implement only capabilities already supported by the existing API. Do not extend backend contracts or simulate missing operations as part of frontend work. Leave unsupported fields blank, keep unsupported actions inactive, and document the gap. In particular, a track creation date is not its favorite-added date, and an unknown album is not a confirmed absence of an album.
+- Use only capabilities the existing API supports. Do not extend backend contracts or simulate missing operations. Leave unsupported fields blank, keep unsupported actions inactive, and document the gap.
+  - A track's creation date is not its favorite-added date.
+  - An unknown album is not a confirmed absence of an album.
+- Keep new-song upload and existing-track editing separate. The upload editor prepares local metadata before `POST /tracks` and is never reused to update a track. Existing tracks use the owner-authorized update flow and send only fields the API supports.
+- The app is independent of `web-player/`. Read it to understand the API and Zitadel protocols, but never import its components, styles, config, or modules.
+- This app replaces `web-player` and reuses its OIDC configuration and API contracts. Change registered redirect destinations only when the origin changes.
+- Check the manifest and installed types before using an API from another SvelteKit or Svelte version.
+- Details of placement, dependencies, and state ownership are in [Docs/Architecture.md](Docs/Architecture.md). This file is the short enforceable summary.
 
-- Keep new-song upload and existing-track editing as separate workflows. The upload editor prepares local metadata before `POST /tracks`; it must never be reused as an existing-track update operation. Existing songs use the owner-authorized track update flow and only submit fields supported by the API and inspected design.
+## Architecture
 
-- Follow [the architecture guide](Docs/Architecture.md) for component placement, dependency boundaries, state ownership, and file extraction. It is the detailed source of truth; keep this file as the concise enforceable summary.
-- Prefer flat component directories by responsibility: `ui`, `layout`, `music` (existing-track management only), `upload`, `albums`, `playlists`, `search`, `catalog`, `collections`, `home`, and `player`. Keep local prop types, small helpers, constants, and scoped styles in their component. Do not create a directory or several companion files for every component.
-- Create files and directories only for actual responsibilities or reuse. Avoid empty feature scaffolds, forwarding-only layers, duplicated DTO/model types, and barrel exports that obscure dependencies. Keep small single-use code local.
+- Separate presentation, use-case coordination, service access, and data transformation. Do not put everything in one route or component.
+- A component receives data and emits interactions. A route validates context and coordinates one operation. A service knows an external protocol. A pure function transforms data.
+- Components never depend on authentication internals, credentials, or server clients. No circular imports.
+- Create files and folders only for a real responsibility or reuse. No empty scaffolds, forwarding-only layers, duplicated DTO types, or barrel exports. Keep small single-use code, local prop types, constants, and scoped styles in the component.
+- Component folders are flat and named by responsibility: `ui`, `layout`, `music` (existing-track management only), `upload`, `albums`, `playlists`, `search`, `catalog`, `collections`, `home`, `player`.
 
-- This application is independent of `web-player/`. Consult that client to understand the API and Zitadel protocols, but do not import its components, styles, configuration, or modules, or add dependencies on its files.
-- Use SvelteKit 3, Svelte 5 with runes, strict TypeScript, and the configured tools. Check the manifest and installed types before assuming an API from another version is still valid.
-- Separate presentation, use-case coordination, service access, and data transformations. Do not concentrate all functionality in a route or component.
-- Give each file a recognizable responsibility. Extract functions or modules when responsibilities differ, actual duplication exists, or complexity makes the code difficult to read. Avoid layers, classes, or files that only add indirection.
-- Keep dependencies flowing in a clear direction. Components must not depend on authentication internals, credentials, or server clients. Avoid circular imports.
+Where things go:
 
-## Responsibility map
-
-| Location                            | Responsibility                                                                                                                       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `Src/routes/`                       | Compose pages and adapt requests and responses. Handlers, actions, and `load` functions coordinate services; extract reusable logic. |
-| `Src/lib/layout/`                   | Shared layout coordination and navigation state that is independent of individual page rendering.                                    |
-| `Src/lib/server/`                   | Authentication, sessions, private configuration, API integration, and server-only operations.                                        |
-| `Src/lib/types/`                    | Shared types without initialization, side effects, or access to secrets.                                                             |
-| `Src/lib/api/schema.d.ts`           | Generated API contract. Regenerate it with the script; do not edit it manually.                                                      |
-| `Src/lib/components/`               | Presentation components with well-defined props, events, and states. Create this directory when implementing the interface.          |
-| `Src/lib/data/`                     | Domain transformations and helpers without side effects. Create when needed.                                                         |
-| `Src/lib/utils/`                    | Generic utilities without domain knowledge. Do not use it as a catch-all for functions that are difficult to classify.               |
-| `Src/lib/player/`, `Src/lib/theme/` | Playback and theme logic when implemented.                                                                                           |
-| `Scripts/`, `Tests/`                | Development tools and behavioral verification.                                                                                       |
-
-A component receives data and communicates interactions. A route validates context and coordinates an operation. A service understands an external protocol. A pure transformation converts data. Separate these responsibilities when a function performs all of them.
+- `Src/routes/`: compose pages, adapt requests and responses. Handlers, actions, and `load` coordinate services; extract reusable logic.
+- `Src/lib/layout/`: shared layout and navigation state.
+- `Src/lib/server/`: authentication, sessions, private config, API integration, server-only code.
+- `Src/lib/types/`: shared types with no side effects or secrets.
+- `Src/lib/api/schema.d.ts`: generated API contract. Regenerate with the script; never edit.
+- `Src/lib/components/`: presentation components with clear props, events, and states.
+- `Src/lib/data/`: pure domain transformations.
+- `Src/lib/utils/`: generic helpers without domain knowledge. Not a catch-all.
+- `Src/lib/player/`, `Src/lib/theme/`: playback and theme logic.
+- `Scripts/`, `Tests/`: tools and behavior tests.
 
 ## Code rules
 
@@ -136,52 +135,52 @@ export async function loadTrackPage(options: LoadTrackPageOptions): Promise<Trac
 
 ## Import paths
 
-- Use configured import prefixes instead of relative paths. Do not introduce imports starting with `./` or `../`, including type-only imports and dynamic imports.
-- Use the project's `#lib` subpath imports for application modules, for example `import PlaylistEditor from '#lib/components/playlists/PlaylistEditor.svelte';`. Keep framework imports under their supported prefixes, for example `import { goto } from '$app/navigation';`.
-- This rule also applies to generated route types such as `PageProps`, `PageServerLoad`, and `LayoutProps`. Do not introduce `import type { PageProps } from './$types';`. Use a configured prefix that resolves to the correct route's generated types; if none exists, configure and verify one before using it. Do not assume that `$app/types` or `#lib` exports route-specific types, replace them with weaker generic types, duplicate their definitions, or edit generated files.
-- Keep aliases defined in the supported project configuration and consistent across TypeScript, Vite, and tests. Do not invent an unconfigured prefix or import files from `web-player`.
+- Use configured prefixes, never relative imports (`./`, `../`), including type-only and dynamic imports.
+- Application modules use `#lib`: `import PlaylistEditor from '#lib/components/playlists/PlaylistEditor.svelte';`. Framework modules use their prefixes: `import { goto } from '$app/navigation';`.
+- Generated route types (`PageProps`, `PageServerLoad`, `LayoutProps`) follow the same rule. Never use `from './$types'`. Use a configured prefix that resolves to that route's types. If none exists, configure and verify one first.
+- Do not assume `$app/types` or `#lib` exports route types, replace them with generic types, duplicate them, or edit generated files.
+- Define aliases in the supported config (TypeScript, Vite, tests) and keep them consistent. Never invent a prefix.
 
 ## Naming exceptions and design tokens
 
-- Name the sidebar component **`SideBar`**, with a capital **B**, and store it in `Src/lib/components/layout/SideBar.svelte`. This is an explicit user naming preference. Related changes to filenames, imports, component references, and documentation are intentional and must not be reported as spelling or capitalization errors, reverted, or normalized back to `Sidebar`.
-
-- Keep `sidebar` and `placeholder` as complete words in CSS token names, even when Figma spells them `SideBar` or `PlaceHolder`. Use `--musify-color-bg-sidebar` and `--musify-color-bg-image-placeholder`.
-
-- Figma-derived CSS token names must closely match their Figma variable names: preserve all words and their order, convert `/` and camel-case boundaries to hyphens, and use the `--musify-` prefix. Do not shorten names to `xs`, `sm`, `md`, or invent a different purpose. For example, `Spacing/ExtraExtraSmall` becomes `--musify-spacing-extra-extra-small` and `Spacing/Compact` becomes `--musify-spacing-compact`. Update all aliases and references when renaming a token.
-
-- Application-owned shared sizing contracts may use descriptive role names in `theme/component-tokens.css`; these reflect existing source measurements and do not claim Figma bindings. Keep one-off role variables scoped to their owner. Promote a contract to shared scope only when actual callers consume it.
+- The sidebar component is `SideBar` (capital B) in `Src/lib/components/layout/SideBar.svelte`. This is an explicit user preference. Do not revert it to `Sidebar` or report it as a typo.
+- CSS tokens keep `sidebar` and `placeholder` as full lowercase words: `--musify-color-bg-sidebar`, `--musify-color-bg-image-placeholder`.
+- Figma-derived token names match the Figma variable: keep all words and their order, turn `/` and camel-case boundaries into hyphens, use the `--musify-` prefix. Never shorten to `xs`, `sm`, `md`. Example: `Spacing/ExtraExtraSmall` becomes `--musify-spacing-extra-extra-small`. Update all aliases when renaming.
+- Shared sizing contracts in `theme/component-tokens.css` may use descriptive role names. Keep one-off variables in their owner. Promote one to shared scope only when callers use it.
 
 ## Design fidelity
 
-- Prefer **Iconify** for interface icons. Use the matching icon from a consistent collection, with explicit imports of local icon data so SSR works without fetching the Iconify API in the browser. Match the Figma purpose, size, stroke, color, and state; record differences instead of claiming an exact asset match. Keep custom brand artwork as original assets. Use a Figma-exported icon only when Iconify cannot represent that custom artwork accurately, and document the exception.
-
-- Implement only pages, layouts, sections, components, and visual states verified in Figma. Do not invent designs or infer permission to add screens from proposed route names.
-- When a required design is missing, report it and leave that visual work pending. Continue independent work backed by available designs. Do not improvise mobile layouts or missing state screens.
-- Continue development on the **existing complete Home at port 5184**. The user rejected maintaining a separate reduced Home. The development launcher must serve the real SvelteKit route, retaining illustrative data/sections where integration is incomplete. Use real data and playback when a valid session is available. Keep pending actions visible but inactive, and never submit illustrative IDs to the API or pretend they have playable audio. Explicit fixture mode is development-only; production authentication and API checks stay intact. Do not invent a real featured designation or listening statistics.
-- Approved page exception: when login/register is missing, use basic native HTML without custom styles or decorative layout, delegating authentication and registration to the existing Zitadel flow.
-- Approved playlist editing exception: reuse the inspected creation form for editing, with prefilled metadata, the existing cover, and Edit playlist / Save changes labels. The user authorized this reuse. Do not disable it again because a separate editing frame is absent, or invent a different layout. Illustrative mode may open the editor for local inspection but must never save changes.
-- Approved scrollbar exception: although Figma does not define scrollbar styling, the user requires thin, theme-aware scrollbars in scrollable regions. Use a dark appearance in the dark theme and a white/light appearance in the light theme. Home and NowPlayingQueue have a later user-approved exception: hide their scrollbars while preserving independent native scrolling. SideBar and other scrollable regions keep thin, theme-aware scrollbars. Keep styling in the shared theme layer and prefer `scrollbar-width: thin` where scrollbars are visible. This does not authorize restyling the basic login/register page.
-- This application replaces `web-player` and reuses its existing OIDC configuration and API contracts. Keep the implementation independent; adjust registered redirect destinations only when the origin changes.
-- When implementing the interface, derive structure and tokens from actual Figma context and keep reusable styles in shared sources within this project.
+- Build only pages, layouts, components, and states verified in Figma. Do not invent designs or add screens from proposed route names.
+- If a design is missing, report it and leave that work pending. Continue work that has designs. Do not improvise mobile layouts or missing states.
+- Icons: use Iconify with explicit local imports, so SSR does not fetch the Iconify API. Match the Figma purpose, size, stroke, color, and state, and record differences. Keep brand artwork as original assets. Use a Figma-exported icon only when Iconify cannot represent it, and document it.
+- Home: keep developing the existing complete Home on port 5184. The dev launcher serves the real SvelteKit route and keeps illustrative sections where integration is incomplete.
+  - Use real data and playback when a valid session exists.
+  - Keep pending actions visible but inactive. Never send illustrative ids to the API or fake playable audio.
+  - Fixture mode is development-only. Production auth and API checks stay intact.
+  - Do not invent a featured designation or listening statistics.
+- Approved exceptions:
+  - Login/register without a design: basic native HTML, no custom styles, delegating to the Zitadel flow.
+  - Playlist editing: reuse the creation form with prefilled metadata, the existing cover, and "Edit playlist" / "Save changes" labels. Illustrative mode may open it but never saves.
+  - Scrollbars: thin, theme-aware (dark in dark theme, light in light theme) in scrollable regions. Home and `NowPlayingQueue` hide scrollbars but keep native scrolling. Style them in the shared theme layer, prefer `scrollbar-width: thin`. This does not allow restyling the login page.
+- Derive structure and tokens from the actual Figma context. Keep reusable styles in shared sources.
 
 ## Tests
 
-- Test meaningful behaviors and risks: errors, permissions, user isolation, validation, and regressions. Avoid tests that merely mirror the implementation.
-- Use Vitest (`npm test`). Test descriptions are written in English.
+- Test meaningful behavior and risk: errors, permissions, user isolation, validation, regressions. Do not test what only mirrors the implementation.
+- Use Vitest (`npm test`). Write test descriptions in English.
 
-## Verification and delivery
+## Verification
 
-- Run `bash Scripts/verify.sh` before finishing a change.
-- The script runs, in order, and reports every failed step at the end: `npm ci` (only when `CI=true`); `npm run lint`; `npm run check`; `npm test`; and `npm run build`. `npm run test:smoke` is not part of it; run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
-- For code changes, run `npm run check`, `npm run lint`, `npm test`, and `npm run build` as appropriate to the scope. Run `npm run test:smoke` when changing sessions, permissions, API integration, startup, or compiled server behavior.
-- Documentation-only changes require content and formatting review; they do not require an application rebuild or behavioral tests.
+- Run `bash Scripts/Verify.sh` before finishing. It runs, and reports every failed step at the end: `npm ci` (only when `CI=true`), `npm run lint`, `npm run check`, `npm test`, `npm run build`.
+- `npm run test:smoke` is not in the script. Run it when changing sessions, permissions, API integration, startup, or compiled server behavior.
+- `npm run lint` runs `prettier --check . && eslint .` over `Src/`, `Tests/`, and config files. Do not add new warnings, and report the warning count of touched files.
+- Documentation-only changes need a content and format review, not a rebuild.
 - Do not commit build artifacts.
-- Explain what changed, how it was verified, and which real integrations remain pending. Do not claim an external integration was validated when it was only tested with mocks.
-- `npm run lint` runs `prettier --check . && eslint .`: Prettier checks formatting and ESLint applies `eslint.config.js` to `Src/`, `Tests/`, and the configuration files. ESLint rules are warnings for now, so the command exits 0 while warnings remain; report the warning count of touched files and do not add new warnings.
+- Say what changed, how it was verified, and which real integrations are still pending. Never call an integration validated if it was only tested with mocks.
 
 ## Version control
 
-- Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.
-- Write commit messages in English. Make one logical change per commit.
-- Do not bypass hooks or verification (for example `--no-verify`).
-- Change only files that belong to the task. Leave unrelated modified files untouched and unstaged.
+- No AI `Co-Authored-By` trailer or other AI attribution in commits or pull requests.
+- Commit messages in English, one logical change per commit.
+- Never bypass hooks or verification (`--no-verify`).
+- Touch only files that belong to the task. Leave unrelated modified files unstaged.
