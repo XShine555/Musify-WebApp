@@ -6,6 +6,7 @@ Requires Node.js 24 and npm.
 npm ci
 cp .env.example .env     # PowerShell: Copy-Item .env.example .env
 npm run dev              # http://localhost:5174 (strict port); preview uses 4174
+npm run dev -- --demo # dev server with illustrative data, no session (see development-preview.md)
 ```
 
 The app starts without credentials; `/auth` reports the missing Zitadel configuration. Reuse the existing OIDC client configuration through your local environment, keep credentials out of version control, and generate a dedicated session secret (see [authentication.md](authentication.md)).

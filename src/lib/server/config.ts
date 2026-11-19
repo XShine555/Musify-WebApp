@@ -2,8 +2,8 @@ import * as env from '$app/env/private';
 import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
 
-export function isLayoutPreviewEnabled(): boolean {
-	return dev && env.HOME_LAYOUT_PREVIEW === 'true';
+export function isDemoMode(): boolean {
+	return dev && env.DEMO === 'true';
 }
 
 export function isAuthConfigured(): boolean {

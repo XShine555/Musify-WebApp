@@ -1,7 +1,7 @@
 import type { LayoutServerLoad } from '#route-types/(app)';
 
 import { createApiClient } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
 import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 import type { PlaylistSummary } from '#lib/data/playlists';
@@ -9,7 +9,7 @@ import { loadPlaylistLibrary } from '#lib/server/playlists';
 
 export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends, fetch }) => {
 	depends('app:playlists');
-	const isIllustrative = isLayoutPreviewEnabled() && !locals.user;
+	const isIllustrative = isDemoMode() && !locals.user;
 	const user = isIllustrative ? { ...layoutUser } : locals.user;
 	setHeaders({ 'Cache-Control': 'private, no-store' });
 	const fixture = isIllustrative ? createHomeLayoutFixture() : null;

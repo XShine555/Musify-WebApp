@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.dirname(scriptsDirectory);
 
-process.env.HOME_LAYOUT_PREVIEW = 'true';
+process.env.DEMO = 'true';
 
 const server = await createServer({
 	root: projectDirectory,

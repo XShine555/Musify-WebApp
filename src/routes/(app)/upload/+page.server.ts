@@ -1,12 +1,12 @@
 import type { PageServerLoad } from '#route-types/(app)/upload';
 
 import { createApiClient, requireUser } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { loadUploadGenres } from '#lib/server/upload';
 import type { GenreOption } from '#lib/data/upload';
 
 export const load: PageServerLoad = async ({ locals, url, fetch }) => {
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		const genres: GenreOption[] = [
 			{ genre: 'Indie', incompatibleWith: [] },
 			{ genre: 'Ambient', incompatibleWith: ['Rock'] },

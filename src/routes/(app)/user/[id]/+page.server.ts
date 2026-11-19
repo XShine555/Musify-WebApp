@@ -2,12 +2,12 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from '#route-types/(app)/user/[id]';
 
 import { createApiClient, requireUser } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { loadProfile, setFollowing } from '#lib/server/profile';
 import { createProfileLayoutFixture } from '#lib/server/discovery-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, params, fetch, url }) => {
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		return { profile: createProfileLayoutFixture(params.id) };
 	}
 

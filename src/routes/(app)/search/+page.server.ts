@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from '#route-types/(app)/search';
 
 import { createApiClient } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { createSearchLayoutFixture } from '#lib/server/search-layout-fixture';
 import { createSearchOverviewFixture } from '#lib/server/discovery-layout-fixture';
 import { loadDiscoverySearch } from '#lib/server/discovery-search';
@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 		error(400, 'This search category is not implemented.');
 	}
 
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		const search = { ...createSearchLayoutFixture(parameters.query), genre: parameters.genre };
 		const overview = createSearchOverviewFixture(search.tracks);
 		if (category === 'users') {

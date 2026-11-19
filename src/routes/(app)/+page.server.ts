@@ -11,7 +11,7 @@ import {
 import { toCatalogTrack } from '#lib/data/tracks';
 import { createApiClient } from '#lib/server/api';
 import { loadHomeData } from '#lib/server/home';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, url, fetch }) => {
@@ -45,7 +45,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 		};
 	}
 
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		return { home: createHomeLayoutFixture() };
 	}
 
@@ -69,7 +69,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 	try {
 		return {
 			home: {
-				featured: isLayoutPreviewEnabled() ? createHomeLayoutFixture().featured : null,
+				featured: isDemoMode() ? createHomeLayoutFixture().featured : null,
 				initialPlayback: null,
 				stats: formatWeeklyListeningStats(home.listeningStats),
 				recentTracks: home.recentTracks.map(toCatalogTrack),

@@ -1,5 +1,5 @@
 import type { Handle } from '@sveltejs/kit/hooks';
-import { getAuthSettings, isAuthConfigured, isLayoutPreviewEnabled } from '#lib/server/config';
+import { getAuthSettings, isAuthConfigured, isDemoMode } from '#lib/server/config';
 import { refreshSession } from '#lib/server/oidc';
 import {
 	clearSessionCookie,
@@ -12,7 +12,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.accessToken = null;
 	event.locals.accessTokenExpiresAt = null;
-	const token = isLayoutPreviewEnabled() ? null : readSessionCookie(event.cookies);
+	const token = isDemoMode() ? null : readSessionCookie(event.cookies);
 	if (token) {
 		if (!isAuthConfigured()) {
 			clearSessionCookie(event.cookies);

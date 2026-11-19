@@ -1,14 +1,14 @@
 import type { PageServerLoad } from '#route-types/(app)/liked';
 
 import { createApiClient, requireUser } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { createFavoritesLayoutFixture } from '#lib/server/favorites-layout-fixture';
 import { loadLikedTracks } from '#lib/server/library';
 
 export const load: PageServerLoad = async ({ locals, fetch, url, depends }) => {
 	depends('app:favorites');
 
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		return { favorites: { tracks: createFavoritesLayoutFixture() } };
 	}
 

@@ -118,7 +118,7 @@ Apply to new and touched code only. Generated files (OpenAPI types, SvelteKit ro
 - Home: keep developing the existing complete Home on port 5184. The dev launcher serves the real SvelteKit route and keeps illustrative sections where integration is incomplete.
   - Use real data and playback when a valid session exists.
   - Keep pending actions visible but inactive. Never send illustrative ids to the API or fake playable audio.
-  - Fixture mode is development-only. Production auth and API checks stay intact.
+  - Demo mode is development-only. Production auth and API checks stay intact.
   - Do not invent a featured designation or listening statistics.
 - Approved exceptions:
   - Login/register without a design: basic native HTML, no custom styles, delegating to the Zitadel flow.

@@ -74,7 +74,7 @@ async function withApp(settings, run) {
 	}
 }
 
-await withApp({ HOME_LAYOUT_PREVIEW: 'true' }, async (origin) => {
+await withApp({ DEMO: 'true' }, async (origin) => {
 	assert.equal((await appFetch(origin)).status, 200);
 	const homeRedirect = await appFetch(origin, { redirect: 'manual' });
 	assert.equal(homeRedirect.status, 200);

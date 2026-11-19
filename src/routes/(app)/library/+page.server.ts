@@ -1,10 +1,10 @@
 import type { PageServerLoad } from '#route-types/(app)/library';
 
 import { requireUser } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
-	if (!isLayoutPreviewEnabled()) {
+	if (!isDemoMode()) {
 		requireUser(locals, url);
 	}
 

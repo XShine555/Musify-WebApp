@@ -7,7 +7,8 @@
 		"node": ">=24.0.0"
 	},
 	"scripts": {
-		"dev": "vite dev",
+		"dev": "node scripts/dev.mjs",
+		"dev:demo": "node scripts/dev.mjs --demo",
 		"build": "vite build",
 		"preview": "vite preview",
 		"preview:layout": "node scripts/preview-layout.mjs",
@@ -29,7 +30,6 @@
 		"@sveltejs/adapter-node": "^6.0.0",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
-		"@tailwindcss/vite": "^4.3.3",
 		"@types/node": "^24.19.1",
 		"eslint": "^10.15.0",
 		"eslint-plugin-svelte": "^3.24.1",
@@ -38,7 +38,6 @@
 		"prettier-plugin-svelte": "^4.1.1",
 		"svelte": "^5.57.1",
 		"svelte-check": "^4.6.0",
-		"tailwindcss": "^4.3.3",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.73.0",
 		"vite": "^8.3.0",

@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from '#route-types/(app)/playlists/[id]';
 
 import { createApiClient } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import {
 	createLibraryLayoutFixture,
 	createPlaylistLayoutTracks
@@ -11,7 +11,7 @@ import { loadPlaylistDetails } from '#lib/server/playlists';
 
 export const load: PageServerLoad = async ({ locals, url, fetch, params, depends }) => {
 	depends('app:playlists');
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		const playlist = createLibraryLayoutFixture().find((item) => item.id === params.id);
 		if (!playlist) {
 			error(404, 'Playlist not found.');

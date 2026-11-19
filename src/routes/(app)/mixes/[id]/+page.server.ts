@@ -4,11 +4,11 @@ import type { PageServerLoad } from '#route-types/(app)/mixes/[id]';
 
 import { toMixCollection, toMixTracks } from '#lib/data/home';
 import { createApiClient, requireUser, unwrapApiResponse } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { createMixesLayoutFixture } from '#lib/server/home-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, fetch, url, params }) => {
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		const mix = createMixesLayoutFixture().find((item) => item.id === params.id);
 		if (!mix) {
 			error(404, 'Mix not found.');

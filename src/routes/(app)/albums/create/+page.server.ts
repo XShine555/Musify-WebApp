@@ -1,10 +1,10 @@
 import type { PageServerLoad } from '#route-types/(app)/albums/create';
 import { createApiClient, requireUser } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { loadUserMusic } from '#lib/server/music';
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		return {
 			tracks: [
 				['Hello', 243],

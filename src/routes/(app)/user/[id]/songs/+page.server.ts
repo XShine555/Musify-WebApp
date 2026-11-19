@@ -1,14 +1,14 @@
 import type { PageServerLoad } from '#route-types/(app)/user/[id]/songs';
 
 import { createApiClient } from '#lib/server/api';
-import { isLayoutPreviewEnabled } from '#lib/server/config';
+import { isDemoMode } from '#lib/server/config';
 import { loadCreatedSongs } from '#lib/server/music';
 import { createCreatedSongsLayoutFixture } from '#lib/server/music-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, fetch, url, params, depends }) => {
 	depends('app:music');
 
-	if (isLayoutPreviewEnabled() && !locals.user) {
+	if (isDemoMode() && !locals.user) {
 		return {
 			createdSongs: { creatorName: 'Marina Solís', tracks: createCreatedSongsLayoutFixture() }
 		};
