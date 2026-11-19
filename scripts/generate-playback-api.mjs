@@ -12,7 +12,7 @@ if (!response.ok) {
 const schema = await response.json();
 schema.paths = Object.fromEntries(
 	Object.entries(schema.paths).filter(
-		([path]) => path.startsWith('/PlayBack/') || path === '/tracks/{id}/stream'
+		([path]) => path.startsWith('/playback/') || path === '/tracks/{id}/stream'
 	)
 );
 if (!Object.keys(schema.paths).length) {

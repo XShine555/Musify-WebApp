@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-	'/PlayBack/Queue': {
+	'/playback/queue': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -20,7 +20,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/PlayBack/Queue/Commands': {
+	'/playback/queue/commands': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -36,7 +36,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/PlayBack/Queue/Checkpoint': {
+	'/playback/queue/checkpoint': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -52,7 +52,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/PlayBack/Devices': {
+	'/playback/devices': {
 		parameters: {
 			query?: never;
 			header?: never;

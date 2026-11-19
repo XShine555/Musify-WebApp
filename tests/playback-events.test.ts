@@ -62,7 +62,7 @@ const snapshotAtVersionTwo = {
 
 function createFetcher() {
 	return vi.fn(async (input: RequestInfo | URL) =>
-		String(input).endsWith('/PlayBack/Devices')
+		String(input).endsWith('/playback/devices')
 			? Response.json(devices)
 			: Response.json(snapshotAtVersionTwo)
 	);
@@ -154,7 +154,7 @@ describe('Playback event relay', () => {
 			expect(event).toContain('"repeat":"Track"');
 			expect(event).not.toContain('private-test-token');
 			expect(fetcher.mock.calls.map(([url]) => String(url))).toContain(
-				'https://api.example.test/PlayBack/Queue'
+				'https://api.example.test/playback/queue'
 			);
 		} finally {
 			await reader.cancel();

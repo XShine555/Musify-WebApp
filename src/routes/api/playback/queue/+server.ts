@@ -18,7 +18,7 @@ export const GET: RequestHandler = async ({ locals, fetch }) => {
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const result = await api.GET('/PlayBack/Queue', { cache: 'no-store' });
+	const result = await api.GET('/playback/queue', { cache: 'no-store' });
 
 	return json(result.data ?? result.error, {
 		status: result.response.status,
@@ -38,8 +38,8 @@ export const POST: RequestHandler = async ({ locals, fetch, request, url }) => {
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const body = await request.json();
 	const path = url.searchParams.has('checkpoint')
-		? '/PlayBack/Queue/Checkpoint'
-		: '/PlayBack/Queue/Commands';
+		? '/playback/queue/checkpoint'
+		: '/playback/queue/commands';
 	const result = await api.POST(path, { body });
 	if (result.response.status === 204) {
 		return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });

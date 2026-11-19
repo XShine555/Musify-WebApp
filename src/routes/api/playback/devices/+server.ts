@@ -18,7 +18,7 @@ export const GET: RequestHandler = async ({ locals, fetch }) => {
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const result = await api.GET('/PlayBack/Devices', { cache: 'no-store' });
+	const result = await api.GET('/playback/devices', { cache: 'no-store' });
 
 	return json(result.data ?? result.error, {
 		status: result.response.status,

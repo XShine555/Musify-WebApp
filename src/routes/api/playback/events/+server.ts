@@ -39,7 +39,7 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 	const relayKey = `${locals.user.sub}:${deviceId.toLowerCase()}`;
 	const relayToken = Symbol(relayKey);
 	const connection = new HubConnectionBuilder()
-		.withUrl(`${apiBaseUrl}/PlayBack/Hub`, {
+		.withUrl(`${apiBaseUrl}/playback/hub`, {
 			accessTokenFactory: () => accessToken
 		})
 		.withAutomaticReconnect()
@@ -121,7 +121,7 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 	}
 
 	async function loadLatestSnapshot(minimumVersion: number) {
-		const response = await fetch(`${apiBaseUrl}/PlayBack/Queue`, {
+		const response = await fetch(`${apiBaseUrl}/playback/queue`, {
 			headers: { Authorization: `Bearer ${accessToken}` },
 			cache: 'no-store',
 			signal: snapshotRequests.signal
@@ -139,7 +139,7 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 	}
 
 	async function publishDevices() {
-		const response = await fetch(`${apiBaseUrl}/PlayBack/Devices`, {
+		const response = await fetch(`${apiBaseUrl}/playback/devices`, {
 			headers: { Authorization: `Bearer ${accessToken}` },
 			cache: 'no-store',
 			signal: snapshotRequests.signal
