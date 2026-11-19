@@ -3,11 +3,11 @@
 Date: 2026-11-13
 Status: source implementation and automated verification complete; browser, Figma, and real-service validation remain pending
 
-This document records delivered source changes associated with [FrontendQualityAndDesignTokensPlan.md](FrontendQualityAndDesignTokensPlan.md). It does not close the plan's broader CSS migration or design validation work.
+This document records delivered source changes associated with [frontend-quality-and-design-tokens-plan.md](frontend-quality-and-design-tokens-plan.md). It does not close the plan's broader CSS migration or design validation work.
 
 ## Structural summary
 
-Batch S reorganized 29 components (26 moved and 3 retained) into their mapped feature owners. The `components/music/` directory now holds only `ManagedSongTable`, `SongVisualEditor`, and the retained dormant `ManagedSongEditor`. The six dormant components remain in their documented owners. The existing-track save module moved from `lib/music/save.ts` to `lib/tracks/save.ts`; its alias and callers were updated. Placement guidance was updated in `AGENTS.md` and `docs/architecture.md`. The detailed destination map and retention evidence remain in the plan's [Batch S record](FrontendQualityAndDesignTokensPlan.md#batch-s-implementation-record-2026-11-12).
+Batch S reorganized 29 components (26 moved and 3 retained) into their mapped feature owners. The `components/music/` directory now holds only `ManagedSongTable`, `SongVisualEditor`, and the retained dormant `ManagedSongEditor`. The six dormant components remain in their documented owners. The existing-track save module moved from `lib/music/save.ts` to `lib/tracks/save.ts`; its alias and callers were updated. Placement guidance was updated in `AGENTS.md` and `docs/architecture.md`. The detailed destination map and retention evidence remain in the plan's [Batch S record](frontend-quality-and-design-tokens-plan.md#batch-s-implementation-record-2026-11-12).
 
 Existing-track update compatibility with the deployed API remains unverified. This work did not expand or repurpose its save workflow.
 

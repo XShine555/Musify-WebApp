@@ -2,7 +2,7 @@
 
 Date: 2026-11-05
 
-Implementation outcomes and final verification are recorded in [HardcodingAndCssExecution.md](./HardcodingAndCssExecution.md).
+Implementation outcomes and final verification are recorded in [hardcoding-and-css-execution.md](./hardcoding-and-css-execution.md).
 
 ## Objective and scope
 
