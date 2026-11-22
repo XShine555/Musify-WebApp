@@ -160,7 +160,7 @@
 	<IconButton
 		label={TRIGGER_LABEL}
 		icon={desktopWindowsOutlineRoundedIcon}
-		tone={isPlayingElsewhere ? 'accent' : 'secondary'}
+		tone={isOpen || isActiveHere || isPlayingElsewhere ? 'accent' : 'secondary'}
 		aria-haspopup="dialog"
 		aria-expanded={isOpen}
 		aria-controls={isOpen ? popoverId : undefined}

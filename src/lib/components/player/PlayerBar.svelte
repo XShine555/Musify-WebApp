@@ -48,6 +48,7 @@
 		likePending?: boolean;
 		playbackUnavailable?: boolean;
 		queueUnavailable?: boolean;
+		isQueueOpen?: boolean;
 		devices?: readonly PlaybackDevice[];
 		activeDeviceId?: string | null;
 		thisDeviceId?: string | null;
@@ -71,6 +72,7 @@
 		likePending = pendingActions,
 		playbackUnavailable = false,
 		queueUnavailable = false,
+		isQueueOpen = false,
 		devices = [],
 		activeDeviceId = null,
 		thisDeviceId = null,
@@ -235,6 +237,7 @@
 				<IconButton
 					label="Open queue"
 					icon={queueMusicIcon}
+					aria-pressed={isQueueOpen}
 					disabled={!track || queueUnavailable}
 					onclick={actions.onQueue}
 				/>

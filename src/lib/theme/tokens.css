@@ -125,7 +125,6 @@
 	--musify-color-accent-primary: var(--musify-lime-500);
 	--musify-color-accent-soft: var(--musify-lime-300);
 	--musify-color-border-subtle: var(--musify-neutral-700);
-	--musify-color-scrollbar: var(--musify-color-border-subtle);
 	--musify-color-icon-primary: var(--musify-neutral-50);
 	--musify-color-icon-secondary: var(--musify-neutral-400);
 	--musify-color-icon-accent: var(--musify-lime-500);
@@ -212,7 +211,6 @@
 	--musify-color-accent-primary: #237a5a;
 	--musify-color-accent-soft: #e3f2eb;
 	--musify-color-border-subtle: #d4d4d4;
-	--musify-color-scrollbar: var(--musify-color-border-subtle);
 	--musify-color-icon-primary: #262626;
 	--musify-color-icon-secondary: #666666;
 	--musify-color-icon-accent: #237a5a;

@@ -37,7 +37,7 @@
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
 </script>
 
-<aside aria-label="Now playing queue" data-scrollbar="hidden">
+<aside aria-label="Now playing queue">
 	<div class="header">
 		<h2>NOW PLAYING</h2>
 		<IconButton label="Close queue" icon={closeRoundedIcon} onclick={onClose} />

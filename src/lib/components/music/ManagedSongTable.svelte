@@ -310,7 +310,7 @@
 						<td class="authors"
 							><div class="tags">
 								<span class="author">{track.artist}</span>{#if editing}<button
-										class="icon-action"
+										class="icon-action add-action"
 										type="button"
 										aria-label="Add author"
 										disabled
@@ -380,6 +380,13 @@
 			</tbody>
 		</table>
 	</div>
+	<div class="compact-header" aria-hidden="true">
+		<span class="compact-header-title">Title</span>
+		<span>Genres</span>
+		<span class="compact-header-status">Status</span>
+		<span class="compact-header-duration">Duration</span>
+		<span></span>
+	</div>
 	<div class="compact-list" role="list" aria-label="Your uploaded songs">
 		{#each tracks as track (track.id)}
 			{@const editing = selectedTrackId === track.id}
@@ -416,7 +423,7 @@
 								<div class="tags compact-tags">
 									<span class="author">{track.artist}</span>
 									<button
-										class="icon-action"
+										class="icon-action add-action"
 										type="button"
 										aria-label="Add author"
 										disabled
@@ -508,7 +515,8 @@
 		--musify-managed-song-table-row-height: 72px;
 		--musify-managed-song-table-cover-size: 48px;
 		--musify-managed-song-table-title-input-end-inset: 28px;
-		--musify-managed-song-table-small-icon-size: 14px;
+		--musify-managed-song-table-small-icon-size: 16px;
+		--musify-managed-song-table-add-button-size: 24px;
 		--musify-managed-song-table-action-icon-size: 16px;
 		--musify-managed-song-table-action-button-size: 32px;
 		--musify-managed-song-table-title-input-height: 36px;
@@ -516,8 +524,8 @@
 		--musify-managed-song-table-first-column-padding-inline-start: 20px;
 		--musify-managed-song-table-author-padding-block: 6px;
 		--musify-managed-song-table-compact-duration-width: 40px;
-		--musify-managed-song-table-compact-status-badge-width: 120px;
-		--musify-managed-song-table-compact-actions-width: 112px;
+		--musify-managed-song-table-compact-status-badge-width: 104px;
+		--musify-managed-song-table-compact-actions-width: 72px;
 		--musify-managed-song-table-compact-meta-indent: 60px;
 		--musify-managed-song-table-compact-edit-gap: calc(var(--musify-spacing-minimal) + 2px);
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
@@ -707,9 +715,17 @@
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
 	}
-	:global(svg.add-genre-icon) {
+	.managed-song-table :global(svg.add-genre-icon) {
 		width: var(--musify-managed-song-table-small-icon-size);
 		height: var(--musify-managed-song-table-small-icon-size);
+	}
+	/* The author and genre "+" controls share one square box so their margins match. */
+	.icon-action.add-action {
+		width: var(--musify-managed-song-table-add-button-size);
+		height: var(--musify-managed-song-table-add-button-size);
+	}
+	.managed-song-table :global(.dropdown.icon-trigger) {
+		--musify-dropdown-icon-trigger-size: var(--musify-managed-song-table-add-button-size);
 	}
 	:global(svg.row-action-icon) {
 		width: var(--musify-managed-song-table-action-icon-size);
@@ -750,13 +766,43 @@
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-focus-ring-offset);
 	}
-	.compact-list {
+	.compact-list,
+	.compact-header {
 		display: none;
 	}
 
 	@container managed-song-table (max-width: 1099px) {
 		.table-scroll {
 			display: none;
+		}
+		.compact-header {
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns:
+				minmax(0, 3fr) minmax(0, 2fr)
+				var(--musify-managed-song-table-compact-status-badge-width)
+				var(--musify-managed-song-table-compact-duration-width)
+				var(--musify-managed-song-table-compact-actions-width);
+			align-items: center;
+			gap: var(--musify-spacing-small);
+			height: var(--musify-managed-song-table-header-height);
+			padding-inline: calc(var(--musify-spacing-small) * 2);
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-label);
+			font-weight: var(--musify-font-weight-medium);
+			line-height: var(--musify-line-height-heading-small);
+		}
+		.compact-header-title {
+			padding-left: calc(
+				var(--musify-managed-song-table-cover-size) + var(--musify-spacing-small)
+			);
+		}
+		.compact-header-status {
+			/* Align with the plain status badge text, which sits after its inline padding. */
+			padding-left: var(--musify-spacing-medium);
+		}
+		.compact-header-duration {
+			text-align: right;
 		}
 		.compact-list {
 			display: flex;
@@ -784,10 +830,10 @@
 		.compact-primary-line {
 			display: grid;
 			grid-template-columns:
-				minmax(0, 2fr) minmax(0, 1fr)
+				minmax(0, 3fr) minmax(0, 2fr)
 				var(--musify-managed-song-table-compact-status-badge-width)
 				var(--musify-managed-song-table-compact-duration-width)
-				var(--musify-managed-song-table-compact-actions-width);
+				minmax(var(--musify-managed-song-table-compact-actions-width), max-content);
 			align-items: center;
 			gap: var(--musify-spacing-small);
 			min-width: 0;
@@ -842,6 +888,7 @@
 			gap: var(--musify-managed-song-table-compact-edit-gap);
 		}
 		.compact-duration {
+			text-align: right;
 			white-space: nowrap;
 		}
 		.compact-actions {
@@ -849,7 +896,7 @@
 			justify-content: flex-end;
 			align-items: center;
 			gap: var(--musify-spacing-extra-small);
-			opacity: 1;
+			opacity: 0;
 		}
 		.compact-row:hover .compact-actions,
 		.compact-row:focus-within .compact-actions,
@@ -864,6 +911,10 @@
 			gap: var(--musify-spacing-extra-small) var(--musify-spacing-medium);
 			min-width: 0;
 			padding-left: var(--musify-managed-song-table-compact-meta-indent);
+		}
+		/* An empty date line would still add a grid gap and push the row content off center. */
+		.compact-meta-line:has(time:empty) {
+			display: none;
 		}
 		.compact-meta-line time {
 			margin-left: auto;

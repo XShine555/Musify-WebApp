@@ -607,6 +607,7 @@
 			pendingActions
 			playbackUnavailable={data.isIllustrative}
 			queueUnavailable={!data.user}
+			isQueueOpen={playback.isQueueOpen}
 			devices={snapshot?.devices ?? []}
 			activeDeviceId={snapshot?.activeDeviceId ?? null}
 			thisDeviceId={snapshot?.thisDeviceId ?? null}

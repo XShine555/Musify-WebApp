@@ -1,8 +1,4 @@
-/* Keep native scrolling with thin, theme-aware rails in designed app regions. */
-:root {
-	--musify-scrollbar-thickness: 6px;
-}
-
+/* Hide scrollbars in every page and region while keeping native scrolling. */
 [data-theme='dark'] {
 	color-scheme: dark;
 }
@@ -11,40 +7,11 @@
 	color-scheme: light;
 }
 
-:where([data-theme], [data-theme] *) {
-	scrollbar-width: thin;
-	scrollbar-color: var(--musify-color-scrollbar) transparent;
-	scrollbar-gutter: auto;
-}
-
-:where([data-theme], [data-theme] *)::-webkit-scrollbar {
-	width: var(--musify-scrollbar-thickness);
-	height: var(--musify-scrollbar-thickness);
-}
-
-:where([data-theme], [data-theme] *)::-webkit-scrollbar-track {
-	background: transparent;
-}
-
-:where([data-theme], [data-theme] *)::-webkit-scrollbar-thumb {
-	border-radius: var(--musify-radius-fully-rounded);
-	background-color: var(--musify-color-scrollbar);
-}
-
-.shell.home main,
-[data-theme] [data-scrollbar='hidden'],
-[data-theme] [data-scrollbar='hidden'] *,
-[data-theme][data-scrollbar='hidden'],
-[data-theme][data-scrollbar='hidden'] * {
+* {
 	scrollbar-width: none;
-	scrollbar-color: transparent transparent;
 }
 
-.shell.home main::-webkit-scrollbar,
-[data-theme] [data-scrollbar='hidden']::-webkit-scrollbar,
-[data-theme] [data-scrollbar='hidden'] *::-webkit-scrollbar,
-[data-theme][data-scrollbar='hidden']::-webkit-scrollbar,
-[data-theme][data-scrollbar='hidden'] *::-webkit-scrollbar {
+*::-webkit-scrollbar {
 	display: none;
 	width: 0;
 	height: 0;

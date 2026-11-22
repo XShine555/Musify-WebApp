@@ -112,7 +112,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 ## Layout
 
 - On desktop, `AppShell` owns the fixed panel, top bar, sidebar, player and independent queue. Each designed route marks its outer element `data-page-content`, which is the scroll owner (search's observer relies on it). Tables grow with their rows.
-- Home and the queue scroll independently with hidden scrollbars; other regions use thin theme-aware scrollbars from `theme/scrollbars.css`.
+- Scrollbars are hidden globally (`theme/scrollbars.css`); native scrolling is kept.
 - The tablet threshold is 1024 px, supported by the two inspected sidebar variants. Smaller widths have no design.
 - Menus own their geometry, submenu state, dismissal and focus restoration. Playlist mutation locks are shared per layout instance, never module state.
 

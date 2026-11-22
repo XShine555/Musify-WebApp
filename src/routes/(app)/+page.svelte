@@ -57,8 +57,8 @@
 
 <svelte:head><title>Home - Musify</title></svelte:head>
 
-<div data-page-content data-scrollbar="hidden" class="page-content">
-	<div class="discovery" data-scrollbar="hidden">
+<div data-page-content class="page-content">
+	<div class="discovery">
 		<div class="hero-section" class:empty={!hasHomeContent}>
 			<HomeHero
 				stats={homeStats}

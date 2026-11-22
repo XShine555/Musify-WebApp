@@ -6,7 +6,6 @@
 	import '#lib/theme/tokens.css';
 	import '#lib/theme/component-tokens.css';
 	import '#lib/theme/fonts.css';
-	import '#lib/theme/scrollbars.css';
 	import '#lib/theme/content-panels.css';
 	import '#lib/theme/page-transitions.css';
 

@@ -73,7 +73,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-extra-large);
-		height: var(--musify-home-hero-height);
+		min-height: var(--musify-home-hero-height);
 		padding: var(--musify-spacing-extra-large);
 		border-radius: var(--musify-radius-extra-large);
 		overflow: hidden;
@@ -162,7 +162,7 @@
 
 	@container application (max-width: 1024px) {
 		.hero.anonymous {
-			height: var(--musify-home-hero-anonymous-height);
+			min-height: var(--musify-home-hero-anonymous-height);
 		}
 	}
 
