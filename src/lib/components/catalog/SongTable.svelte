@@ -337,7 +337,7 @@
 	}
 	tbody tr:hover td,
 	tbody tr:focus-within td {
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-hover);
 	}
 	tbody tr:hover,
 	tbody tr:hover .song {
@@ -568,8 +568,9 @@
 			display: flex;
 			flex: 1;
 			flex-direction: column;
-			padding: var(--musify-spacing-small) var(--musify-spacing-small) var(--musify-spacing-large);
-			background: var(--musify-color-bg-raised);
+			overflow: visible;
+			border-radius: 0;
+			background: transparent;
 		}
 		.collection-table[data-presentation] .table-scroll {
 			display: flex;
@@ -578,20 +579,22 @@
 			min-height: 0;
 		}
 		.collection-table[data-presentation] table {
-			border-spacing: 0 var(--musify-spacing-extra-small);
+			border-spacing: 0 var(--musify-spacing-small);
+		}
+		.collection-table[data-presentation] tbody td {
+			background: var(--musify-color-bg-raised);
+		}
+		.collection-table[data-presentation] tbody tr.active td {
+			background: var(--musify-color-bg-hover);
 		}
 		.collection-table[data-presentation] tbody tr:hover td,
-		.collection-table[data-presentation] tbody tr:focus-within td,
-		.collection-table[data-presentation] tbody tr.active td {
-			background: var(--musify-color-bg-on-raised);
+		.collection-table[data-presentation] tbody tr:focus-within td {
+			background: var(--musify-color-bg-hover);
 		}
-		.collection-table[data-presentation]
-			tbody
-			tr:is(:hover, :focus-within, .active)
-			td:first-child {
+		.collection-table[data-presentation] tbody td:first-child {
 			border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
 		}
-		.collection-table[data-presentation] tbody tr:is(:hover, :focus-within, .active) td:last-child {
+		.collection-table[data-presentation] tbody td:last-child {
 			border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
 		}
 	}

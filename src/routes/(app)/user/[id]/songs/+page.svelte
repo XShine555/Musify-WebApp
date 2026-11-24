@@ -49,9 +49,12 @@
 
 <style>
 	.created-songs {
-		--musify-created-songs-padding-block-start-desktop: 17px;
-		--musify-created-songs-padding-inline-desktop: 38px;
-		--musify-created-songs-padding-block-end-desktop: 24px;
+		--musify-created-songs-padding-block-start-desktop: var(--musify-spacing-large);
+		--musify-created-songs-padding-inline-desktop: var(--musify-spacing-large);
+		--musify-created-songs-padding-block-end-desktop: var(--musify-spacing-large);
+		--musify-card-background: var(--musify-color-bg-raised);
+		--musify-song-results-gap: var(--musify-spacing-small);
+		--musify-song-results-padding-inline: var(--musify-spacing-medium);
 		box-sizing: border-box;
 		height: 100%;
 		overflow: auto;

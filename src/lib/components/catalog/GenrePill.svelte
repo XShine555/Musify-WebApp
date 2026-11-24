@@ -163,7 +163,7 @@
 	}
 	.genre-pill[data-variant='neutral']:is(:hover, :focus-visible),
 	.genre-pill[data-variant='neutral-rounded']:is(:hover, :focus-visible) {
-		background: var(--musify-genre-pill-neutral-hover-background, var(--musify-color-bg-hover));
+		background: var(--musify-color-bg-hover);
 	}
 	.genre-pill :global(.remove-icon) {
 		width: var(--musify-genre-pill-remove-icon-size, 12px);

@@ -132,12 +132,9 @@
 	--musify-color-status-error: #fa9e99;
 	--musify-color-status-processed: #5ad89c;
 	--musify-color-cover-placeholder-blue: #a0c8e6;
-	--musify-color-bg-image-placeholder: #222227;
+	--musify-color-bg-image-placeholder: var(--musify-neutral-700);
 	--musify-color-bg-hover: #1b1b1f;
 	--musify-color-bg-elevated: #1e1e21;
-	--musify-color-bg-row-hover-content: var(--musify-neutral-700);
-	--musify-color-bg-sidebar-hover: var(--musify-color-bg-raised);
-	--musify-color-bg-sidebar-selected: var(--musify-color-bg-hover);
 	--musify-color-bg-dropdown: var(--musify-color-bg-elevated);
 }
 
@@ -221,8 +218,5 @@
 	--musify-color-bg-image-placeholder: #d0d0d0;
 	--musify-color-bg-hover: #e1e1e1;
 	--musify-color-bg-elevated: #f0f0f0;
-	--musify-color-bg-row-hover-content: var(--musify-color-bg-elevated);
-	--musify-color-bg-sidebar-hover: var(--musify-color-bg-hover);
-	--musify-color-bg-sidebar-selected: var(--musify-color-bg-raised);
 	--musify-color-bg-dropdown: #ffffff;
 }

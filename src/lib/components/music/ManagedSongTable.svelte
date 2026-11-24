@@ -4,6 +4,8 @@
 	import addIcon from '@iconify-icons/material-symbols/add-rounded';
 	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
 	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
+	import saveIcon from '@iconify-icons/material-symbols/check-rounded';
+	import cancelIcon from '@iconify-icons/material-symbols/close-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
@@ -307,31 +309,37 @@
 								<span class="song-title" title={track.title}>{track.title}</span>
 							{/if}
 						</td>
-						<td class="authors"
-							><div class="tags">
-								<span class="author">{track.artist}</span>{#if editing}<button
+						<td class="authors">
+							{#if editing}
+								<div class="tags">
+									<span class="author">{track.artist}</span><button
 										class="icon-action add-action"
 										type="button"
 										aria-label="Add author"
 										disabled
 										title="Author editing is not supported by the API"
 										><Icon class="add-genre-icon" icon={addIcon} /></button
-									>{/if}
-							</div></td
-						>
-						<td class="genres"
-							><div class="tags">
-								{#each editing ? editedGenres : track.genres as genre (genre)}<GenrePill
-										label={genre}
-										variant="neutral-rounded"
-										onRemove={editing
-											? () => {
-													editedGenres = editedGenres.filter((item) => item !== genre);
-												}
-											: undefined}
-									/>{/each}{#if editing}{@render genrePicker()}{/if}
-							</div></td
-						>
+									>
+								</div>
+							{:else}
+								<span class="plain-metadata" title={track.artist}>{track.artist}</span>
+							{/if}
+						</td>
+						<td class="genres">
+							{#if editing}
+								<div class="tags">
+									{#each editedGenres as genre (genre)}<GenrePill
+											label={genre}
+											variant="neutral-rounded"
+											onRemove={() => {
+												editedGenres = editedGenres.filter((item) => item !== genre);
+											}}
+										/>{/each}{@render genrePicker()}
+								</div>
+							{:else}
+								<span class="plain-metadata">{track.genres.map(genreDisplayName).join(', ')}</span>
+							{/if}
+						</td>
 						<td
 							><StatusBadge
 								label={describeProcessingStatus(track.audioStatus)}
@@ -345,16 +353,22 @@
 							<div class="actions">
 								{#if editing}
 									<button
-										class="save"
+										class="round-action save-action"
 										type="button"
+										aria-label="Save changes"
 										disabled={isSaving || playbackUnavailable || !hasRequiredMetadata}
 										onclick={() => save(track)}
 										title={playbackUnavailable
 											? 'Illustrative songs cannot be saved.'
-											: 'Save song metadata'}>Save</button
+											: 'Save song metadata'}
+										><Icon class="row-action-icon" icon={saveIcon} /></button
 									>
-									<button class="cancel" type="button" disabled={isSaving} onclick={closeEditor}
-										>Cancel</button
+									<button
+										class="round-action cancel-action"
+										type="button"
+										aria-label="Cancel editing"
+										disabled={isSaving}
+										onclick={closeEditor}><Icon class="row-action-icon" icon={cancelIcon} /></button
 									>
 								{:else}
 									<button
@@ -365,7 +379,7 @@
 										><Icon class="row-action-icon" icon={editIcon} /></button
 									>
 									<button
-										class="icon-action"
+										class="icon-action delete-action"
 										type="button"
 										aria-label={`Delete ${track.title}`}
 										disabled
@@ -514,14 +528,13 @@
 		--musify-managed-song-table-header-height: 40px;
 		--musify-managed-song-table-row-height: 72px;
 		--musify-managed-song-table-cover-size: 48px;
-		--musify-managed-song-table-title-input-end-inset: 28px;
 		--musify-managed-song-table-small-icon-size: 16px;
 		--musify-managed-song-table-add-button-size: 24px;
 		--musify-managed-song-table-action-icon-size: 16px;
 		--musify-managed-song-table-action-button-size: 32px;
 		--musify-managed-song-table-title-input-height: 36px;
 		--musify-managed-song-table-action-height: 28px;
-		--musify-managed-song-table-first-column-padding-inline-start: 20px;
+		--musify-managed-song-table-first-column-padding-inline-start: var(--musify-spacing-medium);
 		--musify-managed-song-table-author-padding-block: 6px;
 		--musify-managed-song-table-compact-duration-width: 40px;
 		--musify-managed-song-table-compact-status-badge-width: 104px;
@@ -535,7 +548,6 @@
 		container: managed-song-table / inline-size;
 	}
 	.table-scroll {
-		padding-inline: var(--musify-spacing-small);
 		overflow: visible;
 	}
 	table {
@@ -543,7 +555,7 @@
 		min-width: 0;
 		table-layout: fixed;
 		border-collapse: separate;
-		border-spacing: 0 var(--musify-spacing-extra-small);
+		border-spacing: 0 var(--musify-spacing-small);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
@@ -554,6 +566,15 @@
 	.title-column {
 		width: 16.591334%;
 	}
+	/* Narrow tables keep room for the first-column inset and the full-size cover. */
+	@container managed-song-table (max-width: 1199px) {
+		.cover-column {
+			width: 80px;
+		}
+		.title-column {
+			width: auto;
+		}
+	}
 	.metadata-column {
 		width: 12.99096%;
 	}
@@ -563,7 +584,7 @@
 	th,
 	td {
 		box-sizing: border-box;
-		padding: 0;
+		padding: 0 var(--musify-spacing-medium);
 		text-align: right;
 		vertical-align: middle;
 	}
@@ -587,13 +608,6 @@
 	td:nth-child(2) {
 		text-align: left;
 	}
-	th:nth-child(3),
-	td:nth-child(3) {
-		padding-right: var(--musify-spacing-medium);
-	}
-	td.genres {
-		padding-left: var(--musify-spacing-medium);
-	}
 	tbody tr[data-playback-available='true'],
 	.compact-row[data-playback-available='true'] {
 		cursor: pointer;
@@ -602,10 +616,13 @@
 	.compact-row[data-playback-available='false'] {
 		cursor: not-allowed;
 	}
+	tbody td {
+		background: var(--musify-color-bg-raised);
+	}
 	tbody tr:hover td,
 	tbody tr:focus-within td,
 	tr.editing td {
-		background: var(--musify-color-bg-on-raised);
+		background: var(--musify-color-bg-hover);
 	}
 	tbody td:first-child {
 		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
@@ -620,14 +637,6 @@
 		overflow: hidden;
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
-	}
-	tr:hover .cover,
-	tr:focus-within .cover,
-	tr.editing .cover,
-	.compact-row:hover .cover,
-	.compact-row:focus-within .cover,
-	.compact-row.editing .cover {
-		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
 	}
 	.song-title {
 		display: block;
@@ -647,9 +656,6 @@
 		gap: var(--musify-spacing-extra-small);
 		min-width: 0;
 	}
-	.tags:hover {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
-	}
 	.author {
 		box-sizing: border-box;
 		max-width: 100%;
@@ -660,32 +666,34 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	tr:hover .author,
-	tr:focus-within .author,
-	tr.editing .author,
-	.compact-row:hover .author,
-	.compact-row:focus-within .author,
-	.compact-row.editing .author {
-		background: var(--musify-color-bg-row-hover-content);
-	}
-	tr:hover,
-	tr:focus-within,
-	tr.editing,
-	.compact-row:hover,
-	.compact-row:focus-within,
-	.compact-row.editing {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
-	}
-	tr:hover .title-input,
-	tr:focus-within .title-input,
-	tr.editing .title-input,
-	.compact-row:hover .title-input,
-	.compact-row:focus-within .title-input,
-	.compact-row.editing .title-input {
-		background: var(--musify-color-bg-row-hover-content);
+	.plain-metadata {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	time {
 		white-space: nowrap;
+	}
+	.icon-action.delete-action {
+		color: var(--musify-color-status-error);
+	}
+	.round-action {
+		display: inline-grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: var(--musify-managed-song-table-action-button-size);
+		height: var(--musify-managed-song-table-action-button-size);
+		padding: 0;
+		border-radius: var(--musify-radius-fully-rounded);
+	}
+	.save-action {
+		background: var(--musify-color-accent-primary);
+		color: var(--musify-color-text-on-accent);
+	}
+	.cancel-action {
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-text-primary);
 	}
 	.actions {
 		display: flex;
@@ -736,7 +744,7 @@
 	}
 	.title-input {
 		box-sizing: border-box;
-		width: calc(100% - var(--musify-managed-song-table-title-input-end-inset));
+		width: 100%;
 		height: var(--musify-managed-song-table-title-input-height);
 		padding: 0 var(--musify-spacing-small);
 		border: 0;
@@ -771,7 +779,7 @@
 		display: none;
 	}
 
-	@container managed-song-table (max-width: 1099px) {
+	@container managed-song-table (max-width: 679px) {
 		.table-scroll {
 			display: none;
 		}
@@ -793,9 +801,7 @@
 			line-height: var(--musify-line-height-heading-small);
 		}
 		.compact-header-title {
-			padding-left: calc(
-				var(--musify-managed-song-table-cover-size) + var(--musify-spacing-small)
-			);
+			padding-left: calc(var(--musify-managed-song-table-cover-size) + var(--musify-spacing-small));
 		}
 		.compact-header-status {
 			/* Align with the plain status badge text, which sits after its inline padding. */
@@ -825,7 +831,7 @@
 		.compact-row:hover,
 		.compact-row:focus-within,
 		.compact-row.editing {
-			background: var(--musify-color-bg-on-raised);
+			background: var(--musify-color-bg-hover);
 		}
 		.compact-primary-line {
 			display: grid;

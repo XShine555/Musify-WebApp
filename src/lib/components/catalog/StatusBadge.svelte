@@ -69,6 +69,10 @@
 			--musify-status-badge-plain-padding-block,
 			var(--musify-status-badge-padding-block-default)
 		);
+		padding-inline: var(
+			--musify-status-badge-plain-padding-inline,
+			var(--musify-status-badge-padding-inline-default)
+		);
 		background: transparent;
 	}
 </style>

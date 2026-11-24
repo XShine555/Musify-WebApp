@@ -76,7 +76,6 @@
 	@container application (min-width: 1025px) {
 		.genres {
 			--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
-			--musify-genre-pill-neutral-hover-background: var(--musify-color-bg-on-raised);
 		}
 	}
 	@container application (max-width: 1024px) {

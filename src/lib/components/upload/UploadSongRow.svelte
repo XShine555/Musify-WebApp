@@ -190,11 +190,15 @@
 		height: var(--musify-upload-review-row-height, 72px);
 		padding: 0;
 		border: 0;
-		background: transparent;
+		background: var(--musify-color-bg-raised);
 		text-align: left;
 	}
 	td:first-child {
 		padding-left: var(--musify-spacing-extra-large);
+		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
+	}
+	td:last-child {
+		border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
 	}
 	td:nth-child(2) {
 		padding-left: var(--musify-spacing-small);
@@ -212,15 +216,7 @@
 	}
 	tr:hover > td,
 	tr:focus-within > td {
-		background: var(--musify-color-bg-on-raised);
-	}
-	tr:hover > td:first-child,
-	tr:focus-within > td:first-child {
-		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
-	}
-	tr:hover > td:last-child,
-	tr:focus-within > td:last-child {
-		border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
+		background: var(--musify-color-bg-hover);
 	}
 	button {
 		border: 0;
@@ -239,12 +235,6 @@
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;
-	}
-	tr:hover .cover {
-		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
-	}
-	tr:focus-within .cover {
-		--musify-color-bg-image-placeholder: var(--musify-color-bg-row-hover-content);
 	}
 	.title-input {
 		box-sizing: border-box;
@@ -265,12 +255,6 @@
 	}
 	.title-input::placeholder {
 		color: var(--musify-color-text-secondary);
-	}
-	tr:hover .title-input {
-		background: var(--musify-color-bg-row-hover-content);
-	}
-	tr:focus-within .title-input {
-		background: var(--musify-color-bg-row-hover-content);
 	}
 	.tags {
 		--musify-genre-pill-neutral-padding-right: var(
@@ -305,18 +289,6 @@
 		background: var(--musify-color-bg-on-raised);
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	tr:hover {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
-	}
-	tr:hover .author {
-		background: var(--musify-color-bg-row-hover-content);
-	}
-	tr:focus-within {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-row-hover-content);
-	}
-	tr:focus-within .author {
-		background: var(--musify-color-bg-row-hover-content);
 	}
 	.icon-action {
 		display: inline-flex;

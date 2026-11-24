@@ -86,11 +86,11 @@
 		);
 	}
 	button:not(:disabled):focus-visible {
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-hover);
 	}
 	@media (hover: hover) and (pointer: fine) {
 		button:not(:disabled):hover {
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-hover);
 		}
 	}
 	@container application (max-width: 1024px) {
