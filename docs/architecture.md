@@ -12,17 +12,17 @@ The app reuses the existing Zitadel application and API contracts. Its source, d
 
 ## Responsibilities
 
-| Location | Owns | Must not own |
-| --- | --- | --- |
-| Pages and layouts | Composition and page-specific interaction | OIDC internals, API credentials, backend business rules |
-| `+page.server.ts`, `+layout.server.ts` | Authorization, request-specific loading, safe serializable output | Markup, global user state, serialized tokens |
-| Actions and `+server.ts` | Validate browser input, enforce permissions, call services, map results to HTTP | Reusable presentation logic |
-| `components/` | Display typed input and report interactions | Configuration, session cookies, `server/` imports |
-| `server/` | Private config, OIDC, encrypted sessions, API integration, protocol errors | Presentation or shared mutable user state |
-| `data/` | Pure domain transformations | Network calls, cookies, DOM, permissions |
-| `theme/` | Figma-derived tokens and theme selection | Unrelated component styles or audio state |
-| `player/` | Playback state and browser audio lifecycle | OIDC credentials or music markup |
-| `types/` | Small contracts shared across modules | A file per local type, or copies of generated API types |
+| Location                               | Owns                                                                            | Must not own                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Pages and layouts                      | Composition and page-specific interaction                                       | OIDC internals, API credentials, backend business rules |
+| `+page.server.ts`, `+layout.server.ts` | Authorization, request-specific loading, safe serializable output               | Markup, global user state, serialized tokens            |
+| Actions and `+server.ts`               | Validate browser input, enforce permissions, call services, map results to HTTP | Reusable presentation logic                             |
+| `components/`                          | Display typed input and report interactions                                     | Configuration, session cookies, `server/` imports       |
+| `server/`                              | Private config, OIDC, encrypted sessions, API integration, protocol errors      | Presentation or shared mutable user state               |
+| `data/`                                | Pure domain transformations                                                     | Network calls, cookies, DOM, permissions                |
+| `theme/`                               | Figma-derived tokens and theme selection                                        | Unrelated component styles or audio state               |
+| `player/`                              | Playback state and browser audio lifecycle                                      | OIDC credentials or music markup                        |
+| `types/`                               | Small contracts shared across modules                                           | A file per local type, or copies of generated API types |
 
 - A small operation stays in its route. Extract protocol handling, reused transformations or complex orchestration.
 - `hooks.server.ts` restores the session and fills `locals`; it coordinates the `server/` modules and does not contain their implementation.
@@ -115,6 +115,12 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - Scrollbars are hidden globally (`theme/scrollbars.css`); native scrolling is kept.
 - The tablet threshold is 1024 px, supported by the two inspected sidebar variants. Smaller widths have no design.
 - Menus own their geometry, submenu state, dismissal and focus restoration. Playlist mutation locks are shared per layout instance, never module state.
+
+## Administration (illustrative)
+
+- `routes/(app)/admin/` renders the designed administration screens. Its `+layout.server.ts` calls `loadAdminCatalog` (`server/admin.ts`), which returns the fixture only in development demo mode without a session and otherwise answers 404. Pages read `data.admin` and never import `server/`.
+- `components/admin/` holds the shared pieces: `AdminDataTable` (one table on desktop, cards at 1024 px or less), `AdminEditDialog` (modal on desktop, full screen on compact) and the form, filter and storage components. Filtering, formatting and the storage summary are pure functions in `data/admin.ts`.
+- While the admin area is available, the sidebar always includes the admin group, the user bottom bar ends with More (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. Without it, the last user entry stays Profile.
 
 ## Creating files
 

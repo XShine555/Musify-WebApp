@@ -1,0 +1,157 @@
+import type {
+	AdminActivityEntry,
+	AdminAlbum,
+	AdminCatalog,
+	AdminPlaylist,
+	AdminSong,
+	AdminUser
+} from '#lib/types/admin';
+
+const SAMPLE_DURATION_SECONDS = 222;
+
+type SongSeed = Pick<AdminSong, 'title' | 'owner' | 'genres'>;
+type PlaylistSeed = Pick<AdminPlaylist, 'name' | 'owner' | 'songCount' | 'visibility'>;
+type AlbumSeed = Pick<AdminAlbum, 'title' | 'owner' | 'songCount'>;
+type UserSeed = Pick<AdminUser, 'name' | 'account' | 'role'>;
+type ActivitySeed = Pick<
+	AdminActivityEntry,
+	'change' | 'resourceKind' | 'resourceName' | 'reason' | 'occurredAtUtc'
+>;
+
+const SONG_SEEDS: readonly SongSeed[] = [
+	{ title: 'Midnight Echo', owner: 'Alex Rivera', genres: ['Electronic', 'Indie'] },
+	{ title: 'Luz de la Ciudad', owner: 'María Soler', genres: ['Pop', 'Indie'] },
+	{ title: 'Neon Coast', owner: 'Liam Park', genres: ['Alternative'] },
+	{ title: 'Dancing in the Rain', owner: 'Nora Vega', genres: ['Pop'] },
+	{ title: 'Parallel Lines', owner: 'Iris Park', genres: ['Indie'] },
+	{ title: 'Sol de medianoche', owner: 'Diego Ruiz', genres: ['Pop', 'Indie'] },
+	{ title: 'Golden Hour', owner: 'Amara Johnson', genres: ['Indie'] },
+	{ title: 'Nocturne', owner: 'Mika Tanaka', genres: ['Jazz'] }
+];
+
+function createSongs(): AdminSong[] {
+	return SONG_SEEDS.map((seed, index) => ({
+		id: `illustrative-admin-song-${index + 1}`,
+		title: seed.title,
+		owner: seed.owner,
+		contributors: [seed.owner],
+		genres: [...seed.genres],
+		status: 'published',
+		durationSeconds: SAMPLE_DURATION_SECONDS
+	}));
+}
+
+const PLAYLIST_SEEDS: readonly PlaylistSeed[] = [
+	{ name: 'Noches Indie', owner: 'María Soler', songCount: 12, visibility: 'public' },
+	{ name: 'Late Night Drives', owner: 'Alex Rivera', songCount: 18, visibility: 'public' },
+	{ name: 'Soft Focus', owner: 'Nora Vega', songCount: 9, visibility: 'private' }
+];
+
+const ALBUM_SEEDS: readonly AlbumSeed[] = [
+	{ title: 'Midnight Echoes', owner: 'Alex Rivera', songCount: 8 },
+	{ title: 'Luces de la Ciudad', owner: 'María Soler', songCount: 6 },
+	{ title: 'Parallel Lines', owner: 'Iris Park', songCount: 5 }
+];
+
+const USER_SEEDS: readonly UserSeed[] = [
+	{ name: 'Alex Rivera', account: 'alex-rivera', role: 'listener' },
+	{ name: 'María Soler', account: 'maria-soler', role: 'listener' },
+	{ name: 'Iris Park', account: 'iris-park', role: 'listener' },
+	{ name: 'ZITADEL Admin', account: 'zitadel-admin', role: 'administrator' }
+];
+
+const ACTIVITY_SEEDS: readonly ActivitySeed[] = [
+	{
+		change: 'Metadata updated',
+		resourceKind: 'song',
+		resourceName: 'Midnight Echo',
+		reason: 'Corrected the song title',
+		occurredAtUtc: '2026-10-21T14:32:00Z'
+	},
+	{
+		change: 'Song published',
+		resourceKind: 'song',
+		resourceName: 'Luz de la Ciudad',
+		reason: 'Publication approved',
+		occurredAtUtc: '2026-10-21T11:08:00Z'
+	},
+	{
+		change: 'Playlist updated',
+		resourceKind: 'playlist',
+		resourceName: 'Noches Indie',
+		reason: 'Updated its description',
+		occurredAtUtc: '2026-10-20T16:45:00Z'
+	}
+];
+
+function createPlaylists(): AdminPlaylist[] {
+	return PLAYLIST_SEEDS.map((playlist, index) => ({
+		...playlist,
+		id: `illustrative-admin-playlist-${index + 1}`,
+		description: ''
+	}));
+}
+
+function createAlbums(): AdminAlbum[] {
+	return ALBUM_SEEDS.map((album, index) => ({
+		...album,
+		id: `illustrative-admin-album-${index + 1}`,
+		contributors: [album.owner],
+		description: '',
+		status: 'published'
+	}));
+}
+
+function createUsers(): AdminUser[] {
+	return USER_SEEDS.map((user, index) => ({
+		...user,
+		id: `illustrative-admin-user-${index + 1}`
+	}));
+}
+
+function createActivity(): AdminActivityEntry[] {
+	return ACTIVITY_SEEDS.map((entry, index) => ({
+		...entry,
+		id: `illustrative-admin-activity-${index + 1}`,
+		actor: 'ZITADEL Admin'
+	}));
+}
+
+// Display-only content from the Figma admin frames. No admin API exists yet, so none of these ids
+// or figures may reach the backend or be presented as real catalog data.
+export function createAdminLayoutFixture(): AdminCatalog {
+	return {
+		totals: { songs: 1284, playlists: 316, albums: 94 },
+		songs: createSongs(),
+		playlists: createPlaylists(),
+		albums: createAlbums(),
+		users: createUsers(),
+		activity: createActivity(),
+		storage: {
+			capacityBytes: 100_000_000_000,
+			categories: [
+				{
+					id: 'audio',
+					label: 'Audio files',
+					compactLabel: 'Audio',
+					bytes: 38_600_000_000,
+					fileCount: 1284
+				},
+				{
+					id: 'images',
+					label: 'Images & covers',
+					compactLabel: 'Images',
+					bytes: 6_200_000_000,
+					fileCount: 1410
+				},
+				{
+					id: 'metadata',
+					label: 'Lyrics & metadata',
+					compactLabel: 'Lyrics',
+					bytes: 1_300_000_000,
+					fileCount: null
+				}
+			]
+		}
+	};
+}

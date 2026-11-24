@@ -18,6 +18,7 @@
 	type Props = {
 		activeHref: string;
 		primaryLinks: readonly NavigationLink[];
+		adminLinks?: readonly NavigationLink[];
 		libraryLinks: readonly NavigationLink[];
 		playlists: readonly Playlist[];
 		theme: 'dark' | 'light';
@@ -28,6 +29,7 @@
 	let {
 		activeHref,
 		primaryLinks,
+		adminLinks = [],
 		libraryLinks,
 		playlists,
 		theme,
@@ -42,6 +44,14 @@
 			{#each primaryLinks as link (link.id)}
 				<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
 			{/each}
+			{#if adminLinks.length}
+				<hr />
+				<div class="admin-links" role="group" aria-label="Administration">
+					{#each adminLinks as link (link.id)}
+						<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
+					{/each}
+				</div>
+			{/if}
 			{#if libraryLinks.length || playlists.length}
 				<hr />
 			{/if}
@@ -98,10 +108,17 @@
 		background: var(--musify-color-border-subtle);
 	}
 
-	.playlist-list {
+	.admin-links {
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
+		padding-block: 0;
+	}
+
+	.playlist-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-small);
 		padding-block: 0;
 	}
 
@@ -122,12 +139,12 @@
 	}
 
 	.playlist-link:hover {
-		background: var(--musify-color-bg-sidebar-hover);
+		background: var(--musify-color-bg-hover);
 	}
 
 	.playlist-link[aria-current='page'] {
-		background: var(--musify-color-bg-sidebar-selected);
-		color: var(--musify-color-text-secondary);
+		background: var(--musify-color-bg-hover);
+		color: var(--musify-color-accent-primary);
 	}
 
 	.playlist-name {

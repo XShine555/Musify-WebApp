@@ -92,6 +92,47 @@ describe('application route metadata', () => {
 		expect(loginPreview.hrefs.profile).toBe('/auth/login?returnTo=%2F');
 	});
 
+	it.each([
+		['overview', '/admin', 'overview', '/admin?theme=light'],
+		['songs', '/admin/songs', 'songs', '/admin/songs?theme=light'],
+		['playlists', '/admin/playlists', 'playlists', '/admin/playlists?theme=light'],
+		['albums', '/admin/albums', 'albums', '/admin/albums?theme=light'],
+		['users', '/admin/users', 'users', '/admin/users?theme=light'],
+		['activity log', '/admin/activity-log', 'activity-log', '/admin/activity-log?theme=light']
+	])('maps the admin %s page to its own sidebar entry', (_label, path, section, activeHref) => {
+		const route = resolveRoute(path, { isIllustrative: true });
+
+		expect(route.isAdmin).toBe(true);
+		expect(route.adminSection).toBe(section);
+		expect(route.activeHref).toBe(activeHref);
+		expect(route.subtitle).toBe('Community catalog');
+		expect(route.bottomNavigation.more).toBe(true);
+	});
+
+	it('marks only the matching admin bottom bar entry as active', () => {
+		expect(resolveRoute('/admin/songs').adminBottomNavigation).toEqual({
+			overview: false,
+			songs: true,
+			playlists: false
+		});
+		expect(resolveRoute('/admin').adminBottomNavigation.overview).toBe(true);
+		expect(resolveRoute('/admin/users').adminBottomNavigation).toEqual({
+			overview: false,
+			songs: false,
+			playlists: false
+		});
+	});
+
+	it('does not treat unknown or look-alike paths as admin pages', () => {
+		for (const path of ['/admin/unknown', '/admin/songs/extra', '/administrator', '/music']) {
+			const route = resolveRoute(path);
+
+			expect(route.isAdmin).toBe(false);
+			expect(route.adminSection).toBeNull();
+			expect(route.bottomNavigation.more).toBe(false);
+		}
+	});
+
 	it('keeps the authenticated profile destination encoded and theme-aware', () => {
 		const route = resolveRoute('/library', { userId: 'owner/with space' });
 

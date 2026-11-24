@@ -22,10 +22,20 @@
 		disabled = false,
 		...attributes
 	}: Props = $props();
+
+	// Selecting the page that is already open would only replay its load and transition.
+	function blockCurrentPage(event: MouseEvent) {
+		const target = new URL(resolveHref(href), location.href);
+
+		if (state === 'active' && target.pathname === location.pathname) {
+			event.preventDefault();
+		}
+	}
 </script>
 
 <a
 	{...attributes}
+	onclick={blockCurrentPage}
 	href={disabled ? undefined : resolveHref(href)}
 	data-sveltekit-reload={href.startsWith('/auth/login') ? '' : undefined}
 	aria-disabled={disabled || undefined}
@@ -63,11 +73,12 @@
 	}
 
 	a[aria-current='page'] {
-		background: var(--musify-color-bg-sidebar-selected);
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-accent-primary);
 	}
 
 	a:not([aria-current='page']):not([aria-disabled='true']):hover {
-		background: var(--musify-color-bg-sidebar-hover);
+		background: var(--musify-color-bg-hover);
 	}
 
 	.icon {

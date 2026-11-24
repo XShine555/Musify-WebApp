@@ -2,19 +2,24 @@
 	import { setContext, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, invalidate, onNavigate } from '$app/navigation';
-	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
 	import homeSelectedIcon from '@iconify-icons/material-symbols/home-rounded';
-	import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
 	import compassSelectedIcon from '@iconify-icons/material-symbols/explore-rounded';
-	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
 	import uploadSelectedIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
-	import copyPlusIcon from '@iconify-icons/material-symbols/create-new-folder-outline-rounded';
 	import copyPlusSelectedIcon from '@iconify-icons/material-symbols/create-new-folder-rounded';
-	import libraryIcon from '@iconify-icons/material-symbols/library-music-outline-rounded';
 	import librarySelectedIcon from '@iconify-icons/material-symbols/library-music-rounded';
-	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 	import heartSelectedIcon from '@iconify-icons/material-symbols/favorite-rounded';
+	import userRoundSelectedIcon from '@iconify-icons/material-symbols/person-rounded';
+	import bellSelectedIcon from '@iconify-icons/material-symbols/notifications-rounded';
+	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
+	import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
+	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
+	import copyPlusIcon from '@iconify-icons/material-symbols/create-new-folder-outline-rounded';
+	import libraryIcon from '@iconify-icons/material-symbols/library-music-outline-rounded';
+	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+	import bookIcon from '@iconify-icons/material-symbols/menu-book-outline-rounded';
 	import userRoundIcon from '@iconify-icons/material-symbols/person-outline-rounded';
+	import bellIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
+	import moreIcon from '@iconify-icons/material-symbols/format-list-bulleted-rounded';
 
 	import AppShell from '#lib/components/layout/AppShell.svelte';
 	import SideBar from '#lib/components/layout/SideBar.svelte';
@@ -105,6 +110,7 @@
 	const isFavorites = $derived(routeMetadata.isFavorites);
 	const isCreatedSongs = $derived(routeMetadata.isCreatedSongs);
 	const isNowPlaying = $derived(routeMetadata.isNowPlaying);
+	const isAdmin = $derived(routeMetadata.isAdmin);
 	const activePlaylistId = $derived(routeMetadata.activePlaylistId);
 	const profilePresentation = $derived(
 		resolveProfilePresentation(data.user, hasAuthenticatedSession)
@@ -188,6 +194,87 @@
 	);
 	const activeHref = $derived(routeMetadata.activeHref);
 	const subtitle = $derived(routeMetadata.subtitle);
+	const adminHrefs = $derived(routeMetadata.hrefs.admin);
+	// The admin area only exists as an illustration until the backend defines administration.
+	const hasAdminArea = $derived(data.isIllustrative);
+	const adminLinks = $derived(
+		hasAdminArea
+			? [
+					{
+						id: 'admin-overview',
+						label: 'Overview',
+						href: adminHrefs.overview,
+						icon: homeIcon,
+						activeIcon: homeSelectedIcon
+					},
+					{
+						id: 'admin-songs',
+						label: 'Songs',
+						href: adminHrefs.songs,
+						icon: uploadIcon,
+						activeIcon: uploadSelectedIcon
+					},
+					{
+						id: 'admin-playlists',
+						label: 'Playlists',
+						href: adminHrefs.playlists,
+						icon: libraryIcon,
+						activeIcon: librarySelectedIcon
+					},
+					{
+						id: 'admin-albums',
+						label: 'Albums',
+						href: adminHrefs.albums,
+						icon: copyPlusIcon,
+						activeIcon: copyPlusSelectedIcon
+					},
+					{
+						id: 'admin-users',
+						label: 'Users',
+						href: adminHrefs.users,
+						icon: userRoundIcon,
+						activeIcon: userRoundSelectedIcon
+					},
+					{
+						id: 'admin-activity-log',
+						label: 'Activity log',
+						href: adminHrefs['activity-log'],
+						icon: bellIcon,
+						activeIcon: bellSelectedIcon
+					}
+				]
+			: []
+	);
+	const adminBottomLinks = $derived([
+		{
+			id: 'admin-overview',
+			label: 'Overview',
+			href: adminHrefs.overview,
+			icon: homeIcon,
+			active: routeMetadata.adminBottomNavigation.overview
+		},
+		{
+			id: 'admin-songs',
+			label: 'Songs',
+			href: adminHrefs.songs,
+			icon: uploadIcon,
+			active: routeMetadata.adminBottomNavigation.songs
+		},
+		{
+			id: 'admin-playlists',
+			label: 'Playlists',
+			href: adminHrefs.playlists,
+			icon: bookIcon,
+			active: routeMetadata.adminBottomNavigation.playlists
+		},
+		{
+			id: 'admin-more',
+			label: 'More',
+			href: adminHrefs.overview,
+			icon: moreIcon,
+			unavailableReason: 'The administration More menu is not designed yet.'
+		}
+	]);
 	const bottomLinks = $derived([
 		{
 			id: 'home',
@@ -197,6 +284,13 @@
 			active: routeMetadata.bottomNavigation.home
 		},
 		{
+			id: 'playlists',
+			label: 'Playlists',
+			href: libraryHref,
+			icon: bookIcon,
+			active: routeMetadata.bottomNavigation.playlists
+		},
+		{
 			id: 'discover',
 			label: 'Discover',
 			href: exploreHref,
@@ -204,18 +298,13 @@
 			active: routeMetadata.bottomNavigation.discover
 		},
 		{
-			id: 'playlists',
-			label: 'Playlists',
-			href: libraryHref,
-			icon: libraryIcon,
-			active: routeMetadata.bottomNavigation.playlists
-		},
-		{
-			id: 'profile',
-			label: 'Profile',
-			href: profileHref,
-			icon: userRoundIcon,
-			active: routeMetadata.bottomNavigation.profile
+			id: 'more',
+			label: 'More',
+			href: hasAdminArea ? adminHrefs.overview : profileHref,
+			icon: moreIcon,
+			active: hasAdminArea
+				? routeMetadata.bottomNavigation.more
+				: routeMetadata.bottomNavigation.profile
 		}
 	]);
 
@@ -541,11 +630,11 @@
 />
 
 <AppShell
-	queue={currentTrack && data.user ? queueContent : undefined}
+	queue={!isAdmin && currentTrack && data.user ? queueContent : undefined}
 	queueOpen={playback.isQueueOpen}
 	{theme}
 	scrollMode={isNowPlaying ? 'page' : 'regions'}
-	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview}
+	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview && !isAdmin}
 	isHome={page.url.pathname === '/'}
 	nowPlaying={isNowPlaying}
 >
@@ -553,6 +642,7 @@
 		<SideBar
 			{activeHref}
 			{primaryLinks}
+			{adminLinks}
 			{libraryLinks}
 			playlists={data.playlists}
 			{theme}
@@ -561,12 +651,16 @@
 	{/snippet}
 
 	{#snippet bottomBar()}
-		<BottomBar links={bottomLinks} />
+		{#if isAdmin}
+			<BottomBar links={adminBottomLinks} navigationLabel="Administration navigation" />
+		{:else}
+			<BottomBar links={bottomLinks} />
+		{/if}
 	{/snippet}
 
 	{#snippet topBar()}
 		<TopBar
-			{greeting}
+			greeting={isAdmin ? 'Administration' : greeting}
 			{subtitle}
 			{displayName}
 			{initials}
@@ -576,7 +670,9 @@
 			searchPending={false}
 			profilePending={false}
 			showActions={!isCreatedSongs}
-			showNotifications={hasAuthenticatedSession}
+			showNotifications={hasAuthenticatedSession && !isAdmin}
+			showSearch={!isAdmin}
+			variant={isAdmin ? 'admin' : 'default'}
 			showSearchOnMobile={isCreatedSongs}
 			searchQuery={page.url.searchParams.get('query') ?? ''}
 			onSearch={(query) => {

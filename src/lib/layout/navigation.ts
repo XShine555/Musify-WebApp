@@ -44,6 +44,27 @@ export type AppRouteInput = {
 	playlistId?: string;
 };
 
+export type AdminSection = 'overview' | 'songs' | 'playlists' | 'albums' | 'users' | 'activity-log';
+
+const ADMIN_SUBSECTIONS: readonly Exclude<AdminSection, 'overview'>[] = [
+	'songs',
+	'playlists',
+	'albums',
+	'users',
+	'activity-log'
+];
+const ADMIN_SUBSECTION_PATTERN = /^\/admin\/([^/]+)$/;
+
+function resolveAdminSection(pathname: string): AdminSection | null {
+	if (pathname === '/admin') {
+		return 'overview';
+	}
+
+	const segment = ADMIN_SUBSECTION_PATTERN.exec(pathname)?.[1];
+
+	return ADMIN_SUBSECTIONS.find((section) => section === segment) ?? null;
+}
+
 export type AppRouteMetadata = {
 	theme: 'dark' | 'light';
 	hasAuthenticatedSession: boolean;
@@ -62,6 +83,8 @@ export type AppRouteMetadata = {
 	isLibrary: boolean;
 	isPlaylist: boolean;
 	isNowPlaying: boolean;
+	isAdmin: boolean;
+	adminSection: AdminSection | null;
 	activePlaylistId?: string;
 	hrefs: {
 		home: string;
@@ -71,6 +94,7 @@ export type AppRouteMetadata = {
 		favorites: string;
 		library: string;
 		profile: string;
+		admin: Record<AdminSection, string>;
 	};
 	activeHref: string;
 	bottomNavigation: {
@@ -78,6 +102,12 @@ export type AppRouteMetadata = {
 		discover: boolean;
 		playlists: boolean;
 		profile: boolean;
+		more: boolean;
+	};
+	adminBottomNavigation: {
+		overview: boolean;
+		songs: boolean;
+		playlists: boolean;
 	};
 	subtitle: string;
 };
@@ -100,6 +130,8 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	const isLibrary = pathname === '/library';
 	const isPlaylist = pathname.startsWith('/playlists/');
 	const isNowPlaying = pathname === '/now-playing';
+	const adminSection = resolveAdminSection(pathname);
+	const isAdmin = adminSection !== null;
 	const isNoLoginPreview =
 		(!input.hasUser && !input.isIllustrative) ||
 		(input.isIllustrative && isHome && url.searchParams.get('homeState') === 'no-login');
@@ -117,11 +149,21 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		library: themeHref('/library', theme),
 		profile: hasAuthenticatedSession
 			? themeHref(`/user/${encodeURIComponent(input.userId ?? '')}`, theme)
-			: '/auth/login?returnTo=%2F'
+			: '/auth/login?returnTo=%2F',
+		admin: {
+			overview: themeHref('/admin', theme),
+			songs: themeHref('/admin/songs', theme),
+			playlists: themeHref('/admin/playlists', theme),
+			albums: themeHref('/admin/albums', theme),
+			users: themeHref('/admin/users', theme),
+			'activity-log': themeHref('/admin/activity-log', theme)
+		}
 	};
 
 	let activeHref = hrefs.home;
-	if (isProfile || isCreatedSongs || isPlaylist) {
+	if (adminSection) {
+		activeHref = hrefs.admin[adminSection];
+	} else if (isProfile || isCreatedSongs || isPlaylist) {
 		activeHref = '';
 	} else if (isAlbums) {
 		activeHref = hrefs.albums;
@@ -136,7 +178,9 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	}
 
 	let subtitle = 'Your soundtrack starts here.';
-	if (isNoLoginPreview) {
+	if (isAdmin) {
+		subtitle = 'Community catalog';
+	} else if (isNoLoginPreview) {
 		subtitle = 'Explora música nueva y encuentra tus próximos favoritos.';
 	} else if (isProfile) {
 		subtitle = 'Discover their playlists, favorites and original music.';
@@ -183,6 +227,8 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		isLibrary,
 		isPlaylist,
 		isNowPlaying,
+		isAdmin,
+		adminSection,
 		activePlaylistId: isPlaylist ? input.playlistId : undefined,
 		hrefs,
 		activeHref,
@@ -190,7 +236,13 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 			home: isHome || isMixes,
 			discover: isExplore || isSearch,
 			playlists: isLibrary || isPlaylist || isCreatedSongs || isMusic || isFavorites,
-			profile: isProfile
+			profile: isProfile,
+			more: isAdmin
+		},
+		adminBottomNavigation: {
+			overview: adminSection === 'overview',
+			songs: adminSection === 'songs',
+			playlists: adminSection === 'playlists'
 		},
 		subtitle
 	};

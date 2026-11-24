@@ -9,6 +9,7 @@
 		href: string;
 		icon: IconifyIcon;
 		active?: boolean;
+		unavailableReason?: string;
 	};
 
 	type Props = {
@@ -21,14 +22,22 @@
 
 <nav aria-label={navigationLabel}>
 	{#each links as link (link.id)}
-		<a
-			href={resolveHref(link.href)}
-			data-sveltekit-reload={link.href.startsWith('/auth/login') ? '' : undefined}
-			aria-current={link.active ? 'page' : undefined}
-		>
-			<Icon icon={link.icon} aria-hidden="true" />
-			<span>{link.label}</span>
-		</a>
+		{#if link.unavailableReason}
+			<span class="item" aria-disabled="true" title={link.unavailableReason}>
+				<Icon icon={link.icon} aria-hidden="true" />
+				<span>{link.label}</span>
+			</span>
+		{:else}
+			<a
+				class="item"
+				href={resolveHref(link.href)}
+				data-sveltekit-reload={link.href.startsWith('/auth/login') ? '' : undefined}
+				aria-current={link.active ? 'page' : undefined}
+			>
+				<Icon icon={link.icon} aria-hidden="true" />
+				<span>{link.label}</span>
+			</a>
+		{/if}
 	{/each}
 </nav>
 
@@ -49,7 +58,7 @@
 		}
 	}
 
-	a {
+	.item {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -61,10 +70,13 @@
 		text-decoration: none;
 	}
 
-	a[aria-current='page'] {
+	.item[aria-current='page'] {
 		color: var(--musify-color-text-primary);
 	}
-	a :global(svg) {
+	.item[aria-disabled='true'] {
+		cursor: not-allowed;
+	}
+	.item :global(svg) {
 		width: var(--musify-icon-size-navigation);
 		height: var(--musify-icon-size-navigation);
 		color: var(--musify-color-icon-secondary);

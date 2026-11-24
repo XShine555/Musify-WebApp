@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 
+	import Icon from '@iconify/svelte';
+	import monitorIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
 	import notificationsOutlineRoundedIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import ProfileMenu from '#lib/components/layout/ProfileMenu.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	const SEARCH_DEBOUNCE_MS = 400;
 
@@ -29,6 +32,8 @@
 		searchPending?: boolean;
 		showActions?: boolean;
 		showSearchOnMobile?: boolean;
+		showSearch?: boolean;
+		variant?: 'default' | 'admin';
 		onSearch?: (query: string) => void;
 	};
 
@@ -51,6 +56,8 @@
 		searchPending = pendingActions,
 		showActions = true,
 		showSearchOnMobile = false,
+		showSearch = true,
+		variant = 'default',
 		onSearch
 	}: Props = $props();
 	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -88,7 +95,7 @@
 	onDestroy(() => clearTimeout(searchTimeout));
 </script>
 
-<header>
+<header data-variant={variant}>
 	<div class="greeting">
 		{#if greeting}
 			<h1>{greeting}</h1>
@@ -98,7 +105,19 @@
 		<p>{subtitle}</p>
 	</div>
 
-	{#if showActions || showSearchOnMobile}
+	{#if variant === 'admin'}
+		<div class="admin-compact">
+			<span class="admin-title">
+				<Icon icon={monitorIcon} aria-hidden="true" />
+				<span>{greeting}</span>
+			</span>
+			<a class="admin-avatar" href={resolveHref(profileHref)} aria-label="Open your profile"
+				>{initials}</a
+			>
+		</div>
+	{/if}
+
+	{#if showSearch && (showActions || showSearchOnMobile)}
 		<form
 			class:mobile-search-only={!showActions}
 			method="GET"
@@ -184,6 +203,10 @@
 		display: none;
 	}
 
+	.admin-compact {
+		display: none;
+	}
+
 	@container application (max-width: 1280px) and (min-width: 1025px) {
 		header {
 			gap: var(--musify-spacing-small);
@@ -228,6 +251,51 @@
 
 		form.mobile-search-only {
 			display: block;
+		}
+
+		header[data-variant='admin'] {
+			padding-inline: var(--musify-spacing-large);
+		}
+
+		.admin-compact {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--musify-spacing-medium);
+			width: 100%;
+		}
+
+		.admin-title {
+			display: inline-flex;
+			align-items: center;
+			gap: var(--musify-spacing-extra-small);
+			font-size: var(--musify-font-size-small);
+			font-weight: var(--musify-font-weight-medium);
+			line-height: var(--musify-line-height-large);
+		}
+
+		.admin-title :global(svg) {
+			width: 20px;
+			height: 20px;
+		}
+
+		.admin-avatar {
+			--musify-admin-avatar-size: 32px;
+			display: inline-grid;
+			place-items: center;
+			width: var(--musify-admin-avatar-size);
+			height: var(--musify-admin-avatar-size);
+			border-radius: var(--musify-radius-fully-rounded);
+			background: var(--musify-color-bg-elevated);
+			color: var(--musify-color-text-primary);
+			font-size: var(--musify-font-size-extra-small);
+			font-weight: var(--musify-font-weight-medium);
+			text-decoration: none;
+		}
+
+		.admin-avatar:focus-visible {
+			outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+			outline-offset: var(--musify-focus-ring-offset);
 		}
 	}
 </style>
