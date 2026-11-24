@@ -640,8 +640,12 @@
 			min-width: 0;
 		}
 	}
-	@container application (max-width: 1024px) {
+	@container application (max-width: 600px) {
 		.create-page {
+			display: none;
+		}
+		/* The page content is its own stacking context, so the fullscreen flow cannot cover the player. */
+		:global(.shell:has(.mobile-creation) .player) {
 			display: none;
 		}
 		.mobile-creation {
@@ -865,17 +869,82 @@
 		}
 	}
 
-	@container application (min-width: 768px) and (max-width: 1024px) {
-		.mobile-nav {
-			box-sizing: border-box;
-			align-self: center;
-			width: min(100%, var(--musify-album-create-mobile-nav-max-width));
+	/* Tablet: the desktop sections stack in one column, below the full-screen mobile flow. */
+	@container application (min-width: 601px) and (max-width: 1024px) {
+		.create-page {
+			--musify-album-create-tablet-gap: 20px;
+			--musify-album-create-tablet-cover-size: 178px;
+			padding: 0 var(--musify-spacing-extra-large) var(--musify-spacing-large);
 		}
-		.mobile-form {
-			box-sizing: border-box;
+		.creation {
+			display: flex;
+			flex: 0 0 auto;
+			flex-direction: column;
+			gap: var(--musify-album-create-tablet-gap);
+		}
+		.metadata {
+			display: grid;
+			grid-template-columns: var(--musify-album-create-tablet-cover-size) minmax(0, 1fr);
+			column-gap: var(--musify-spacing-large);
+			align-items: start;
+			overflow: visible;
+		}
+		.metadata-fields {
+			display: contents;
+		}
+		.metadata h3,
+		.metadata-fields > p:not(.edit-note),
+		.metadata > p[role='status'] {
+			grid-column: 1 / -1;
+		}
+		.cover-picker {
+			grid-column: 1;
+			grid-row: 3 / span 3;
+			flex: none;
+			align-self: start;
+			width: var(--musify-album-create-tablet-cover-size);
+			min-width: 0;
+			min-height: 0;
+			max-height: none;
+			margin: var(--musify-spacing-medium) 0 0;
+		}
+		.field,
+		.metadata-fields > .edit-note,
+		.actions {
+			grid-column: 2;
+		}
+		.field {
+			margin-top: var(--musify-spacing-medium);
+		}
+		.description {
+			margin-top: var(--musify-spacing-small);
+		}
+		.metadata-fields > .edit-note {
+			grid-row: 6;
 			align-self: center;
-			width: min(100%, var(--musify-album-create-mobile-form-max-width));
-			margin-inline: auto;
+			margin-top: var(--musify-spacing-small);
+		}
+		.actions {
+			grid-row: 6;
+			justify-self: end;
+			margin-top: var(--musify-spacing-small);
+		}
+		.song-lists {
+			flex-direction: column;
+			gap: var(--musify-album-create-tablet-gap);
+		}
+		.metadata,
+		.song-panel {
+			background: var(--musify-color-bg-surface);
+		}
+		.field input,
+		textarea,
+		.search {
+			background: var(--musify-color-bg-raised);
+		}
+		.song-panel {
+			flex: 0 0 auto;
+			max-height: 294px;
 		}
 	}
 </style>

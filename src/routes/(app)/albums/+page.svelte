@@ -145,6 +145,13 @@
 
 	@container application (max-width: 1024px) {
 		.albums-page {
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-large)
+				var(--musify-spacing-large);
+		}
+	}
+
+	@container application (max-width: 600px) {
+		.albums-page {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
 		.desktop-gallery {

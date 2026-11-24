@@ -59,16 +59,21 @@
 		margin-right: calc(-1 * var(--musify-album-create-scrollbar-center-offset, 0px));
 		padding-right: var(--musify-album-create-scrollbar-center-offset, 0px);
 		overflow: visible;
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-small);
 	}
 	[role='listitem'] {
 		position: relative;
 		isolation: isolate;
+		border-radius: var(--musify-radius-medium);
+		background: var(--musify-color-bg-on-raised);
 	}
 	[role='listitem']::before {
 		position: absolute;
 		z-index: -1;
 		inset: 0;
-		border-radius: var(--musify-radius-small);
+		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-hover);
 		content: '';
 		opacity: 0;
@@ -84,7 +89,7 @@
 		height: var(--musify-table-row-height);
 		padding: 0 var(--musify-spacing-medium);
 		border: 0;
-		border-radius: var(--musify-radius-small);
+		border-radius: var(--musify-radius-medium);
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font: inherit;
