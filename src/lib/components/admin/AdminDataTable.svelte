@@ -5,6 +5,7 @@
 		id: string;
 		label: string;
 		width: string;
+		hideLabel?: boolean;
 	};
 
 	type Props = {
@@ -40,7 +41,13 @@
 		<thead>
 			<tr>
 				{#each columns as column (column.id)}
-					<th scope="col" data-column={column.id}>{column.label}</th>
+					<th scope="col" data-column={column.id}>
+						{#if column.hideLabel}
+							<span class="musify-visually-hidden">{column.label}</span>
+						{:else}
+							{column.label}
+						{/if}
+					</th>
 				{/each}
 			</tr>
 		</thead>

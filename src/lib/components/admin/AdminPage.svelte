@@ -21,6 +21,18 @@
 		min-width: 0;
 	}
 
+	/* The table keeps one row spacing after its last row, so this tops the bottom gap up to the page inset used by /music. */
+	@container application (min-width: 1025px) {
+		.admin-page:has(> :global(.admin-table:last-child)) {
+			padding-bottom: var(--musify-spacing-small);
+		}
+
+		/* The scroll area runs to the panel edge like on /music, instead of the shell's extra table inset. */
+		:global(main[data-scroll-mode='regions']:not(.has-player):has(> .admin-page)) {
+			padding-bottom: 0;
+		}
+	}
+
 	@container application (max-width: 1024px) {
 		.admin-page {
 			box-sizing: border-box;

@@ -24,12 +24,12 @@
 	import type { PageProps } from '#route-types/(app)/admin/songs';
 
 	const COLUMNS = [
-		{ id: 'song', label: 'Song', width: '22%' },
-		{ id: 'owner', label: 'Owner', width: '17%' },
-		{ id: 'genres', label: 'Genres', width: '17%' },
-		{ id: 'status', label: 'Status', width: '15%' },
-		{ id: 'duration', label: 'Duration', width: '11%' },
-		{ id: 'action', label: 'Action', width: '18%' }
+		{ id: 'song', label: 'Song', width: '24%' },
+		{ id: 'owner', label: 'Owner', width: '19%' },
+		{ id: 'genres', label: 'Genres', width: '19%' },
+		{ id: 'status', label: 'Status', width: '16%' },
+		{ id: 'duration', label: 'Duration', width: '12%' },
+		{ id: 'action', label: 'Actions', width: 'auto', hideLabel: true }
 	];
 	const STATUS_OPTIONS = [
 		{ value: 'published', label: 'Published' },
@@ -98,14 +98,14 @@
 {#snippet compactRow(song: AdminSong)}
 	<AdminCompactRow kind="song" name={song.title}>
 		{#snippet meta()}
-			<span>{song.owner}</span>
-			<span aria-hidden="true">·</span>
-			<StatusBadge
-				label={describePublicationStatus(song.status)}
-				tone={tone(song)}
-				variant="plain"
-			/>
-			<span aria-hidden="true">·</span>
+			<span>{song.owner},</span>
+			<span class="status-item">
+				<StatusBadge
+					label={describePublicationStatus(song.status)}
+					tone={tone(song)}
+					variant="plain"
+				/>,
+			</span>
 			<span>{formatTrackDuration(song.durationSeconds)}</span>
 		{/snippet}
 
@@ -149,7 +149,7 @@
 {#if editedSong}
 	<AdminEditDialog
 		title="Edit song"
-		ownerLine={`Original uploader · ${editedSong.owner}`}
+		ownerLine={`Original uploader, ${editedSong.owner}`}
 		reasonPlaceholder="Explain why this song needs to be updated…"
 		saveUnavailableReason="Illustrative changes cannot be saved."
 		bind:reason={changeReason}
@@ -176,6 +176,11 @@
 		display: grid;
 		grid-template-columns: repeat(2, 200px);
 		gap: var(--musify-spacing-small);
+	}
+
+	.status-item {
+		display: inline-flex;
+		align-items: center;
 	}
 
 	@container application (max-width: 1024px) {

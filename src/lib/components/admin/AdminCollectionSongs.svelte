@@ -19,12 +19,12 @@
 	const headingId = $props.id();
 	const addOptions = $derived([
 		{ value: '', label: 'Add a song…', disabled: true },
-		...addableSongs.map((song) => ({ value: song.id, label: `${song.title} · ${song.artist}` }))
+		...addableSongs.map((song) => ({ value: song.id, label: `${song.title}, ${song.artist}` }))
 	]);
 </script>
 
 <section class="songs" aria-labelledby={headingId}>
-	<span id={headingId} class="label">Songs · {songs.length}</span>
+	<span id={headingId} class="label">Songs, {songs.length}</span>
 
 	{#if songs.length === 0}
 		<p class="empty" role="status">This {collectionLabel} has no songs.</p>

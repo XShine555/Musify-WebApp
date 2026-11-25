@@ -16,10 +16,10 @@
 	import type { PageProps } from '#route-types/(app)/admin/albums';
 
 	const COLUMNS = [
-		{ id: 'album', label: 'Album', width: '39%' },
-		{ id: 'owner', label: 'Owner', width: '39%' },
+		{ id: 'album', label: 'Album', width: '42%' },
+		{ id: 'owner', label: 'Owner', width: '40%' },
 		{ id: 'songs', label: 'Songs', width: '8%' },
-		{ id: 'action', label: 'Action', width: '14%' }
+		{ id: 'action', label: 'Actions', width: 'auto', hideLabel: true }
 	];
 
 	let { data }: PageProps = $props();
@@ -75,8 +75,8 @@
 {#snippet compactRow(album: AdminAlbum)}
 	<AdminCompactRow kind="album" name={album.title}>
 		{#snippet meta()}
-			<span>{album.owner}</span>
-			<span>· {formatSongCount(album.songCount)}</span>
+			<span>{album.owner},</span>
+			<span>{formatSongCount(album.songCount)}</span>
 		{/snippet}
 
 		{#snippet trailing()}

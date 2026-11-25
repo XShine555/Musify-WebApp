@@ -11,8 +11,9 @@
 <section aria-label="Storage usage">
 	<div class="capacity">
 		<p class="capacity-label">
-			<span>{summary.usedLabel} used of {summary.capacityLabel}</span>
-			<span class="free">· {summary.freeLabel} free</span>
+			{summary.usedLabel} used of {summary.capacityLabel}<span class="free"
+				>, {summary.freeLabel} free</span
+			>
 		</p>
 		<div
 			class="bar"
@@ -44,7 +45,7 @@
 			<li data-category={segment.id}>
 				<span class="name">
 					<span class="dot" aria-hidden="true"></span>
-					{segment.label}{#if segment.detail}<span class="detail">· {segment.detail}</span>{/if}
+					{segment.label}{#if segment.detail}, {segment.detail}{/if}
 				</span>
 				<span class="size">{segment.sizeLabel}</span>
 			</li>
@@ -141,10 +142,6 @@
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-medium);
 		line-height: var(--musify-line-height-large);
-	}
-
-	.detail {
-		margin-left: var(--musify-spacing-extra-small);
 	}
 
 	.dot {

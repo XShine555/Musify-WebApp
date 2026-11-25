@@ -22,11 +22,11 @@
 	import type { PageProps } from '#route-types/(app)/admin/playlists';
 
 	const COLUMNS = [
-		{ id: 'playlist', label: 'Playlist', width: '33%' },
-		{ id: 'owner', label: 'Owner', width: '25%' },
-		{ id: 'songs', label: 'Songs', width: '9%' },
-		{ id: 'visibility', label: 'Visibility', width: '19%' },
-		{ id: 'action', label: 'Action', width: '14%' }
+		{ id: 'playlist', label: 'Playlist', width: '36%' },
+		{ id: 'owner', label: 'Owner', width: '27%' },
+		{ id: 'songs', label: 'Songs', width: '10%' },
+		{ id: 'visibility', label: 'Visibility', width: '17%' },
+		{ id: 'action', label: 'Actions', width: 'auto', hideLabel: true }
 	];
 
 	let { data }: PageProps = $props();
@@ -91,9 +91,9 @@
 {#snippet compactRow(playlist: AdminPlaylist)}
 	<AdminCompactRow kind="playlist" name={playlist.name}>
 		{#snippet meta()}
-			<span>{playlist.owner}</span>
-			<span>· {formatSongCount(playlist.songCount)}</span>
-			<span>· {describePlaylistVisibility(playlist.visibility)}</span>
+			<span>{playlist.owner},</span>
+			<span>{formatSongCount(playlist.songCount)},</span>
+			<span>{describePlaylistVisibility(playlist.visibility)}</span>
 		{/snippet}
 
 		{#snippet trailing()}
