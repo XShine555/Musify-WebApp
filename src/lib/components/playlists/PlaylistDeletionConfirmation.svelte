@@ -77,8 +77,10 @@
 		padding: var(--musify-spacing-medium);
 		background: var(--musify-modal-backdrop);
 		backdrop-filter: blur(3px);
+		animation: var(--musify-motion-fade-in);
 	}
 	.modal {
+		animation: var(--musify-motion-modal-in);
 		--musify-playlist-deletion-modal-width: 480px;
 		--musify-playlist-deletion-header-min-height: 28px;
 		--musify-playlist-deletion-action-min-height: 40px;

@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import SearchOverview from '#lib/components/search/SearchOverview.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
@@ -16,6 +17,8 @@
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/search';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
+
+	const ILLUSTRATIVE_LOADING_DURATION_MS = 6000;
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -34,7 +37,9 @@
 	const theme = $derived(resolveTheme(page.url));
 	const categoryResultSubtitle = $derived.by(() => {
 		if (data.category === 'all') {
-			return data.search.query ? `Results for “${data.search.query}”` : '';
+			return data.search.query
+				? `Results for “${data.search.query}”`
+				: 'Find songs, albums, playlists and users.';
 		}
 
 		const label = data.category === 'users' ? 'user' : 'song';
@@ -161,7 +166,13 @@
 			return;
 		}
 
-		if (data.isIllustrative || isLoading || !hasNextPage || hasLoadError) {
+		if (isLoading || !hasNextPage || hasLoadError) {
+			return;
+		}
+
+		if (data.isIllustrative) {
+			await showIllustrativeLoading();
+
 			return;
 		}
 
@@ -209,8 +220,30 @@
 		}
 	}
 
+	/** Holds the loading state for a while so the illustrative page can show it; no request is sent. */
+	async function showIllustrativeLoading() {
+		const request = new AbortController();
+		pendingRequest = request;
+		isLoading = true;
+
+		await new Promise((resolve) => setTimeout(resolve, ILLUSTRATIVE_LOADING_DURATION_MS));
+
+		if (pendingRequest === request) {
+			pendingRequest = null;
+			isLoading = false;
+			hasNextPage = false;
+			hasNextUserPage = false;
+		}
+	}
+
 	async function loadNextUserSearchPage() {
-		if (data.isIllustrative || isLoading || !hasNextUserPage || hasLoadError) {
+		if (isLoading || !hasNextUserPage || hasLoadError) {
+			return;
+		}
+
+		if (data.isIllustrative) {
+			await showIllustrativeLoading();
+
 			return;
 		}
 
@@ -345,6 +378,10 @@
 				</section>
 			{/if}
 		{/if}
+
+		{#if isLoading}
+			<LoadingIndicator />
+		{/if}
 	</div>
 </div>
 
@@ -397,6 +434,7 @@
 	}
 	.filters {
 		--musify-genre-pill-height: var(--musify-search-filter-height);
+		--musify-genre-pill-box-sizing: border-box;
 		--musify-genre-pill-padding-block: 6px;
 		--musify-genre-pill-padding-inline: var(--musify-spacing-small);
 		--musify-genre-pill-neutral-padding-right: 10px;
@@ -426,7 +464,7 @@
 		text-decoration: none;
 	}
 	.filter.active {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-raised);
+		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		--musify-genre-pill-neutral-text-color: var(--musify-color-text-primary);
 	}
 	.filters button:disabled {

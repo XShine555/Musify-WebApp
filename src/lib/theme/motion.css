@@ -1,0 +1,48 @@
+/* Shared motion language: short, calm and always disabled for reduced motion. */
+
+:root {
+	--musify-motion-duration-fast: 120ms;
+	--musify-motion-duration-base: 200ms;
+	--musify-motion-duration-slow: 320ms;
+	--musify-motion-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--musify-motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+	--musify-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+	/* Animation shorthands resolve to none for reduced motion. */
+	--musify-motion-fade-in: none;
+	--musify-motion-modal-in: none;
+}
+
+@keyframes musify-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes musify-modal-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scale(0.98);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:root {
+		--musify-motion-fade-in: musify-fade-in var(--musify-motion-duration-base)
+			var(--musify-motion-ease-out);
+		--musify-motion-modal-in: musify-modal-in var(--musify-motion-duration-slow)
+			var(--musify-motion-ease-out);
+	}
+
+	/* Colors, fades and presses ease instead of snapping. Lower specificity so any component can override. */
+	:where([data-app-shell])
+		:where(a, button, label, input, textarea, select, tr, td, svg, [role='listitem']) {
+		transition-property:
+			background-color, color, border-color, box-shadow, opacity, filter, transform;
+		transition-duration: var(--musify-motion-duration-fast);
+		transition-timing-function: var(--musify-motion-ease-standard);
+	}
+
+	:where([data-app-shell]) main {
+		scroll-behavior: smooth;
+	}
+}

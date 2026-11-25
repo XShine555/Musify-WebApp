@@ -161,7 +161,7 @@
 						bind:value={name}
 						required
 						maxlength="50"
-						placeholder="Enter the playlist name"
+						placeholder="Enter the playlist name…"
 						disabled={busy}
 					/></label
 				>
@@ -169,7 +169,7 @@
 					><span>DESCRIPTION</span><textarea
 						bind:value={description}
 						maxlength="256"
-						placeholder="Tell us about this playlist..."
+						placeholder="Tell us about this playlist…"
 						disabled={busy}></textarea></label
 				>
 			</div>
@@ -257,6 +257,10 @@
 	:global(dialog::backdrop) {
 		background: var(--musify-modal-backdrop);
 		backdrop-filter: blur(3px);
+		animation: var(--musify-motion-fade-in);
+	}
+	:global(dialog[open]) {
+		animation: var(--musify-motion-modal-in);
 	}
 	h2,
 	p {

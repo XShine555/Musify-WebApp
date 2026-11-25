@@ -111,7 +111,7 @@
 	}
 
 	button[data-variant='playlist-shuffle'] {
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-raised);
 	}
 	button[data-tone='accent']:not([data-variant='play']):not([data-variant='playlist-play']) {
 		color: var(--musify-color-icon-accent);
@@ -174,5 +174,19 @@
 			--musify-icon-button-width: var(--musify-icon-button-target-size-player-compact);
 			--musify-icon-button-height: var(--musify-icon-button-target-size-player-compact);
 		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		button {
+			transition-duration: var(--musify-motion-duration-base);
+		}
+	}
+
+	button:not(:disabled):hover {
+		filter: brightness(1.25);
+	}
+
+	button:not(:disabled):active {
+		filter: brightness(0.95);
+		transform: scale(0.92);
 	}
 </style>

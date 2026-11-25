@@ -1,6 +1,7 @@
 import type {
 	AdminActivityEntry,
 	AdminAlbum,
+	AdminCollectionSong,
 	AdminPlaylist,
 	AdminPlaylistVisibility,
 	AdminPublicationStatus,
@@ -177,5 +178,22 @@ export function formatActivityDate(occurredAtUtc: string): string {
 		hour12: false
 	});
 
-	return `${day} · ${time}`;
+	return `${day}, ${time}`;
+}
+
+/** Catalog songs that are not yet part of a playlist or album, shaped as collection entries. */
+export function listAddableCollectionSongs(
+	catalog: readonly AdminSong[],
+	current: readonly AdminCollectionSong[]
+): AdminCollectionSong[] {
+	const currentTitles = new Set(current.map((song) => song.title));
+
+	return catalog
+		.filter((song) => !currentTitles.has(song.title))
+		.map((song) => ({
+			id: `catalog-${song.id}`,
+			title: song.title,
+			artist: song.owner,
+			durationSeconds: song.durationSeconds
+		}));
 }

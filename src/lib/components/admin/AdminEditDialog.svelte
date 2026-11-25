@@ -140,9 +140,11 @@
 		padding: var(--musify-spacing-medium);
 		background: var(--musify-modal-backdrop);
 		backdrop-filter: blur(3px);
+		animation: var(--musify-motion-fade-in);
 	}
 
 	.dialog {
+		animation: var(--musify-motion-modal-in);
 		--musify-admin-dialog-width: 560px;
 		box-sizing: border-box;
 		display: flex;

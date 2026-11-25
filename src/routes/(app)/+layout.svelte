@@ -1,24 +1,17 @@
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
-	import { page } from '$app/state';
-	import { goto, invalidate, onNavigate } from '$app/navigation';
-	import homeSelectedIcon from '@iconify-icons/material-symbols/home-rounded';
-	import compassSelectedIcon from '@iconify-icons/material-symbols/explore-rounded';
-	import uploadSelectedIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
-	import copyPlusSelectedIcon from '@iconify-icons/material-symbols/create-new-folder-rounded';
-	import librarySelectedIcon from '@iconify-icons/material-symbols/library-music-rounded';
-	import heartSelectedIcon from '@iconify-icons/material-symbols/favorite-rounded';
-	import userRoundSelectedIcon from '@iconify-icons/material-symbols/person-rounded';
-	import bellSelectedIcon from '@iconify-icons/material-symbols/notifications-rounded';
-	import homeIcon from '@iconify-icons/material-symbols/home-outline-rounded';
-	import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
-	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
-	import copyPlusIcon from '@iconify-icons/material-symbols/create-new-folder-outline-rounded';
-	import libraryIcon from '@iconify-icons/material-symbols/library-music-outline-rounded';
-	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
-	import bookIcon from '@iconify-icons/material-symbols/menu-book-outline-rounded';
-	import userRoundIcon from '@iconify-icons/material-symbols/person-outline-rounded';
-	import bellIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
+	import { navigating, page } from '$app/state';
+	import { goto, invalidate } from '$app/navigation';
+	import homeIcon from '@iconify-icons/material-symbols/home-rounded';
+	import compassIcon from '@iconify-icons/material-symbols/explore-rounded';
+	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
+	import albumIcon from '@iconify-icons/material-symbols/album-rounded';
+	import dashboardIcon from '@iconify-icons/material-symbols/dashboard-rounded';
+	import libraryIcon from '@iconify-icons/material-symbols/library-music-rounded';
+	import heartIcon from '@iconify-icons/material-symbols/favorite-rounded';
+	import bookIcon from '@iconify-icons/material-symbols/menu-book-rounded';
+	import userRoundIcon from '@iconify-icons/material-symbols/person-rounded';
+	import bellIcon from '@iconify-icons/material-symbols/notifications-rounded';
 	import moreIcon from '@iconify-icons/material-symbols/format-list-bulleted-rounded';
 
 	import AppShell from '#lib/components/layout/AppShell.svelte';
@@ -44,20 +37,10 @@
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { MusicContextMenuAction, MusicContextMenuItem } from '#lib/types/music-interaction';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	const NAVIGATION_LOADING_DELAY_MS = 300;
+
 	let { data, children }: LayoutProps = $props();
-	onNavigate((navigation) => {
-		if (!document.startViewTransition || navigation.shallow) {
-			return;
-		}
-
-		return new Promise<void>((resolve) => {
-			document.startViewTransition(async () => {
-				resolve();
-				await navigation.complete.catch(() => {});
-			});
-		});
-	});
-
+	let isNavigationSlow = $state(false);
 	const playback = new PlaybackSession();
 	const playlistMutationState = $state(createPlaylistMutationState());
 	const playlistMutations = new PlaylistMutationCoordinator(playlistMutationState);
@@ -68,6 +51,19 @@
 	const playbackIdentity = $derived(
 		data.isIllustrative ? 'illustrative' : (data.user?.sub ?? 'anonymous')
 	);
+	$effect(() => {
+		if (!navigating.to) {
+			isNavigationSlow = false;
+
+			return;
+		}
+
+		const timer = setTimeout(() => {
+			isNavigationSlow = true;
+		}, NAVIGATION_LOADING_DELAY_MS);
+
+		return () => clearTimeout(timer);
+	});
 	$effect(() => {
 		const identity = playbackIdentity;
 		const isIllustrative = identity === 'illustrative';
@@ -143,15 +139,13 @@
 			id: 'home',
 			label: 'Home',
 			href: homeHref,
-			icon: homeIcon,
-			activeIcon: homeSelectedIcon
+			icon: homeIcon
 		},
 		{
 			id: 'explore',
 			label: 'Explore',
 			href: exploreHref,
-			icon: compassIcon,
-			activeIcon: compassSelectedIcon
+			icon: compassIcon
 		},
 		...(hasAuthenticatedSession
 			? [
@@ -159,15 +153,13 @@
 						id: 'music',
 						label: 'Music',
 						href: musicHref,
-						icon: uploadIcon,
-						activeIcon: uploadSelectedIcon
+						icon: uploadIcon
 					},
 					{
 						id: 'albums',
 						label: 'Albums',
 						href: albumsHref,
-						icon: copyPlusIcon,
-						activeIcon: copyPlusSelectedIcon
+						icon: albumIcon
 					}
 				]
 			: [])
@@ -179,15 +171,13 @@
 						id: 'library',
 						label: 'Your library',
 						href: libraryHref,
-						icon: libraryIcon,
-						activeIcon: librarySelectedIcon
+						icon: libraryIcon
 					},
 					{
 						id: 'favorites',
 						label: 'Favorites',
 						href: favoritesHref,
-						icon: heartIcon,
-						activeIcon: heartSelectedIcon
+						icon: heartIcon
 					}
 				]
 			: []
@@ -204,43 +194,37 @@
 						id: 'admin-overview',
 						label: 'Overview',
 						href: adminHrefs.overview,
-						icon: homeIcon,
-						activeIcon: homeSelectedIcon
+						icon: dashboardIcon
 					},
 					{
 						id: 'admin-songs',
 						label: 'Songs',
 						href: adminHrefs.songs,
-						icon: uploadIcon,
-						activeIcon: uploadSelectedIcon
+						icon: uploadIcon
 					},
 					{
 						id: 'admin-playlists',
 						label: 'Playlists',
 						href: adminHrefs.playlists,
-						icon: libraryIcon,
-						activeIcon: librarySelectedIcon
+						icon: libraryIcon
 					},
 					{
 						id: 'admin-albums',
 						label: 'Albums',
 						href: adminHrefs.albums,
-						icon: copyPlusIcon,
-						activeIcon: copyPlusSelectedIcon
+						icon: albumIcon
 					},
 					{
 						id: 'admin-users',
 						label: 'Users',
 						href: adminHrefs.users,
-						icon: userRoundIcon,
-						activeIcon: userRoundSelectedIcon
+						icon: userRoundIcon
 					},
 					{
 						id: 'admin-activity-log',
 						label: 'Activity log',
 						href: adminHrefs['activity-log'],
-						icon: bellIcon,
-						activeIcon: bellSelectedIcon
+						icon: bellIcon
 					}
 				]
 			: []
@@ -250,7 +234,7 @@
 			id: 'admin-overview',
 			label: 'Overview',
 			href: adminHrefs.overview,
-			icon: homeIcon,
+			icon: dashboardIcon,
 			active: routeMetadata.adminBottomNavigation.overview
 		},
 		{
@@ -637,6 +621,7 @@
 	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview && !isAdmin}
 	isHome={page.url.pathname === '/'}
 	nowPlaying={isNowPlaying}
+	isLoading={isNavigationSlow}
 >
 	{#snippet sidebar()}
 		<SideBar

@@ -26,7 +26,19 @@ const SONG_SEEDS: readonly SongSeed[] = [
 	{ title: 'Parallel Lines', owner: 'Iris Park', genres: ['Indie'] },
 	{ title: 'Sol de medianoche', owner: 'Diego Ruiz', genres: ['Pop', 'Indie'] },
 	{ title: 'Golden Hour', owner: 'Amara Johnson', genres: ['Indie'] },
-	{ title: 'Nocturne', owner: 'Mika Tanaka', genres: ['Jazz'] }
+	{ title: 'Nocturne', owner: 'Mika Tanaka', genres: ['Jazz'] },
+	{ title: 'Paper Planes', owner: 'Alex Rivera', genres: ['Indie'] },
+	{ title: 'Costa Brava', owner: 'María Soler', genres: ['Pop'] },
+	{ title: 'Low Tide', owner: 'Liam Park', genres: ['Alternative'] },
+	{ title: 'Velvet Sky', owner: 'Nora Vega', genres: ['Pop', 'Indie'] },
+	{ title: 'Static Bloom', owner: 'Iris Park', genres: ['Electronic'] },
+	{ title: 'Camino al Mar', owner: 'Diego Ruiz', genres: ['Pop'] },
+	{ title: 'First Light', owner: 'Amara Johnson', genres: ['Indie'] },
+	{ title: 'Blue Hour', owner: 'Mika Tanaka', genres: ['Jazz'] },
+	{ title: 'Afterglow', owner: 'Alex Rivera', genres: ['Electronic', 'Indie'] },
+	{ title: 'Ciudad Dormida', owner: 'María Soler', genres: ['Indie'] },
+	{ title: 'Highway Lights', owner: 'Liam Park', genres: ['Alternative'] },
+	{ title: 'Soft Rain', owner: 'Nora Vega', genres: ['Pop'] }
 ];
 
 function createSongs(): AdminSong[] {
@@ -88,7 +100,17 @@ function createPlaylists(): AdminPlaylist[] {
 	return PLAYLIST_SEEDS.map((playlist, index) => ({
 		...playlist,
 		id: `illustrative-admin-playlist-${index + 1}`,
-		description: ''
+		description: '',
+		songs: Array.from({ length: playlist.songCount }, (_, songIndex) => {
+			const seed = SONG_SEEDS[(index + songIndex) % SONG_SEEDS.length];
+
+			return {
+				id: `illustrative-admin-playlist-${index + 1}-song-${songIndex + 1}`,
+				title: seed?.title ?? 'Untitled',
+				artist: seed?.owner ?? 'Unknown artist',
+				durationSeconds: SAMPLE_DURATION_SECONDS
+			};
+		})
 	}));
 }
 
@@ -98,6 +120,16 @@ function createAlbums(): AdminAlbum[] {
 		id: `illustrative-admin-album-${index + 1}`,
 		contributors: [album.owner],
 		description: '',
+		songs: Array.from({ length: album.songCount }, (_, songIndex) => {
+			const seed = SONG_SEEDS[(index + songIndex) % SONG_SEEDS.length];
+
+			return {
+				id: `illustrative-admin-album-${index + 1}-song-${songIndex + 1}`,
+				title: seed?.title ?? 'Untitled',
+				artist: album.owner,
+				durationSeconds: SAMPLE_DURATION_SECONDS
+			};
+		}),
 		status: 'published'
 	}));
 }

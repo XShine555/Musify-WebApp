@@ -11,7 +11,6 @@
 		label: string;
 		href: string;
 		icon: IconifyIcon;
-		activeIcon?: IconifyIcon;
 		disabled?: boolean;
 	};
 

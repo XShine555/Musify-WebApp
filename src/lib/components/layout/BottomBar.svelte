@@ -79,6 +79,9 @@
 	.item :global(svg) {
 		width: var(--musify-icon-size-navigation);
 		height: var(--musify-icon-size-navigation);
-		color: var(--musify-color-icon-secondary);
+		color: inherit;
+	}
+	.item[aria-current='page'] :global(svg) {
+		color: var(--musify-color-accent-primary);
 	}
 </style>

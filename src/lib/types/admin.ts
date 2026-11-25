@@ -16,12 +16,20 @@ export type AdminSong = {
 	durationSeconds: number;
 };
 
+export type AdminCollectionSong = {
+	id: string;
+	title: string;
+	artist: string;
+	durationSeconds: number;
+};
+
 export type AdminPlaylist = {
 	id: string;
 	name: string;
 	owner: string;
 	description: string;
 	songCount: number;
+	songs: AdminCollectionSong[];
 	visibility: AdminPlaylistVisibility;
 };
 
@@ -32,6 +40,7 @@ export type AdminAlbum = {
 	contributors: string[];
 	description: string;
 	songCount: number;
+	songs: AdminCollectionSong[];
 	status: AdminPublicationStatus;
 };
 

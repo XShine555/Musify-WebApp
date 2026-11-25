@@ -115,7 +115,7 @@
 			class="title-input"
 			value={draft.title}
 			aria-label={`Title for ${draft.audio.name}`}
-			placeholder="Enter song title"
+			placeholder="Enter song title…"
 			maxlength="200"
 			{disabled}
 			oninput={(event) => saveChanges({ title: event.currentTarget.value })}
@@ -298,8 +298,12 @@
 		height: var(--musify-upload-review-icon-action-size, 32px);
 		flex: 0 0 var(--musify-upload-review-icon-action-size, 32px);
 		padding: 0;
+		border-radius: var(--musify-radius-fully-rounded);
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
+	}
+	.icon-action:not(:disabled):hover {
+		background: var(--musify-color-bg-on-raised);
 	}
 	.tags .icon-action {
 		width: var(--musify-upload-review-inline-action-size, 20px);

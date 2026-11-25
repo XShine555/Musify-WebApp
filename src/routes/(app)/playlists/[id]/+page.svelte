@@ -407,7 +407,7 @@
 			<div class="playlist-search">
 				<SearchField
 					label="Search songs in this playlist"
-					placeholder="Search this playlist"
+					placeholder="Search this playlist…"
 					icon={searchIcon}
 					variant="table"
 					style="--musify-search-field-height: var(--musify-playlist-search-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"

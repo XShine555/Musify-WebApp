@@ -17,6 +17,6 @@ export function menuTransition(
 		duration,
 		easing: isClosing ? cubicIn : cubicOut,
 		css: (progress) =>
-			`opacity: ${progress};${offsetY ? ` transform: translateY(${(1 - progress) * offsetY}px);` : ''}`
+			`opacity: ${progress}; transform: translateY(${(1 - progress) * offsetY}px) scale(${0.97 + 0.03 * progress});`
 	};
 }

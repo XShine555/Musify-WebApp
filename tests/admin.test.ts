@@ -8,6 +8,7 @@ import {
 	filterAdminUsers,
 	formatActivityDate,
 	formatStorageSize,
+	listAddableCollectionSongs,
 	listSongOwners,
 	summarizeStorage
 } from '#lib/data/admin';
@@ -33,8 +34,12 @@ describe('admin catalog filters', () => {
 		const noDrafts = filterAdminSongs(catalog.songs, { query: '', owner: '', status: 'draft' });
 
 		expect(everything).toHaveLength(catalog.songs.length);
-		expect(byOwner.map((song) => song.title)).toEqual(['Luz de la Ciudad']);
-		expect(byGenre.map((song) => song.title)).toEqual(['Nocturne']);
+		expect(byOwner.map((song) => song.title)).toEqual([
+			'Luz de la Ciudad',
+			'Costa Brava',
+			'Ciudad Dormida'
+		]);
+		expect(byGenre.map((song) => song.title)).toEqual(['Nocturne', 'Blue Hour']);
 		expect(noDrafts).toEqual([]);
 	});
 
@@ -57,7 +62,7 @@ describe('admin catalog filters', () => {
 		expect(owners).toEqual(
 			[...new Set(owners)].sort((first, second) => first.localeCompare(second))
 		);
-		expect(owners).toHaveLength(catalog.songs.length);
+		expect(owners).toHaveLength(new Set(catalog.songs.map((song) => song.owner)).size);
 	});
 });
 
@@ -97,8 +102,8 @@ describe('admin storage summary', () => {
 
 describe('admin activity dates', () => {
 	it('formats the date in UTC so the server and browser render the same text', () => {
-		expect(formatActivityDate('2026-10-21T14:32:00Z')).toBe('Oct 21, 2026 · 14:32');
-		expect(formatActivityDate('2026-10-20T00:05:00Z')).toBe('Oct 20, 2026 · 00:05');
+		expect(formatActivityDate('2026-10-21T14:32:00Z')).toBe('Oct 21, 2026, 14:32');
+		expect(formatActivityDate('2026-10-20T00:05:00Z')).toBe('Oct 20, 2026, 00:05');
 	});
 
 	it('returns an empty label for an invalid timestamp', () => {
@@ -129,5 +134,23 @@ describe('admin preview access', () => {
 		expect(() => loadAdminCatalog({ user: null })).toThrowError(
 			expect.objectContaining({ status: 404 })
 		);
+	});
+});
+
+describe('listAddableCollectionSongs', () => {
+	const catalog = createAdminLayoutFixture();
+
+	it('offers only catalog songs that are not already in the collection', () => {
+		const playlist = catalog.playlists[0];
+		const current = playlist?.songs.slice(0, 3) ?? [];
+		const addable = listAddableCollectionSongs(catalog.songs, current);
+		const currentTitles = new Set(current.map((song) => song.title));
+
+		expect(addable.length).toBeGreaterThan(0);
+		expect(addable.every((song) => !currentTitles.has(song.title))).toBe(true);
+	});
+
+	it('offers every catalog song for an empty collection', () => {
+		expect(listAddableCollectionSongs(catalog.songs, [])).toHaveLength(catalog.songs.length);
 	});
 });

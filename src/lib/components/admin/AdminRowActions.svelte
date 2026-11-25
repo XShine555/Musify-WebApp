@@ -34,7 +34,7 @@
 	}
 
 	button {
-		--musify-admin-row-action-size: 36px;
+		--musify-admin-row-action-size: 32px;
 		display: inline-grid;
 		flex-shrink: 0;
 		place-items: center;
@@ -42,15 +42,19 @@
 		height: var(--musify-admin-row-action-size);
 		padding: 0;
 		border: 0;
-		border-radius: var(--musify-radius-small);
+		border-radius: var(--musify-radius-fully-rounded);
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
 		cursor: pointer;
 	}
 
 	button :global(svg) {
-		width: 18px;
-		height: 18px;
+		width: 16px;
+		height: 16px;
+	}
+
+	button:not(:disabled):hover {
+		background: var(--musify-color-bg-on-raised);
 	}
 
 	button.delete {

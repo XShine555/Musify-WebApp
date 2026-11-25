@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
@@ -8,22 +9,17 @@
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import AdminSelectInput from '#lib/components/admin/AdminSelectInput.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import AdminTextInput from '#lib/components/admin/AdminTextInput.svelte';
-	import { filterAdminAlbums, formatSongCount } from '#lib/data/admin';
-	import type { AdminAlbum } from '#lib/types/admin';
+	import { filterAdminAlbums, formatSongCount, listAddableCollectionSongs } from '#lib/data/admin';
+	import type { AdminAlbum, AdminCollectionSong } from '#lib/types/admin';
 	import type { PageProps } from '#route-types/(app)/admin/albums';
 
 	const COLUMNS = [
 		{ id: 'album', label: 'Album', width: '39%' },
-		{ id: 'owner', label: 'Artist / owner', width: '39%' },
+		{ id: 'owner', label: 'Owner', width: '39%' },
 		{ id: 'songs', label: 'Songs', width: '8%' },
 		{ id: 'action', label: 'Action', width: '14%' }
-	];
-	const STATUS_OPTIONS = [
-		{ value: 'published', label: 'Published' },
-		{ value: 'draft', label: 'Draft' }
 	];
 
 	let { data }: PageProps = $props();
@@ -32,17 +28,29 @@
 	let editedAlbum = $state<AdminAlbum | null>(null);
 	let editedTitle = $state('');
 	let editedDescription = $state('');
-	let editedStatus = $state('published');
+	let editedSongs = $state<AdminCollectionSong[]>([]);
 	let changeReason = $state('');
 
 	const albums = $derived(filterAdminAlbums(data.admin.albums, query));
+	const addableSongs = $derived(listAddableCollectionSongs(data.admin.songs, editedSongs));
 
 	function openEditor(album: AdminAlbum) {
 		editedAlbum = album;
 		editedTitle = album.title;
 		editedDescription = album.description;
-		editedStatus = album.status;
+		editedSongs = [...album.songs];
 		changeReason = '';
+	}
+
+	function addSong(songId: string) {
+		const song = addableSongs.find((candidate) => candidate.id === songId);
+		if (song) {
+			editedSongs = [...editedSongs, song];
+		}
+	}
+
+	function removeSong(songId: string) {
+		editedSongs = editedSongs.filter((song) => song.id !== songId);
 	}
 
 	function closeEditor() {
@@ -109,7 +117,7 @@
 	>
 		<AdminTextInput label="Title" bind:value={editedTitle} />
 		<AdminTagField
-			label="Artist / contributors"
+			label="Artist / Contributors"
 			tags={editedAlbum.contributors}
 			addLabel="Add contributor"
 			addUnavailableReason="Contributor editing is not available yet."
@@ -120,10 +128,12 @@
 			isMultiline
 			bind:value={editedDescription}
 		/>
-		<AdminSelectInput
-			label="Publication status"
-			options={STATUS_OPTIONS}
-			bind:value={editedStatus}
+		<AdminCollectionSongs
+			songs={editedSongs}
+			{addableSongs}
+			collectionLabel="album"
+			onAdd={addSong}
+			onRemove={removeSong}
 		/>
 	</AdminEditDialog>
 {/if}

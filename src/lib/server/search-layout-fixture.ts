@@ -41,7 +41,8 @@ export function createSearchLayoutFixture(query: string) {
 		genre: undefined as string | undefined,
 		pageNumber: 1,
 		totalItemCount: tracks.length,
-		hasNextPage: false,
+		// Keeps the infinite-scroll sentinel so the illustrative page can show its loading state.
+		hasNextPage: true,
 		tracks
 	};
 }

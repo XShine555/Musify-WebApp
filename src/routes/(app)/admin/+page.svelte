@@ -146,6 +146,8 @@
 		}
 
 		.totals li {
+			justify-content: center;
+			gap: var(--musify-spacing-extra-extra-small);
 			min-height: 82px;
 			padding: var(--musify-spacing-small);
 			border-radius: var(--musify-radius-medium);

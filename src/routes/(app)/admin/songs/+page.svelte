@@ -8,7 +8,6 @@
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import AdminSelectInput from '#lib/components/admin/AdminSelectInput.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import AdminTextInput from '#lib/components/admin/AdminTextInput.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
@@ -44,7 +43,6 @@
 	let status = $state('');
 	let editedSong = $state<AdminSong | null>(null);
 	let editedTitle = $state('');
-	let editedStatus = $state('published');
 	let changeReason = $state('');
 
 	const ownerOptions = $derived([
@@ -67,7 +65,6 @@
 	function openEditor(song: AdminSong) {
 		editedSong = song;
 		editedTitle = song.title;
-		editedStatus = song.status;
 		changeReason = '';
 	}
 
@@ -160,7 +157,7 @@
 	>
 		<AdminTextInput label="Title" bind:value={editedTitle} />
 		<AdminTagField
-			label="Artist / contributors"
+			label="Artist / Contributors"
 			tags={editedSong.contributors}
 			addLabel="Add contributor"
 			addUnavailableReason="Contributor editing is not available yet."
@@ -170,11 +167,6 @@
 			tags={editedSong.genres}
 			addLabel="Add genre"
 			addUnavailableReason="Genre editing is not available yet."
-		/>
-		<AdminSelectInput
-			label="Publication status"
-			options={STATUS_OPTIONS}
-			bind:value={editedStatus}
 		/>
 	</AdminEditDialog>
 {/if}

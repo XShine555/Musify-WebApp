@@ -127,9 +127,9 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: var(--musify-spacing-small);
+		gap: var(--musify-spacing-extra-small);
 		min-height: 140px;
-		padding: var(--musify-spacing-extra-large);
+		padding: var(--musify-spacing-large);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-raised);
 	}

@@ -70,7 +70,7 @@
 			<div class="mix-search">
 				<SearchField
 					label={`Search songs in ${data.mix.title}`}
-					placeholder="Search this mix"
+					placeholder="Search this mix…"
 					icon={searchIcon}
 					variant="table"
 					style="--musify-search-field-height: var(--musify-mix-search-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"

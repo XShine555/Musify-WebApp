@@ -74,10 +74,10 @@
 			<SearchField
 				label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
 				placeholder={collectionKind === 'favorites'
-					? 'Search liked songs...'
+					? 'Search liked songs…'
 					: collectionKind === 'mix'
-						? 'Search this mix...'
-						: 'Search this playlist...'}
+						? 'Search this mix…'
+						: 'Search this playlist…'}
 				icon={searchIcon}
 				variant="table"
 				bind:value={query}
@@ -116,10 +116,10 @@
 				<SearchField
 					label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
 					placeholder={collectionKind === 'favorites'
-						? 'Search your favorite songs'
+						? 'Search your favorite songs…'
 						: collectionKind === 'mix'
-							? 'Search songs in this mix'
-							: 'Search songs in this playlist'}
+							? 'Search songs in this mix…'
+							: 'Search songs in this playlist…'}
 					icon={searchIcon}
 					variant="table"
 					bind:value={query}
@@ -390,7 +390,11 @@
 		width: var(--musify-song-table-remove-button-size);
 		height: var(--musify-song-table-remove-button-size);
 		padding: 0;
+		border-radius: var(--musify-radius-fully-rounded);
 		cursor: pointer;
+	}
+	.remove:not(:disabled):hover {
+		background: var(--musify-color-bg-on-raised);
 	}
 	button:disabled {
 		cursor: default;

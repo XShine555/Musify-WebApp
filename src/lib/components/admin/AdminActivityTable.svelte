@@ -13,17 +13,17 @@
 	let { entries, showReason, emptyMessage }: Props = $props();
 
 	const OVERVIEW_COLUMNS = [
-		{ id: 'change', label: 'Change', width: '27%' },
+		{ id: 'change', label: 'Change', width: '28%' },
 		{ id: 'resource', label: 'Resource', width: '25%' },
 		{ id: 'actor', label: 'Actor', width: '22%' },
-		{ id: 'date', label: 'Date', width: '26%' }
+		{ id: 'date', label: 'Date', width: '25%' }
 	];
 	const LOG_COLUMNS = [
-		{ id: 'change', label: 'Change', width: '17%' },
-		{ id: 'resource', label: 'Resource', width: '17%' },
+		{ id: 'change', label: 'Change', width: '17.5%' },
+		{ id: 'resource', label: 'Resource', width: '17.5%' },
 		{ id: 'actor', label: 'Actor', width: '15%' },
 		{ id: 'reason', label: 'Reason', width: '25%' },
-		{ id: 'date', label: 'Date', width: '26%' }
+		{ id: 'date', label: 'Date', width: '25%' }
 	];
 	const columns = $derived(showReason ? LOG_COLUMNS : OVERVIEW_COLUMNS);
 </script>
@@ -55,7 +55,7 @@
 				<span class="meta">{entry.reason}</span>
 			{/if}
 			<span class="meta">
-				{entry.actor} ·
+				{entry.actor},
 				<time datetime={entry.occurredAtUtc}>{formatActivityDate(entry.occurredAtUtc)}</time>
 			</span>
 		</div>
@@ -70,6 +70,7 @@
 	{cell}
 	{compactRow}
 	{emptyMessage}
+	textAlign="start"
 />
 
 <style>

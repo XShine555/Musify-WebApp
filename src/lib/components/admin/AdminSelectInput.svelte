@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SelectField from '#lib/components/ui/SelectField.svelte';
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 
 	type Option = {
 		value: string;
@@ -17,19 +17,20 @@
 
 <div class="field">
 	<span class="label" aria-hidden="true">{label}</span>
-	<SelectField {label} bind:value>
-		{#each options as option (option.value)}
-			<option value={option.value}>{option.label}</option>
-		{/each}
-	</SelectField>
+	<Dropdown {label} {options} bind:value />
 </div>
 
 <style>
 	.field {
+		--musify-control-background: var(--musify-color-bg-raised);
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
 		min-width: 0;
+	}
+
+	.field :global(.trigger) {
+		color: var(--musify-color-text-primary);
 	}
 
 	.label {

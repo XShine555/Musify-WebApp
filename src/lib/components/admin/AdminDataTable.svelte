@@ -15,12 +15,22 @@
 		cell: Snippet<[Row, string]>;
 		compactRow: Snippet<[Row]>;
 		emptyMessage: string;
+		textAlign?: 'start' | 'end';
 	};
 
-	let { label, columns, rows, rowId, cell, compactRow, emptyMessage }: Props = $props();
+	let {
+		label,
+		columns,
+		rows,
+		rowId,
+		cell,
+		compactRow,
+		emptyMessage,
+		textAlign = 'end'
+	}: Props = $props();
 </script>
 
-<div class="admin-table">
+<div class="admin-table" data-text-align={textAlign}>
 	<table aria-label={label}>
 		<colgroup>
 			{#each columns as column (column.id)}
@@ -83,8 +93,8 @@
 		vertical-align: middle;
 	}
 
-	th:not(:first-child),
-	td:not(:first-child) {
+	[data-text-align='end'] th:not(:first-child),
+	[data-text-align='end'] td:not(:first-child) {
 		text-align: right;
 	}
 

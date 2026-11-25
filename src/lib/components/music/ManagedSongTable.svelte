@@ -542,6 +542,7 @@
 		--musify-managed-song-table-compact-meta-indent: 60px;
 		--musify-managed-song-table-compact-edit-gap: calc(var(--musify-spacing-minimal) + 2px);
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
+		--musify-genre-pill-neutral-hover-background: var(--musify-color-bg-on-raised);
 		box-sizing: border-box;
 		min-width: 0;
 		width: 100%;
@@ -688,12 +689,12 @@
 		border-radius: var(--musify-radius-fully-rounded);
 	}
 	.save-action {
-		background: var(--musify-color-accent-primary);
-		color: var(--musify-color-text-on-accent);
+		background: transparent;
+		color: var(--musify-color-accent-primary);
 	}
 	.cancel-action {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
+		background: transparent;
+		color: var(--musify-color-icon-secondary);
 	}
 	.actions {
 		display: flex;
@@ -720,8 +721,20 @@
 		width: var(--musify-managed-song-table-action-button-size);
 		height: var(--musify-managed-song-table-action-button-size);
 		padding: 0;
+		border-radius: var(--musify-radius-fully-rounded);
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
+	}
+	.icon-action:not(:disabled):hover,
+	.round-action:not(:disabled):hover,
+	.save:not(:disabled):hover,
+	.cancel:not(:disabled):hover {
+		background: var(--musify-color-bg-on-raised);
+	}
+	.round-action:disabled,
+	.save:disabled,
+	.cancel:disabled {
+		opacity: 0.5;
 	}
 	.managed-song-table :global(svg.add-genre-icon) {
 		width: var(--musify-managed-song-table-small-icon-size);
@@ -749,7 +762,7 @@
 		padding: 0 var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-color-bg-on-raised);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
@@ -762,12 +775,12 @@
 		font-size: var(--musify-font-size-label);
 	}
 	.save {
-		background: var(--musify-color-accent-primary);
-		color: var(--musify-color-text-on-accent);
+		background: transparent;
+		color: var(--musify-color-accent-primary);
 	}
 	.cancel {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
+		background: transparent;
+		color: var(--musify-color-text-secondary);
 	}
 	button:focus-visible,
 	input:focus-visible {

@@ -24,7 +24,7 @@
 	<p>Step 2 of 2 · {selectedIds.length} {selectedIds.length === 1 ? 'song' : 'songs'} selected</p>
 	<label class="mobile-search">
 		<Icon icon={searchIcon} />
-		<input bind:value={query} placeholder="Search songs" aria-label="Search songs" />
+		<input bind:value={query} placeholder="Search songs…" aria-label="Search songs" />
 	</label>
 	<div class="mobile-track-list">
 		{#each visibleTracks as track (track.id)}

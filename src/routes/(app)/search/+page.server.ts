@@ -28,7 +28,8 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 					query: parameters.query,
 					pageNumber: 1,
 					totalItemCount: overview.userCount,
-					hasNextPage: false,
+					// Keeps the infinite-scroll sentinel so the illustrative page can show its loading state.
+					hasNextPage: true,
 					users: overview.users
 				}
 			};

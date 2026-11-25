@@ -48,7 +48,7 @@
 		searchQuery = $bindable(''),
 		onNotifications,
 		searchLabel = 'Search the catalog',
-		searchPlaceholder = 'What do you want to listen to?',
+		searchPlaceholder = 'What do you want to listen to…',
 		notificationsLabel = 'Notifications',
 		pendingActions = false,
 		profilePending = pendingActions,
@@ -286,7 +286,7 @@
 			width: var(--musify-admin-avatar-size);
 			height: var(--musify-admin-avatar-size);
 			border-radius: var(--musify-radius-fully-rounded);
-			background: var(--musify-color-bg-elevated);
+			background: var(--musify-color-bg-on-raised);
 			color: var(--musify-color-text-primary);
 			font-size: var(--musify-font-size-extra-small);
 			font-weight: var(--musify-font-weight-medium);

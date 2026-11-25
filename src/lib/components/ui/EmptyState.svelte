@@ -16,7 +16,7 @@
 		actionSize?: 'default' | 'small' | 'medium' | 'large' | 'compact';
 		centered?: boolean;
 		contentSized?: boolean;
-		badgeTone?: 'surface' | 'raised' | 'on-raised' | 'elevated';
+		badgeTone?: 'surface' | 'raised' | 'on-raised';
 	};
 
 	let {
@@ -38,7 +38,6 @@
 		class="icon-badge"
 		class:raised={badgeTone === 'raised'}
 		class:on-raised={badgeTone === 'on-raised'}
-		class:elevated={badgeTone === 'elevated'}
 		aria-hidden="true"
 	>
 		<Icon {icon} aria-hidden="true" />
@@ -123,15 +122,12 @@
 	.icon-badge.on-raised {
 		background: var(--musify-color-bg-on-raised);
 	}
-	.icon-badge.elevated {
-		background: var(--musify-color-bg-elevated);
-	}
 	.icon-badge :global(svg) {
 		width: var(--musify-icon-size-default);
 		height: var(--musify-icon-size-default);
 	}
 	:global([data-theme='light']) .icon-badge.raised {
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-on-raised);
 	}
 
 	h2,

@@ -134,8 +134,7 @@
 	--musify-color-cover-placeholder-blue: #a0c8e6;
 	--musify-color-bg-image-placeholder: var(--musify-neutral-700);
 	--musify-color-bg-hover: #1b1b1f;
-	--musify-color-bg-elevated: #1e1e21;
-	--musify-color-bg-dropdown: var(--musify-color-bg-elevated);
+	--musify-color-bg-dropdown: var(--musify-color-bg-on-raised);
 }
 
 [data-theme='light'] {
@@ -217,6 +216,5 @@
 	--musify-color-cover-placeholder-blue: #d0d0d0;
 	--musify-color-bg-image-placeholder: #d0d0d0;
 	--musify-color-bg-hover: #e1e1e1;
-	--musify-color-bg-elevated: #f0f0f0;
 	--musify-color-bg-dropdown: #ffffff;
 }

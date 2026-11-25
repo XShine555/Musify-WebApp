@@ -136,7 +136,7 @@
 					<div class="song-search">
 						<SearchField
 							label="Search your songs"
-							placeholder="Search your songs"
+							placeholder="Search your songs…"
 							icon={searchIcon}
 							variant="music"
 							bind:value={query}
@@ -287,7 +287,7 @@
 		min-width: var(--musify-music-search-min-width);
 	}
 	.library {
-		--musify-control-background: var(--musify-color-bg-on-raised);
+		--musify-control-background: var(--musify-color-bg-raised);
 		box-sizing: border-box;
 		min-width: 0;
 		padding-bottom: 0;
@@ -347,7 +347,12 @@
 		}
 
 		.library {
-			padding-bottom: var(--musify-spacing-large);
+			padding-bottom: 0;
+		}
+
+		/* The table keeps one row spacing after its last row, so this tops the bottom gap up to the page inset. */
+		.music.has-tracks {
+			padding-bottom: var(--musify-spacing-small);
 		}
 	}
 

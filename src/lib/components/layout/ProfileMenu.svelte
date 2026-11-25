@@ -123,7 +123,7 @@
 	}
 	.menu {
 		position: absolute;
-		top: calc(100% + var(--musify-spacing-extra-small));
+		top: calc(100% + var(--musify-spacing-small));
 		right: 0;
 		display: flex;
 		flex-direction: column;

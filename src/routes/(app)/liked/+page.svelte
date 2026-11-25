@@ -115,7 +115,7 @@
 				<div class="mobile-search">
 					<SearchField
 						label="Search liked songs"
-						placeholder="Search liked songs..."
+						placeholder="Search liked songs…"
 						icon={searchIcon}
 						variant="table"
 						style="--musify-search-field-height: var(--musify-favorites-mobile-search-height); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
@@ -193,7 +193,7 @@
 				<div class="desktop-search">
 					<SearchField
 						label="Search favorite songs"
-						placeholder="Search your liked songs"
+						placeholder="Search your liked songs…"
 						icon={searchIcon}
 						variant="table"
 						style="--musify-search-field-height: var(--musify-search-field-height-compact); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"

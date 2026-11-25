@@ -422,8 +422,10 @@
 	.mobile-delete-overlay::backdrop {
 		background: var(--musify-modal-backdrop);
 		backdrop-filter: blur(3px);
+		animation: var(--musify-motion-fade-in);
 	}
 	.delete-confirmation {
+		animation: var(--musify-motion-modal-in);
 		box-sizing: border-box;
 		display: flex;
 		width: 100%;

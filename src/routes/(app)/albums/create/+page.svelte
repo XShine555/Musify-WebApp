@@ -144,7 +144,7 @@
 						bind:value={title}
 						required
 						maxlength="200"
-						placeholder="Enter the album title"
+						placeholder="Enter the album title…"
 						disabled={isSaving || isLocked}
 					/></label
 				>
@@ -152,7 +152,7 @@
 					>DESCRIPTION<textarea
 						bind:value={description}
 						maxlength="256"
-						placeholder="Tell us about this album..."
+						placeholder="Tell us about this album…"
 						disabled={isSaving || isLocked}></textarea></label
 				>
 				<p class="edit-note">You can edit these details later.</p>
@@ -165,7 +165,7 @@
 					disabled={isSaving || isLocked}
 				/><Button
 					variant="secondary"
-					surface="elevated"
+					surface="on-raised"
 					size="medium"
 					label="Cancel"
 					disabled={isSaving}
@@ -183,7 +183,7 @@
 					<label class="search"
 						><Icon icon={searchIcon} aria-hidden="true" /><input
 							bind:value={query}
-							placeholder="Search by name"
+							placeholder="Search by name…"
 							aria-label="Search available songs"
 						/></label
 					>
@@ -291,7 +291,7 @@
 							>Album title<input
 								bind:value={title}
 								maxlength="200"
-								placeholder="Enter the album title"
+								placeholder="Enter the album title…"
 								disabled={isSaving || isLocked}
 							/></label
 						>
@@ -299,7 +299,7 @@
 							>Description<textarea
 								bind:value={description}
 								maxlength="256"
-								placeholder="Tell us about this album..."
+								placeholder="Tell us about this album…"
 								disabled={isSaving || isLocked}></textarea></label
 						>
 					</div>
@@ -520,7 +520,7 @@
 		padding: var(--musify-spacing-small) var(--musify-spacing-medium);
 		border: 0;
 		border-radius: var(--musify-album-create-input-border-radius);
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-on-raised);
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		font-size: var(--musify-font-size-small);
@@ -604,7 +604,7 @@
 		max-width: 100%;
 		margin-right: var(--musify-album-create-search-optical-inset, -4px);
 		padding: var(--musify-spacing-extra-small) var(--musify-spacing-small);
-		background: var(--musify-color-bg-elevated);
+		background: var(--musify-color-bg-on-raised);
 		border-radius: var(--musify-album-create-input-border-radius);
 		color: var(--musify-color-icon-secondary);
 	}
@@ -939,7 +939,8 @@
 		}
 		.field input,
 		textarea,
-		.search {
+		.search,
+		.actions :global(button[data-surface='on-raised']) {
 			background: var(--musify-color-bg-raised);
 		}
 		.song-panel {

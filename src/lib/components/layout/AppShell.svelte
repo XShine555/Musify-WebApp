@@ -2,12 +2,13 @@
 	import type { Snippet } from 'svelte';
 
 	import Brand from '#lib/components/layout/Brand.svelte';
+	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
 
 	import '#lib/theme/tokens.css';
 	import '#lib/theme/component-tokens.css';
 	import '#lib/theme/fonts.css';
 	import '#lib/theme/content-panels.css';
-	import '#lib/theme/page-transitions.css';
+	import '#lib/theme/motion.css';
 
 	type Props = {
 		theme?: 'dark' | 'light';
@@ -22,6 +23,7 @@
 		children: Snippet;
 		queue?: Snippet;
 		queueOpen?: boolean;
+		isLoading?: boolean;
 	};
 
 	let {
@@ -36,7 +38,8 @@
 		bottomBar,
 		children,
 		queue,
-		queueOpen = true
+		queueOpen = true,
+		isLoading = false
 	}: Props = $props();
 </script>
 
@@ -65,6 +68,9 @@
 				>
 					{@render children()}
 				</main>
+				{#if isLoading}
+					<div class="page-loading"><LoadingIndicator /></div>
+				{/if}
 				<div class="queue" class:is-open={Boolean(queue) && queueOpen} inert={!queue || !queueOpen}>
 					<div class="queue-content">
 						{#if queue}{@render queue()}{/if}
@@ -188,15 +194,24 @@
 		min-height: 0;
 		min-width: 0;
 		overflow: auto;
-		view-transition-name: musify-page-content;
 	}
 	.content-area {
 		--musify-page-gutter: 38px;
 		--musify-page-top-inset: 17px;
+		position: relative;
 		display: flex;
 		flex: 1;
 		min-height: 0;
 		min-width: 0;
+	}
+	/* Centered over the page without blocking it, so navigation stays possible while loading. */
+	.page-loading {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: transparent;
+		pointer-events: none;
 	}
 	.queue {
 		flex: 0 0 0px;
