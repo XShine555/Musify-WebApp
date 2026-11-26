@@ -406,7 +406,7 @@
 			padding: var(--musify-spacing-small) var(--musify-spacing-medium) var(--musify-spacing-small)
 				var(--musify-spacing-small);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-surface);
 		}
 		.mobile-song-row {
 			cursor: pointer;

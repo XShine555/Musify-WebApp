@@ -447,11 +447,11 @@
 		.mobile-track {
 			height: var(--musify-favorites-mobile-track-height);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-surface);
 		}
 		.mobile-track:hover,
 		.mobile-track.active {
-			background: var(--musify-color-bg-hover);
+			background: var(--musify-color-bg-raised);
 		}
 		.mobile-track-main {
 			flex: 1;

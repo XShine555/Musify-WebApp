@@ -778,7 +778,7 @@
 			gap: var(--musify-spacing-extra-small);
 			overflow: hidden;
 			border-radius: var(--musify-radius-large);
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-surface);
 		}
 		.mobile-cover-picker input {
 			display: none;

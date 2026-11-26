@@ -254,7 +254,7 @@
 			padding: 0 var(--musify-spacing-medium) 0 var(--musify-spacing-extra-small);
 			border: 0;
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-surface);
 			color: var(--musify-color-text-primary);
 			font: inherit;
 			text-align: left;
@@ -262,7 +262,7 @@
 		}
 		.mobile-items button:hover,
 		.mobile-items button.active {
-			background: var(--musify-color-bg-hover);
+			background: var(--musify-color-bg-raised);
 		}
 		.mobile-items button > :global(*:nth-child(2)) {
 			flex: 1;

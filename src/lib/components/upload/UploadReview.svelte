@@ -225,6 +225,7 @@
 				label="Add more files"
 				variant="secondary"
 				size="large"
+				surface="surface"
 				disabled={busy}
 				onclick={onAddFiles}
 			/>
