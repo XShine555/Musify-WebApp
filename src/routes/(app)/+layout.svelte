@@ -190,7 +190,8 @@
 	const subtitle = $derived(routeMetadata.subtitle);
 	const adminHrefs = $derived(routeMetadata.hrefs.admin);
 	// The admin area only exists as an illustration until the backend defines administration.
-	const hasAdminArea = $derived(data.isIllustrative);
+	const hasAdminArea = $derived(data.isIllustrative && hasAuthenticatedSession);
+	const sidebarPlaylists = $derived(hasAuthenticatedSession ? data.playlists : []);
 	const adminLinks = $derived(
 		hasAdminArea
 			? [
@@ -633,7 +634,7 @@
 			{primaryLinks}
 			{adminLinks}
 			{libraryLinks}
-			playlists={data.playlists}
+			playlists={sidebarPlaylists}
 			{theme}
 			{activePlaylistId}
 		/>
