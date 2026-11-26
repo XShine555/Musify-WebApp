@@ -92,6 +92,22 @@ describe('application route metadata', () => {
 		expect(loginPreview.hrefs.profile).toBe('/auth/login?returnTo=%2F');
 	});
 
+	it('treats illustrative data without a user as signed out on every route', () => {
+		const signedOutHome = resolveRoute('/', { hasUser: false, userId: null, isIllustrative: true });
+		const signedOutLibrary = resolveRoute('/library', {
+			hasUser: false,
+			userId: null,
+			isIllustrative: true
+		});
+
+		expect(signedOutHome.isNoLoginPreview).toBe(true);
+		expect(signedOutHome.isEmptyHomePreview).toBe(true);
+		expect(signedOutLibrary.isNoLoginPreview).toBe(true);
+		expect(signedOutLibrary.isEmptyHomePreview).toBe(false);
+		expect(signedOutLibrary.hasAuthenticatedSession).toBe(false);
+		expect(signedOutLibrary.hrefs.profile).toBe('/auth/login?returnTo=%2F');
+	});
+
 	it.each([
 		['overview', '/admin', 'overview', '/admin?theme=light'],
 		['songs', '/admin/songs', 'songs', '/admin/songs?theme=light'],

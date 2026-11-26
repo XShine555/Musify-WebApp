@@ -133,13 +133,13 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	const adminSection = resolveAdminSection(pathname);
 	const isAdmin = adminSection !== null;
 	const isNoLoginPreview =
-		(!input.hasUser && !input.isIllustrative) ||
+		!input.hasUser ||
 		(input.isIllustrative && isHome && url.searchParams.get('homeState') === 'no-login');
 	const hasAuthenticatedSession = input.hasUser && !isNoLoginPreview;
 	const isEmptyHomePreview =
 		input.isIllustrative &&
 		isHome &&
-		['empty', 'no-login'].includes(url.searchParams.get('homeState') ?? '');
+		(!input.hasUser || ['empty', 'no-login'].includes(url.searchParams.get('homeState') ?? ''));
 	const hrefs = {
 		home: themeHref('/', theme),
 		explore: themeHref('/explore', theme),

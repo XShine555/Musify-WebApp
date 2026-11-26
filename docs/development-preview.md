@@ -20,4 +20,6 @@ npm run dev -- --demo   # or: npm run dev:demo
 
 Starts the normal dev server (port 5174) with illustrative data and no session. Plain `npm run dev` never uses demo data. `scripts/dev.mjs` handles the flag: it sets `DEMO=true` for that process only and forwards other arguments to Vite (for example `--port 5199`).
 
+To preview the same fixtures signed out, open any page with `?demoSession=signed-out`; `?demoSession=signed-in` switches back. The choice is kept in a `musify-demo-session` cookie, so it survives navigation and reloads (`isSignedOutDemo()` in `src/lib/server/demo-session.ts`). Signed out, the layout drops the sample user: the header and player show their anonymous state, Home shows its no-login layout (the same as `?homeState=no-login`), and the other pages keep their fixtures. It is a runtime switch rather than a launcher flag because two dev servers started from this folder share the generated environment in `.svelte-kit`. The parameter and cookie are ignored outside demo mode.
+
 Demo data applies only when all of these hold (`isDemoMode()` in `src/lib/server/config.ts`, plus `!locals.user` in each route): the Vite dev server is running (`dev`), the flag is set, and there is no valid session. Production builds ignore it.

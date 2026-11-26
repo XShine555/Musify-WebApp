@@ -15,8 +15,7 @@
 
 	let { data }: PageProps = $props();
 	const isNoLoginPreview = $derived(
-		(!data.user && !data.isIllustrative) ||
-			(data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login')
+		!data.user || (data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login')
 	);
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const theme = $derived(resolveTheme(page.url));

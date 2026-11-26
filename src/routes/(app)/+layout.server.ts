@@ -2,15 +2,28 @@ import type { LayoutServerLoad } from '#route-types/(app)';
 
 import { createApiClient } from '#lib/server/api';
 import { isDemoMode } from '#lib/server/config';
+import { isSignedOutDemo } from '#lib/server/demo-session';
 import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
 import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 import type { PlaylistSummary } from '#lib/data/playlists';
 import { loadPlaylistLibrary } from '#lib/server/playlists';
 
-export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends, fetch }) => {
+export const load: LayoutServerLoad = async ({
+	locals,
+	url,
+	cookies,
+	setHeaders,
+	depends,
+	fetch
+}) => {
 	depends('app:playlists');
 	const isIllustrative = isDemoMode() && !locals.user;
-	const user = isIllustrative ? { ...layoutUser } : locals.user;
+	let user = locals.user;
+
+	if (isIllustrative) {
+		user = isSignedOutDemo({ url, cookies }) ? null : { ...layoutUser };
+	}
+
 	setHeaders({ 'Cache-Control': 'private, no-store' });
 	const fixture = isIllustrative ? createHomeLayoutFixture() : null;
 	let playlists: PlaylistSummary[] = [];

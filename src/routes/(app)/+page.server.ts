@@ -12,10 +12,15 @@ import { toCatalogTrack } from '#lib/data/tracks';
 import { createApiClient } from '#lib/server/api';
 import { loadHomeData } from '#lib/server/home';
 import { isDemoMode } from '#lib/server/config';
+import { isSignedOutDemo } from '#lib/server/demo-session';
 import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 
-export const load: PageServerLoad = async ({ locals, url, fetch }) => {
-	if (dev && url.searchParams.get('homeState') === 'no-login') {
+export const load: PageServerLoad = async ({ locals, url, cookies, fetch }) => {
+	const isNoLoginPreview =
+		url.searchParams.get('homeState') === 'no-login' ||
+		(!locals.user && isSignedOutDemo({ url, cookies }));
+
+	if (dev && isNoLoginPreview) {
 		const home = createHomeLayoutFixture();
 
 		return {
