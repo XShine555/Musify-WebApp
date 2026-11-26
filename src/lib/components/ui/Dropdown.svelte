@@ -33,6 +33,7 @@
 	let rootElement = $state<HTMLDivElement>();
 	let triggerElement = $state<HTMLButtonElement>();
 	let menuElement = $state<HTMLDivElement>();
+	let popoverElement = $state<HTMLDivElement>();
 	let activeOptionIndex = $state(-1);
 	let selectMenuOpen = $state(false);
 	const menuId = $props.id();
@@ -40,6 +41,36 @@
 	const selectedOption = $derived(options[selectedOptionIndex]);
 	const displayValue = $derived(selectedOption?.label ?? options[0]?.label ?? '');
 	const isOpen = $derived(selectMenuOpen);
+
+	const VIEWPORT_MARGIN_PX = 8;
+	const MENU_OFFSET_PX = 8;
+	const ICON_MENU_WIDTH_PX = 220;
+
+	// The menu sits in the top layer so scrolling containers, such as dialogs, cannot clip it.
+	function positionMenu() {
+		const anchor = trigger ? triggerElement : rootElement;
+		if (!popoverElement || !anchor) {
+			return;
+		}
+
+		const anchorBounds = anchor.getBoundingClientRect();
+		const maximumWidth = window.innerWidth - VIEWPORT_MARGIN_PX * 2;
+		const width = Math.min(trigger ? ICON_MENU_WIDTH_PX : anchorBounds.width, maximumWidth);
+		const left = Math.max(
+			VIEWPORT_MARGIN_PX,
+			Math.min(anchorBounds.left, window.innerWidth - VIEWPORT_MARGIN_PX - width)
+		);
+
+		popoverElement.style.width = `${width}px`;
+		popoverElement.style.left = `${left}px`;
+
+		const menuHeight = popoverElement.offsetHeight;
+		const belowTop = anchorBounds.bottom + MENU_OFFSET_PX;
+		const aboveTop = anchorBounds.top - MENU_OFFSET_PX - menuHeight;
+		const fitsBelow = belowTop + menuHeight <= window.innerHeight - VIEWPORT_MARGIN_PX;
+		const top = fitsBelow || aboveTop < VIEWPORT_MARGIN_PX ? belowTop : aboveTop;
+		popoverElement.style.top = `${top}px`;
+	}
 
 	function findEnabledOption(startIndex: number, direction: 1 | -1) {
 		for (let step = 0; step < options.length; step += 1) {
@@ -176,6 +207,26 @@
 			document.removeEventListener('focusin', closeWhenOutside);
 		};
 	});
+
+	$effect(() => {
+		const popover = popoverElement;
+		if (!isOpen || !popover) {
+			return;
+		}
+
+		if (typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
+			popover.showPopover();
+		}
+
+		positionMenu();
+		window.addEventListener('resize', positionMenu);
+		window.addEventListener('scroll', positionMenu, true);
+
+		return () => {
+			window.removeEventListener('resize', positionMenu);
+			window.removeEventListener('scroll', positionMenu, true);
+		};
+	});
 </script>
 
 <div
@@ -209,7 +260,13 @@
 		{/if}
 	</button>
 	{#if isOpen}
-		<div class="menu" in:menuTransition out:menuTransition>
+		<div
+			class="menu"
+			popover="manual"
+			bind:this={popoverElement}
+			in:menuTransition
+			out:menuTransition
+		>
 			<div
 				class="options dropdown-menu"
 				id={menuId}
@@ -244,8 +301,6 @@
 		--musify-dropdown-icon-trigger-size: 20px;
 		--musify-dropdown-options-max-height-default: 240px;
 		--musify-dropdown-options-max-height-music: 320px;
-		--musify-dropdown-icon-menu-width: 220px;
-		--musify-dropdown-icon-menu-max-width: 280px;
 		position: relative;
 		z-index: 0;
 		width: 100%;
@@ -312,19 +367,21 @@
 	}
 	.menu {
 		box-sizing: border-box;
-		position: absolute;
-		top: calc(100% + var(--musify-spacing-extra-small));
-		left: 0;
-		z-index: 1;
+		position: fixed;
+		inset: auto;
 		display: flex;
 		flex-direction: row;
 		align-items: stretch;
 		gap: var(--musify-spacing-extra-small);
-		width: 100%;
+		height: auto;
+		margin: 0;
 		padding: var(--musify-spacing-extra-small);
+		overflow: visible;
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-dropdown-background, var(--musify-color-bg-dropdown));
+		color: inherit;
+		font: inherit;
 		box-shadow: none;
 	}
 	.options {
@@ -408,14 +465,5 @@
 	.trigger.icon-trigger:focus-visible {
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-focus-ring-offset);
-	}
-	.dropdown.icon-trigger .menu {
-		left: auto;
-		right: 0;
-		width: var(--musify-dropdown-icon-menu-width);
-		max-width: min(
-			var(--musify-dropdown-icon-menu-max-width),
-			calc(100vw - var(--musify-spacing-extra-large))
-		);
 	}
 </style>

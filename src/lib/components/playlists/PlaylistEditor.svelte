@@ -234,7 +234,6 @@
 		--musify-playlist-editor-switch-height: 24px;
 		--musify-playlist-editor-switch-padding: 3px;
 		--musify-playlist-editor-switch-thumb-size: 18px;
-		--musify-playlist-editor-switch-top-offset: 7px;
 		--musify-playlist-editor-visibility-description-offset: 3px;
 
 		width: min(
@@ -360,7 +359,7 @@
 	}
 	.visibility {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--musify-spacing-small);
 		margin-top: var(--musify-playlist-editor-section-offset);
 	}
@@ -377,7 +376,6 @@
 		width: var(--musify-playlist-editor-switch-width);
 		height: var(--musify-playlist-editor-switch-height);
 		padding: var(--musify-playlist-editor-switch-padding);
-		margin-top: var(--musify-playlist-editor-switch-top-offset);
 		border-radius: var(--musify-radius-medium);
 		flex-shrink: 0;
 		background: var(--musify-color-border-subtle);
@@ -518,7 +516,6 @@
 		.switch {
 			grid-column: 1;
 			grid-row: 1;
-			margin-top: 0;
 		}
 		footer {
 			--musify-playlist-editor-footer-button-height: 48px;

@@ -11,7 +11,7 @@
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import SongVisualEditor from '#lib/components/music/SongVisualEditor.svelte';
+	import SongEditDialog from '#lib/components/music/SongEditDialog.svelte';
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 
 	import { coverSrcAtSize } from '#lib/data/artwork';
@@ -29,9 +29,8 @@
 	let query = $state('');
 	let genre = $state('');
 	let status = $state('');
-	let selectedTrackId = $state<string | null>(null);
 	let isTableAtTop = $state(false);
-	let mobileEditedTrack = $state<ManagedTrack | null>(null);
+	let editedTrack = $state<ManagedTrack | null>(null);
 
 	const hasTracks = $derived(data.music.tracks.length > 0);
 	const genres = $derived([...new Set(data.music.tracks.flatMap((track) => track.genres))].sort());
@@ -87,7 +86,7 @@
 		}
 
 		event.preventDefault();
-		mobileEditedTrack = track;
+		editedTrack = track;
 	}
 </script>
 
@@ -119,6 +118,15 @@
 		<section class="library" aria-label="Your uploaded songs">
 			{#if hasTracks}
 				<div class="filters">
+					<div class="song-search">
+						<SearchField
+							label="Search your songs"
+							placeholder="Search your songs…"
+							icon={searchIcon}
+							variant="music"
+							bind:value={query}
+						/>
+					</div>
 					<div class="filter-selects">
 						<Dropdown
 							label="Filter by genre"
@@ -133,27 +141,15 @@
 							bind:value={status}
 						/>
 					</div>
-					<div class="song-search">
-						<SearchField
-							label="Search your songs"
-							placeholder="Search your songs…"
-							icon={searchIcon}
-							variant="music"
-							bind:value={query}
-						/>
-					</div>
 				</div>
 			{/if}
 			{#if hasTracks}
 				<div class="desktop-table">
 					<ManagedSongTable
 						tracks={filteredTracks}
-						availableGenres={data.genres}
 						playbackUnavailable={data.isIllustrative}
-						{selectedTrackId}
 						onPlay={playTrack}
-						onEdit={(track) => (selectedTrackId = track.id)}
-						onCloseEdit={() => (selectedTrackId = null)}
+						onEdit={(track) => (editedTrack = track)}
 					/>
 				</div>
 				<div class="mobile-songs">
@@ -163,7 +159,7 @@
 							role="button"
 							tabindex="0"
 							aria-label={`Edit ${track.title}`}
-							onclick={() => (mobileEditedTrack = track)}
+							onclick={() => (editedTrack = track)}
 							onkeydown={(event) => handleMobileTrackKeydown(event, track)}
 						>
 							<span class="mobile-cover"
@@ -194,12 +190,13 @@
 	</div>
 </div>
 
-{#if mobileEditedTrack}
-	<SongVisualEditor
+{#if editedTrack}
+	<SongEditDialog
+		track={editedTrack}
 		availableGenres={data.genres}
+		ownerUserId={data.user?.sub ?? null}
 		isIllustrative={data.isIllustrative}
-		track={mobileEditedTrack}
-		onClose={() => (mobileEditedTrack = null)}
+		onClose={() => (editedTrack = null)}
 	/>
 {/if}
 
@@ -212,7 +209,7 @@
 		--musify-music-header-min-height: 60px;
 		--musify-music-filter-min-height: 44px;
 		--musify-music-filter-select-column-width: 200px;
-		--musify-music-search-flex-basis: 480px;
+		--musify-music-search-flex-basis: 350px;
 		--musify-music-search-min-width: 200px;
 		--musify-music-empty-library-min-height-desktop: 773px;
 		--musify-music-empty-area-padding-block-start-desktop: 230.5px;
@@ -271,16 +268,18 @@
 	.filters {
 		box-sizing: border-box;
 		display: flex;
-		padding-block: var(--musify-spacing-large);
-		justify-content: space-between;
-		gap: var(--musify-spacing-medium);
+		/* Same rhythm as the administration pages: 16px under the heading and before the table. */
+		padding-block: 0 var(--musify-spacing-medium);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--musify-spacing-small);
 		min-height: var(--musify-music-filter-min-height);
 	}
 	.filter-selects {
 		--musify-dropdown-background: var(--musify-control-background, var(--musify-color-bg-dropdown));
 		display: grid;
 		grid-template-columns: repeat(2, var(--musify-music-filter-select-column-width));
-		gap: var(--musify-spacing-medium);
+		gap: var(--musify-spacing-small);
 	}
 	.song-search {
 		flex: 0 1 var(--musify-music-search-flex-basis);

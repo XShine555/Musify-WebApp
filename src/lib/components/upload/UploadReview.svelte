@@ -5,7 +5,7 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import UploadEditor from '#lib/components/upload/UploadEditor.svelte';
+	import UploadEditDialog from '#lib/components/upload/UploadEditDialog.svelte';
 	import UploadSongRow from '#lib/components/upload/UploadSongRow.svelte';
 	import { isDraftReady, type UploadDraft } from '#lib/upload/controller.ts';
 	import type { GenreOption } from '#lib/data/upload';
@@ -38,18 +38,14 @@
 		onBack
 	}: Props = $props();
 
-	let selectedMobileDraftId = $state<string | null>(null);
+	let editedDraftId = $state<string | null>(null);
 	let deleteConfirmationDraft = $state<UploadDraft | null>(null);
 	let deleteConfirmationDialog = $state<HTMLDialogElement>();
 	let keepFileButton = $state<HTMLButtonElement>();
 	let mobileFileList = $state<HTMLDivElement>();
 
-	const selectedMobileDraft = $derived(
-		drafts.find((draft) => draft.id === selectedMobileDraftId) ?? null
-	);
-	const selectedMobileIndex = $derived(
-		drafts.findIndex((draft) => draft.id === selectedMobileDraftId)
-	);
+	const editedDraft = $derived(drafts.find((draft) => draft.id === editedDraftId) ?? null);
+	const editedIndex = $derived(drafts.findIndex((draft) => draft.id === editedDraftId));
 	const readyCount = $derived(drafts.filter(isDraftReady).length);
 	const toFixCount = $derived(
 		drafts.filter(
@@ -121,15 +117,15 @@
 		return 'Ready';
 	}
 
-	function openMobileEditor(draftId: string) {
+	function openEditor(draftId: string) {
 		if (!busy) {
-			selectedMobileDraftId = draftId;
+			editedDraftId = draftId;
 		}
 	}
 
 	function requestFileRemoval() {
-		if (selectedMobileDraft && !busy) {
-			deleteConfirmationDraft = selectedMobileDraft;
+		if (editedDraft && !busy) {
+			deleteConfirmationDraft = editedDraft;
 		}
 	}
 
@@ -138,9 +134,9 @@
 			return;
 		}
 
-		const removedDraftIndex = selectedMobileIndex;
+		const removedDraftIndex = editedIndex;
 		onDelete(deleteConfirmationDraft.id);
-		selectedMobileDraftId = null;
+		editedDraftId = null;
 		deleteConfirmationDraft = null;
 
 		await tick();
@@ -162,8 +158,7 @@
 		<div class="table-scroll">
 			<table>
 				<colgroup>
-					<col class="cover-column" />
-					<col class="title-column" />
+					<col class="song-column" />
 					<col class="authors-column" />
 					<col class="genres-column" />
 					<col class="status-column" />
@@ -171,23 +166,21 @@
 				</colgroup>
 				<thead>
 					<tr>
-						<th>Cover</th>
-						<th>Song title</th>
+						<th>Song</th>
 						<th>Authors</th>
 						<th>Genres</th>
 						<th>Status</th>
-						<th class="center">Actions</th>
+						<th class="center"><span class="musify-visually-hidden">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each drafts as draft (draft.id)}
 						<UploadSongRow
 							{draft}
-							{genres}
 							{author}
 							{busy}
+							onEdit={() => openEditor(draft.id)}
 							onDelete={() => onDelete(draft.id)}
-							onChange={(changes) => onChange(draft.id, changes)}
 						/>
 					{/each}
 				</tbody>
@@ -214,7 +207,7 @@
 					type="button"
 					disabled={busy || draft.stage === 'uploaded'}
 					aria-label={`Edit ${draft.title || draft.audio.name}, ${fileStatus(draft)}`}
-					onclick={() => openMobileEditor(draft.id)}
+					onclick={() => openEditor(draft.id)}
 				>
 					<span class="mobile-cover" aria-hidden="true">
 						<CoverImage src={draft.coverSrc} />
@@ -245,26 +238,23 @@
 	</section>
 </div>
 
-{#if selectedMobileDraft}
-	<div class="mobile-editor">
-		<UploadEditor
-			draft={selectedMobileDraft}
-			{author}
-			index={Math.max(0, selectedMobileIndex)}
-			count={drafts.length}
-			{genres}
-			{busy}
-			onClose={() => (selectedMobileDraftId = null)}
-			onDelete={requestFileRemoval}
-			onChange={(changes) => onChange(selectedMobileDraft.id, changes)}
-		/>
-	</div>
+{#if editedDraft}
+	<UploadEditDialog
+		draft={editedDraft}
+		index={Math.max(0, editedIndex)}
+		count={drafts.length}
+		{genres}
+		{busy}
+		onClose={() => (editedDraftId = null)}
+		onRemove={requestFileRemoval}
+		onChange={(changes) => onChange(editedDraft.id, changes)}
+	/>
 {/if}
 
 {#if deleteConfirmationDraft}
 	<dialog
 		bind:this={deleteConfirmationDialog}
-		class="mobile-delete-overlay"
+		class="delete-overlay"
 		aria-labelledby="remove-title"
 		oncancel={(event) => {
 			event.preventDefault();
@@ -348,11 +338,9 @@
 		line-height: var(--musify-line-height-heading-small);
 		color: var(--musify-color-text-secondary);
 	}
-	.cover-column {
-		width: 7.98%;
-	}
-	.title-column {
-		width: 26.04%;
+	/* The song column holds the cover and the title, like the administration song table. */
+	.song-column {
+		width: 34.02%;
 	}
 	.authors-column {
 		width: 20%;
@@ -368,38 +356,23 @@
 	}
 	th {
 		height: var(--musify-upload-review-table-header-height);
-		padding: 0;
+		padding: 0 var(--musify-spacing-medium);
 		background: transparent;
-		text-align: left;
+		text-align: right;
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
 		font-weight: var(--musify-font-weight-medium);
 	}
 	th:first-child {
-		padding-left: var(--musify-spacing-extra-large);
-	}
-	th:nth-child(2) {
-		padding-left: var(--musify-spacing-small);
-	}
-	th:nth-child(3),
-	th:nth-child(4),
-	th:nth-child(5) {
-		padding-left: var(--musify-spacing-medium);
-		text-align: right;
+		text-align: left;
 	}
 	.center {
-		padding-right: var(--musify-spacing-extra-extra-large);
-		padding-left: var(--musify-spacing-extra-extra-large);
 		text-align: center;
-		visibility: hidden;
 	}
 	.mobile-review {
 		display: none;
 	}
-	.mobile-editor {
-		display: none;
-	}
-	.mobile-delete-overlay {
+	.delete-overlay {
 		box-sizing: border-box;
 		position: fixed;
 		inset: 0;
@@ -409,17 +382,20 @@
 		max-width: none;
 		height: auto;
 		max-height: none;
-		align-items: flex-end;
+		--musify-upload-review-mobile-action-height: 48px;
+		--musify-upload-review-delete-sheet-min-height: 276px;
+		align-items: center;
+		justify-content: center;
 		margin: 0;
-		padding: 0 var(--musify-spacing-large) var(--musify-spacing-extra-large);
+		padding: var(--musify-spacing-medium);
 		border: 0;
 		background: transparent;
 		color: var(--musify-color-text-primary);
 	}
-	.mobile-delete-overlay:not([open]) {
+	.delete-overlay:not([open]) {
 		display: none;
 	}
-	.mobile-delete-overlay::backdrop {
+	.delete-overlay::backdrop {
 		background: var(--musify-modal-backdrop);
 		backdrop-filter: blur(3px);
 		animation: var(--musify-motion-fade-in);
@@ -429,6 +405,7 @@
 		box-sizing: border-box;
 		display: flex;
 		width: 100%;
+		max-width: var(--musify-upload-review-delete-card-max-width, 400px);
 		min-height: var(--musify-upload-review-delete-sheet-min-height);
 		flex-direction: column;
 		align-items: center;
@@ -479,25 +456,10 @@
 		table {
 			min-width: 100%;
 		}
-		th:first-child {
-			padding-left: clamp(var(--musify-spacing-small), 2cqi, var(--musify-spacing-extra-large));
-		}
-		th:nth-child(3),
-		th:nth-child(4),
-		th:nth-child(5) {
-			padding-left: clamp(var(--musify-spacing-extra-small), 1cqi, var(--musify-spacing-medium));
-		}
-		.center {
-			padding-right: clamp(0px, 2cqi, var(--musify-spacing-large));
-			padding-left: clamp(0px, 2cqi, var(--musify-spacing-large));
-		}
 	}
 	@container upload-table (max-width: 800px) {
-		.cover-column {
-			width: 10%;
-		}
-		.title-column {
-			width: 24%;
+		.song-column {
+			width: 34%;
 		}
 		.authors-column {
 			width: 18%;
@@ -510,10 +472,6 @@
 		}
 		.actions-column {
 			width: 8%;
-		}
-		.center {
-			padding-right: 0;
-			padding-left: 0;
 		}
 	}
 	@container application (max-width: 1024px) {
@@ -538,9 +496,6 @@
 			padding: var(--musify-spacing-large) var(--musify-spacing-large)
 				var(--musify-spacing-extra-large);
 			color: var(--musify-color-text-primary);
-		}
-		.mobile-editor {
-			display: block;
 		}
 		.mobile-header {
 			display: flex;
@@ -655,8 +610,13 @@
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			gap: var(--musify-spacing-small);
 		}
-		.mobile-delete-overlay {
+		.delete-overlay {
 			z-index: 120;
+			align-items: flex-end;
+			padding: 0 var(--musify-spacing-large) var(--musify-spacing-extra-large);
+		}
+		.delete-confirmation {
+			max-width: none;
 		}
 	}
 </style>

@@ -13,6 +13,8 @@ export type AdminSong = {
 	contributors: string[];
 	genres: string[];
 	status: AdminPublicationStatus;
+	isExplicit: boolean;
+	createdAt: string;
 	durationSeconds: number;
 };
 

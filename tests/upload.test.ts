@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	canAddGenre,
 	describeUploadFile,
 	parseGenreOptions,
 	parseUploadReservation,
@@ -90,6 +91,16 @@ describe('Upload validation and server integration', () => {
 		expect(() => validateUploadMetadata('Song', [], genres)).toThrow();
 		expect(() => validateUploadMetadata('a'.repeat(201), ['Indie'], genres)).toThrow();
 		expect(() => validateUploadMetadata('a'.repeat(200), ['Indie'], genres)).not.toThrow();
+	});
+
+	it('offers only genres that are not selected and do not conflict in either direction', () => {
+		const [indie, ambient, rock] = genres;
+
+		expect(canAddGenre([], indie, genres)).toBe(true);
+		expect(canAddGenre(['Indie'], indie, genres)).toBe(false);
+		expect(canAddGenre(['Rock'], ambient, genres)).toBe(false);
+		expect(canAddGenre(['Ambient'], rock, genres)).toBe(false);
+		expect(canAddGenre(['Indie'], rock, genres)).toBe(true);
 	});
 
 	it('rejects expired or unsafe upload reservations without exposing a storage proxy', () => {

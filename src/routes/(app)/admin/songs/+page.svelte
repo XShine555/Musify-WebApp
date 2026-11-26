@@ -9,8 +9,11 @@
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
-	import AdminTextInput from '#lib/components/admin/AdminTextInput.svelte';
+	import TextField from '#lib/components/ui/TextField.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
+	import CoverField from '#lib/components/ui/CoverField.svelte';
+	import SwitchField from '#lib/components/ui/SwitchField.svelte';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import {
 		describePublicationStatus,
@@ -19,16 +22,17 @@
 		type AdminSongFilters
 	} from '#lib/data/admin';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { formatTrackDuration } from '#lib/data/tracks';
+	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
 	import type { AdminSong } from '#lib/types/admin';
 	import type { PageProps } from '#route-types/(app)/admin/songs';
 
 	const COLUMNS = [
-		{ id: 'song', label: 'Song', width: '24%' },
-		{ id: 'owner', label: 'Owner', width: '19%' },
-		{ id: 'genres', label: 'Genres', width: '19%' },
-		{ id: 'status', label: 'Status', width: '16%' },
-		{ id: 'duration', label: 'Duration', width: '12%' },
+		{ id: 'song', label: 'Song', width: '22%' },
+		{ id: 'owner', label: 'Owner', width: '16%' },
+		{ id: 'genres', label: 'Genres', width: '17%' },
+		{ id: 'status', label: 'Status', width: '13%' },
+		{ id: 'added', label: 'Added', width: '12%' },
+		{ id: 'duration', label: 'Duration', width: '10%' },
 		{ id: 'action', label: 'Actions', width: 'auto', hideLabel: true }
 	];
 	const STATUS_OPTIONS = [
@@ -43,6 +47,8 @@
 	let status = $state('');
 	let editedSong = $state<AdminSong | null>(null);
 	let editedTitle = $state('');
+	let isEditedExplicit = $state(false);
+	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 
 	const ownerOptions = $derived([
@@ -63,12 +69,15 @@
 	}
 
 	function openEditor(song: AdminSong) {
+		coverPreview.release();
 		editedSong = song;
 		editedTitle = song.title;
+		isEditedExplicit = song.isExplicit;
 		changeReason = '';
 	}
 
 	function closeEditor() {
+		coverPreview.release();
 		editedSong = null;
 	}
 
@@ -88,6 +97,8 @@
 		{song.genres.map((genre) => genreDisplayName(genre)).join(', ')}
 	{:else if columnId === 'status'}
 		<StatusBadge label={describePublicationStatus(song.status)} tone={tone(song)} variant="plain" />
+	{:else if columnId === 'added'}
+		<time datetime={song.createdAt}>{formatAddedDate(song.createdAt)}</time>
 	{:else if columnId === 'duration'}
 		{formatTrackDuration(song.durationSeconds)}
 	{:else}
@@ -155,7 +166,13 @@
 		bind:reason={changeReason}
 		onClose={closeEditor}
 	>
-		<AdminTextInput label="Title" bind:value={editedTitle} />
+		<CoverField
+			label="Cover"
+			src={coverPreview.url}
+			accept="image/jpeg,image/png,image/webp"
+			onSelect={(file) => coverPreview.show(file)}
+		/>
+		<TextField label="Title" bind:value={editedTitle} />
 		<AdminTagField
 			label="Artist / Contributors"
 			tags={editedSong.contributors}
@@ -167,6 +184,11 @@
 			tags={editedSong.genres}
 			addLabel="Add genre"
 			addUnavailableReason="Genre editing is not available yet."
+		/>
+		<SwitchField
+			label="Explicit content"
+			description="Mark the song when it contains explicit language or content."
+			bind:checked={isEditedExplicit}
 		/>
 	</AdminEditDialog>
 {/if}

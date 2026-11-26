@@ -100,11 +100,21 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - For each draft: reserve storage, upload both originals directly, confirm with `POST /tracks`. The BFF never buffers audio and permits only reservation and confirmation.
 - A failed transfer or uncertain confirmation stops the batch and is never retried automatically, because creation is not idempotent.
 - Uploaded means created; processing may still be pending.
+- The review table is read-only. Each row's Edit action opens `UploadEditDialog` (cover, title, genres, explicit content, remove file), on desktop and on compact widths. Removing a file from the dialog asks for confirmation first.
+
+## Editing dialogs
+
+- `ui/EditDialog.svelte` is the shared shell: a centered modal over a blurred backdrop on desktop, full screen at 1024 px or less, with focus trapping, Escape and backdrop dismissal, and a Cancel action. While `isBusy` is set it refuses to close so a save result stays visible.
+- `AdminEditDialog`, `music/SongEditDialog` and `upload/UploadEditDialog` build on it. Their fields are shared too: `ui/TextField`, `ui/SwitchField`, `ui/CoverField` and `catalog/GenreField`, which applies the genre compatibility rules from `canAddGenre()` in `data/upload.ts`.
+- `ui/Dropdown` renders its menu in the top layer (`popover`) and positions it against its trigger, opening upwards when there is no room below, so dialogs and scrolling panels never clip it.
 
 ## Search, music and discovery
 
 - Song search requests 24 results per page and appends pages as the user scrolls. Selecting a song queues only the loaded results. Categories without an inspected screen stay inactive. No album or user result is synthesized from tracks.
 - The user's songs come from an endpoint that lists associations, so filter by the exact string `ownerUserId`. Pending, processing, failed and illustrative songs never request playback.
+- `/music` lists songs read-only. The Edit action, or tapping a song on compact widths, opens `SongEditDialog`, which saves the title, genres and cover through `saveTrackDraft`. Illustrative songs can be edited but not saved.
+- Coauthors are invitations: `GET /tracks/users/{userId}` returns accepted coauthors and every invitation with its status, merged by `toTrackCoauthors()`. In the dialog, `music/CoauthorField` looks users up through `/api/search/users`. On save, `syncTrackCoauthors()` removes each coauthor taken off the list (`DELETE /api/tracks/{id}/coauthors/{userId}`) and invites the new ones in one `POST /api/tracks/{id}/coauthors`; users kept on the list, including pending and declined invitations, are left unchanged.
+- The explicit flag is shown read-only: the API only accepts it when the song is created (`ChangeTrackRequest` has title and genres only).
 - Mixed discovery results use the real album and username filters, bounded full pagination, and local matching of public playlist names. Private playlist metadata is never exposed.
 - A public profile validates the subject id, uses only public collections and filters visibility again. Follow and unfollow require authentication and origin and refuse self-follow.
 - Fixtures exist only behind the development-only preview flag and never become real-service fallbacks. Missing metadata (artist, role, counts, ranking, album association, added date) stays blank.
@@ -119,7 +129,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 ## Administration (illustrative)
 
 - `routes/(app)/admin/` renders the designed administration screens. Its `+layout.server.ts` calls `loadAdminCatalog` (`server/admin.ts`), which returns the fixture only in development demo mode without a session and otherwise answers 404. Pages read `data.admin` and never import `server/`.
-- `components/admin/` holds the shared pieces: `AdminDataTable` (one table on desktop, cards at 1024 px or less), `AdminEditDialog` (modal on desktop, full screen on compact) and the form, filter and storage components. Filtering, formatting and the storage summary are pure functions in `data/admin.ts`.
+- `components/admin/` holds the shared pieces: `AdminDataTable` (one table on desktop, cards at 1024 px or less), `AdminEditDialog` (built on the shared `ui/EditDialog`) and the filter and storage components. Filtering, formatting and the storage summary are pure functions in `data/admin.ts`.
 - While the admin area is available, the sidebar always includes the admin group, the user bottom bar ends with More (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. Without it, the last user entry stays Profile.
 
 ## Creating files

@@ -1,4 +1,4 @@
-import type { CatalogTrack, ManagedTrack } from '#lib/types/music';
+import type { CatalogTrack, ManagedTrack, TrackCoauthor } from '#lib/types/music';
 import { createFavoritesLayoutFixture } from '#lib/server/favorites-layout-fixture';
 
 // Display-only content from Figma 13:973 and 55:3990; never send these IDs to the API.
@@ -31,10 +31,21 @@ export function createMusicLayoutFixture(): ManagedTrack[] {
 		'Fine Line'
 	];
 
+	const coauthors: TrackCoauthor[][] = [
+		[
+			{ userId: 'sample-coauthor-0', name: 'Alex Rivera', status: 'Accepted' },
+			{ userId: 'sample-coauthor-1', name: 'Nora Vega', status: 'Pending' }
+		],
+		[{ userId: 'sample-coauthor-2', name: 'Liam Park', status: 'Rejected' }]
+	];
+
 	return createFavoritesLayoutFixture().map((track, index) => ({
 		...track,
 		audioStatus: statuses[index],
 		genres: genres[index].split(', '),
+		isExplicit: index === 1,
+		coauthors: coauthors[index] ?? [],
+		createdAt: new Date(Date.UTC(2026, 9, 28 - index * 4)).toISOString(),
 		albumTitle: albums[index]
 	}));
 }

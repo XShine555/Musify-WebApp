@@ -3,7 +3,7 @@
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
-	import AdminSwitchField from '#lib/components/admin/AdminSwitchField.svelte';
+	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
 	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
@@ -11,7 +11,9 @@
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import AdminSelectInput from '#lib/components/admin/AdminSelectInput.svelte';
-	import AdminTextInput from '#lib/components/admin/AdminTextInput.svelte';
+	import CoverField from '#lib/components/ui/CoverField.svelte';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
+	import TextField from '#lib/components/ui/TextField.svelte';
 	import {
 		describePlaylistVisibility,
 		filterAdminPlaylists,
@@ -38,6 +40,7 @@
 	let isEditedPublic = $state(true);
 	let editedOwner = $state('');
 	let editedSongs = $state<AdminCollectionSong[]>([]);
+	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 
 	const playlists = $derived(filterAdminPlaylists(data.admin.playlists, query));
@@ -47,6 +50,7 @@
 	);
 
 	function openEditor(playlist: AdminPlaylist) {
+		coverPreview.release();
 		editedPlaylist = playlist;
 		editedName = playlist.name;
 		editedDescription = playlist.description;
@@ -68,6 +72,7 @@
 	}
 
 	function closeEditor() {
+		coverPreview.release();
 		editedPlaylist = null;
 	}
 </script>
@@ -132,15 +137,21 @@
 		bind:reason={changeReason}
 		onClose={closeEditor}
 	>
+		<CoverField
+			label="Cover"
+			src={coverPreview.url}
+			accept="image/jpeg,image/png,image/webp"
+			onSelect={(file) => coverPreview.show(file)}
+		/>
 		<AdminSelectInput label="Owner" options={ownerOptions} bind:value={editedOwner} />
-		<AdminTextInput label="Playlist name" bind:value={editedName} />
-		<AdminTextInput
+		<TextField label="Playlist name" bind:value={editedName} />
+		<TextField
 			label="Description"
 			placeholder="Enter a description…"
 			isMultiline
 			bind:value={editedDescription}
 		/>
-		<AdminSwitchField
+		<SwitchField
 			label="Public playlist"
 			description="Public playlists are visible to everyone."
 			bind:checked={isEditedPublic}

@@ -202,3 +202,51 @@ export async function changeTrackImage(api: ApiClient, trackId: string, value: u
 		})
 	);
 }
+
+const USER_ID_PATTERN = /^[1-9]\d{0,18}$/;
+const MAX_COAUTHOR_INVITES = 20;
+
+function isUserId(value: unknown): value is string {
+	return typeof value === 'string' && USER_ID_PATTERN.test(value);
+}
+
+export async function inviteTrackCoauthors(api: ApiClient, trackId: string, value: unknown) {
+	if (!isUploadIntentId(trackId)) {
+		error(400, 'Invalid song ID.');
+	}
+
+	const request = value && typeof value === 'object' ? (value as { userIds?: unknown }) : {};
+	if (
+		!Array.isArray(request.userIds) ||
+		request.userIds.length === 0 ||
+		request.userIds.length > MAX_COAUTHOR_INVITES ||
+		!request.userIds.every(isUserId) ||
+		new Set(request.userIds).size !== request.userIds.length
+	) {
+		error(400, 'Invalid coauthors.');
+	}
+
+	return unwrapApiResponse(
+		await api.POST('/tracks/{id}/coauthors', {
+			params: { path: { id: trackId } },
+			body: { userIds: request.userIds },
+			cache: 'no-store'
+		})
+	);
+}
+
+export async function removeTrackCoauthor(api: ApiClient, trackId: string, userId: string) {
+	if (!isUploadIntentId(trackId) || !isUserId(userId)) {
+		error(400, 'Invalid coauthor.');
+	}
+
+	const result = await api.DELETE('/tracks/{id}/coauthors/{userId}', {
+		params: { path: { id: trackId, userId } },
+		cache: 'no-store'
+	});
+
+	if (result.response.status !== 204) {
+		const status = result.response.status;
+		error(status >= 400 && status <= 599 ? status : 502, 'The coauthor could not be removed.');
+	}
+}

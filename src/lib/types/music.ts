@@ -17,9 +17,19 @@ export interface CatalogTrack extends PlaybackTrack {
 	durationSeconds: number;
 }
 
+export type CoauthorStatus = components['schemas']['CoauthorStatus'];
+
+export interface TrackCoauthor {
+	userId: string;
+	name: string;
+	status: CoauthorStatus;
+}
+
 export interface ManagedTrack extends CatalogTrack {
 	audioStatus: components['schemas']['ProcessingStatus'];
 	genres: string[];
+	isExplicit: boolean;
+	coauthors: TrackCoauthor[];
 	albumTitle?: string;
 	createdAt?: string;
 }

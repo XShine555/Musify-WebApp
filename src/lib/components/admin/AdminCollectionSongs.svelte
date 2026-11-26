@@ -164,6 +164,19 @@
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
 		cursor: pointer;
+		opacity: 0;
+	}
+
+	/* The button keeps its space so the duration does not shift when it appears. */
+	li:hover button,
+	li:focus-within button {
+		opacity: 1;
+	}
+
+	@media (hover: none) {
+		button {
+			opacity: 1;
+		}
 	}
 
 	button:hover {

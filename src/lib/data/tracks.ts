@@ -47,3 +47,19 @@ export function formatTrackDuration(durationSeconds: number): string {
 		.toString()
 		.padStart(2, '0')}`;
 }
+
+const ADDED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+	month: 'short',
+	day: 'numeric',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+
+// A missing or unreadable date stays blank instead of showing an invented one.
+export function formatAddedDate(createdAt: string | undefined): string {
+	if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
+		return '';
+	}
+
+	return ADDED_DATE_FORMATTER.format(new Date(createdAt));
+}

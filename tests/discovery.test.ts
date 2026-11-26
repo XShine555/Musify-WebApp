@@ -21,7 +21,10 @@ const track = {
 	ownerUserId: ownerId,
 	duration: 120,
 	tags: ['Indie'],
-	audioStatus: 'Completed'
+	audioStatus: 'Completed',
+	isExplicit: false,
+	coauthors: [],
+	coauthorInvites: []
 };
 
 function client(handler: (request: Request) => Promise<Response> | Response) {

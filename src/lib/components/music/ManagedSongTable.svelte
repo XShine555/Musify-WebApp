@@ -1,120 +1,27 @@
 <script lang="ts">
-	import { invalidate } from '$app/navigation';
 	import Icon from '@iconify/svelte';
-	import addIcon from '@iconify-icons/material-symbols/add-rounded';
 	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
 	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
-	import saveIcon from '@iconify-icons/material-symbols/check-rounded';
-	import cancelIcon from '@iconify-icons/material-symbols/close-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
 
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { describeProcessingStatus } from '#lib/data/music';
-	import { formatTrackDuration } from '#lib/data/tracks';
-	import { isGenre, type GenreOption } from '#lib/data/upload';
-	import { saveTrackDraft } from '#lib/tracks/save';
+	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
 
 	import type { ManagedTrack } from '#lib/types/music';
 
 	type Props = {
 		tracks: readonly ManagedTrack[];
-		availableGenres: readonly GenreOption[];
 		playbackUnavailable: boolean;
-		selectedTrackId: string | null;
 		onPlay: (track: ManagedTrack) => void;
 		onEdit: (track: ManagedTrack) => void;
-		onCloseEdit: () => void;
 	};
 
-	let {
-		tracks,
-		availableGenres,
-		playbackUnavailable,
-		selectedTrackId,
-		onPlay,
-		onEdit,
-		onCloseEdit
-	}: Props = $props();
-	let editedTitle = $state('');
-	let editedGenres = $state<string[]>([]);
-	let editedCover = $state<File | null>(null);
-	let coverPreview = $state<string | null>(null);
-	let isSaving = $state(false);
-	let failure = $state('');
-	const hasRequiredMetadata = $derived(editedTitle.trim().length > 0 && editedGenres.length > 0);
-
-	function closeEditor() {
-		if (!isSaving) {
-			onCloseEdit();
-		}
-	}
-
-	function chooseCover(event: Event) {
-		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		if (!file) {
-			return;
-		}
-
-		editedCover = file;
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === 'string') {
-				coverPreview = reader.result;
-			}
-		};
-
-		reader.readAsDataURL(file);
-	}
-
-	async function save(track: ManagedTrack) {
-		if (isSaving || playbackUnavailable || !hasRequiredMetadata) {
-			return;
-		}
-
-		isSaving = true;
-		failure = '';
-		try {
-			if (!editedGenres.every(isGenre)) {
-				throw new Error('Select valid genres.');
-			}
-
-			await saveTrackDraft({
-				request: fetch,
-				track,
-				title: editedTitle,
-				genres: editedGenres,
-				availableGenres,
-				cover: editedCover,
-				signal: new AbortController().signal,
-				isIllustrative: playbackUnavailable
-			});
-			await invalidate('app:music');
-			onCloseEdit();
-		} catch (error) {
-			failure = error instanceof Error ? error.message : 'The song could not be saved.';
-		} finally {
-			isSaving = false;
-		}
-	}
-
-	const genreDropdownOptions = $derived(
-		availableGenres.map((option) => ({
-			value: option.genre,
-			label: genreDisplayName(option.genre),
-			disabled:
-				editedGenres.includes(option.genre) ||
-				option.incompatibleWith.some((genre) => editedGenres.includes(genre)) ||
-				availableGenres.some(
-					(other) =>
-						editedGenres.includes(other.genre) && other.incompatibleWith.includes(option.genre)
-				)
-		}))
-	);
+	let { tracks, playbackUnavailable, onPlay, onEdit }: Props = $props();
 
 	const STATUS_TONES = {
 		Completed: 'ready',
@@ -122,26 +29,6 @@
 		Processing: 'processing',
 		Failed: 'error'
 	} as const;
-
-	const dateFormatter = new Intl.DateTimeFormat('en-US', {
-		month: 'short',
-		day: 'numeric',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
-
-	function openEditor(track: ManagedTrack) {
-		if (isSaving) {
-			return;
-		}
-
-		editedTitle = track.title;
-		editedGenres = [...track.genres];
-		editedCover = null;
-		coverPreview = null;
-		failure = '';
-		onEdit(track);
-	}
 
 	function canPlay(track: ManagedTrack) {
 		return (
@@ -209,55 +96,34 @@
 			onPlay(track);
 		}
 	}
-
-	function formatAddedDate(createdAt: string | undefined) {
-		if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
-			return '';
-		}
-
-		return dateFormatter.format(new Date(createdAt));
-	}
 </script>
 
-{#snippet artwork(track: ManagedTrack, editing: boolean)}
-	{#if editing}<label class="cover cover-picker" title="Choose cover artwork">
-			<input
-				type="file"
-				accept="image/jpeg,image/png"
-				aria-label="Choose cover artwork"
-				disabled={isSaving}
-				onchange={chooseCover}
-				hidden
-			/>
-			<CoverImage src={coverPreview ?? coverSrcAtSize(track.coverSrc, 'small')} />
-		</label>{:else}<span class="cover"
-			><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
-		>{/if}
+{#snippet artwork(track: ManagedTrack)}
+	<span class="cover"><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span>
 {/snippet}
-{#snippet genrePicker()}
-	<Dropdown
-		label="Add genre"
-		variant="music"
-		options={genreDropdownOptions}
-		disabled={isSaving || !genreDropdownOptions.some((option) => !option.disabled)}
-		onSelect={(genre) => {
-			if (genreDropdownOptions.some((option) => option.value === genre && !option.disabled)) {
-				editedGenres = [...editedGenres, genre];
-			}
-		}}
+{#snippet rowActions(track: ManagedTrack)}
+	<button
+		class="icon-action"
+		type="button"
+		aria-label={`Edit ${track.title}`}
+		onclick={() => onEdit(track)}><Icon class="row-action-icon" icon={editIcon} /></button
 	>
-		{#snippet trigger()}<Icon class="add-genre-icon" icon={addIcon} aria-hidden="true" />{/snippet}
-	</Dropdown>
+	<button
+		class="icon-action delete-action"
+		type="button"
+		aria-label={`Delete ${track.title}`}
+		disabled
+		title="Song deletion interaction is not designed yet"
+		><Icon class="row-action-icon" icon={deleteIcon} /></button
+	>
 {/snippet}
 <svelte:window onpointerup={handleCompactPointerUp} onkeydown={handleCompactKeydown} />
 
 <div class="managed-song-table">
-	{#if failure}<p role="alert">{failure}</p>{/if}
 	<div class="table-scroll">
 		<table aria-label="Your uploaded songs">
 			<colgroup>
-				<col class="cover-column" />
-				<col class="title-column" />
+				<col class="song-column" />
 				<col class="metadata-column" />
 				<col class="metadata-column" />
 				<col class="metadata-column" />
@@ -267,20 +133,18 @@
 			</colgroup>
 			<thead>
 				<tr
-					><th scope="col">Cover</th><th scope="col">Title</th><th scope="col">Authors</th><th
-						scope="col">Genres</th
-					><th scope="col">Status</th><th scope="col">Added</th><th scope="col">Duration</th><th
-						scope="col"><span class="musify-visually-hidden">Actions</span></th
+					><th scope="col">Song</th><th scope="col">Authors</th><th scope="col">Genres</th><th
+						scope="col">Status</th
+					><th scope="col">Added</th><th scope="col">Duration</th><th scope="col"
+						><span class="musify-visually-hidden">Actions</span></th
 					></tr
 				>
 			</thead>
 			<tbody>
 				{#each tracks as track (track.id)}
-					{@const editing = selectedTrackId === track.id}
 					<tr
 						tabindex={canPlay(track) ? 0 : undefined}
 						aria-disabled={!canPlay(track)}
-						class:editing
 						data-context-menu-kind="track"
 						data-track-id={track.id}
 						data-track-title={track.title}
@@ -291,54 +155,17 @@
 						onclick={(event) => handleTrackClick(event, track)}
 						onkeydown={(event) => handleTrackKeydown(event, track)}
 					>
-						<td>{@render artwork(track, editing)}</td>
 						<td>
-							{#if editing}
-								<input
-									class="title-input"
-									aria-label={`Title for ${track.title}`}
-									maxlength="200"
-									bind:value={editedTitle}
-									onkeydown={(event) => {
-										if (event.key === 'Escape') {
-											closeEditor();
-										}
-									}}
-								/>
-							{:else}
+							<span class="song-cell">
+								{@render artwork(track)}
 								<span class="song-title" title={track.title}>{track.title}</span>
-							{/if}
+							</span>
 						</td>
 						<td class="authors">
-							{#if editing}
-								<div class="tags">
-									<span class="author">{track.artist}</span><button
-										class="icon-action add-action"
-										type="button"
-										aria-label="Add author"
-										disabled
-										title="Author editing is not supported by the API"
-										><Icon class="add-genre-icon" icon={addIcon} /></button
-									>
-								</div>
-							{:else}
-								<span class="plain-metadata" title={track.artist}>{track.artist}</span>
-							{/if}
+							<span class="plain-metadata" title={track.artist}>{track.artist}</span>
 						</td>
 						<td class="genres">
-							{#if editing}
-								<div class="tags">
-									{#each editedGenres as genre (genre)}<GenrePill
-											label={genre}
-											variant="neutral-rounded"
-											onRemove={() => {
-												editedGenres = editedGenres.filter((item) => item !== genre);
-											}}
-										/>{/each}{@render genrePicker()}
-								</div>
-							{:else}
-								<span class="plain-metadata">{track.genres.map(genreDisplayName).join(', ')}</span>
-							{/if}
+							<span class="plain-metadata">{track.genres.map(genreDisplayName).join(', ')}</span>
 						</td>
 						<td
 							><StatusBadge
@@ -350,44 +177,7 @@
 						<td><time datetime={track.createdAt}>{formatAddedDate(track.createdAt)}</time></td>
 						<td>{formatTrackDuration(track.durationSeconds)}</td>
 						<td>
-							<div class="actions">
-								{#if editing}
-									<button
-										class="round-action save-action"
-										type="button"
-										aria-label="Save changes"
-										disabled={isSaving || playbackUnavailable || !hasRequiredMetadata}
-										onclick={() => save(track)}
-										title={playbackUnavailable
-											? 'Illustrative songs cannot be saved.'
-											: 'Save song metadata'}
-										><Icon class="row-action-icon" icon={saveIcon} /></button
-									>
-									<button
-										class="round-action cancel-action"
-										type="button"
-										aria-label="Cancel editing"
-										disabled={isSaving}
-										onclick={closeEditor}><Icon class="row-action-icon" icon={cancelIcon} /></button
-									>
-								{:else}
-									<button
-										class="icon-action"
-										type="button"
-										aria-label={`Edit ${track.title}`}
-										onclick={() => openEditor(track)}
-										><Icon class="row-action-icon" icon={editIcon} /></button
-									>
-									<button
-										class="icon-action delete-action"
-										type="button"
-										aria-label={`Delete ${track.title}`}
-										disabled
-										title="Song deletion interaction is not designed yet"
-										><Icon class="row-action-icon" icon={deleteIcon} /></button
-									>
-								{/if}
-							</div>
+							<div class="actions">{@render rowActions(track)}</div>
 						</td>
 					</tr>
 				{/each}
@@ -403,12 +193,10 @@
 	</div>
 	<div class="compact-list" role="list" aria-label="Your uploaded songs">
 		{#each tracks as track (track.id)}
-			{@const editing = selectedTrackId === track.id}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<article
 				class="compact-row"
 				tabindex={canPlay(track) ? 0 : undefined}
-				class:editing
 				role="listitem"
 				data-context-menu-kind="track"
 				data-track-id={track.id}
@@ -419,57 +207,18 @@
 				data-playback-available={canPlay(track)}
 			>
 				<div class="compact-primary-line">
-					{#if editing}
-						<div class="compact-edit-song">
-							{@render artwork(track, editing)}
-							<div class="compact-song-text">
-								<input
-									class="title-input"
-									aria-label={`Title for ${track.title}`}
-									maxlength="200"
-									bind:value={editedTitle}
-									onkeydown={(event) => {
-										if (event.key === 'Escape') {
-											closeEditor();
-										}
-									}}
-								/>
-								<div class="tags compact-tags">
-									<span class="author">{track.artist}</span>
-									<button
-										class="icon-action add-action"
-										type="button"
-										aria-label="Add author"
-										disabled
-										title="Author editing is not supported by the API"
-										><Icon class="add-genre-icon" icon={addIcon} /></button
-									>
-								</div>
-							</div>
-						</div>
-					{:else}
-						<div class="compact-song">
-							{@render artwork(track, editing)}
-							<span class="compact-song-text">
-								<span class="song-title" title={track.title}>{track.title}</span>
-								<span class="compact-artist" title={track.artist}>{track.artist}</span>
-							</span>
-						</div>
-					{/if}
+					<div class="compact-song">
+						{@render artwork(track)}
+						<span class="compact-song-text">
+							<span class="song-title" title={track.title}>{track.title}</span>
+							<span class="compact-artist" title={track.artist}>{track.artist}</span>
+						</span>
+					</div>
 
 					<div class="tags compact-tags compact-genres">
-						{#each editing ? editedGenres : track.genres as genre (genre)}
-							<GenrePill
-								label={genre}
-								variant="neutral-rounded"
-								onRemove={editing
-									? () => {
-											editedGenres = editedGenres.filter((item) => item !== genre);
-										}
-									: undefined}
-							/>
+						{#each track.genres as genre (genre)}
+							<GenrePill label={genre} variant="neutral-rounded" />
 						{/each}
-						{#if editing}{@render genrePicker()}{/if}
 					</div>
 
 					<StatusBadge
@@ -478,38 +227,7 @@
 						variant="plain"
 					/>
 					<span class="compact-duration">{formatTrackDuration(track.durationSeconds)}</span>
-					<div class="compact-actions">
-						{#if editing}
-							<button
-								class="save"
-								type="button"
-								disabled={isSaving || playbackUnavailable || !hasRequiredMetadata}
-								onclick={() => save(track)}
-								title={playbackUnavailable
-									? 'Illustrative songs cannot be saved.'
-									: 'Save song metadata'}>Save</button
-							>
-							<button class="cancel" type="button" disabled={isSaving} onclick={closeEditor}
-								>Cancel</button
-							>
-						{:else}
-							<button
-								class="icon-action"
-								type="button"
-								aria-label={`Edit ${track.title}`}
-								onclick={() => openEditor(track)}
-								><Icon class="row-action-icon" icon={editIcon} /></button
-							>
-							<button
-								class="icon-action"
-								type="button"
-								aria-label={`Delete ${track.title}`}
-								disabled
-								title="Song deletion interaction is not designed yet"
-								><Icon class="row-action-icon" icon={deleteIcon} /></button
-							>
-						{/if}
-					</div>
+					<div class="compact-actions">{@render rowActions(track)}</div>
 				</div>
 
 				<div class="compact-meta-line">
@@ -521,26 +239,17 @@
 </div>
 
 <style>
-	.cover-picker {
-		cursor: pointer;
-	}
 	.managed-song-table {
 		--musify-managed-song-table-header-height: 40px;
 		--musify-managed-song-table-row-height: 72px;
 		--musify-managed-song-table-cover-size: 48px;
-		--musify-managed-song-table-small-icon-size: 16px;
-		--musify-managed-song-table-add-button-size: 24px;
 		--musify-managed-song-table-action-icon-size: 16px;
 		--musify-managed-song-table-action-button-size: 32px;
-		--musify-managed-song-table-title-input-height: 36px;
-		--musify-managed-song-table-action-height: 28px;
 		--musify-managed-song-table-first-column-padding-inline-start: var(--musify-spacing-medium);
-		--musify-managed-song-table-author-padding-block: 6px;
 		--musify-managed-song-table-compact-duration-width: 40px;
 		--musify-managed-song-table-compact-status-badge-width: 104px;
 		--musify-managed-song-table-compact-actions-width: 72px;
 		--musify-managed-song-table-compact-meta-indent: 60px;
-		--musify-managed-song-table-compact-edit-gap: calc(var(--musify-spacing-minimal) + 2px);
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		--musify-genre-pill-neutral-hover-background: var(--musify-color-bg-on-raised);
 		box-sizing: border-box;
@@ -561,18 +270,12 @@
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
 	}
-	.cover-column {
-		width: 7.98005%;
+	/* The song column holds the cover and the title, like the administration song table. */
+	.song-column {
+		width: 24.571384%;
 	}
-	.title-column {
-		width: 16.591334%;
-	}
-	/* Narrow tables keep room for the first-column inset and the full-size cover. */
 	@container managed-song-table (max-width: 1199px) {
-		.cover-column {
-			width: 80px;
-		}
-		.title-column {
+		.song-column {
 			width: auto;
 		}
 	}
@@ -605,10 +308,6 @@
 		padding-left: var(--musify-managed-song-table-first-column-padding-inline-start);
 		text-align: left;
 	}
-	th:nth-child(2),
-	td:nth-child(2) {
-		text-align: left;
-	}
 	tbody tr[data-playback-available='true'],
 	.compact-row[data-playback-available='true'] {
 		cursor: pointer;
@@ -621,8 +320,7 @@
 		background: var(--musify-color-bg-raised);
 	}
 	tbody tr:hover td,
-	tbody tr:focus-within td,
-	tr.editing td {
+	tbody tr:focus-within td {
 		background: var(--musify-color-bg-hover);
 	}
 	tbody td:first-child {
@@ -631,8 +329,15 @@
 	tbody td:last-child {
 		border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
 	}
+	.song-cell {
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-small);
+		min-width: 0;
+	}
 	.cover {
 		display: block;
+		flex: 0 0 var(--musify-managed-song-table-cover-size);
 		width: var(--musify-managed-song-table-cover-size);
 		height: var(--musify-managed-song-table-cover-size);
 		overflow: hidden;
@@ -657,16 +362,6 @@
 		gap: var(--musify-spacing-extra-small);
 		min-width: 0;
 	}
-	.author {
-		box-sizing: border-box;
-		max-width: 100%;
-		padding: var(--musify-managed-song-table-author-padding-block) var(--musify-spacing-small);
-		overflow: hidden;
-		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-color-bg-on-raised);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
 	.plain-metadata {
 		display: block;
 		overflow: hidden;
@@ -679,23 +374,6 @@
 	.icon-action.delete-action {
 		color: var(--musify-color-status-error);
 	}
-	.round-action {
-		display: inline-grid;
-		flex-shrink: 0;
-		place-items: center;
-		width: var(--musify-managed-song-table-action-button-size);
-		height: var(--musify-managed-song-table-action-button-size);
-		padding: 0;
-		border-radius: var(--musify-radius-fully-rounded);
-	}
-	.save-action {
-		background: transparent;
-		color: var(--musify-color-accent-primary);
-	}
-	.cancel-action {
-		background: transparent;
-		color: var(--musify-color-icon-secondary);
-	}
 	.actions {
 		display: flex;
 		justify-content: center;
@@ -704,8 +382,7 @@
 		opacity: 0;
 	}
 	tr:hover .actions,
-	tr:focus-within .actions,
-	tr.editing .actions {
+	tr:focus-within .actions {
 		opacity: 1;
 	}
 	button {
@@ -725,28 +402,8 @@
 		background: transparent;
 		color: var(--musify-color-icon-secondary);
 	}
-	.icon-action:not(:disabled):hover,
-	.round-action:not(:disabled):hover,
-	.save:not(:disabled):hover,
-	.cancel:not(:disabled):hover {
+	.icon-action:not(:disabled):hover {
 		background: var(--musify-color-bg-on-raised);
-	}
-	.round-action:disabled,
-	.save:disabled,
-	.cancel:disabled {
-		opacity: 0.5;
-	}
-	.managed-song-table :global(svg.add-genre-icon) {
-		width: var(--musify-managed-song-table-small-icon-size);
-		height: var(--musify-managed-song-table-small-icon-size);
-	}
-	/* The author and genre "+" controls share one square box so their margins match. */
-	.icon-action.add-action {
-		width: var(--musify-managed-song-table-add-button-size);
-		height: var(--musify-managed-song-table-add-button-size);
-	}
-	.managed-song-table :global(.dropdown.icon-trigger) {
-		--musify-dropdown-icon-trigger-size: var(--musify-managed-song-table-add-button-size);
 	}
 	:global(svg.row-action-icon) {
 		width: var(--musify-managed-song-table-action-icon-size);
@@ -755,35 +412,7 @@
 	button:disabled {
 		cursor: default;
 	}
-	.title-input {
-		box-sizing: border-box;
-		width: 100%;
-		height: var(--musify-managed-song-table-title-input-height);
-		padding: 0 var(--musify-spacing-small);
-		border: 0;
-		border-radius: var(--musify-radius-small);
-		background: var(--musify-color-bg-on-raised);
-		color: var(--musify-color-text-primary);
-		font: inherit;
-		font-size: var(--musify-font-size-small);
-	}
-	.save,
-	.cancel {
-		height: var(--musify-managed-song-table-action-height);
-		padding: 0 var(--musify-spacing-extra-small);
-		border-radius: var(--musify-radius-fully-rounded);
-		font-size: var(--musify-font-size-label);
-	}
-	.save {
-		background: transparent;
-		color: var(--musify-color-accent-primary);
-	}
-	.cancel {
-		background: transparent;
-		color: var(--musify-color-text-secondary);
-	}
-	button:focus-visible,
-	input:focus-visible {
+	button:focus-visible {
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-focus-ring-offset);
 	}
@@ -842,8 +471,7 @@
 			line-height: var(--musify-line-height-heading-small);
 		}
 		.compact-row:hover,
-		.compact-row:focus-within,
-		.compact-row.editing {
+		.compact-row:focus-within {
 			background: var(--musify-color-bg-hover);
 		}
 		.compact-primary-line {
@@ -894,18 +522,6 @@
 			font-size: var(--musify-font-size-label);
 			line-height: var(--musify-line-height-heading-small);
 		}
-		.compact-edit-song {
-			display: flex;
-			align-items: center;
-			gap: var(--musify-spacing-small);
-			min-width: 0;
-		}
-		.compact-edit-song .title-input {
-			width: 100%;
-		}
-		.compact-edit-song .compact-song-text {
-			gap: var(--musify-managed-song-table-compact-edit-gap);
-		}
 		.compact-duration {
 			text-align: right;
 			white-space: nowrap;
@@ -918,8 +534,7 @@
 			opacity: 0;
 		}
 		.compact-row:hover .compact-actions,
-		.compact-row:focus-within .compact-actions,
-		.compact-row.editing .compact-actions {
+		.compact-row:focus-within .compact-actions {
 			opacity: 1;
 		}
 		.compact-meta-line {
@@ -944,11 +559,5 @@
 		.compact-tags {
 			justify-content: flex-start;
 		}
-	}
-	.save:disabled {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-secondary);
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 </style>

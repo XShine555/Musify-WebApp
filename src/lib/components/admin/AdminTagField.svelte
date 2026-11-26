@@ -44,13 +44,15 @@
 
 	.tags {
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
+		/* One row of 30px pills fits the 44px field height, so the field matches the text inputs. */
+		--musify-tag-field-padding-block: 7px;
 		box-sizing: border-box;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
 		min-height: var(--musify-select-field-height-default);
-		padding: var(--musify-spacing-extra-small) var(--musify-spacing-medium);
+		padding: var(--musify-tag-field-padding-block) var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-raised);
 	}

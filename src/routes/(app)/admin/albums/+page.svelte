@@ -10,8 +10,10 @@
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
-	import AdminTextInput from '#lib/components/admin/AdminTextInput.svelte';
+	import CoverField from '#lib/components/ui/CoverField.svelte';
+	import TextField from '#lib/components/ui/TextField.svelte';
 	import { filterAdminAlbums, formatSongCount, listAddableCollectionSongs } from '#lib/data/admin';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import type { AdminAlbum, AdminCollectionSong } from '#lib/types/admin';
 	import type { PageProps } from '#route-types/(app)/admin/albums';
 
@@ -30,11 +32,13 @@
 	let editedDescription = $state('');
 	let editedSongs = $state<AdminCollectionSong[]>([]);
 	let changeReason = $state('');
+	const coverPreview = new ObjectUrlPreview();
 
 	const albums = $derived(filterAdminAlbums(data.admin.albums, query));
 	const addableSongs = $derived(listAddableCollectionSongs(data.admin.songs, editedSongs));
 
 	function openEditor(album: AdminAlbum) {
+		coverPreview.release();
 		editedAlbum = album;
 		editedTitle = album.title;
 		editedDescription = album.description;
@@ -54,6 +58,7 @@
 	}
 
 	function closeEditor() {
+		coverPreview.release();
 		editedAlbum = null;
 	}
 </script>
@@ -115,14 +120,20 @@
 		bind:reason={changeReason}
 		onClose={closeEditor}
 	>
-		<AdminTextInput label="Title" bind:value={editedTitle} />
+		<CoverField
+			label="Cover"
+			src={coverPreview.url}
+			accept="image/jpeg,image/png,image/webp"
+			onSelect={(file) => coverPreview.show(file)}
+		/>
+		<TextField label="Title" bind:value={editedTitle} />
 		<AdminTagField
 			label="Artist / Contributors"
 			tags={editedAlbum.contributors}
 			addLabel="Add contributor"
 			addUnavailableReason="Contributor editing is not available yet."
 		/>
-		<AdminTextInput
+		<TextField
 			label="Description"
 			placeholder="Enter a description…"
 			isMultiline

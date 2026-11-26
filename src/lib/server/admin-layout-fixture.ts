@@ -49,6 +49,8 @@ function createSongs(): AdminSong[] {
 		contributors: [seed.owner],
 		genres: [...seed.genres],
 		status: 'published',
+		isExplicit: index % 4 === 1,
+		createdAt: new Date(Date.UTC(2026, 9, 28 - index * 3)).toISOString(),
 		durationSeconds: SAMPLE_DURATION_SECONDS
 	}));
 }

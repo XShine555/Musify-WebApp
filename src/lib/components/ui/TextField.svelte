@@ -3,16 +3,20 @@
 		label: string;
 		value?: string;
 		placeholder?: string;
+		maxLength?: number;
 		isMultiline?: boolean;
 		isRequired?: boolean;
+		isDisabled?: boolean;
 	};
 
 	let {
 		label,
 		value = $bindable(''),
 		placeholder = '',
+		maxLength,
 		isMultiline = false,
-		isRequired = false
+		isRequired = false,
+		isDisabled = false
 	}: Props = $props();
 	const inputId = $props.id();
 </script>
@@ -20,9 +24,24 @@
 <div class="field">
 	<label for={inputId}>{label}</label>
 	{#if isMultiline}
-		<textarea id={inputId} {placeholder} required={isRequired} rows="3" bind:value></textarea>
+		<textarea
+			id={inputId}
+			{placeholder}
+			maxlength={maxLength}
+			required={isRequired}
+			disabled={isDisabled}
+			rows="3"
+			bind:value></textarea>
 	{:else}
-		<input id={inputId} type="text" {placeholder} required={isRequired} bind:value />
+		<input
+			id={inputId}
+			type="text"
+			{placeholder}
+			maxlength={maxLength}
+			required={isRequired}
+			disabled={isDisabled}
+			bind:value
+		/>
 	{/if}
 </div>
 
@@ -63,6 +82,12 @@
 	textarea {
 		padding-block: var(--musify-spacing-small);
 		resize: none;
+	}
+
+	input:disabled,
+	textarea:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
 	}
 
 	input::placeholder,

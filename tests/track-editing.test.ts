@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ManagedTrack } from '#lib/types/music';
 import { saveTrackDraft } from '#lib/tracks/save';
+import { syncTrackCoauthors } from '#lib/tracks/coauthors';
 
 const trackId = '11111111-1111-4111-8111-111111111111';
 const pictureIntentId = '22222222-2222-4222-8222-222222222222';
@@ -12,6 +13,8 @@ const track: ManagedTrack = {
 	durationSeconds: 180,
 	audioStatus: 'Completed',
 	genres: ['Rock'],
+	isExplicit: false,
+	coauthors: [],
 	createdAt: '2026-10-01T10:00:00Z'
 };
 const availableGenres = [{ genre: 'Rock' as const, incompatibleWith: [] }];
@@ -106,5 +109,54 @@ describe('saveTrackDraft', () => {
 			})
 		).rejects.toThrow('Illustrative songs cannot be saved.');
 		expect(request).not.toHaveBeenCalled();
+	});
+});
+
+describe('syncTrackCoauthors', () => {
+	it('removes coauthors one by one and invites the new ones in a single request', async () => {
+		const requests: Request[] = [];
+		const request: typeof fetch = async (input, init) => {
+			const httpRequest = new Request(new URL(String(input), 'http://localhost'), init);
+			requests.push(httpRequest);
+
+			return httpRequest.method === 'DELETE'
+				? new Response(null, { status: 204 })
+				: Response.json([]);
+		};
+
+		await syncTrackCoauthors({
+			request,
+			trackId,
+			changes: { invitedUserIds: ['3', '4'], removedUserIds: ['1'] },
+			signal: new AbortController().signal
+		});
+
+		expect(requests.map((item) => `${item.method} ${new URL(item.url).pathname}`)).toEqual([
+			`DELETE /api/tracks/${trackId}/coauthors/1`,
+			`POST /api/tracks/${trackId}/coauthors`
+		]);
+		expect(await requests[1].json()).toEqual({ userIds: ['3', '4'] });
+	});
+
+	it('sends nothing when the coauthors did not change and reports a failed removal', async () => {
+		const request = vi.fn<typeof fetch>(async () => new Response(null, { status: 403 }));
+		const signal = new AbortController().signal;
+
+		await syncTrackCoauthors({
+			request,
+			trackId,
+			changes: { invitedUserIds: [], removedUserIds: [] },
+			signal
+		});
+		expect(request).not.toHaveBeenCalled();
+
+		await expect(
+			syncTrackCoauthors({
+				request,
+				trackId,
+				changes: { invitedUserIds: [], removedUserIds: ['1'] },
+				signal
+			})
+		).rejects.toThrow('A coauthor could not be removed (403).');
 	});
 });

@@ -125,6 +125,20 @@ export function validateUploadMetadata(
 	validateUploadGenres(tags, options);
 }
 
+export function canAddGenre(
+	selected: readonly string[],
+	option: GenreOption,
+	options: readonly GenreOption[]
+): boolean {
+	return (
+		!selected.includes(option.genre) &&
+		!option.incompatibleWith.some((genre) => selected.includes(genre)) &&
+		!options.some(
+			(other) => selected.includes(other.genre) && other.incompatibleWith.includes(option.genre)
+		)
+	);
+}
+
 export function validateUploadGenres(tags: readonly Genre[], options: readonly GenreOption[]) {
 	if (
 		!tags.length ||

@@ -3,9 +3,10 @@
 		label: string;
 		description?: string;
 		checked?: boolean;
+		isDisabled?: boolean;
 	};
 
-	let { label, description = '', checked = $bindable(false) }: Props = $props();
+	let { label, description = '', checked = $bindable(false), isDisabled = false }: Props = $props();
 </script>
 
 <div class="field">
@@ -16,6 +17,7 @@
 		role="switch"
 		aria-label={label}
 		aria-checked={checked}
+		disabled={isDisabled}
 		onclick={() => {
 			checked = !checked;
 		}}><span></span></button
@@ -30,12 +32,12 @@
 
 <style>
 	.field {
-		--musify-admin-switch-width: 44px;
-		--musify-admin-switch-height: 24px;
-		--musify-admin-switch-padding: 3px;
-		--musify-admin-switch-thumb-size: 18px;
+		--musify-switch-field-width: 44px;
+		--musify-switch-field-height: 24px;
+		--musify-switch-field-padding: 3px;
+		--musify-switch-field-thumb-size: 18px;
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--musify-spacing-small);
 		min-width: 0;
 	}
@@ -43,9 +45,9 @@
 	.switch {
 		display: flex;
 		flex-shrink: 0;
-		width: var(--musify-admin-switch-width);
-		height: var(--musify-admin-switch-height);
-		padding: var(--musify-admin-switch-padding);
+		width: var(--musify-switch-field-width);
+		height: var(--musify-switch-field-height);
+		padding: var(--musify-switch-field-padding);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-border-subtle);
@@ -53,8 +55,8 @@
 	}
 
 	.switch span {
-		width: var(--musify-admin-switch-thumb-size);
-		height: var(--musify-admin-switch-thumb-size);
+		width: var(--musify-switch-field-thumb-size);
+		height: var(--musify-switch-field-thumb-size);
 		border-radius: 50%;
 		background: var(--musify-color-text-primary);
 	}
@@ -67,8 +69,8 @@
 		background: var(--musify-color-bg-base);
 		transform: translateX(
 			calc(
-				var(--musify-admin-switch-width) - 2 * var(--musify-admin-switch-padding) -
-					var(--musify-admin-switch-thumb-size)
+				var(--musify-switch-field-width) - 2 * var(--musify-switch-field-padding) -
+					var(--musify-switch-field-thumb-size)
 			)
 		);
 	}
@@ -84,6 +86,11 @@
 				transform var(--musify-motion-duration-base) var(--musify-motion-ease-out),
 				background-color var(--musify-motion-duration-base) var(--musify-motion-ease-standard);
 		}
+	}
+
+	.switch:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
 	}
 
 	.switch:focus-visible {

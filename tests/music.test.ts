@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
 import { loadCreatedSongs, loadUserMusic } from '#lib/server/music';
-import { describeProcessingStatus } from '#lib/data/music';
+import { describeProcessingStatus, toTrackCoauthors } from '#lib/data/music';
+import { diffCoauthors } from '#lib/tracks/coauthors';
 
 const userId = '9007199254740993';
 const song = {
@@ -12,7 +13,10 @@ const song = {
 	ownerUserId: userId,
 	duration: '120',
 	tags: ['Indie'],
-	audioStatus: 'Completed'
+	audioStatus: 'Completed',
+	isExplicit: false,
+	coauthors: [],
+	coauthorInvites: []
 };
 
 describe('Uploaded and published songs', () => {
@@ -159,5 +163,47 @@ describe('Uploaded and published songs', () => {
 		expect(describeProcessingStatus('Completed')).toBe('Processed');
 		expect(describeProcessingStatus('Failed')).toBe('Errors');
 		expect(describeProcessingStatus('Processing')).toBe('Processing');
+	});
+});
+
+describe('Song coauthors', () => {
+	it('keeps invitation statuses and adds accepted coauthors missing from the invitations', () => {
+		expect(
+			toTrackCoauthors(
+				[
+					{ id: '1', name: 'Alex' },
+					{ id: '3', name: 'Liam' }
+				],
+				[
+					{ userId: '1', name: 'Alex', status: 'Accepted' },
+					{ userId: '2', name: 'Nora', status: 'Pending' }
+				]
+			)
+		).toEqual([
+			{ userId: '1', name: 'Alex', status: 'Accepted' },
+			{ userId: '2', name: 'Nora', status: 'Pending' },
+			{ userId: '3', name: 'Liam', status: 'Accepted' }
+		]);
+	});
+
+	it('rejects malformed coauthors instead of hiding them', () => {
+		expect(() => toTrackCoauthors([{ id: '', name: 'Alex' }], [])).toThrow();
+		expect(() =>
+			toTrackCoauthors([], [{ userId: '2', name: 'Nora', status: 'Unknown' as 'Pending' }])
+		).toThrow();
+	});
+
+	it('invites only new users and removes only users taken off the list', () => {
+		const original = [
+			{ userId: '1', name: 'Alex', status: 'Accepted' as const },
+			{ userId: '2', name: 'Nora', status: 'Rejected' as const }
+		];
+		const next = [original[1], { userId: '3', name: 'Liam', status: 'Pending' as const }];
+
+		expect(diffCoauthors(original, next)).toEqual({
+			invitedUserIds: ['3'],
+			removedUserIds: ['1']
+		});
+		expect(diffCoauthors(original, original)).toEqual({ invitedUserIds: [], removedUserIds: [] });
 	});
 });
