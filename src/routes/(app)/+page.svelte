@@ -54,7 +54,7 @@
 	}
 </script>
 
-<svelte:head><title>Home - Musify</title></svelte:head>
+<svelte:head><title>Musify</title></svelte:head>
 
 <div data-page-content class="page-content">
 	<div class="discovery">

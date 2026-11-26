@@ -92,7 +92,9 @@
 </script>
 
 <svelte:head>
-	<title>{currentTrack ? `${currentTrack.title} · Now playing` : 'Now playing'} | Musify</title>
+	<title
+		>{currentTrack ? `${currentTrack.title} · ${currentTrack.artist}` : 'Now playing'} - Musify</title
+	>
 </svelte:head>
 
 <section class="now-playing-screen" aria-label="Now playing">

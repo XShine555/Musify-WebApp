@@ -304,7 +304,11 @@
 	}
 </script>
 
-<svelte:head><title>Search - Musify</title></svelte:head>
+<svelte:head
+	><title
+		>{data.search.query.trim() ? `“${data.search.query.trim()}” - Search` : 'Search'} - Musify</title
+	></svelte:head
+>
 
 <div data-page-content class="search-page" data-category={data.category} bind:this={scrollRegion}>
 	<div class="content" class:empty-results={hasNoResults}>

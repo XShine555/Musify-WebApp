@@ -26,7 +26,13 @@
 	}
 </script>
 
-<svelte:head><title>Created songs - Musify</title></svelte:head>
+<svelte:head
+	><title
+		>{data.createdSongs.creatorName.trim()
+			? `Songs by ${data.createdSongs.creatorName.trim()}`
+			: 'Created songs'} - Musify</title
+	></svelte:head
+>
 
 <div data-page-content class="created-songs">
 	<a
