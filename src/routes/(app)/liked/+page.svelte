@@ -196,7 +196,7 @@
 						placeholder="Search your liked songs…"
 						icon={searchIcon}
 						variant="table"
-						style="--musify-search-field-height: var(--musify-search-field-height-compact); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
+						style="--musify-search-field-height: var(--musify-collection-controls-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
 						inputStyle="--musify-search-field-font-size: var(--musify-font-size-small); --musify-search-field-line-height: var(--musify-line-height-large);"
 						bind:value={query}
 					/>
@@ -286,8 +286,8 @@
 	.desktop-play {
 		display: grid;
 		place-items: center;
-		width: var(--musify-icon-button-size-collection-play);
-		height: var(--musify-icon-button-size-collection-play);
+		width: var(--musify-collection-controls-height);
+		height: var(--musify-collection-controls-height);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);

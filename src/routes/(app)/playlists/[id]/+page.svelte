@@ -485,7 +485,7 @@
 		--musify-playlist-control-height-mobile: 48px;
 		--musify-playlist-controls-padding-bottom-desktop: 6px;
 		--musify-playlist-search-width-desktop: 420px;
-		--musify-playlist-search-height: var(--musify-search-field-height-compact);
+		--musify-playlist-search-height: var(--musify-collection-controls-height);
 		--musify-playlist-search-height-mobile: 48px;
 		--musify-playlist-empty-height-desktop: 569px;
 		--musify-playlist-empty-min-height-mobile: 400px;
@@ -581,9 +581,9 @@
 		box-sizing: border-box;
 		display: grid;
 		place-items: center;
-		flex: 0 0 var(--musify-icon-button-size-collection);
-		width: var(--musify-icon-button-size-collection);
-		height: var(--musify-icon-button-size-collection);
+		flex: 0 0 var(--musify-playlist-search-height);
+		width: var(--musify-playlist-search-height);
+		height: var(--musify-playlist-search-height);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
@@ -591,9 +591,6 @@
 		color: var(--musify-color-icon-secondary);
 	}
 	.control-play {
-		flex-basis: var(--musify-icon-button-size-collection-play);
-		width: var(--musify-icon-button-size-collection-play);
-		height: var(--musify-icon-button-size-collection-play);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 	}

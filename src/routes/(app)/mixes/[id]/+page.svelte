@@ -121,7 +121,7 @@
 		--musify-mix-controls-height-mobile-empty: 64px;
 		--musify-mix-controls-desktop-padding-bottom: 6px;
 		--musify-mix-search-width-desktop: 420px;
-		--musify-mix-search-height: var(--musify-search-field-height-compact);
+		--musify-mix-search-height: var(--musify-collection-controls-height);
 		--musify-mix-search-height-mobile: 48px;
 		--musify-mix-empty-min-height-desktop: 320px;
 		--musify-mix-empty-min-height-mobile: 400px;
@@ -150,9 +150,9 @@
 		box-sizing: border-box;
 		display: grid;
 		place-items: center;
-		flex: 0 0 var(--musify-icon-button-size-collection-play);
-		width: var(--musify-icon-button-size-collection-play);
-		height: var(--musify-icon-button-size-collection-play);
+		flex: 0 0 var(--musify-mix-search-height);
+		width: var(--musify-mix-search-height);
+		height: var(--musify-mix-search-height);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
