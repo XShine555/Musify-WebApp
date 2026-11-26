@@ -17,7 +17,7 @@ export interface CatalogTrack extends PlaybackTrack {
 	durationSeconds: number;
 }
 
-export type CoauthorStatus = components['schemas']['CoauthorStatus'];
+export type CoauthorStatus = Exclude<components['schemas']['CoAuthorStatus'], 'Unknown'>;
 
 export interface TrackCoauthor {
 	userId: string;

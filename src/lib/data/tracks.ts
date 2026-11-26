@@ -29,7 +29,7 @@ export function requireNonnegativeMusicNumber(value: number | string, field: str
 }
 
 export function toCatalogTrack(
-	track: Pick<ApiSchemas['TrackApplicationResponse'], 'id' | 'title' | 'artist' | 'duration'>
+	track: Pick<ApiSchemas['TrackResponse'], 'id' | 'title' | 'artist' | 'duration'>
 ): CatalogTrack {
 	const id = requireMusicText(track.id, 'track ID');
 

@@ -43,7 +43,7 @@ export async function loadDiscoverySearch(api: ApiClient, query: string) {
 		return {
 			tracks: songs.tracks.slice(1, 9),
 			trackCount: Math.max(0, songs.totalItemCount - (topResult ? 1 : 0)),
-			albums: albums.items.map((item) => toAlbumCard(item)),
+			albums: albums.items.map((item) => toAlbumCard(item.album)),
 			albumCount: Number(albums.totalItemCount ?? albums.items.length),
 			playlists: [],
 			playlistCount: 0,

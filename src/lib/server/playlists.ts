@@ -58,8 +58,8 @@ export async function loadPlaylistLibrary(
 		const batch = await Promise.all(
 			playlists.slice(index, index + COUNT_CONCURRENCY).map(async (playlist) => {
 				const page = unwrapApiResponse(
-					await api.GET('/playlists/{id}/tracks', {
-						params: { path: { id: playlist.id }, query: { pageNumber: 1, pageSize: 1 } },
+					await api.GET('/playlists/{playlistId}/tracks', {
+						params: { path: { playlistId: playlist.id }, query: { pageNumber: 1, pageSize: 1 } },
 						cache: 'no-store'
 					})
 				);
@@ -231,8 +231,8 @@ export async function deletePlaylist(
 	}
 
 	await requireOwnedPlaylist(api, userId, playlistId);
-	const result = await api.DELETE('/playlists/{id}', {
-		params: { path: { id: playlistId } },
+	const result = await api.DELETE('/playlists/{playlistId}', {
+		params: { path: { playlistId } },
 		cache: 'no-store',
 		signal
 	});
@@ -241,6 +241,37 @@ export async function deletePlaylist(
 		const status = result.response.status;
 		error(status >= 400 && status <= 599 ? status : 502, 'The playlist could not be deleted.');
 	}
+}
+
+// The API adds one track per request; 409 means the track is already in the playlist.
+export async function addPlaylistTracks(
+	api: ApiClient,
+	playlistId: string,
+	trackIds: readonly string[],
+	signal?: AbortSignal
+) {
+	let addedCount = 0;
+
+	for (const trackId of trackIds) {
+		const result = await api.POST('/playlists/{playlistId}/tracks', {
+			params: { path: { playlistId } },
+			body: { trackId },
+			cache: 'no-store',
+			signal
+		});
+		const status = result.response.status;
+
+		if (status === 201) {
+			addedCount += 1;
+		} else if (status !== 409) {
+			error(
+				status >= 400 && status <= 599 ? status : 502,
+				'The song could not be added to the playlist.'
+			);
+		}
+	}
+
+	return addedCount;
 }
 
 async function requireOwnedPlaylist(api: ApiClient, userId: string, playlistId: string) {
@@ -270,8 +301,8 @@ export async function removePlaylistTrack(
 	}
 
 	await requireOwnedPlaylist(api, userId, playlistId);
-	const result = await api.DELETE('/playlists/{id}/tracks/{trackId}', {
-		params: { path: { id: playlistId, trackId } },
+	const result = await api.DELETE('/playlists/{playlistId}/tracks/{trackId}', {
+		params: { path: { playlistId, trackId } },
 		cache: 'no-store',
 		signal
 	});

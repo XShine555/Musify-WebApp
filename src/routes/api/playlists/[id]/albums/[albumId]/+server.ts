@@ -3,8 +3,9 @@ import type { RequestHandler } from '#route-types/api/playlists/[id]/albums/[alb
 
 import { isUploadIntentId } from '#lib/data/upload';
 import { createApiClient, unwrapApiResponse } from '#lib/server/api';
+import { collectLibraryItems } from '#lib/server/library';
 import { loadUserAlbums } from '#lib/server/albums';
-import { loadOwnedPlaylists } from '#lib/server/playlists';
+import { addPlaylistTracks, loadOwnedPlaylists } from '#lib/server/playlists';
 
 export const POST: RequestHandler = async ({ locals, params, fetch, request, url }) => {
 	if (!locals.user) {
@@ -31,16 +32,26 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 		error(404, 'Playlist or album not found.');
 	}
 
-	const result = unwrapApiResponse(
-		await api.POST('/playlists/{id}/albums/{albumId}', {
-			params: { path: { id: params.id, albumId: params.albumId } },
-			cache: 'no-store'
-		})
+	// The API has no album-to-playlist operation, so the album's tracks are added one by one.
+	const albumTracks = await collectLibraryItems(async (pageNumber) =>
+		unwrapApiResponse(
+			await api.GET('/albums/{albumId}/tracks', {
+				params: { path: { albumId: params.albumId }, query: { pageNumber, pageSize: 100 } },
+				cache: 'no-store',
+				signal: request.signal
+			})
+		)
 	);
-	const addedCount = Number(result.addedCount);
-	if (!Number.isSafeInteger(addedCount) || addedCount < 0) {
-		error(502, 'Musify returned an invalid album playlist result.');
+	if (!albumTracks.every((track) => isUploadIntentId(track?.id))) {
+		error(502, 'Musify returned invalid album tracks.');
 	}
+
+	const addedCount = await addPlaylistTracks(
+		api,
+		params.id,
+		albumTracks.map((track) => track.id),
+		request.signal
+	);
 
 	return json({ addedCount }, { headers: { 'Cache-Control': 'private, no-store' } });
 };

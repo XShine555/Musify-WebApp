@@ -23,8 +23,8 @@ const track = {
 	tags: ['Indie'],
 	audioStatus: 'Completed',
 	isExplicit: false,
-	coauthors: [],
-	coauthorInvites: []
+	coAuthors: [],
+	role: 'Owner'
 };
 
 function client(handler: (request: Request) => Promise<Response> | Response) {
@@ -228,7 +228,7 @@ describe('Discovery and album creation', () => {
 			}
 
 			if (path === '/albums') {
-				return Response.json(page([album]));
+				return Response.json(page([{ album }]));
 			}
 
 			if (path === '/users') {

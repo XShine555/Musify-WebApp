@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 
 	import Button from '#lib/components/ui/Button.svelte';
@@ -29,7 +29,10 @@
 
 	let title = $state(untrack(() => track.title));
 	let genres = $state<Genre[]>(untrack(() => track.genres.filter(isGenre)));
+	// Song lists carry only accepted coauthors; pending invitations are loaded when the dialog opens.
+	let savedCoauthors = $state<TrackCoauthor[]>(untrack(() => [...track.coauthors]));
 	let coauthors = $state<TrackCoauthor[]>(untrack(() => [...track.coauthors]));
+	let isLoadingCoauthors = $state(untrack(() => !isIllustrative));
 	let cover = $state<File | null>(null);
 	let coverPreviewUrl = $state<string | null>(null);
 	let isSaving = $state(false);
@@ -51,7 +54,7 @@
 	}
 
 	async function save() {
-		if (isSaving || isIllustrative || !hasRequiredMetadata) {
+		if (isSaving || isLoadingCoauthors || isIllustrative || !hasRequiredMetadata) {
 			return;
 		}
 
@@ -72,7 +75,7 @@
 			await syncTrackCoauthors({
 				request: fetch,
 				trackId: track.id,
-				changes: diffCoauthors(track.coauthors, coauthors),
+				changes: diffCoauthors(savedCoauthors, coauthors),
 				signal
 			});
 			await invalidate('app:music');
@@ -84,7 +87,36 @@
 		}
 	}
 
+	const coauthorRequest = new AbortController();
+
+	onMount(async () => {
+		if (isIllustrative) {
+			return;
+		}
+
+		try {
+			const response = await fetch(`/api/tracks/${encodeURIComponent(track.id)}/coauthors`, {
+				cache: 'no-store',
+				signal: coauthorRequest.signal
+			});
+			if (!response.ok) {
+				throw new Error(`The coauthors could not be loaded (${response.status}).`);
+			}
+
+			const members = (await response.json()) as TrackCoauthor[];
+			savedCoauthors = members;
+			coauthors = members;
+		} catch (error) {
+			if (!coauthorRequest.signal.aborted) {
+				failure = error instanceof Error ? error.message : 'The coauthors could not be loaded.';
+			}
+		} finally {
+			isLoadingCoauthors = false;
+		}
+	});
+
 	onDestroy(() => {
+		coauthorRequest.abort();
 		if (coverPreviewUrl) {
 			URL.revokeObjectURL(coverPreviewUrl);
 		}
@@ -110,7 +142,7 @@
 		label="Coauthors"
 		{coauthors}
 		{ownerUserId}
-		isDisabled={isSaving}
+		isDisabled={isSaving || isLoadingCoauthors}
 		searchUnavailableReason={isIllustrative ? 'Illustrative songs cannot invite coauthors.' : ''}
 		onChange={(next) => (coauthors = next)}
 	/>

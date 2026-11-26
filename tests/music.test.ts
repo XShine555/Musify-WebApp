@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
 import { loadCreatedSongs, loadUserMusic } from '#lib/server/music';
-import { describeProcessingStatus, toTrackCoauthors } from '#lib/data/music';
+import {
+	describeProcessingStatus,
+	toTrackCoauthorMembers,
+	toTrackCoauthors
+} from '#lib/data/music';
 import { diffCoauthors } from '#lib/tracks/coauthors';
 
 const userId = '9007199254740993';
@@ -15,8 +19,8 @@ const song = {
 	tags: ['Indie'],
 	audioStatus: 'Completed',
 	isExplicit: false,
-	coauthors: [],
-	coauthorInvites: []
+	coAuthors: [],
+	role: 'Owner'
 };
 
 describe('Uploaded and published songs', () => {
@@ -167,36 +171,54 @@ describe('Uploaded and published songs', () => {
 });
 
 describe('Song coauthors', () => {
-	it('keeps invitation statuses and adds accepted coauthors missing from the invitations', () => {
+	it('reads the accepted coauthors of a song list', () => {
+		expect(toTrackCoauthors([{ userId: '1', name: 'Alex' }])).toEqual([
+			{ userId: '1', name: 'Alex', status: 'Accepted' }
+		]);
+	});
+
+	it('keeps the status of every coauthor member', () => {
+		const member = {
+			invitedByUserId: '9',
+			invitedAt: '2026-11-25T10:00:00Z',
+			acceptedAt: null
+		};
+
 		expect(
-			toTrackCoauthors(
-				[
-					{ id: '1', name: 'Alex' },
-					{ id: '3', name: 'Liam' }
-				],
-				[
-					{ userId: '1', name: 'Alex', status: 'Accepted' },
-					{ userId: '2', name: 'Nora', status: 'Pending' }
+			toTrackCoauthorMembers({
+				items: [
+					{ ...member, userId: '1', name: 'Alex', status: 'Accepted' },
+					{ ...member, userId: '2', name: 'Nora', status: 'Pending' }
 				]
-			)
+			})
 		).toEqual([
 			{ userId: '1', name: 'Alex', status: 'Accepted' },
-			{ userId: '2', name: 'Nora', status: 'Pending' },
-			{ userId: '3', name: 'Liam', status: 'Accepted' }
+			{ userId: '2', name: 'Nora', status: 'Pending' }
 		]);
 	});
 
 	it('rejects malformed coauthors instead of hiding them', () => {
-		expect(() => toTrackCoauthors([{ id: '', name: 'Alex' }], [])).toThrow();
+		expect(() => toTrackCoauthors([{ userId: '', name: 'Alex' }])).toThrow();
 		expect(() =>
-			toTrackCoauthors([], [{ userId: '2', name: 'Nora', status: 'Unknown' as 'Pending' }])
+			toTrackCoauthorMembers({
+				items: [
+					{
+						userId: '2',
+						name: 'Nora',
+						status: 'Unknown',
+						invitedByUserId: '9',
+						invitedAt: '2026-11-25T10:00:00Z',
+						acceptedAt: null
+					}
+				]
+			})
 		).toThrow();
 	});
 
 	it('invites only new users and removes only users taken off the list', () => {
 		const original = [
 			{ userId: '1', name: 'Alex', status: 'Accepted' as const },
-			{ userId: '2', name: 'Nora', status: 'Rejected' as const }
+			{ userId: '2', name: 'Nora', status: 'Pending' as const }
 		];
 		const next = [original[1], { userId: '3', name: 'Liam', status: 'Pending' as const }];
 

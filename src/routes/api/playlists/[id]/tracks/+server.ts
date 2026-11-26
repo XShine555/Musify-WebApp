@@ -4,7 +4,7 @@ import type { RequestHandler } from '#route-types/api/playlists/[id]/tracks';
 import { isUploadIntentId } from '#lib/data/upload';
 import { createApiClient } from '#lib/server/api';
 import { loadPlaylistTracks } from '#lib/server/library';
-import { loadOwnedPlaylists } from '#lib/server/playlists';
+import { addPlaylistTracks, loadOwnedPlaylists } from '#lib/server/playlists';
 
 export const GET: RequestHandler = async ({ locals, params, fetch, request }) => {
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
@@ -50,18 +50,7 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 		error(404, 'Playlist not found.');
 	}
 
-	const result = await api.POST('/playlists/{id}/tracks', {
-		params: { path: { id: params.id } },
-		body: { trackIds: body.trackIds },
-		cache: 'no-store'
-	});
-	if (result.response.status !== 204) {
-		const status = result.response.status;
-		error(
-			status >= 400 && status <= 599 ? status : 502,
-			'The song could not be added to the playlist.'
-		);
-	}
+	await addPlaylistTracks(api, params.id, body.trackIds);
 
 	return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
 };

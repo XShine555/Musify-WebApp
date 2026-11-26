@@ -6,7 +6,7 @@ import { collectLibraryItems } from '#lib/server/library';
 import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
 
 type ApiClient = ReturnType<typeof createTypedApiClient>;
-type TrackPage = components['schemas']['PaginatedResponseOfUserTrackApplicationResponse'];
+type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
 
 export async function loadUserMusic(api: ApiClient, userId: string) {
 	const tracks = await collectLibraryItems(async (pageNumber): Promise<TrackPage> =>

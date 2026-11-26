@@ -2,9 +2,10 @@ import type { components } from '#lib/api/schema';
 import type { CoauthorStatus, ManagedTrack, TrackCoauthor } from '#lib/types/music';
 import { toCatalogTrack } from '#lib/data/tracks';
 
-type UserTrackResponse = components['schemas']['UserTrackApplicationResponse'];
+type TrackResponse = components['schemas']['TrackResponse'];
+type CoauthorMembersResponse = components['schemas']['CoAuthorMembersResponse'];
 
-const COAUTHOR_STATUSES: readonly CoauthorStatus[] = ['Pending', 'Accepted', 'Rejected'];
+const COAUTHOR_STATUSES: readonly CoauthorStatus[] = ['Pending', 'Accepted'];
 
 function isNonEmptyString(value: unknown): value is string {
 	return typeof value === 'string' && value.trim().length > 0;
@@ -14,41 +15,40 @@ function isCoauthorStatus(value: unknown): value is CoauthorStatus {
 	return COAUTHOR_STATUSES.some((status) => status === value);
 }
 
-// Invitations carry every status; accepted coauthors missing from them are added as accepted.
-export function toTrackCoauthors(
-	coauthors: UserTrackResponse['coauthors'],
-	invites: UserTrackResponse['coauthorInvites']
-): TrackCoauthor[] {
-	if (!Array.isArray(coauthors) || !Array.isArray(invites)) {
+// Track lists carry only accepted coauthors; pending invitations come from the members endpoint.
+export function toTrackCoauthors(coauthors: TrackResponse['coAuthors']): TrackCoauthor[] {
+	if (!Array.isArray(coauthors)) {
 		throw new Error('Musify returned invalid song coauthors.');
 	}
 
-	const result: TrackCoauthor[] = invites.map((invite) => {
+	return coauthors.map((coauthor) => {
+		if (!isNonEmptyString(coauthor?.userId) || !isNonEmptyString(coauthor.name)) {
+			throw new Error('Musify returned an invalid coauthor.');
+		}
+
+		return { userId: coauthor.userId, name: coauthor.name, status: 'Accepted' };
+	});
+}
+
+export function toTrackCoauthorMembers(response: CoauthorMembersResponse): TrackCoauthor[] {
+	if (!Array.isArray(response?.items)) {
+		throw new Error('Musify returned invalid song coauthors.');
+	}
+
+	return response.items.map((member) => {
 		if (
-			!isNonEmptyString(invite?.userId) ||
-			!isNonEmptyString(invite.name) ||
-			!isCoauthorStatus(invite.status)
+			!isNonEmptyString(member?.userId) ||
+			!isNonEmptyString(member.name) ||
+			!isCoauthorStatus(member.status)
 		) {
 			throw new Error('Musify returned an invalid coauthor invitation.');
 		}
 
-		return { userId: invite.userId, name: invite.name, status: invite.status };
+		return { userId: member.userId, name: member.name, status: member.status };
 	});
-
-	for (const coauthor of coauthors) {
-		if (!isNonEmptyString(coauthor?.id) || !isNonEmptyString(coauthor.name)) {
-			throw new Error('Musify returned an invalid coauthor.');
-		}
-
-		if (!result.some((item) => item.userId === coauthor.id)) {
-			result.push({ userId: coauthor.id, name: coauthor.name, status: 'Accepted' });
-		}
-	}
-
-	return result;
 }
 
-export function toManagedTrack(track: UserTrackResponse): ManagedTrack {
+export function toManagedTrack(track: TrackResponse): ManagedTrack {
 	if (
 		!['Pending', 'Processing', 'Completed', 'Failed'].includes(track.audioStatus) ||
 		!Array.isArray(track.tags) ||
@@ -68,7 +68,7 @@ export function toManagedTrack(track: UserTrackResponse): ManagedTrack {
 		audioStatus: track.audioStatus,
 		genres: [...track.tags],
 		isExplicit: track.isExplicit,
-		coauthors: toTrackCoauthors(track.coauthors, track.coauthorInvites),
+		coauthors: toTrackCoauthors(track.coAuthors),
 		createdAt
 	};
 }

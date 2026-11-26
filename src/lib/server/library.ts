@@ -6,7 +6,7 @@ import type { createTypedApiClient } from '#lib/server/api-client';
 import { unwrapApiResponse } from '#lib/server/api-client';
 
 type ApiClient = ReturnType<typeof createTypedApiClient>;
-type TrackPage = components['schemas']['PaginatedResponseOfTrackApplicationResponse'];
+type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
 const PAGE_SIZE = 100;
 const MAX_PAGE_COUNT = 1000;
 
@@ -76,8 +76,8 @@ export async function loadLikedTrackIds(api: ApiClient, signal?: AbortSignal) {
 export async function loadPlaylistTracks(api: ApiClient, playlistId: string, signal?: AbortSignal) {
 	const tracks = await collectLibraryItems(async (pageNumber): Promise<TrackPage> =>
 		unwrapApiResponse(
-			await api.GET('/playlists/{id}/tracks', {
-				params: { path: { id: playlistId }, query: { pageNumber, pageSize: PAGE_SIZE } },
+			await api.GET('/playlists/{playlistId}/tracks', {
+				params: { path: { playlistId }, query: { pageNumber, pageSize: PAGE_SIZE } },
 				cache: 'no-store',
 				signal
 			})

@@ -36,7 +36,7 @@ export function createMusicLayoutFixture(): ManagedTrack[] {
 			{ userId: 'sample-coauthor-0', name: 'Alex Rivera', status: 'Accepted' },
 			{ userId: 'sample-coauthor-1', name: 'Nora Vega', status: 'Pending' }
 		],
-		[{ userId: 'sample-coauthor-2', name: 'Liam Park', status: 'Rejected' }]
+		[{ userId: 'sample-coauthor-2', name: 'Liam Park', status: 'Pending' }]
 	];
 
 	return createFavoritesLayoutFixture().map((track, index) => ({

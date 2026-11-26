@@ -9,6 +9,7 @@ import {
 	parseGenreOptions,
 	validateUploadMetadata
 } from '#lib/data/upload';
+import { toTrackCoauthorMembers } from '#lib/data/music';
 import { unwrapApiResponse } from '#lib/server/api';
 import { getApiBaseUrl } from '#lib/server/config';
 
@@ -210,6 +211,26 @@ function isUserId(value: unknown): value is string {
 	return typeof value === 'string' && USER_ID_PATTERN.test(value);
 }
 
+export async function loadTrackCoauthors(api: ApiClient, trackId: string) {
+	if (!isUploadIntentId(trackId)) {
+		error(400, 'Invalid song ID.');
+	}
+
+	const response = unwrapApiResponse(
+		await api.GET('/tracks/{trackId}/co-authors', {
+			params: { path: { trackId } },
+			cache: 'no-store'
+		})
+	);
+
+	try {
+		return toTrackCoauthorMembers(response);
+	} catch {
+		error(502, 'Musify returned invalid song coauthors.');
+	}
+}
+
+// The API invites one user per request.
 export async function inviteTrackCoauthors(api: ApiClient, trackId: string, value: unknown) {
 	if (!isUploadIntentId(trackId)) {
 		error(400, 'Invalid song ID.');
@@ -226,13 +247,20 @@ export async function inviteTrackCoauthors(api: ApiClient, trackId: string, valu
 		error(400, 'Invalid coauthors.');
 	}
 
-	return unwrapApiResponse(
-		await api.POST('/tracks/{id}/coauthors', {
-			params: { path: { id: trackId } },
-			body: { userIds: request.userIds },
+	for (const userId of request.userIds) {
+		const result = await api.POST('/tracks/{trackId}/co-authors', {
+			params: { path: { trackId } },
+			body: { userId },
 			cache: 'no-store'
-		})
-	);
+		});
+
+		if (result.response.status !== 201) {
+			const status = result.response.status;
+			error(status >= 400 && status <= 599 ? status : 502, 'The coauthors could not be invited.');
+		}
+	}
+
+	return loadTrackCoauthors(api, trackId);
 }
 
 export async function removeTrackCoauthor(api: ApiClient, trackId: string, userId: string) {
@@ -240,8 +268,8 @@ export async function removeTrackCoauthor(api: ApiClient, trackId: string, userI
 		error(400, 'Invalid coauthor.');
 	}
 
-	const result = await api.DELETE('/tracks/{id}/coauthors/{userId}', {
-		params: { path: { id: trackId, userId } },
+	const result = await api.DELETE('/tracks/{trackId}/co-authors/{userId}', {
+		params: { path: { trackId, userId } },
 		cache: 'no-store'
 	});
 

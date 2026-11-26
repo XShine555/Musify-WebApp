@@ -14,8 +14,8 @@ export const DELETE: RequestHandler = async ({ locals, request, url, fetch, para
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const result = await api.DELETE('/tracks/{id}', {
-		params: { path: { id: params.id } },
+	const result = await api.DELETE('/tracks/{trackId}', {
+		params: { path: { trackId: params.id } },
 		cache: 'no-store',
 		signal: request.signal
 	});

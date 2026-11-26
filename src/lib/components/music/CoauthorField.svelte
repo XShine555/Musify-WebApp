@@ -20,8 +20,7 @@
 	const MAX_RESULTS = 5;
 	const STATUS_LABELS: Record<CoauthorStatus, string> = {
 		Accepted: '',
-		Pending: 'Pending',
-		Rejected: 'Declined'
+		Pending: 'Pending'
 	};
 
 	let {
@@ -226,11 +225,6 @@
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
-	}
-
-	.chip[data-status='Rejected'] .name {
-		color: var(--musify-color-text-secondary);
-		text-decoration: line-through;
 	}
 
 	.status {

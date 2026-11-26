@@ -13,7 +13,7 @@ const MAX_API_PAGE_NUMBER = 2147483647;
 type ApiSchemas = components['schemas'];
 
 type TrackSearchItem = {
-	track: Pick<ApiSchemas['TrackApplicationResponse'], 'id' | 'title' | 'artist' | 'duration'> & {
+	track: Pick<ApiSchemas['TrackResponse'], 'id' | 'title' | 'artist' | 'duration'> & {
 		audioStatus?: string;
 	};
 };

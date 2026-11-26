@@ -135,9 +135,8 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	const failedTrackIds: string[] = [];
 	for (const trackId of request.trackIds) {
 		try {
-			const result = await api.POST('/albums/{id}/tracks', {
-				params: { path: { id: response.id } },
-				body: { trackIds: [trackId] },
+			const result = await api.POST('/albums/{albumId}/tracks/{trackId}', {
+				params: { path: { albumId: response.id, trackId } },
 				cache: 'no-store'
 			});
 			if (!result.response.ok) {

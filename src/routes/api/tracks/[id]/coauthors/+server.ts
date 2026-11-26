@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from '#route-types/api/tracks/[id]/coauthors';
 
-import { createTrackApiClient, inviteTrackCoauthors } from '#lib/server/tracks';
+import { createTrackApiClient, inviteTrackCoauthors, loadTrackCoauthors } from '#lib/server/tracks';
 
 async function readJsonBody(request: Request) {
 	try {
@@ -10,6 +10,18 @@ async function readJsonBody(request: Request) {
 		error(400, 'Invalid coauthors.');
 	}
 }
+
+export const GET: RequestHandler = async ({ locals, fetch, params }) => {
+	if (!locals.user) {
+		error(401, 'Sign in to see coauthors.');
+	}
+
+	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
+
+	return json(await loadTrackCoauthors(api, params.id), {
+		headers: { 'Cache-Control': 'private, no-store' }
+	});
+};
 
 export const POST: RequestHandler = async ({ locals, request, url, fetch, params }) => {
 	if (!locals.user) {

@@ -11,7 +11,7 @@ export type AlbumCard = {
 };
 
 export function toAlbumCard(
-	album: components['schemas']['AlbumApplicationResponse'],
+	album: components['schemas']['AlbumResponse'],
 	ownerName = ''
 ): AlbumCard {
 	if (
