@@ -16,6 +16,7 @@
 
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
+	import { formatTrackDuration } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 
 	import type { ManagedTrack } from '#lib/types/music';
@@ -104,7 +105,7 @@
 				</p>
 				{#if hasTracks}
 					<h1 class="mobile-heading">Uploaded songs</h1>
-					<p class="mobile-heading">Tap a song to edit it.</p>
+					<p class="mobile-heading">Manage, edit, and track your songs in one place.</p>
 				{:else}
 					<h1 class="mobile-heading">Music</h1>
 					<p class="mobile-heading">Manage your songs and their details.</p>
@@ -165,7 +166,11 @@
 							<span class="mobile-cover"
 								><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
 							>
-							<span class="mobile-title">{track.title}</span>
+							<span class="mobile-details">
+								<span class="mobile-title">{track.title}</span>
+								<span class="mobile-artist">{track.artist}</span>
+							</span>
+							<span class="mobile-duration">{formatTrackDuration(track.durationSeconds)}</span>
 						</div>
 					{/each}
 				</div>
@@ -215,7 +220,8 @@
 		--musify-music-empty-area-padding-block-start-desktop: 230.5px;
 		--musify-music-compact-edit-button-size: 36px;
 		--musify-music-compact-edit-icon-size: 18px;
-		--musify-music-compact-cover-size: 32px;
+		--musify-music-compact-cover-size: 48px;
+		--musify-music-compact-row-height: 72px;
 		--musify-music-compact-upload-target-size: 56px;
 		--musify-music-empty-library-min-height-compact: 504px;
 		--musify-music-empty-state-height-compact: 288px;
@@ -391,13 +397,16 @@
 			gap: var(--musify-spacing-extra-small);
 		}
 		.mobile-song-row {
+			box-sizing: border-box;
 			display: flex;
 			align-items: center;
-			gap: var(--musify-spacing-extra-small);
+			gap: var(--musify-spacing-small);
 			min-width: 0;
-			padding: var(--musify-spacing-extra-small);
+			height: var(--musify-music-compact-row-height);
+			padding: var(--musify-spacing-small) var(--musify-spacing-medium) var(--musify-spacing-small)
+				var(--musify-spacing-small);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-section-background, var(--musify-color-bg-surface));
+			background: var(--musify-color-bg-raised);
 		}
 		.mobile-song-row {
 			cursor: pointer;
@@ -410,10 +419,33 @@
 			border-radius: var(--musify-radius-small);
 			background: var(--musify-color-bg-image-placeholder);
 		}
-		.mobile-title {
+		.mobile-details {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			gap: var(--musify-spacing-minimal);
+			min-width: 0;
+		}
+		.mobile-title,
+		.mobile-artist {
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+		.mobile-title {
+			font-size: var(--musify-font-size-small);
+			font-weight: var(--musify-font-weight-medium);
+			line-height: var(--musify-line-height-large);
+		}
+		.mobile-artist,
+		.mobile-duration {
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-extra-small);
+			line-height: var(--musify-line-height-heading-small);
+		}
+		.mobile-duration {
+			flex: none;
+			font-size: var(--musify-font-size-small);
 		}
 		.mobile-upload {
 			position: sticky;

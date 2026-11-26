@@ -99,6 +99,9 @@
 			--musify-song-results-row-height-default: 72px;
 			--musify-song-results-cover-size-default: 48px;
 		}
+		button {
+			background: var(--musify-card-background, var(--musify-color-bg-raised));
+		}
 		button[data-compact-hidden='true'] {
 			display: none;
 		}

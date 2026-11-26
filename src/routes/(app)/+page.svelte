@@ -186,13 +186,5 @@
 			padding: var(--musify-home-page-padding-block-start-compact)
 				var(--musify-home-page-padding-inline-compact) 0;
 		}
-
-		.hero-section {
-			display: none;
-		}
-
-		.hero-section.empty {
-			display: block;
-		}
 	}
 </style>

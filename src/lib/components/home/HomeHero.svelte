@@ -30,7 +30,7 @@
 			{#if anonymousPreview}
 				Explora música nueva y encuentra algo que te encante.
 			{:else}
-				Songs to keep you company from your first coffee<br />to the city's last light.
+				Songs to keep you company from your first coffee <br />to the city's last light.
 			{/if}
 		</p>
 
@@ -46,7 +46,7 @@
 		{/if}
 	</div>
 
-	<dl class="statistics">
+	<dl class="statistics" class:compact-hidden={!showActions}>
 		<div>
 			<dt>New songs this week</dt>
 			<dd>{stats.newSongs}</dd>
@@ -69,6 +69,9 @@
 		--musify-home-hero-description-max-width: 455px;
 		--musify-home-hero-statistics-basis: 320px;
 		--musify-home-hero-statistic-row-height: 48px;
+		--musify-home-hero-compact-title-font-size: 30px;
+		--musify-home-hero-compact-title-line-height: 36px;
+		--musify-home-hero-divider-width: 1px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
@@ -167,7 +170,34 @@
 	}
 
 	@container application (max-width: 600px) {
+		.hero {
+			flex-direction: column;
+			align-items: stretch;
+			gap: var(--musify-spacing-medium);
+			padding: var(--musify-spacing-large);
+		}
+
+		h2 {
+			font-size: var(--musify-home-hero-compact-title-font-size);
+			line-height: var(--musify-home-hero-compact-title-line-height);
+		}
+
+		.description br {
+			display: none;
+		}
+
+		.actions {
+			padding-top: 0;
+		}
+
 		.statistics {
+			flex-basis: auto;
+			gap: 0;
+			padding-top: var(--musify-spacing-medium);
+			border-top: var(--musify-home-hero-divider-width) solid var(--musify-color-border-subtle);
+		}
+
+		.statistics.compact-hidden {
 			display: none;
 		}
 	}

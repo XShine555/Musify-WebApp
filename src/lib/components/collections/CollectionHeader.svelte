@@ -187,15 +187,12 @@
 			font-size: var(--musify-font-size-small);
 			line-height: var(--musify-line-height-large);
 		}
-		.metadata span:nth-child(2) {
-			display: none;
-		}
 		.metadata span + span {
 			padding-left: 0;
 			border: 0;
 		}
-		.metadata span:last-child::before {
-			content: ' · ';
+		.metadata span + span::before {
+			content: '\00a0·\00a0';
 		}
 	}
 </style>

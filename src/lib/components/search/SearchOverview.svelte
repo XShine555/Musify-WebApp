@@ -295,6 +295,10 @@
 		}
 		.top-result {
 			justify-content: space-between;
+			background: var(--musify-card-background, var(--musify-color-bg-raised));
+		}
+		.top-result:focus-within {
+			background: var(--musify-color-bg-hover);
 		}
 		.top-details {
 			justify-content: center;

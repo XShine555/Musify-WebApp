@@ -30,7 +30,10 @@
 		{#each visibleTracks as track (track.id)}
 			<label class="mobile-track">
 				<span class="mobile-track-cover"></span>
-				<span class="mobile-track-title">{track.title}</span>
+				<span class="mobile-track-details">
+					<span class="mobile-track-title">{track.title}</span>
+					<span class="mobile-track-artist">{track.artist}</span>
+				</span>
 				<input
 					type="checkbox"
 					checked={selectedIds.includes(track.id)}
@@ -92,31 +95,42 @@
 		padding: var(--musify-spacing-extra-small) 0;
 	}
 	.mobile-track {
-		--musify-album-selection-row-min-height: 56px;
+		--musify-album-selection-row-min-height: 72px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		min-height: var(--musify-album-selection-row-min-height);
-		padding: var(--musify-spacing-extra-small);
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
+		padding: var(--musify-spacing-small) var(--musify-spacing-medium) var(--musify-spacing-small)
+			var(--musify-spacing-small);
+		border-radius: var(--musify-radius-medium);
+		background: var(--musify-color-bg-raised);
 	}
 	.mobile-track-cover {
-		--musify-album-selection-cover-size: 40px;
+		--musify-album-selection-cover-size: 48px;
 		flex: 0 0 var(--musify-album-selection-cover-size);
 		height: var(--musify-album-selection-cover-size);
 		overflow: hidden;
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
 	}
-	.mobile-track-title {
+	.mobile-track-details {
+		display: flex;
 		flex: 1;
+		flex-direction: column;
+		gap: var(--musify-spacing-minimal);
 		min-width: 0;
+	}
+	.mobile-track-title,
+	.mobile-track-artist {
 		overflow: hidden;
 		font-size: var(--musify-font-size-small);
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.mobile-track-artist {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-extra-small);
 	}
 	.mobile-track input {
 		--musify-album-selection-checkbox-size: 20px;

@@ -84,8 +84,9 @@
 			/>
 		{/if}
 		<div class="mobile-items">
-			{#each orderedTracks as { track, index } (track.id)}
+			{#each orderedTracks as { track, index }, rowIndex (track.id)}
 				<button
+					class:active={track.id === activeTrackId}
 					type="button"
 					data-context-menu-kind="track"
 					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
@@ -105,7 +106,9 @@
 						}
 					}}
 				>
+					<span class="mobile-number">{rowIndex + 1}</span>
 					<TrackIdentity {track} density="compact" {coverSize} />
+					<span class="mobile-duration">{formatTrackDuration(track.durationSeconds)}</span>
 				</button>
 			{/each}
 		</div>
@@ -230,39 +233,59 @@
 			flex-direction: column;
 			gap: var(--musify-spacing-small);
 		}
+		.collection-table[data-presentation] {
+			overflow: visible;
+			border-radius: 0;
+			background: transparent;
+		}
 		.mobile-items {
-			overflow: hidden;
-			border-radius: var(--musify-radius-large);
-			background: var(--musify-section-background, var(--musify-color-bg-surface));
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-extra-small);
 		}
 		.mobile-items button {
 			box-sizing: border-box;
 			display: flex;
 			align-items: center;
-			gap: var(--musify-spacing-medium);
+			gap: var(--musify-spacing-small);
 			width: 100%;
-			height: var(--musify-song-table-mobile-favorite-row-height);
-			padding: var(--musify-spacing-small) var(--musify-spacing-medium);
+			min-width: 0;
+			height: var(--musify-song-table-mobile-row-height);
+			padding: 0 var(--musify-spacing-medium) 0 var(--musify-spacing-extra-small);
 			border: 0;
-			background: transparent;
+			border-radius: var(--musify-radius-medium);
+			background: var(--musify-color-bg-raised);
 			color: var(--musify-color-text-primary);
 			font: inherit;
 			text-align: left;
+			cursor: pointer;
 		}
-		.collection-table:not([data-presentation='favorites']) .mobile-items {
-			padding-bottom: var(--musify-spacing-medium);
+		.mobile-items button:hover,
+		.mobile-items button.active {
+			background: var(--musify-color-bg-hover);
 		}
-		.collection-table[data-presentation='playlist'] .mobile-items button,
-		.collection-table[data-presentation='mix'] .mobile-items button {
-			height: var(--musify-song-table-mobile-collection-row-height);
+		.mobile-items button > :global(*:nth-child(2)) {
+			flex: 1;
+			min-width: 0;
+		}
+		.mobile-number {
+			flex: 0 0 var(--musify-song-table-mobile-number-width);
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-small);
+			text-align: center;
+		}
+		.mobile-duration {
+			flex: none;
+			color: var(--musify-color-text-secondary);
+			font-size: var(--musify-font-size-small);
 		}
 	}
 	.collection-table {
 		--musify-song-table-toolbar-min-height: 72px;
 		--musify-song-table-header-height: 40px;
 		--musify-song-table-row-height: 72px;
-		--musify-song-table-mobile-favorite-row-height: 80px;
-		--musify-song-table-mobile-collection-row-height: 72px;
+		--musify-song-table-mobile-row-height: 72px;
+		--musify-song-table-mobile-number-width: 28px;
 		--musify-song-table-remove-button-size: 32px;
 		--musify-song-table-remove-icon-size: 16px;
 		--musify-song-table-divider-width: 1px;

@@ -154,14 +154,12 @@
 		--musify-profile-page-padding-inline-desktop: 38px;
 		--musify-profile-page-padding-block-end-desktop: 24px;
 		--musify-profile-header-min-height-desktop: 196px;
-		--musify-profile-header-min-height-compact: 112px;
 		--musify-profile-identity-row-min-height-compact: 80px;
-		--musify-profile-visitor-header-height-compact: 176px;
 		--musify-profile-empty-copy-max-width: 294px;
 		--musify-profile-empty-copy-max-width-desktop: 448px;
 		--musify-profile-follow-button-height-compact: 48px;
 		--musify-profile-avatar-size-desktop: 148px;
-		--musify-profile-avatar-size-compact: 64px;
+		--musify-profile-avatar-size-compact: 96px;
 		--musify-profile-heading-line-height-desktop: 52px;
 		--musify-profile-empty-height-desktop: 637px;
 		--musify-profile-empty-height-compact: 388px;
@@ -359,9 +357,11 @@
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 		}
 		.profile-header {
-			min-height: var(--musify-profile-header-min-height-compact);
-			padding: var(--musify-spacing-medium);
+			min-height: 0;
+			padding: 0;
 			gap: var(--musify-spacing-medium);
+			background: transparent;
+			border-radius: 0;
 		}
 		.identity-row {
 			display: flex;
@@ -395,8 +395,8 @@
 		.profile-header.visitor-header {
 			flex-direction: column;
 			align-items: stretch;
-			min-height: var(--musify-profile-visitor-header-height-compact);
-			height: var(--musify-profile-visitor-header-height-compact);
+			min-height: 0;
+			height: auto;
 			gap: var(--musify-spacing-medium);
 		}
 		.profile-header.visitor-header form {

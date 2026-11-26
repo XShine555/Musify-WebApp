@@ -98,11 +98,8 @@
 		.created-songs {
 			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 			--musify-song-results-gap: var(--musify-spacing-extra-small);
-			--musify-song-results-row-height: 56px;
 			--musify-song-results-padding-block: var(--musify-spacing-small);
-			--musify-song-results-padding-inline: var(--musify-spacing-extra-small);
-			--musify-song-results-cover-size: 32px;
-			--musify-song-results-fifth-item-margin-top: var(--musify-spacing-extra-small);
+			--musify-song-results-padding-inline: var(--musify-spacing-small);
 		}
 	}
 </style>
