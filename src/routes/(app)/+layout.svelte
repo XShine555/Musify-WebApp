@@ -29,6 +29,7 @@
 		PlaylistMutationCoordinator,
 		createPlaylistMutationState
 	} from '#lib/playlists/mutations.svelte.ts';
+	import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
 	import { PLAYBACK_CONTEXT, PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveAppRouteMetadata, resolveProfilePresentation } from '#lib/layout/navigation.ts';
 	import { themeHref } from '#lib/theme/navigation';
@@ -81,6 +82,9 @@
 					0,
 					initialPlayback.positionSeconds
 				);
+				if (playback.controller instanceof PreviewPlaybackController) {
+					playback.controller.prepareDevices(initialPlayback.devices, initialPlayback.thisDeviceId);
+				}
 			}
 
 			return cleanup;
@@ -692,7 +696,6 @@
 			devices={snapshot?.devices ?? []}
 			activeDeviceId={snapshot?.activeDeviceId ?? null}
 			thisDeviceId={snapshot?.thisDeviceId ?? null}
-			deviceSelectionUnavailable={data.isIllustrative}
 			nowPlayingHref={themeHref('/now-playing', theme)}
 			actions={{
 				onPlay: togglePlayback,
@@ -706,9 +709,7 @@
 					}
 				},
 				onTransfer: (deviceId) => {
-					if (!data.isIllustrative) {
-						void playback.controller?.transferPlayback(deviceId);
-					}
+					void playback.controller?.transferPlayback(deviceId);
 				},
 				onQueue: () => {
 					playback.isQueueOpen = !playback.isQueueOpen;

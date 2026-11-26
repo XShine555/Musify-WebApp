@@ -52,7 +52,6 @@
 		devices?: readonly PlaybackDevice[];
 		activeDeviceId?: string | null;
 		thisDeviceId?: string | null;
-		deviceSelectionUnavailable?: boolean;
 		nowPlayingHref?: string;
 	};
 
@@ -76,7 +75,6 @@
 		devices = [],
 		activeDeviceId = null,
 		thisDeviceId = null,
-		deviceSelectionUnavailable = false,
 		nowPlayingHref = '/now-playing'
 	}: Props = $props();
 
@@ -212,7 +210,7 @@
 					{devices}
 					{activeDeviceId}
 					{thisDeviceId}
-					disabled={deviceSelectionUnavailable || queueUnavailable}
+					disabled={queueUnavailable}
 					onTransfer={actions.onTransfer}
 				/>
 			{/if}

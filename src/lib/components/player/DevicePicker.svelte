@@ -246,7 +246,6 @@
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-dropdown);
 		color: var(--musify-color-text-primary);
-		box-shadow: var(--musify-elevation-floating);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);

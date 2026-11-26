@@ -1,4 +1,4 @@
-import type { CatalogTrack } from '#lib/types/music';
+import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
 
 export const layoutUser = { sub: 'layout-sample', name: 'ZITADEL Admin', email: '', picture: '' };
 
@@ -35,6 +35,12 @@ export function createHomeLayoutFixture() {
 		artist: 'ZITADEL Admin',
 		durationSeconds: 166
 	};
+	const thisDeviceId = 'demo-web';
+	const devices: PlaybackDevice[] = [
+		{ id: thisDeviceId, name: 'Chrome on Windows', type: 'Web', isActive: true },
+		{ id: 'demo-desktop', name: 'Studio PC', type: 'Desktop', isActive: false },
+		{ id: 'demo-mobile', name: 'Pixel 8', type: 'Mobile', isActive: false }
+	];
 
 	return {
 		stats: { newSongs: '24', listeningTime: '8h 35m', streak: '7 days' },
@@ -50,7 +56,13 @@ export function createHomeLayoutFixture() {
 			metadata: '7 songs · 27 minutes',
 			mostPlayedTracks: tracks.slice(0, 5)
 		},
-		initialPlayback: { tracks: [initialTrack], positionSeconds: 19, volume: 0.67 }
+		initialPlayback: {
+			tracks: [initialTrack],
+			positionSeconds: 19,
+			volume: 0.67,
+			devices,
+			thisDeviceId
+		}
 	};
 }
 
