@@ -6,6 +6,16 @@ export type ProfilePresentation = {
 	initials: string;
 };
 
+const SIGNED_OUT_GREETING = 'Te damos la bienvenida a Musify';
+
+function resolveGreeting(profileName: string, isAuthenticated: boolean): string {
+	if (!isAuthenticated) {
+		return SIGNED_OUT_GREETING;
+	}
+
+	return profileName ? `Hello, ${profileName}` : '';
+}
+
 export function resolveProfilePresentation(
 	user: { name: string; email: string } | null,
 	isAuthenticated: boolean
@@ -24,7 +34,7 @@ export function resolveProfilePresentation(
 
 	return {
 		displayName,
-		greeting: isAuthenticated && profileName ? `Hello, ${profileName}` : '',
+		greeting: resolveGreeting(profileName, isAuthenticated),
 		initials
 	};
 }
