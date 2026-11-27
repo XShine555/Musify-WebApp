@@ -15,6 +15,7 @@
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { formatSongCount, isAdminAlbum, toAdminCoverSrc } from '#lib/data/admin';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import type { AdminAlbum } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
@@ -165,7 +166,7 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url}
+			src={coverPreview.url ?? coverSrcAtSize(describeCover(editedAlbum.id), 'medium')}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>

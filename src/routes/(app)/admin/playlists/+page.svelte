@@ -22,6 +22,7 @@
 		isAdminPlaylist,
 		toAdminCoverSrc
 	} from '#lib/data/admin';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import type { AdminPlaylist, AdminUserOption } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
@@ -183,7 +184,7 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url}
+			src={coverPreview.url ?? coverSrcAtSize(describeCover(editedPlaylist.id), 'medium')}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>

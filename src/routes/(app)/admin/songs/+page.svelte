@@ -28,6 +28,7 @@
 		toAdminCoverSrc,
 		toAdminPlaybackTrack
 	} from '#lib/data/admin';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
 	import { GENRES } from '#lib/data/upload';
@@ -255,7 +256,7 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url}
+			src={coverPreview.url ?? coverSrcAtSize(describeCover(editedSong.id), 'medium')}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
