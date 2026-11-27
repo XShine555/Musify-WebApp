@@ -89,6 +89,22 @@ export class InfinitePages<Item> {
 
 		return this.loadMore();
 	}
+
+	/** Shows a changed item in place of the one with the same key. */
+	replaceItem(changed: Item): void {
+		const key = this.#options.readKey(changed);
+
+		this.items = this.items.map((item) => (this.#options.readKey(item) === key ? changed : item));
+	}
+
+	removeItem(key: string): void {
+		const remaining = this.items.filter((item) => this.#options.readKey(item) !== key);
+
+		if (remaining.length < this.items.length) {
+			this.items = remaining;
+			this.totalItemCount = Math.max(0, this.totalItemCount - 1);
+		}
+	}
 }
 
 function hasPageAfter(page: ItemPage<unknown>): boolean {

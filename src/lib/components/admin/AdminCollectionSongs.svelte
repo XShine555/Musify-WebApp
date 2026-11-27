@@ -18,13 +18,15 @@
 
 	type Props = {
 		collection: { kind: AdminCollectionKind; id: string };
+		/** Ids of the songs in their order, or `null` while they load or after they failed. */
+		trackIds?: string[] | null;
 	};
 
 	type LoadState = 'loading' | 'ready' | 'failed';
 
 	const SEARCH_DELAY_MS = 300;
 
-	let { collection }: Props = $props();
+	let { collection, trackIds = $bindable(null) }: Props = $props();
 
 	const headingId = $props.id();
 	let songs = $state<AdminCollectionSong[]>([]);
@@ -44,10 +46,11 @@
 		const request = new AbortController();
 
 		songsState = 'loading';
+		trackIds = null;
 		void fetchAdminCollectionSongs(collection, request.signal).then(
 			(loaded) => {
-				songs = loaded;
 				songsState = 'ready';
+				showSongs(loaded);
 			},
 			() => {
 				if (!request.signal.aborted) {
@@ -108,16 +111,21 @@
 		}
 	}
 
+	function showSongs(changed: AdminCollectionSong[]) {
+		songs = changed;
+		trackIds = changed.map((song) => song.id);
+	}
+
 	function addSong(songId: string) {
 		const song = addableSongs.find((candidate) => candidate.id === songId);
 
-		if (song) {
-			songs = [...songs, song];
+		if (song && songsState === 'ready') {
+			showSongs([...songs, song]);
 		}
 	}
 
 	function removeSong(songId: string) {
-		songs = songs.filter((song) => song.id !== songId);
+		showSongs(songs.filter((song) => song.id !== songId));
 	}
 </script>
 

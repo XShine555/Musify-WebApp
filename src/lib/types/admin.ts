@@ -43,6 +43,8 @@ export type AdminAlbum = {
 	owner: string;
 	contributors: string[];
 	description: string;
+	/** Not shown, but every change sends it back because the API clears a missing year. */
+	releaseYear: number | null;
 	songCount: number;
 	status: AdminPublicationStatus;
 };

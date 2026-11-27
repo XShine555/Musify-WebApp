@@ -24,6 +24,9 @@ const configuration = vi.hoisted(() => ({ isDemoMode: true }));
 vi.mock('#lib/server/config', () => ({ isDemoMode: () => configuration.isDemoMode }));
 
 const {
+	changeAdminAlbum,
+	changeAdminPlaylist,
+	deleteAdminResource,
 	isAdminPreviewAvailable,
 	loadAdminOverview,
 	loadAdminCollectionSongs,
@@ -33,6 +36,7 @@ const {
 	loadAdminUserOption,
 	loadAdminUserPage,
 	loadAdminUsers,
+	readAdminResource,
 	readAdminSongQuery,
 	resolveAdminSource
 } = await import('#lib/server/admin');
@@ -588,5 +592,152 @@ describe('toAdminCoverSrc', () => {
 		['album', '/api/albums/id%201/cover?size=small']
 	] as const)('points a %s at its artwork route', (kind, src) => {
 		expect(toAdminCoverSrc(kind, 'id 1')).toBe(src);
+	});
+});
+
+describe('admin changes', () => {
+	const PLAYLIST_ID = '0d6f1b2a-3c4d-4e5f-8a9b-0c1d2e3f4a5b';
+	const TRACK_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+
+	type RecordedRequest = { method: string; url: URL; body: unknown };
+
+	function createRecordingApi(response: Response) {
+		const requests: RecordedRequest[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const request = input instanceof Request ? input : new Request(String(input));
+				const text = await request.text();
+
+				requests.push({
+					method: request.method,
+					url: new URL(request.url),
+					body: text ? JSON.parse(text) : null
+				});
+
+				return response.clone();
+			}
+		});
+
+		return { source: { kind: 'api' as const, api }, requests };
+	}
+
+	const changedPlaylist = {
+		id: PLAYLIST_ID,
+		name: 'Night drive',
+		description: null,
+		ownerUserId: '42',
+		ownerName: 'Ana',
+		visibility: 'Private',
+		trackCount: 1,
+		createdAt: '2026-11-01T00:00:00Z',
+		updatedAt: '2026-11-02T00:00:00Z'
+	};
+
+	it('sends every editable playlist field in the API format', async () => {
+		const { source, requests } = createRecordingApi(Response.json(changedPlaylist));
+
+		const changed = await changeAdminPlaylist(source, PLAYLIST_ID, {
+			ownerUserId: '42',
+			name: ' Night drive ',
+			description: '  ',
+			visibility: 'private',
+			trackIds: [TRACK_ID],
+			reason: ' Spam report '
+		});
+
+		expect(requests).toHaveLength(1);
+		expect(requests[0]?.method).toBe('PUT');
+		expect(requests[0]?.url.pathname).toBe(`/admin/playlists/${PLAYLIST_ID}`);
+		expect(requests[0]?.body).toEqual({
+			ownerUserId: '42',
+			name: 'Night drive',
+			description: null,
+			visibility: 'Private',
+			trackIds: [TRACK_ID],
+			reason: 'Spam report'
+		});
+		expect(changed).toMatchObject({ id: PLAYLIST_ID, owner: 'Ana', visibility: 'private' });
+	});
+
+	it('keeps the album release year the editor does not show', async () => {
+		const { source, requests } = createRecordingApi(
+			Response.json({
+				id: PLAYLIST_ID,
+				title: 'Echoes',
+				description: null,
+				releaseYear: 2024,
+				ownerUserId: '42',
+				ownerName: 'Ana',
+				trackCount: 0,
+				lifeCycleStatus: 'Active',
+				createdAt: '2026-11-01T00:00:00Z',
+				updatedAt: '2026-11-02T00:00:00Z'
+			})
+		);
+
+		const changed = await changeAdminAlbum(source, PLAYLIST_ID, {
+			title: 'Echoes',
+			description: null,
+			releaseYear: 2024,
+			trackIds: [],
+			reason: 'Typo in the title'
+		});
+
+		expect(requests[0]?.body).toMatchObject({ releaseYear: 2024, trackIds: [] });
+		expect(changed.releaseYear).toBe(2024);
+	});
+
+	it('rejects a change without a reason before calling the API', async () => {
+		const { source, requests } = createRecordingApi(Response.json(changedPlaylist));
+
+		await expect(
+			changeAdminPlaylist(source, PLAYLIST_ID, {
+				ownerUserId: '42',
+				name: 'Night drive',
+				description: null,
+				visibility: 'public',
+				trackIds: [],
+				reason: '   '
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests).toHaveLength(0);
+	});
+
+	it('never saves illustrative changes', async () => {
+		const source = { kind: 'preview' as const, catalog: createAdminLayoutFixture() };
+
+		await expect(
+			deleteAdminResource(source, { kind: 'song', id: TRACK_ID }, { reason: 'Spam' })
+		).rejects.toMatchObject({ status: 403 });
+	});
+
+	it('records the deletion reason and reports the API failure status', async () => {
+		const deleted = createRecordingApi(new Response(null, { status: 204 }));
+
+		await deleteAdminResource(
+			deleted.source,
+			{ kind: 'album', id: PLAYLIST_ID },
+			{ reason: ' Duplicate ' }
+		);
+
+		expect(deleted.requests[0]?.method).toBe('POST');
+		expect(deleted.requests[0]?.url.pathname).toBe(`/admin/albums/${PLAYLIST_ID}/deletion`);
+		expect(deleted.requests[0]?.body).toEqual({ reason: 'Duplicate' });
+
+		const missing = createRecordingApi(new Response(null, { status: 404 }));
+
+		await expect(
+			deleteAdminResource(missing.source, { kind: 'song', id: TRACK_ID }, { reason: 'Spam' })
+		).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('only accepts the administration routes of songs, playlists and albums', () => {
+		expect(readAdminResource({ kind: 'tracks', id: TRACK_ID })).toEqual({
+			kind: 'song',
+			id: TRACK_ID
+		});
+		expect(() => readAdminResource({ kind: 'users', id: TRACK_ID })).toThrow();
+		expect(() => readAdminResource({ kind: 'albums', id: 'not-a-guid' })).toThrow();
 	});
 });

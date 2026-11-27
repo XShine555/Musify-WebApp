@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
+	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
+	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
+	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
+	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
@@ -70,13 +74,20 @@
 	let editedTitle = $state('');
 	let editedDescription = $state('');
 	let changeReason = $state('');
+	let editedTrackIds = $state<string[] | null>(null);
 	const coverPreview = new ObjectUrlPreview();
+	const saveAction = new AdminAction();
+
+	let deletedAlbum = $state<AdminAlbum | null>(null);
+	let deletionReason = $state('');
+	const deleteAction = new AdminAction();
 
 	function openEditor(album: AdminAlbum) {
 		coverPreview.release();
 		editedAlbum = album;
 		editedTitle = album.title;
 		editedDescription = album.description;
+		editedTrackIds = null;
 		changeReason = '';
 	}
 
@@ -87,6 +98,65 @@
 	function closeEditor() {
 		coverPreview.release();
 		editedAlbum = null;
+	}
+
+	function saveEditedAlbum() {
+		const album = editedAlbum;
+		const trackIds = editedTrackIds;
+
+		if (!album || !trackIds) {
+			return;
+		}
+
+		// The release year has no field in the design, so the current one is kept.
+		const change = {
+			title: editedTitle.trim(),
+			description: editedDescription.trim() || null,
+			releaseYear: album.releaseYear,
+			trackIds,
+			reason: changeReason.trim()
+		};
+
+		void saveAction.run(async () => {
+			const changed = await saveAdminChange({
+				resource: { kind: 'album', id: album.id },
+				change,
+				isItem: isAdminAlbum
+			});
+
+			list.replaceItem(changed);
+			closeEditor();
+		});
+	}
+
+	// Illustrative albums have no API id, so they cannot be deleted.
+	function describeDeleteAction(album: AdminAlbum) {
+		return data.isIllustrative ? null : () => openDeletion(album);
+	}
+
+	function openDeletion(album: AdminAlbum) {
+		deletedAlbum = album;
+		deletionReason = '';
+	}
+
+	function closeDeletion() {
+		deletedAlbum = null;
+	}
+
+	function deleteAlbum() {
+		const album = deletedAlbum;
+
+		if (!album) {
+			return;
+		}
+
+		const reason = deletionReason.trim();
+
+		void deleteAction.run(async () => {
+			await deleteAdminResource({ resource: { kind: 'album', id: album.id }, reason });
+			list.removeItem(album.id);
+			closeDeletion();
+		});
 	}
 </script>
 
@@ -105,7 +175,11 @@
 	{:else if columnId === 'songs'}
 		{album.songCount}
 	{:else}
-		<AdminRowActions name={album.title} onEdit={() => openEditor(album)} />
+		<AdminRowActions
+			name={album.title}
+			onEdit={() => openEditor(album)}
+			onDelete={describeDeleteAction(album)}
+		/>
 	{/if}
 {/snippet}
 
@@ -122,7 +196,11 @@
 		{/snippet}
 
 		{#snippet trailing()}
-			<AdminRowActions name={album.title} onEdit={() => openEditor(album)} />
+			<AdminRowActions
+				name={album.title}
+				onEdit={() => openEditor(album)}
+				onDelete={describeDeleteAction(album)}
+			/>
 		{/snippet}
 	</AdminCompactRow>
 {/snippet}
@@ -160,8 +238,11 @@
 	<AdminEditDialog
 		title="Edit album"
 		reasonPlaceholder="Explain why this album needs to be updated…"
-		saveUnavailableReason="Illustrative changes cannot be saved."
+		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
+		isComplete={editedTitle.trim() !== '' && editedTrackIds !== null}
+		isSaving={saveAction.isBusy}
 		bind:reason={changeReason}
+		onSave={saveEditedAlbum}
 		onClose={closeEditor}
 	>
 		<CoverField
@@ -170,7 +251,7 @@
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
-		<TextField label="Title" bind:value={editedTitle} />
+		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
 		<AdminTagField
 			label="Artist / Contributors"
 			tags={editedAlbum.contributors}
@@ -181,8 +262,39 @@
 			label="Description"
 			placeholder="Enter a description…"
 			isMultiline
+			isDisabled={saveAction.isBusy}
 			bind:value={editedDescription}
 		/>
-		<AdminCollectionSongs collection={{ kind: 'album', id: editedAlbum.id }} />
+		<AdminCollectionSongs
+			collection={{ kind: 'album', id: editedAlbum.id }}
+			bind:trackIds={editedTrackIds}
+		/>
 	</AdminEditDialog>
+{/if}
+
+{#if deletedAlbum}
+	<AdminDeleteConfirmation
+		name={deletedAlbum.title}
+		kind="album"
+		isDeleting={deleteAction.isBusy}
+		bind:reason={deletionReason}
+		onConfirm={deleteAlbum}
+		onClose={closeDeletion}
+	/>
+{/if}
+
+{#if saveAction.hasFailed}
+	<AdminFailureModal
+		isRetrying={saveAction.isBusy}
+		onDismiss={() => saveAction.dismissFailure()}
+		onRetry={() => void saveAction.retry()}
+	/>
+{/if}
+
+{#if deleteAction.hasFailed}
+	<AdminFailureModal
+		isRetrying={deleteAction.isBusy}
+		onDismiss={() => deleteAction.dismissFailure()}
+		onRetry={() => void deleteAction.retry()}
+	/>
 {/if}

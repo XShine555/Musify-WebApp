@@ -10,7 +10,12 @@
 		ownerLine?: string;
 		reason?: string;
 		reasonPlaceholder: string;
-		saveUnavailableReason: string;
+		/** Why saving is impossible, such as an illustrative item; `null` when it can save. */
+		saveUnavailableReason: string | null;
+		/** Whether every field the change needs is filled in and loaded. */
+		isComplete: boolean;
+		isSaving: boolean;
+		onSave: () => void;
 		onClose: () => void;
 		children: Snippet;
 	};
@@ -21,12 +26,25 @@
 		reason = $bindable(''),
 		reasonPlaceholder,
 		saveUnavailableReason,
+		isComplete,
+		isSaving,
+		onSave,
 		onClose,
 		children
 	}: Props = $props();
+
+	const canSave = $derived(
+		saveUnavailableReason === null && isComplete && !isSaving && reason.trim() !== ''
+	);
+
+	function save() {
+		if (canSave) {
+			onSave();
+		}
+	}
 </script>
 
-<EditDialog {title} {onClose} onSubmit={() => {}}>
+<EditDialog {title} isBusy={isSaving} {onClose} onSubmit={save}>
 	{#if ownerLine}
 		<p class="owner">{ownerLine}</p>
 	{/if}
@@ -37,17 +55,18 @@
 		placeholder={reasonPlaceholder}
 		isMultiline
 		isRequired
+		isDisabled={isSaving}
 		bind:value={reason}
 	/>
 	<p class="hint">The reason is required and recorded in the activity log.</p>
 
 	{#snippet actions()}
 		<Button
-			label="Save changes"
+			label={isSaving ? 'Saving…' : 'Save changes'}
 			size="medium"
 			type="submit"
-			disabled
-			title={saveUnavailableReason}
+			disabled={!canSave}
+			title={saveUnavailableReason ?? undefined}
 		/>
 	{/snippet}
 </EditDialog>

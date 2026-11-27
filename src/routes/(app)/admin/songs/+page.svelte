@@ -2,9 +2,13 @@
 	import { getContext } from 'svelte';
 	import { page } from '$app/state';
 
+	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
+	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
+	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
+	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
@@ -94,6 +98,11 @@
 	let isEditedExplicit = $state(false);
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
+	const saveAction = new AdminAction();
+
+	let deletedSong = $state<AdminSong | null>(null);
+	let deletionReason = $state('');
+	const deleteAction = new AdminAction();
 
 	function showFilteredPage(changes: Record<string, string | readonly string[]>) {
 		showPage(changes, { replace: true });
@@ -131,6 +140,58 @@
 		editedSong = null;
 	}
 
+	function saveEditedSong() {
+		const song = editedSong;
+
+		if (!song) {
+			return;
+		}
+
+		// Genres are sent unchanged until the genre picker of the design exists.
+		const change = { title: editedTitle.trim(), genres: song.genres, reason: changeReason.trim() };
+
+		void saveAction.run(async () => {
+			const changed = await saveAdminChange({
+				resource: { kind: 'song', id: song.id },
+				change,
+				isItem: isAdminSong
+			});
+
+			list.replaceItem(changed);
+			closeEditor();
+		});
+	}
+
+	// Illustrative songs have no API id, so they cannot be deleted.
+	function describeDeleteAction(song: AdminSong) {
+		return data.isIllustrative ? null : () => openDeletion(song);
+	}
+
+	function openDeletion(song: AdminSong) {
+		deletedSong = song;
+		deletionReason = '';
+	}
+
+	function closeDeletion() {
+		deletedSong = null;
+	}
+
+	function deleteSong() {
+		const song = deletedSong;
+
+		if (!song) {
+			return;
+		}
+
+		const reason = deletionReason.trim();
+
+		void deleteAction.run(async () => {
+			await deleteAdminResource({ resource: { kind: 'song', id: song.id }, reason });
+			list.removeItem(song.id);
+			closeDeletion();
+		});
+	}
+
 	function tone(song: AdminSong) {
 		return song.status === 'published' ? 'ready' : 'pending';
 	}
@@ -157,7 +218,11 @@
 	{:else if columnId === 'duration'}
 		{formatTrackDuration(song.durationSeconds)}
 	{:else}
-		<AdminRowActions name={song.title} onEdit={() => openEditor(song)} />
+		<AdminRowActions
+			name={song.title}
+			onEdit={() => openEditor(song)}
+			onDelete={describeDeleteAction(song)}
+		/>
 	{/if}
 {/snippet}
 
@@ -181,7 +246,11 @@
 		{/snippet}
 
 		{#snippet trailing()}
-			<AdminRowActions name={song.title} onEdit={() => openEditor(song)} />
+			<AdminRowActions
+				name={song.title}
+				onEdit={() => openEditor(song)}
+				onDelete={describeDeleteAction(song)}
+			/>
 		{/snippet}
 	</AdminCompactRow>
 {/snippet}
@@ -250,8 +319,11 @@
 		title="Edit song"
 		ownerLine={`Original uploader, ${editedSong.owner}`}
 		reasonPlaceholder="Explain why this song needs to be updated…"
-		saveUnavailableReason="Illustrative changes cannot be saved."
+		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
+		isComplete={editedTitle.trim() !== ''}
+		isSaving={saveAction.isBusy}
 		bind:reason={changeReason}
+		onSave={saveEditedSong}
 		onClose={closeEditor}
 	>
 		<CoverField
@@ -260,7 +332,7 @@
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
-		<TextField label="Title" bind:value={editedTitle} />
+		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
 		<AdminTagField
 			label="Artist / Contributors"
 			tags={editedSong.contributors}
@@ -279,6 +351,33 @@
 			bind:checked={isEditedExplicit}
 		/>
 	</AdminEditDialog>
+{/if}
+
+{#if deletedSong}
+	<AdminDeleteConfirmation
+		name={deletedSong.title}
+		kind="song"
+		isDeleting={deleteAction.isBusy}
+		bind:reason={deletionReason}
+		onConfirm={deleteSong}
+		onClose={closeDeletion}
+	/>
+{/if}
+
+{#if saveAction.hasFailed}
+	<AdminFailureModal
+		isRetrying={saveAction.isBusy}
+		onDismiss={() => saveAction.dismissFailure()}
+		onRetry={() => void saveAction.retry()}
+	/>
+{/if}
+
+{#if deleteAction.hasFailed}
+	<AdminFailureModal
+		isRetrying={deleteAction.isBusy}
+		onDismiss={() => deleteAction.dismissFailure()}
+		onRetry={() => void deleteAction.retry()}
+	/>
 {/if}
 
 <style>

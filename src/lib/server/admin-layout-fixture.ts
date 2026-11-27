@@ -116,6 +116,7 @@ function createAlbums(): AdminAlbum[] {
 		id: `illustrative-admin-album-${index + 1}`,
 		contributors: [album.owner],
 		description: '',
+		releaseYear: null,
 		status: 'published'
 	}));
 }

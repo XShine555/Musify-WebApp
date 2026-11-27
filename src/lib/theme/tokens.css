@@ -130,6 +130,7 @@
 	--musify-color-icon-accent: var(--musify-lime-500);
 	--musify-color-status-queued: #f5c568;
 	--musify-color-status-error: #fa9e99;
+	--musify-color-status-error-background: #342124;
 	--musify-color-status-processed: #5ad89c;
 	--musify-color-cover-placeholder-blue: #a0c8e6;
 	--musify-color-bg-image-placeholder: var(--musify-neutral-700);
@@ -212,6 +213,12 @@
 	--musify-color-icon-accent: #237a5a;
 	--musify-color-status-queued: #8a5a00;
 	--musify-color-status-error: #b42318;
+	/* Figma defines this color for the dark mode only. */
+	--musify-color-status-error-background: color-mix(
+		in srgb,
+		#b42318 12%,
+		var(--musify-color-bg-base)
+	);
 	--musify-color-status-processed: #217346;
 	--musify-color-cover-placeholder-blue: #d0d0d0;
 	--musify-color-bg-image-placeholder: #d0d0d0;

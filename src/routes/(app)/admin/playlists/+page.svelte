@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
+	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
+	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
+	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
+	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
@@ -80,6 +84,12 @@
 	let editedOwner = $state<AdminUserOption | null>(null);
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
+	let editedTrackIds = $state<string[] | null>(null);
+	const saveAction = new AdminAction();
+
+	let deletedPlaylist = $state<AdminPlaylist | null>(null);
+	let deletionReason = $state('');
+	const deleteAction = new AdminAction();
 
 	function openEditor(playlist: AdminPlaylist) {
 		coverPreview.release();
@@ -88,6 +98,7 @@
 		editedDescription = playlist.description;
 		isEditedPublic = playlist.visibility === 'public';
 		editedOwner = { id: playlist.ownerUserId, name: playlist.owner };
+		editedTrackIds = null;
 		changeReason = '';
 	}
 
@@ -98,6 +109,66 @@
 	function closeEditor() {
 		coverPreview.release();
 		editedPlaylist = null;
+	}
+
+	function saveEditedPlaylist() {
+		const playlist = editedPlaylist;
+		const owner = editedOwner;
+		const trackIds = editedTrackIds;
+
+		if (!playlist || !owner || !trackIds) {
+			return;
+		}
+
+		const change = {
+			ownerUserId: owner.id,
+			name: editedName.trim(),
+			description: editedDescription.trim() || null,
+			visibility: isEditedPublic ? 'public' : 'private',
+			trackIds,
+			reason: changeReason.trim()
+		};
+
+		void saveAction.run(async () => {
+			const changed = await saveAdminChange({
+				resource: { kind: 'playlist', id: playlist.id },
+				change,
+				isItem: isAdminPlaylist
+			});
+
+			list.replaceItem(changed);
+			closeEditor();
+		});
+	}
+
+	// Illustrative playlists have no API id, so they cannot be deleted.
+	function describeDeleteAction(playlist: AdminPlaylist) {
+		return data.isIllustrative ? null : () => openDeletion(playlist);
+	}
+
+	function openDeletion(playlist: AdminPlaylist) {
+		deletedPlaylist = playlist;
+		deletionReason = '';
+	}
+
+	function closeDeletion() {
+		deletedPlaylist = null;
+	}
+
+	function deletePlaylist() {
+		const playlist = deletedPlaylist;
+
+		if (!playlist) {
+			return;
+		}
+
+		const reason = deletionReason.trim();
+
+		void deleteAction.run(async () => {
+			await deleteAdminResource({ resource: { kind: 'playlist', id: playlist.id }, reason });
+			list.removeItem(playlist.id);
+			closeDeletion();
+		});
 	}
 </script>
 
@@ -118,7 +189,11 @@
 	{:else if columnId === 'visibility'}
 		{describePlaylistVisibility(playlist.visibility)}
 	{:else}
-		<AdminRowActions name={playlist.name} onEdit={() => openEditor(playlist)} />
+		<AdminRowActions
+			name={playlist.name}
+			onEdit={() => openEditor(playlist)}
+			onDelete={describeDeleteAction(playlist)}
+		/>
 	{/if}
 {/snippet}
 
@@ -136,7 +211,11 @@
 		{/snippet}
 
 		{#snippet trailing()}
-			<AdminRowActions name={playlist.name} onEdit={() => openEditor(playlist)} />
+			<AdminRowActions
+				name={playlist.name}
+				onEdit={() => openEditor(playlist)}
+				onDelete={describeDeleteAction(playlist)}
+			/>
 		{/snippet}
 	</AdminCompactRow>
 {/snippet}
@@ -178,8 +257,11 @@
 	<AdminEditDialog
 		title="Edit playlist"
 		reasonPlaceholder="Explain why this playlist needs to be updated…"
-		saveUnavailableReason="Illustrative changes cannot be saved."
+		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
+		isComplete={editedName.trim() !== '' && editedOwner !== null && editedTrackIds !== null}
+		isSaving={saveAction.isBusy}
 		bind:reason={changeReason}
+		onSave={saveEditedPlaylist}
 		onClose={closeEditor}
 	>
 		<CoverField
@@ -195,11 +277,12 @@
 			selected={editedOwner}
 			onSelect={(user) => (editedOwner = user)}
 		/>
-		<TextField label="Playlist name" bind:value={editedName} />
+		<TextField label="Playlist name" isDisabled={saveAction.isBusy} bind:value={editedName} />
 		<TextField
 			label="Description"
 			placeholder="Enter a description…"
 			isMultiline
+			isDisabled={saveAction.isBusy}
 			bind:value={editedDescription}
 		/>
 		<SwitchField
@@ -207,6 +290,36 @@
 			description="Public playlists are visible to everyone."
 			bind:checked={isEditedPublic}
 		/>
-		<AdminCollectionSongs collection={{ kind: 'playlist', id: editedPlaylist.id }} />
+		<AdminCollectionSongs
+			collection={{ kind: 'playlist', id: editedPlaylist.id }}
+			bind:trackIds={editedTrackIds}
+		/>
 	</AdminEditDialog>
+{/if}
+
+{#if deletedPlaylist}
+	<AdminDeleteConfirmation
+		name={deletedPlaylist.name}
+		kind="playlist"
+		isDeleting={deleteAction.isBusy}
+		bind:reason={deletionReason}
+		onConfirm={deletePlaylist}
+		onClose={closeDeletion}
+	/>
+{/if}
+
+{#if saveAction.hasFailed}
+	<AdminFailureModal
+		isRetrying={saveAction.isBusy}
+		onDismiss={() => saveAction.dismissFailure()}
+		onRetry={() => void saveAction.retry()}
+	/>
+{/if}
+
+{#if deleteAction.hasFailed}
+	<AdminFailureModal
+		isRetrying={deleteAction.isBusy}
+		onDismiss={() => deleteAction.dismissFailure()}
+		onRetry={() => void deleteAction.retry()}
+	/>
 {/if}

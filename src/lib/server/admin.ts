@@ -29,6 +29,7 @@ import type {
 	AdminOverview,
 	AdminPlaylist,
 	AdminPublicationStatus,
+	AdminResourceKind,
 	AdminSong,
 	AdminUser,
 	AdminUserOption
@@ -425,4 +426,247 @@ export async function loadAdminActivity(
 	return source.kind === 'preview'
 		? pageAdminActivityFixture(source.catalog, query)
 		: loadAdminActivityPage(source.api, query);
+}
+
+// Matches the API limit on the reason recorded in the activity log.
+const ADMIN_REASON_MAX_LENGTH = 500;
+
+export type AdminResource = { kind: AdminResourceKind; id: string };
+
+function readRouteResourceKind(value: string): AdminResourceKind {
+	switch (value) {
+		case 'tracks':
+			return 'song';
+		case 'playlists':
+			return 'playlist';
+		case 'albums':
+			return 'album';
+		default:
+			error(404, 'Not found');
+	}
+}
+
+/** The resource an administration API route names, as `/api/admin/{kind}/{id}`. */
+export function readAdminResource(params: { kind: string; id: string }): AdminResource {
+	return { kind: readRouteResourceKind(params.kind), id: readAdminCollectionId(params.id) };
+}
+
+function requireApiClient(source: AdminSource): ApiClient {
+	if (source.kind === 'preview') {
+		error(403, 'Illustrative changes cannot be saved.');
+	}
+
+	return source.api;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readRecord(value: unknown): Record<string, unknown> {
+	if (!isRecord(value)) {
+		error(400, 'Invalid administration request.');
+	}
+
+	return value;
+}
+
+function readRequiredText(value: unknown, field: string): string {
+	if (typeof value !== 'string' || !value.trim()) {
+		error(400, `The ${field} is required.`);
+	}
+
+	return value.trim();
+}
+
+function readOptionalText(value: unknown, field: string): string | null {
+	if (value === null) {
+		return null;
+	}
+
+	if (typeof value !== 'string') {
+		error(400, `Invalid ${field}.`);
+	}
+
+	return value.trim() || null;
+}
+
+function readReason(value: unknown): string {
+	const reason = readRequiredText(value, 'reason');
+
+	if (reason.length > ADMIN_REASON_MAX_LENGTH) {
+		error(400, `The reason must have at most ${ADMIN_REASON_MAX_LENGTH} characters.`);
+	}
+
+	return reason;
+}
+
+function readTrackIds(value: unknown): string[] {
+	if (!Array.isArray(value)) {
+		error(400, 'Invalid track list.');
+	}
+
+	return value.map((trackId: unknown) => {
+		if (typeof trackId !== 'string') {
+			error(400, 'Invalid track id.');
+		}
+
+		return readAdminCollectionId(trackId);
+	});
+}
+
+function readGenres(value: unknown): Genre[] {
+	if (!Array.isArray(value) || !value.every(isGenre)) {
+		error(400, 'Invalid song genres.');
+	}
+
+	return value;
+}
+
+function readReleaseYear(value: unknown): number | null {
+	if (value === null) {
+		return null;
+	}
+
+	if (typeof value !== 'number' || !Number.isInteger(value)) {
+		error(400, 'Invalid release year.');
+	}
+
+	return value;
+}
+
+function toApiPlaylistVisibility(value: unknown) {
+	switch (value) {
+		case 'public':
+			return 'Public' as const;
+		case 'private':
+			return 'Private' as const;
+		default:
+			error(400, 'Invalid playlist visibility.');
+	}
+}
+
+export async function changeAdminSong(
+	source: AdminSource,
+	trackId: string,
+	value: unknown
+): Promise<AdminSong> {
+	const api = requireApiClient(source);
+	const body = readRecord(value);
+	const change = {
+		title: readRequiredText(body.title, 'title'),
+		tags: readGenres(body.genres),
+		reason: readReason(body.reason)
+	};
+
+	const response = unwrapApiResponse(
+		await api.PUT('/admin/tracks/{trackId}', {
+			params: { path: { trackId } },
+			body: change,
+			cache: 'no-store'
+		})
+	);
+
+	return transformApiData(() => toAdminSong(response), 'Musify returned an invalid song.');
+}
+
+export async function changeAdminPlaylist(
+	source: AdminSource,
+	playlistId: string,
+	value: unknown
+): Promise<AdminPlaylist> {
+	const api = requireApiClient(source);
+	const body = readRecord(value);
+
+	if (typeof body.ownerUserId !== 'string') {
+		error(400, 'Invalid playlist owner.');
+	}
+
+	const change = {
+		ownerUserId: readApiUserId(body.ownerUserId),
+		name: readRequiredText(body.name, 'playlist name'),
+		description: readOptionalText(body.description, 'description'),
+		visibility: toApiPlaylistVisibility(body.visibility),
+		trackIds: readTrackIds(body.trackIds),
+		reason: readReason(body.reason)
+	};
+
+	const response = unwrapApiResponse(
+		await api.PUT('/admin/playlists/{playlistId}', {
+			params: { path: { playlistId } },
+			body: change,
+			cache: 'no-store'
+		})
+	);
+
+	return transformApiData(() => toAdminPlaylist(response), 'Musify returned an invalid playlist.');
+}
+
+export async function changeAdminAlbum(
+	source: AdminSource,
+	albumId: string,
+	value: unknown
+): Promise<AdminAlbum> {
+	const api = requireApiClient(source);
+	const body = readRecord(value);
+	const change = {
+		title: readRequiredText(body.title, 'title'),
+		description: readOptionalText(body.description, 'description'),
+		releaseYear: readReleaseYear(body.releaseYear),
+		trackIds: readTrackIds(body.trackIds),
+		reason: readReason(body.reason)
+	};
+
+	const response = unwrapApiResponse(
+		await api.PUT('/admin/albums/{albumId}', {
+			params: { path: { albumId } },
+			body: change,
+			cache: 'no-store'
+		})
+	);
+
+	return transformApiData(() => toAdminAlbum(response), 'Musify returned an invalid album.');
+}
+
+export async function deleteAdminResource(
+	source: AdminSource,
+	resource: AdminResource,
+	value: unknown
+): Promise<void> {
+	const api = requireApiClient(source);
+	const body = { reason: readReason(readRecord(value).reason) };
+	let result;
+
+	switch (resource.kind) {
+		case 'song':
+			result = await api.POST('/admin/tracks/{trackId}/deletion', {
+				params: { path: { trackId: resource.id } },
+				body,
+				cache: 'no-store'
+			});
+			break;
+		case 'playlist':
+			result = await api.POST('/admin/playlists/{playlistId}/deletion', {
+				params: { path: { playlistId: resource.id } },
+				body,
+				cache: 'no-store'
+			});
+			break;
+		case 'album':
+			result = await api.POST('/admin/albums/{albumId}/deletion', {
+				params: { path: { albumId: resource.id } },
+				body,
+				cache: 'no-store'
+			});
+			break;
+	}
+
+	const status = result.response.status;
+
+	if (status !== 204) {
+		error(
+			status >= 400 && status <= 599 ? status : 502,
+			`The ${resource.kind} could not be deleted.`
+		);
+	}
 }

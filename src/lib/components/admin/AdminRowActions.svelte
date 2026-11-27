@@ -6,9 +6,11 @@
 	type Props = {
 		name: string;
 		onEdit: () => void;
+		/** `null` keeps deletion inactive, such as for an illustrative item. */
+		onDelete: (() => void) | null;
 	};
 
-	let { name, onEdit }: Props = $props();
+	let { name, onEdit, onDelete }: Props = $props();
 </script>
 
 <div class="actions">
@@ -19,8 +21,9 @@
 		class="delete"
 		type="button"
 		aria-label={`Delete ${name}`}
-		disabled
-		title="Deletion is not designed yet"
+		disabled={!onDelete}
+		title={onDelete ? undefined : 'Illustrative items cannot be deleted.'}
+		onclick={() => onDelete?.()}
 	>
 		<Icon icon={deleteIcon} aria-hidden="true" />
 	</button>

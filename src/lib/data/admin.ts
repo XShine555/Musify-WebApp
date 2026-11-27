@@ -357,6 +357,7 @@ export function toAdminAlbum(album: AdminAlbumResponse): AdminAlbum {
 		owner: album.ownerName,
 		contributors: [album.ownerName],
 		description: album.description ?? '',
+		releaseYear: album.releaseYear === null ? null : toCount(album.releaseYear),
 		songCount: toCount(album.trackCount),
 		status: album.lifeCycleStatus === 'Active' ? 'published' : 'draft'
 	};
@@ -464,6 +465,7 @@ export function isAdminAlbum(value: unknown): value is AdminAlbum {
 		isRecord(value) &&
 		hasStrings(value, ['id', 'title', 'owner', 'description']) &&
 		isStringList(value.contributors) &&
+		(value.releaseYear === null || isCountValue(value.releaseYear)) &&
 		isCountValue(value.songCount) &&
 		isPublicationStatus(value.status)
 	);
