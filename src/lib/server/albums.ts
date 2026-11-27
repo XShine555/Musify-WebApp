@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 
 import { toAlbumCard } from '#lib/data/albums';
+import { toCatalogTrack } from '#lib/data/tracks';
 import { describePlaylistCover } from '#lib/data/playlists';
 import { isUploadIntentId } from '#lib/data/upload';
 import { collectLibraryItems } from '#lib/server/library';
@@ -148,4 +149,45 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	}
 
 	return { albumId: response.id, failedTrackIds };
+}
+
+/** An album as any listener sees it: its details, owner and active songs. */
+export async function loadAlbumDetails(api: ApiClient, albumId: string) {
+	if (!isUploadIntentId(albumId)) {
+		error(404, 'Album not found.');
+	}
+
+	const [response, tracks] = await Promise.all([
+		api.GET('/albums/{id}', { params: { path: { id: albumId } }, cache: 'no-store' }),
+		collectLibraryItems(async (pageNumber) =>
+			unwrapApiResponse(
+				await api.GET('/albums/{albumId}/tracks', {
+					params: { path: { albumId }, query: { pageNumber, pageSize: 100 } },
+					cache: 'no-store'
+				})
+			)
+		)
+	]);
+	const album = unwrapApiResponse(response);
+
+	if (album?.id !== albumId || typeof album.ownerUserId !== 'string' || !album.ownerUserId) {
+		error(502, 'Musify returned a different album.');
+	}
+
+	const owner = unwrapApiResponse(
+		await api.GET('/users/{id}', {
+			params: { path: { id: album.ownerUserId } },
+			cache: 'no-store'
+		})
+	);
+
+	try {
+		return {
+			album: toAlbumCard(album, typeof owner?.name === 'string' ? owner.name : ''),
+			description: typeof album.description === 'string' ? album.description : null,
+			tracks: tracks.map(toCatalogTrack)
+		};
+	} catch {
+		error(502, 'Musify returned an invalid album.');
+	}
 }

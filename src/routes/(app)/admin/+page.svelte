@@ -17,12 +17,12 @@
 	const theme = $derived(resolveTheme(page.url));
 	const activityHref = $derived(resolveHref(themeHref('/admin/activity-log', theme)));
 	const totals = $derived([
-		{ id: 'songs', label: 'Songs', value: data.admin.totals.songs },
-		{ id: 'playlists', label: 'Playlists', value: data.admin.totals.playlists },
-		{ id: 'albums', label: 'Albums', value: data.admin.totals.albums }
+		{ id: 'songs', label: 'Songs', value: data.overview.totals.songs },
+		{ id: 'playlists', label: 'Playlists', value: data.overview.totals.playlists },
+		{ id: 'albums', label: 'Albums', value: data.overview.totals.albums }
 	]);
-	const recentActivity = $derived(data.admin.activity.slice(0, RECENT_ACTIVITY_LIMIT));
-	const storageSummary = $derived(summarizeStorage(data.admin.storage));
+	const recentActivity = $derived(data.overview.activity.slice(0, RECENT_ACTIVITY_LIMIT));
+	const storageSummary = $derived(summarizeStorage(data.overview.storage));
 </script>
 
 <svelte:head><title>Overview - Administration - Musify</title></svelte:head>

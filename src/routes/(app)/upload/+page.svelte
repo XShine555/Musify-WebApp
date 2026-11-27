@@ -113,7 +113,6 @@
 						label="Add more files"
 						variant="secondary"
 						size="medium"
-						surface="surface"
 						disabled={isUploading}
 						onclick={() => fileInput.click()}
 					/>
@@ -147,7 +146,7 @@
 							actionLabel="Upload songs"
 							onAction={() => fileInput.click()}
 							centered
-							badgeTone="on-raised"
+							badgeTone="raised"
 						/>
 					</div>
 					<div class="mobile-empty">
@@ -191,7 +190,6 @@
 		--musify-scrollbar-top-inset: 0px;
 		--musify-upload-header-height: 72px;
 		--musify-upload-compact-header-height: 60px;
-		--musify-upload-chip-padding-block: 6px;
 		margin-top: var(--musify-page-top-inset);
 		display: flex;
 		flex: 1;
@@ -211,7 +209,7 @@
 		gap: var(--musify-spacing-medium);
 	}
 	.content.has-files {
-		gap: var(--musify-spacing-large);
+		gap: var(--musify-spacing-medium);
 	}
 	header {
 		position: relative;
@@ -247,6 +245,10 @@
 		align-items: center;
 		gap: var(--musify-spacing-medium);
 		flex-shrink: 0;
+	}
+	/* In the batch editor the secondary action uses the secondary text colour, as in the design. */
+	.header-action :global(button[data-variant='secondary']) {
+		color: var(--musify-color-text-secondary);
 	}
 	.review {
 		display: flex;
@@ -297,6 +299,16 @@
 
 		.upload[data-page-content] {
 			overflow: hidden;
+		}
+
+		.upload[data-page-content].reviewing {
+			padding-block-end: 0;
+		}
+
+		/* On desktop the empty state sits on the page surface without a raised panel of its own. */
+		.review-empty {
+			padding: 0;
+			background: transparent;
 		}
 
 		.upload[data-page-content] > .content {

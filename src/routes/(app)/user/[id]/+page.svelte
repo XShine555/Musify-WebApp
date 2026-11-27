@@ -195,6 +195,7 @@
 	.profile-header {
 		box-sizing: border-box;
 		display: flex;
+		flex-shrink: 0;
 		align-items: center;
 		gap: var(--musify-spacing-large);
 		padding: var(--musify-spacing-large);

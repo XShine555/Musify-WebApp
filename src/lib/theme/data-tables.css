@@ -1,0 +1,97 @@
+.musify-data-table {
+	width: 100%;
+	min-width: 0;
+	table-layout: fixed;
+	border-collapse: separate;
+	border-spacing: 0 var(--musify-data-table-row-gap);
+	color: var(--musify-color-text-secondary);
+	font-size: var(--musify-font-size-label);
+	line-height: var(--musify-line-height-heading-small);
+}
+
+.musify-data-table :is(th, td) {
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 0 var(--musify-data-table-cell-padding);
+	vertical-align: middle;
+}
+
+.musify-data-table th {
+	height: var(--musify-data-table-header-height);
+	font-weight: var(--musify-font-weight-medium);
+}
+
+.musify-data-table td {
+	height: var(--musify-data-table-row-height);
+	overflow: hidden;
+	background: var(--musify-color-bg-raised);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.musify-data-table tbody tr:is(:hover, :focus-within) > td {
+	background: var(--musify-color-bg-hover);
+}
+
+.musify-data-table td:first-child {
+	border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
+}
+
+.musify-data-table td:last-child {
+	border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
+}
+
+@container application (min-width: 1025px) {
+	.musify-song-data-table-scroll {
+		container: song-data-table / inline-size;
+		min-width: 0;
+		overflow-x: auto;
+	}
+}
+
+.musify-song-data-table {
+	min-width: 640px;
+}
+
+.musify-song-data-table col:nth-child(1) {
+	width: 22%;
+}
+
+.musify-song-data-table col:nth-child(2) {
+	width: 16%;
+}
+
+.musify-song-data-table col:nth-child(3) {
+	width: 17%;
+}
+
+.musify-song-data-table col:nth-child(4) {
+	width: 13%;
+}
+
+.musify-song-data-table col:nth-child(5) {
+	width: 12%;
+}
+
+.musify-song-data-table col:nth-child(6) {
+	width: 10%;
+}
+
+@container song-data-table (max-width: 900px) {
+	/* Genres takes the remaining width when status and actions need fixed widths. */
+	.musify-song-data-table col:nth-child(3) {
+		width: auto;
+	}
+
+	.musify-song-data-table col:nth-child(4) {
+		width: 116px;
+	}
+
+	.musify-song-data-table col:nth-child(7) {
+		width: 80px;
+	}
+
+	.musify-song-data-table td:nth-child(4) {
+		--musify-status-badge-plain-padding-inline: 0;
+	}
+}

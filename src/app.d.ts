@@ -6,6 +6,7 @@ declare global {
 			user: SessionUser | null;
 			accessToken: string | null;
 			accessTokenExpiresAt: number | null;
+			isAdministrator: boolean;
 		}
 	}
 }

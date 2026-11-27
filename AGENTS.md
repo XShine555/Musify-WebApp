@@ -17,7 +17,7 @@ Musify web client: SvelteKit 3, Svelte 5 (runes), strict TypeScript.
 - A component receives data and emits interactions. A route validates context and coordinates one operation. A service knows an external protocol. A pure function transforms data.
 - Components never depend on authentication internals, credentials, or server clients. No circular imports.
 - Create files and folders only for a real responsibility or reuse. No empty scaffolds, forwarding-only layers, duplicated DTO types, or barrel exports. Keep small single-use code, local prop types, constants, and scoped styles in the component.
-- Component folders are flat and named by responsibility: `ui`, `layout`, `music` (existing-track management only), `upload`, `albums`, `playlists`, `search`, `catalog`, `collections`, `home`, `player`, `admin` (illustrative administration area only).
+- Component folders are flat and named by responsibility: `ui`, `layout`, `music` (existing-track management only), `upload`, `albums`, `playlists`, `search`, `catalog`, `collections`, `home`, `player`, `admin` (administration area).
 
 Where things go:
 

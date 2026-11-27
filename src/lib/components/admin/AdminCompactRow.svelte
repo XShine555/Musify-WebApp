@@ -2,22 +2,34 @@
 	import type { Snippet } from 'svelte';
 
 	import AdminResourceIcon from '#lib/components/admin/AdminResourceIcon.svelte';
-	import type { AdminResourceKind } from '#lib/types/admin';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import type { AdminResourceKind, AdminRowAction } from '#lib/types/admin';
 
 	type Props = {
 		kind: AdminResourceKind | 'user';
 		name: string;
+		coverSrc?: string;
+		/** Makes the whole row open a page or run an action, such as playing a song. */
+		action?: AdminRowAction | null;
 		meta: Snippet;
 		trailing?: Snippet;
 	};
 
-	let { kind, name, meta, trailing }: Props = $props();
+	let { kind, name, coverSrc, action = null, meta, trailing }: Props = $props();
 </script>
 
 <div class="row">
-	<AdminResourceIcon {kind} />
+	<AdminResourceIcon {kind} {coverSrc} />
 	<div class="text">
-		<span class="name" title={name}>{name}</span>
+		{#if action?.kind === 'link'}
+			<a class="name" href={resolveHref(action.href)} aria-label={action.label}>{name}</a>
+		{:else if action?.kind === 'button'}
+			<button class="name" type="button" aria-label={action.label} onclick={action.onActivate}
+				>{name}</button
+			>
+		{:else}
+			<span class="name" title={name}>{name}</span>
+		{/if}
 		<span class="meta">{@render meta()}</span>
 	</div>
 	{#if trailing}
@@ -27,12 +39,15 @@
 
 <style>
 	.row {
-		--musify-admin-resource-tile-size: 32px;
+		--musify-admin-resource-tile-size: var(--musify-data-table-compact-cover-size);
+		box-sizing: border-box;
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		min-width: 0;
-		padding: var(--musify-spacing-small);
+		min-height: var(--musify-data-table-compact-row-min-height);
+		padding: var(--musify-data-table-compact-row-padding);
 	}
 
 	.text {
@@ -67,8 +82,42 @@
 	}
 
 	.trailing {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-shrink: 0;
 		align-items: center;
+	}
+
+	a.name,
+	button.name {
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-family: inherit;
+		text-align: start;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	/* Stretches the name over its whole row, so the row background opens or plays it. */
+	a.name::after,
+	button.name::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--musify-radius-medium);
+	}
+
+	a.name:focus-visible,
+	button.name:focus-visible {
+		outline: none;
+	}
+
+	a.name:focus-visible::after,
+	button.name:focus-visible::after {
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: calc(var(--musify-focus-ring-offset) * -1);
 	}
 </style>

@@ -50,6 +50,7 @@ export function toTrackCoauthorMembers(response: CoauthorMembersResponse): Track
 
 export function toManagedTrack(track: TrackResponse): ManagedTrack {
 	if (
+		!isNonEmptyString(track.ownerUserId) ||
 		!['Pending', 'Processing', 'Completed', 'Failed'].includes(track.audioStatus) ||
 		!Array.isArray(track.tags) ||
 		!track.tags.every((genre) => typeof genre === 'string' && genre.trim()) ||
@@ -65,6 +66,7 @@ export function toManagedTrack(track: TrackResponse): ManagedTrack {
 
 	return {
 		...toCatalogTrack(track),
+		ownerUserId: track.ownerUserId,
 		audioStatus: track.audioStatus,
 		genres: [...track.tags],
 		isExplicit: track.isExplicit,
@@ -84,4 +86,52 @@ export function describeProcessingStatus(status: ManagedTrack['audioStatus']) {
 		case 'Processing':
 			return 'Processing';
 	}
+}
+
+const AUDIO_STATUSES: readonly ManagedTrack['audioStatus'][] = [
+	'Pending',
+	'Processing',
+	'Completed',
+	'Failed'
+];
+
+function isOptionalString(value: unknown): boolean {
+	return value === undefined || typeof value === 'string';
+}
+
+/** Checks a song sent by this app's music API route. */
+export function isManagedTrack(value: unknown): value is ManagedTrack {
+	if (typeof value !== 'object' || value === null) {
+		return false;
+	}
+
+	const track: Record<string, unknown> = { ...value };
+
+	return (
+		isNonEmptyString(track.id) &&
+		typeof track.title === 'string' &&
+		typeof track.artist === 'string' &&
+		isNonEmptyString(track.ownerUserId) &&
+		typeof track.durationSeconds === 'number' &&
+		AUDIO_STATUSES.some((status) => status === track.audioStatus) &&
+		Array.isArray(track.genres) &&
+		track.genres.every((genre) => typeof genre === 'string') &&
+		typeof track.isExplicit === 'boolean' &&
+		Array.isArray(track.coauthors) &&
+		track.coauthors.every(
+			(coauthor: unknown) =>
+				typeof coauthor === 'object' &&
+				coauthor !== null &&
+				'userId' in coauthor &&
+				isNonEmptyString(coauthor.userId) &&
+				'name' in coauthor &&
+				isNonEmptyString(coauthor.name) &&
+				'status' in coauthor &&
+				isCoauthorStatus(coauthor.status)
+		) &&
+		isOptionalString(track.coverSrc) &&
+		isOptionalString(track.createdAt) &&
+		isOptionalString(track.albumTitle) &&
+		(track.playbackAvailable === undefined || typeof track.playbackAvailable === 'boolean')
+	);
 }

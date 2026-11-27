@@ -18,4 +18,9 @@
 	[data-app-shell] .content-panel > [data-page-content] > * {
 		flex-shrink: 0;
 	}
+
+	/* The table's trailing border spacing supplies the rest of the page inset. */
+	[data-app-shell] .content-panel > [data-page-content]:has(.musify-data-table) {
+		padding-block-end: var(--musify-data-table-end-padding);
+	}
 }

@@ -156,9 +156,10 @@
 <div class="batch-review">
 	<section class="table-panel" aria-label="Files to upload">
 		<div class="table-scroll">
-			<table>
+			<table class="musify-data-table">
 				<colgroup>
-					<col class="song-column" />
+					<col class="cover-column" />
+					<col />
 					<col class="authors-column" />
 					<col class="genres-column" />
 					<col class="status-column" />
@@ -166,11 +167,12 @@
 				</colgroup>
 				<thead>
 					<tr>
-						<th>Song</th>
-						<th>Authors</th>
-						<th>Genres</th>
-						<th>Status</th>
-						<th class="center"><span class="musify-visually-hidden">Actions</span></th>
+						<th scope="col" class="cover-header">Cover</th>
+						<th scope="col" class="title-header">Song title</th>
+						<th scope="col">Authors</th>
+						<th scope="col">Genres</th>
+						<th scope="col">Status</th>
+						<th scope="col" class="center"><span class="musify-visually-hidden">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -288,20 +290,13 @@
 		box-sizing: border-box;
 	}
 	.batch-review {
-		--musify-upload-review-row-height: 72px;
-		--musify-upload-review-table-header-height: 40px;
-		--musify-upload-review-cover-size: 48px;
-		--musify-upload-review-title-input-height: 36px;
 		--musify-upload-review-icon-action-size: 32px;
-		--musify-upload-review-inline-action-size: 20px;
 		--musify-upload-review-status-min-height: 32px;
 		--musify-upload-review-mobile-header-height: 60px;
 		--musify-upload-review-mobile-back-size: 48px;
-		--musify-upload-review-mobile-row-height: 64px;
 		--musify-upload-review-mobile-action-height: 48px;
 		--musify-upload-review-delete-sheet-min-height: 276px;
 		--musify-upload-review-icon-size: 24px;
-		--musify-upload-review-small-icon-size: 14px;
 		--musify-upload-review-remove-icon-size: 16px;
 
 		display: flex;
@@ -320,7 +315,7 @@
 		overflow: visible;
 		container: upload-table / inline-size;
 		background: transparent;
-		padding: 0 0 var(--musify-spacing-large);
+		padding-block-end: var(--musify-data-table-end-padding);
 	}
 	.table-scroll {
 		align-self: stretch;
@@ -329,19 +324,11 @@
 		min-height: auto;
 		overflow: visible;
 	}
-	table {
-		width: 100%;
-		min-width: 0;
-		border-collapse: separate;
-		border-spacing: 0 var(--musify-spacing-small);
-		table-layout: fixed;
-		font-size: var(--musify-font-size-label);
-		line-height: var(--musify-line-height-heading-small);
-		color: var(--musify-color-text-secondary);
-	}
-	/* The song column holds the cover and the title, like the administration song table. */
-	.song-column {
-		width: 34.02%;
+	.cover-column {
+		width: calc(
+			var(--musify-data-table-cell-padding) + var(--musify-data-table-cover-size) +
+				var(--musify-spacing-small)
+		);
 	}
 	.authors-column {
 		width: 20%;
@@ -350,21 +337,20 @@
 		width: 24%;
 	}
 	.status-column {
-		width: 14%;
+		width: max(14%, 160px);
 	}
 	.actions-column {
 		width: 7.98%;
 	}
 	th {
-		height: var(--musify-upload-review-table-header-height);
-		padding: 0 var(--musify-spacing-medium);
-		background: transparent;
 		text-align: right;
-		font-size: var(--musify-font-size-label);
-		line-height: var(--musify-line-height-heading-small);
-		font-weight: var(--musify-font-weight-medium);
 	}
-	th:first-child {
+	th.cover-header {
+		padding-inline-end: 0;
+		text-align: left;
+	}
+	th.title-header {
+		padding-inline-start: 0;
 		text-align: left;
 	}
 	.center {
@@ -453,23 +439,20 @@
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-focus-ring-offset);
 	}
-	@container upload-table (max-width: 1600px) {
-		table {
-			min-width: 100%;
+	@container upload-table (max-width: 1100px) {
+		.status-column {
+			width: max(16%, 136px);
+		}
+		.table-scroll {
+			--musify-status-badge-plain-padding-inline: 0;
 		}
 	}
 	@container upload-table (max-width: 800px) {
-		.song-column {
-			width: 34%;
-		}
 		.authors-column {
 			width: 18%;
 		}
 		.genres-column {
 			width: 22%;
-		}
-		.status-column {
-			width: 18%;
 		}
 		.actions-column {
 			width: 8%;
@@ -494,8 +477,7 @@
 			min-height: 100%;
 			flex-direction: column;
 			gap: var(--musify-spacing-medium);
-			padding: var(--musify-spacing-large) var(--musify-spacing-large)
-				var(--musify-spacing-extra-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
 			color: var(--musify-color-text-primary);
 		}
 		.mobile-header {
@@ -543,30 +525,31 @@
 			display: flex;
 			flex: 0 0 auto;
 			flex-direction: column;
-			gap: var(--musify-spacing-extra-small);
+			gap: var(--musify-data-table-row-gap);
 			min-height: max-content;
 			overflow: visible;
 		}
 		.mobile-file-row {
 			box-sizing: border-box;
 			display: flex;
-			flex: 0 0 var(--musify-upload-review-mobile-row-height);
+			flex: 0 0 auto;
 			align-items: center;
 			gap: var(--musify-spacing-small);
 			width: 100%;
-			padding: var(--musify-spacing-extra-small) var(--musify-spacing-small);
+			min-height: var(--musify-data-table-compact-row-min-height);
+			padding: var(--musify-data-table-compact-row-padding);
 			border: 0;
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-color-bg-raised);
 			color: var(--musify-color-text-primary);
 			font: inherit;
 			text-align: left;
 		}
 		.mobile-cover {
 			display: flex;
-			flex: 0 0 var(--musify-upload-review-cover-size);
-			width: var(--musify-upload-review-cover-size);
-			height: var(--musify-upload-review-cover-size);
+			flex: 0 0 var(--musify-data-table-compact-cover-size);
+			width: var(--musify-data-table-compact-cover-size);
+			height: var(--musify-data-table-compact-cover-size);
 			overflow: hidden;
 			border-radius: var(--musify-radius-small);
 			background: var(--musify-color-bg-raised);

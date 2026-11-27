@@ -3,13 +3,19 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import expandMoreIcon from '@iconify-icons/material-symbols/expand-more';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 
+	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import { menuTransition } from '#lib/utils/menu-transition.ts';
 
 	type DropdownOption = {
 		value: string;
 		label: string;
 		disabled?: boolean;
+	};
+	type DropdownSearch = {
+		label: string;
+		placeholder: string;
 	};
 	type Props = {
 		label: string;
@@ -18,6 +24,13 @@
 		value?: string;
 		disabled?: boolean;
 		trigger?: Snippet;
+		/** Shows a search field at the top of the open menu; the caller filters `options`. */
+		search?: DropdownSearch;
+		searchText?: string;
+		/** Turns the menu into a multi-select: choosing an option toggles it and keeps the menu open. */
+		selectedValues?: readonly string[];
+		/** Trigger text; defaults to the label of the selected option. */
+		displayLabel?: string;
 		onSelect?: (value: string) => void;
 	};
 
@@ -28,23 +41,33 @@
 		value = $bindable(''),
 		disabled = false,
 		trigger,
+		search,
+		searchText = $bindable(''),
+		selectedValues,
+		displayLabel,
 		onSelect
 	}: Props = $props();
 	let rootElement = $state<HTMLDivElement>();
 	let triggerElement = $state<HTMLButtonElement>();
 	let menuElement = $state<HTMLDivElement>();
 	let popoverElement = $state<HTMLDivElement>();
+	let searchElement = $state<HTMLDivElement>();
 	let activeOptionIndex = $state(-1);
 	let selectMenuOpen = $state(false);
 	const menuId = $props.id();
-	const selectedOptionIndex = $derived(options.findIndex((option) => option.value === value));
+	const isMultiple = $derived(selectedValues !== undefined);
+	const selectedOptionIndex = $derived(options.findIndex((option) => isSelected(option)));
 	const selectedOption = $derived(options[selectedOptionIndex]);
-	const displayValue = $derived(selectedOption?.label ?? options[0]?.label ?? '');
+	const displayValue = $derived(displayLabel ?? selectedOption?.label ?? options[0]?.label ?? '');
 	const isOpen = $derived(selectMenuOpen);
 
 	const VIEWPORT_MARGIN_PX = 8;
 	const MENU_OFFSET_PX = 8;
 	const ICON_MENU_WIDTH_PX = 220;
+
+	function isSelected(option: DropdownOption) {
+		return selectedValues ? selectedValues.includes(option.value) : option.value === value;
+	}
 
 	// The menu sits in the top layer so scrolling containers, such as dialogs, cannot clip it.
 	function positionMenu() {
@@ -100,8 +123,28 @@
 
 		selectMenuOpen = true;
 		activeOptionIndex = findEnabledOption(selectedOptionIndex >= 0 ? selectedOptionIndex : 0, 1);
+		if (search) {
+			void tick().then(() => searchElement?.querySelector('input')?.focus());
+
+			return;
+		}
+
 		if (focusSelectedOption) {
 			void focusOption(activeOptionIndex);
+		}
+	}
+
+	function handleSearchKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			closeMenu(true);
+
+			return;
+		}
+
+		if (event.key === 'ArrowDown') {
+			event.preventDefault();
+			void focusOption(findEnabledOption(0, 1));
 		}
 	}
 
@@ -185,7 +228,9 @@
 			value = option.value;
 		}
 
-		closeMenu(true);
+		if (!isMultiple) {
+			closeMenu(true);
+		}
 	}
 
 	$effect(() => {
@@ -262,25 +307,39 @@
 	{#if isOpen}
 		<div
 			class="menu"
+			class:has-search={search}
 			popover="manual"
 			bind:this={popoverElement}
 			in:menuTransition
 			out:menuTransition
 		>
+			{#if search}
+				<div class="search" bind:this={searchElement}>
+					<SearchField
+						label={search.label}
+						placeholder={search.placeholder}
+						icon={searchIcon}
+						variant="music"
+						onkeydown={handleSearchKeydown}
+						bind:value={searchText}
+					/>
+				</div>
+			{/if}
 			<div
 				class="options dropdown-menu"
 				id={menuId}
 				role="listbox"
 				aria-label={label}
+				aria-multiselectable={isMultiple}
 				bind:this={menuElement}
 			>
 				{#each options as option, index (option.value)}
 					<button
 						class="option"
-						class:selected={option.value === value}
+						class:selected={isSelected(option)}
 						type="button"
 						role="option"
-						aria-selected={option.value === value}
+						aria-selected={isSelected(option)}
 						disabled={option.disabled}
 						tabindex="-1"
 						data-option-index={index}
@@ -288,7 +347,7 @@
 						onclick={() => selectOption(option)}
 						onkeydown={(event) => handleOptionKeydown(event, index)}
 					>
-						<span>{option.label}</span>
+						<span class="option-label">{option.label}</span>
 					</button>
 				{/each}
 			</div>
@@ -300,7 +359,8 @@
 	.dropdown {
 		--musify-dropdown-icon-trigger-size: 20px;
 		--musify-dropdown-options-max-height-default: 240px;
-		--musify-dropdown-options-max-height-music: 320px;
+		--musify-dropdown-options-max-height-music: 400px;
+		--musify-dropdown-search-icon-size: 16px;
 		position: relative;
 		z-index: 0;
 		width: 100%;
@@ -384,6 +444,18 @@
 		font: inherit;
 		box-shadow: none;
 	}
+	.menu.has-search {
+		flex-direction: column;
+	}
+	/* The search field takes the size of the options below it. */
+	.search {
+		--musify-control-background: var(--musify-color-bg-raised);
+		--musify-search-field-height: var(--musify-menu-item-height);
+		--musify-search-field-padding-block: 0;
+		--musify-search-field-padding-inline: var(--musify-spacing-small);
+		--musify-search-field-icon-size: var(--musify-dropdown-search-icon-size);
+		flex: 0 0 auto;
+	}
 	.options {
 		flex: 1 1 auto;
 		min-width: 0;
@@ -436,6 +508,12 @@
 	.dropdown[data-variant='music'] .option.selected:focus-visible {
 		background: var(--musify-color-bg-raised);
 	}
+	.option-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	.option:disabled {
 		cursor: not-allowed;
 		opacity: 0.4;
@@ -447,7 +525,7 @@
 		line-height: var(--musify-line-height-heading-small);
 	}
 	.dropdown[data-variant='music'] .options {
-		max-height: min(var(--musify-dropdown-options-max-height-music), 50vh);
+		max-height: min(var(--musify-dropdown-options-max-height-music), 60vh);
 	}
 	.dropdown.icon-trigger {
 		width: var(--musify-dropdown-icon-trigger-size);

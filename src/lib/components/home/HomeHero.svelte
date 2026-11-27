@@ -121,18 +121,30 @@
 
 	.actions {
 		--musify-button-font-size: var(--musify-font-size-small);
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--musify-spacing-small) var(--musify-spacing-large);
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		width: fit-content;
+		max-width: 100%;
+		gap: var(--musify-spacing-small);
 		padding-top: var(--musify-spacing-medium);
 	}
 	a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: var(--musify-spacing-compact) var(--musify-spacing-medium);
+		border-radius: var(--musify-radius-fully-rounded);
+		background: var(--musify-color-bg-raised);
 		color: inherit;
 		font-size: var(--musify-font-size-small);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
+		text-align: center;
 		text-decoration: none;
+	}
+
+	a[href]:is(:hover, :focus-visible) {
+		background: var(--musify-color-bg-hover);
 	}
 
 	.statistics {
@@ -161,6 +173,12 @@
 		font-size: var(--musify-font-size-metric);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-page-title);
+	}
+
+	@container application (min-width: 1025px) {
+		a {
+			background: var(--musify-color-bg-on-raised);
+		}
 	}
 
 	@container application (max-width: 1024px) {

@@ -6,6 +6,8 @@ export type AdminUserRole = 'listener' | 'administrator';
 
 export type AdminResourceKind = 'song' | 'playlist' | 'album';
 
+export type AdminCollectionKind = 'playlist' | 'album';
+
 export type AdminSong = {
 	id: string;
 	title: string;
@@ -29,9 +31,9 @@ export type AdminPlaylist = {
 	id: string;
 	name: string;
 	owner: string;
+	ownerUserId: string;
 	description: string;
 	songCount: number;
-	songs: AdminCollectionSong[];
 	visibility: AdminPlaylistVisibility;
 };
 
@@ -42,7 +44,6 @@ export type AdminAlbum = {
 	contributors: string[];
 	description: string;
 	songCount: number;
-	songs: AdminCollectionSong[];
 	status: AdminPublicationStatus;
 };
 
@@ -52,6 +53,8 @@ export type AdminUser = {
 	account: string;
 	role: AdminUserRole;
 };
+
+export type AdminUserOption = Pick<AdminUser, 'id' | 'name'>;
 
 export type AdminActivityEntry = {
 	id: string;
@@ -89,7 +92,21 @@ export type AdminCatalog = {
 	songs: AdminSong[];
 	playlists: AdminPlaylist[];
 	albums: AdminAlbum[];
+	/** Songs of each illustrative playlist and album, by collection id. */
+	collectionSongs: Record<string, AdminCollectionSong[]>;
 	users: AdminUser[];
 	activity: AdminActivityEntry[];
 	storage: AdminStorage;
 };
+
+export type AdminOverview = {
+	totals: AdminCatalogTotals;
+	activity: AdminActivityEntry[];
+	storage: AdminStorage;
+};
+
+/** What clicking anywhere on an administration row does. */
+export type AdminRowAction =
+	/** `href` is an internal path; the row resolves it against the base path. */
+	| { kind: 'link'; label: string; href: string }
+	| { kind: 'button'; label: string; onActivate: () => void };

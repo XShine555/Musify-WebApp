@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
+	import { page } from '$app/state';
+
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
@@ -9,63 +12,109 @@
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
+	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
-	import Dropdown from '#lib/components/ui/Dropdown.svelte';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import {
 		describePublicationStatus,
-		filterAdminSongs,
-		listSongOwners,
-		type AdminSongFilters
+		isAdminSong,
+		isAdminSongPlayable,
+		toAdminCoverSrc,
+		toAdminPlaybackTrack
 	} from '#lib/data/admin';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
+	import { GENRES } from '#lib/data/upload';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { AdminSong } from '#lib/types/admin';
+	import { searchOptions } from '#lib/utils/search-options.ts';
+	import { showSearchParams } from '#lib/utils/search-params.ts';
+	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/admin/songs';
 
 	const COLUMNS = [
-		{ id: 'song', label: 'Song', width: '22%' },
-		{ id: 'owner', label: 'Owner', width: '16%' },
-		{ id: 'genres', label: 'Genres', width: '17%' },
-		{ id: 'status', label: 'Status', width: '13%' },
-		{ id: 'added', label: 'Added', width: '12%' },
-		{ id: 'duration', label: 'Duration', width: '10%' },
-		{ id: 'action', label: 'Actions', width: 'auto', hideLabel: true }
+		{ id: 'song', label: 'Song' },
+		{ id: 'owner', label: 'Owner' },
+		{ id: 'genres', label: 'Genres' },
+		{ id: 'status', label: 'Status' },
+		{ id: 'added', label: 'Added' },
+		{ id: 'duration', label: 'Duration' },
+		{ id: 'action', label: 'Actions', hideLabel: true }
 	];
+	const ALL_GENRES_OPTION = { value: '', label: 'All genres' };
+	const GENRE_EMPTY_MESSAGE = 'No genres match this search';
+	const GENRE_OPTIONS = GENRES.map((genre) => ({ value: genre, label: genreDisplayName(genre) }));
 	const STATUS_OPTIONS = [
-		{ value: 'published', label: 'Published' },
-		{ value: 'draft', label: 'Draft' }
+		{ value: '', label: 'All statuses' },
+		{ value: 'published', label: describePublicationStatus('published') },
+		{ value: 'draft', label: describePublicationStatus('draft') }
 	];
-
 	let { data }: PageProps = $props();
 
-	let query = $state('');
-	let owner = $state('');
-	let status = $state('');
+	// Illustrative ids never reach the API, so the preview keeps the placeholders.
+	function describeCover(id: string) {
+		return data.isIllustrative ? undefined : toAdminCoverSrc('song', id);
+	}
+
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+
+	const search = new UrlSearchText({
+		readSearch: () => data.query.search,
+		submit: (text) => showFilteredPage({ q: text })
+	});
+
+	const list = new InfinitePages({
+		readFirstPage: () => data.songs,
+		fetchPage: (pageNumber, signal) =>
+			fetchItemPage({
+				url: page.url,
+				endpoint: '/api/admin/tracks',
+				pageNumber,
+				signal,
+				isItem: isAdminSong
+			}),
+		readKey: (song) => song.id
+	});
+
+	let genreSearch = $state('');
+	const genreOptions = $derived([
+		ALL_GENRES_OPTION,
+		...searchOptions(GENRE_OPTIONS, { text: genreSearch, emptyMessage: GENRE_EMPTY_MESSAGE })
+	]);
+
 	let editedSong = $state<AdminSong | null>(null);
 	let editedTitle = $state('');
 	let isEditedExplicit = $state(false);
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 
-	const ownerOptions = $derived([
-		{ value: '', label: 'All owners' },
-		...listSongOwners(data.admin.songs).map((name) => ({ value: name, label: name }))
-	]);
-	const statusFilterOptions = [{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS];
-	const songs = $derived(
-		filterAdminSongs(data.admin.songs, {
-			query,
-			owner,
-			status: parseStatusFilter(status)
-		})
-	);
+	function showFilteredPage(changes: Record<string, string | readonly string[]>) {
+		showPage(changes, { replace: true });
+	}
 
-	function parseStatusFilter(value: string): AdminSongFilters['status'] {
-		return value === 'published' || value === 'draft' ? value : '';
+	function showPage(
+		changes: Record<string, string | readonly string[]>,
+		options = { replace: false }
+	) {
+		void showSearchParams(page.url, changes, options);
+	}
+
+	function describePlayAction(song: AdminSong) {
+		if (data.isIllustrative || !isAdminSongPlayable(song)) {
+			return null;
+		}
+
+		return {
+			kind: 'button' as const,
+			label: `Play ${song.title}`,
+			onActivate: () => void playback.controller?.playQueue([toAdminPlaybackTrack(song)])
+		};
 	}
 
 	function openEditor(song: AdminSong) {
@@ -90,7 +139,12 @@
 
 {#snippet cell(song: AdminSong, columnId: string)}
 	{#if columnId === 'song'}
-		<AdminPrimaryCell kind="song" name={song.title} />
+		<AdminPrimaryCell
+			kind="song"
+			coverSrc={describeCover(song.id)}
+			name={song.title}
+			action={describePlayAction(song)}
+		/>
 	{:else if columnId === 'owner'}
 		{song.owner}
 	{:else if columnId === 'genres'}
@@ -107,7 +161,12 @@
 {/snippet}
 
 {#snippet compactRow(song: AdminSong)}
-	<AdminCompactRow kind="song" name={song.title}>
+	<AdminCompactRow
+		kind="song"
+		coverSrc={describeCover(song.id)}
+		name={song.title}
+		action={describePlayAction(song)}
+	>
 		{#snippet meta()}
 			<span>{song.owner},</span>
 			<span class="status-item">
@@ -134,26 +193,54 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search songs" placeholder="Search songs…" bind:value={query} />
-		<div class="selects">
-			<Dropdown label="Filter by owner" variant="music" options={ownerOptions} bind:value={owner} />
+		<AdminSearchField label="Search songs" placeholder="Search songs…" bind:value={search.text} />
+		<AdminUserPicker
+			label="Filter by owner"
+			layout="filter"
+			selection="multiple"
+			selected={data.owners}
+			placeholder="All owners"
+			onChange={(users) => showFilteredPage({ owner: users.map((user) => user.id) })}
+		/>
+		<div class="filter">
+			<Dropdown
+				label="Filter by genre"
+				variant="music"
+				options={genreOptions}
+				value={data.query.genre ?? ''}
+				displayLabel={data.query.genre ? genreDisplayName(data.query.genre) : 'All genres'}
+				search={{ label: 'Search genres', placeholder: 'Search genres…' }}
+				bind:searchText={genreSearch}
+				onSelect={(genre) => showFilteredPage({ genre })}
+			/>
+		</div>
+		<div class="filter">
 			<Dropdown
 				label="Filter by status"
 				variant="music"
-				options={statusFilterOptions}
-				bind:value={status}
+				options={STATUS_OPTIONS}
+				value={data.query.status ?? ''}
+				onSelect={(status) => showFilteredPage({ status })}
 			/>
 		</div>
 	</AdminFilterBar>
 
 	<AdminDataTable
 		label="Songs"
+		layout="songs"
 		columns={COLUMNS}
-		rows={songs}
+		rows={list.items}
 		rowId={(song) => song.id}
 		{cell}
 		{compactRow}
 		emptyMessage="No songs match these filters."
+	/>
+	<InfiniteScrollTrigger
+		hasMore={list.hasMore}
+		isLoading={list.isLoading}
+		hasError={list.hasError}
+		onLoadMore={() => void list.loadMore()}
+		onRetry={() => void list.retry()}
 	/>
 </AdminPage>
 
@@ -194,21 +281,20 @@
 {/if}
 
 <style>
-	.selects {
-		display: grid;
-		grid-template-columns: repeat(2, 200px);
-		gap: var(--musify-spacing-small);
+	.filter {
+		--musify-admin-filter-width: 200px;
+		flex: 0 1 var(--musify-admin-filter-width);
+		min-width: 0;
+	}
+
+	@container application (max-width: 1024px) {
+		.filter {
+			flex: 1 1 0;
+		}
 	}
 
 	.status-item {
 		display: inline-flex;
 		align-items: center;
-	}
-
-	@container application (max-width: 1024px) {
-		.selects {
-			flex: 1 1 100%;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 	}
 </style>

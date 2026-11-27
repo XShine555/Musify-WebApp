@@ -6,7 +6,7 @@ export type ProfilePresentation = {
 	initials: string;
 };
 
-const SIGNED_OUT_GREETING = 'Te damos la bienvenida a Musify';
+const SIGNED_OUT_GREETING = 'Discover your music';
 
 function resolveGreeting(profileName: string, isAuthenticated: boolean): string {
 	if (!isAuthenticated) {
@@ -191,7 +191,7 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	if (isAdmin) {
 		subtitle = 'Community catalog';
 	} else if (isNoLoginPreview) {
-		subtitle = 'Explora música nueva y encuentra tus próximos favoritos.';
+		subtitle = 'Explore new music and find your next favorites.';
 	} else if (isProfile) {
 		subtitle = 'Discover their playlists, favorites and original music.';
 	} else if (isAlbums) {

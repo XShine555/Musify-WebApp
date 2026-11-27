@@ -1465,6 +1465,8 @@ export interface components {
         };
         /** @enum {unknown} */
         AdminResourceKind: "Unknown" | "Track" | "PlayList" | "Album";
+        /** @enum {unknown} */
+        AdminTrackPublicationStatus: "Published" | "Draft" | null;
         AdminTrackResponse: {
             /** Format: uuid */
             id: string;
@@ -1628,7 +1630,7 @@ export interface components {
             secondName: null | string;
         };
         /** @enum {unknown} */
-        Genre: "Pop" | "Rock" | "HipHop" | "RnB" | "Jazz" | "Blues" | "Classical" | "Electronic" | "House" | "Techno" | "Trance" | "Dubstep" | "DrumAndBass" | "Metal" | "Punk" | "Reggae" | "Reggaeton" | "Country" | "Folk" | "Indie" | "KPop" | "Latin" | "Soul" | "Funk" | "Ambient" | "Lofi";
+        Genre: "Pop" | "Rock" | "HipHop" | "RnB" | "Jazz" | "Blues" | "Classical" | "Electronic" | "House" | "Techno" | "Trance" | "Dubstep" | "DrumAndBass" | "Metal" | "Punk" | "Reggae" | "Reggaeton" | "Country" | "Folk" | "Indie" | "KPop" | "Latin" | "Soul" | "Funk" | "Ambient" | "Lofi" | "AcidJazz" | "Alternative" | "AlternativeRock" | "Atmospheric" | "BluesRock" | "BossaNova" | "Breakbeat" | "Celtic" | "Chanson" | "Chillout" | "Choir" | "ClassicRock" | "Club" | "Contemporary" | "Dance" | "DarkAmbient" | "Darkwave" | "DeepHouse" | "Disco" | "Downtempo" | "Dub" | "EasyListening" | "Edm" | "Electronica" | "Electropop" | "Ethno" | "Eurodance" | "Experimental" | "Fusion" | "Groove" | "Grunge" | "Hard" | "HardRock" | "Idm" | "Improvisation" | "Industrial" | "InstrumentalPop" | "InstrumentalRock" | "JazzFusion" | "Lounge" | "Medieval" | "Minimal" | "NewAge" | "NewWave" | "Orchestral" | "PopFolk" | "PopRock" | "PostRock" | "Progressive" | "Psychedelic" | "PunkRock" | "Rap" | "RockAndRoll" | "SingerSongwriter" | "Soundtrack" | "Swing" | "Symphonic" | "Synthpop" | "TripHop" | "World" | "WorldFusion";
         GenreResponse: {
             genre: components["schemas"]["Genre"];
             /** Format: int32 */
@@ -2331,7 +2333,9 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string;
-                ownerUserId?: number | string;
+                ownerUserId?: (number | string)[];
+                genre?: components["schemas"]["Genre"];
+                status?: components["schemas"]["AdminTrackPublicationStatus"];
                 pageNumber?: number | string;
                 pageSize?: number | string;
             };

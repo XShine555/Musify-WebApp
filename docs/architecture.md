@@ -128,9 +128,10 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 ## Administration (illustrative)
 
-- `routes/(app)/admin/` renders the designed administration screens. Its `+layout.server.ts` calls `loadAdminCatalog` (`server/admin.ts`), which returns the fixture only in development demo mode without a session and otherwise answers 404. Pages read `data.admin` and never import `server/`.
+- `routes/(app)/admin/` renders the designed administration screens. Its `+layout.server.ts` calls `loadAdminCatalog` (`server/admin.ts`): in development demo mode without a session it returns the fixture; for a session with the administrator role it reads the `/admin/*` API endpoints and maps them with the pure functions in `data/admin.ts`; everyone else gets 404. Pages read `data.admin` and never import `server/`.
+- The administrator role comes from the `urn:zitadel:iam:org:project:roles` claim of the access token (`server/roles.ts`), read in `hooks.server.ts` into `locals.isAdministrator`. It only decides what the WebApp shows; the API authorizes every admin request on its own.
 - `components/admin/` holds the shared pieces: `AdminDataTable` (one table on desktop, cards at 1024 px or less), `AdminEditDialog` (built on the shared `ui/EditDialog`) and the filter and storage components. Filtering, formatting and the storage summary are pure functions in `data/admin.ts`.
-- While the admin area is available, the sidebar always includes the admin group, the user bottom bar ends with More (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. Without it, the last user entry stays Profile.
+- While the admin area is available (an administrator session, or the demo preview), the sidebar always includes the admin group, the user bottom bar ends with More (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. Without it, the last user entry stays Profile.
 
 ## Creating files
 

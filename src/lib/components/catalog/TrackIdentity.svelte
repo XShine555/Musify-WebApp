@@ -71,9 +71,10 @@
 		line-height: var(--musify-track-identity-artist-line-height);
 	}
 	.identity.compact {
-		--musify-track-identity-compact-cover-size: 48px;
-
-		gap: var(--musify-spacing-medium);
+		--musify-track-identity-compact-cover-size: var(
+			--musify-track-identity-cover-size,
+			var(--musify-data-table-cover-size)
+		);
 	}
 	.compact .cover {
 		flex-basis: var(--musify-track-identity-compact-cover-size);
@@ -84,8 +85,8 @@
 		gap: var(--musify-spacing-minimal);
 	}
 	.compact .title {
-		font-size: var(--musify-font-size-navigation);
-		line-height: var(--musify-line-height-size21);
+		font-size: var(--musify-font-size-small);
+		line-height: var(--musify-line-height-large);
 	}
 	.compact .artist {
 		font-size: var(--musify-font-size-extra-small);

@@ -2,19 +2,24 @@
 	import Icon from '@iconify/svelte';
 	import personIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 
+	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { AdminResourceKind } from '#lib/types/admin';
 
 	type Props = {
 		kind: AdminResourceKind | 'user';
+		/** The resource's artwork; the placeholder shows while it is missing or fails. */
+		coverSrc?: string;
 	};
 
-	let { kind }: Props = $props();
+	let { kind, coverSrc }: Props = $props();
 </script>
 
 <span class="tile" class:round={kind === 'user'} aria-hidden="true">
 	{#if kind === 'user'}
 		<span class="user-icon"><Icon icon={personIcon} /></span>
+	{:else if coverSrc}
+		<CoverImage src={coverSrc} type={kind} />
 	{:else}
 		<EmptyCover type={kind} />
 	{/if}
@@ -22,11 +27,12 @@
 
 <style>
 	.tile {
+		--musify-admin-resource-tile-size-default: var(--musify-data-table-cover-size);
 		display: grid;
-		flex: 0 0 var(--musify-admin-resource-tile-size, 48px);
+		flex: 0 0 var(--musify-admin-resource-tile-size, var(--musify-admin-resource-tile-size-default));
 		place-items: center;
-		width: var(--musify-admin-resource-tile-size, 48px);
-		height: var(--musify-admin-resource-tile-size, 48px);
+		width: var(--musify-admin-resource-tile-size, var(--musify-admin-resource-tile-size-default));
+		height: var(--musify-admin-resource-tile-size, var(--musify-admin-resource-tile-size-default));
 		overflow: hidden;
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);

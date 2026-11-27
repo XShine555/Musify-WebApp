@@ -1,33 +1,137 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 
+	import { fetchAdminCollectionSongs } from '#lib/admin/collections.ts';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
+	import SearchField from '#lib/components/ui/SearchField.svelte';
+	import {
+		isAdminSong,
+		listAddableCollectionSongs,
+		toAdminCollectionCandidate
+	} from '#lib/data/admin';
 	import { formatTrackDuration } from '#lib/data/tracks';
-	import type { AdminCollectionSong } from '#lib/types/admin';
+	import type { AdminCollectionKind, AdminCollectionSong } from '#lib/types/admin';
+	import { parseItemPage } from '#lib/utils/infinite-pages.svelte.ts';
 
 	type Props = {
-		songs: readonly AdminCollectionSong[];
-		addableSongs: readonly AdminCollectionSong[];
-		collectionLabel: 'playlist' | 'album';
-		onAdd: (songId: string) => void;
-		onRemove: (songId: string) => void;
+		collection: { kind: AdminCollectionKind; id: string };
 	};
 
-	let { songs, addableSongs, collectionLabel, onAdd, onRemove }: Props = $props();
+	type LoadState = 'loading' | 'ready' | 'failed';
+
+	const SEARCH_DELAY_MS = 300;
+
+	let { collection }: Props = $props();
+
 	const headingId = $props.id();
+	let songs = $state<AdminCollectionSong[]>([]);
+	let songsState = $state<LoadState>('loading');
+	let candidateSearch = $state('');
+	let candidates = $state<AdminCollectionSong[]>([]);
+	let candidatesState = $state<LoadState>('loading');
+
+	const addableSongs = $derived(listAddableCollectionSongs(candidates, songs));
 	const addOptions = $derived([
-		{ value: '', label: 'Add a song…', disabled: true },
+		{ value: '', label: describeAddPrompt(), disabled: true },
 		...addableSongs.map((song) => ({ value: song.id, label: `${song.title}, ${song.artist}` }))
 	]);
+
+	// The collection songs load only when its editor opens, never with the list page.
+	$effect(() => {
+		const request = new AbortController();
+
+		songsState = 'loading';
+		void fetchAdminCollectionSongs(collection, request.signal).then(
+			(loaded) => {
+				songs = loaded;
+				songsState = 'ready';
+			},
+			() => {
+				if (!request.signal.aborted) {
+					songsState = 'failed';
+				}
+			}
+		);
+
+		return () => request.abort();
+	});
+
+	$effect(() => {
+		const search = candidateSearch.trim();
+		const request = new AbortController();
+		const timer = setTimeout(() => {
+			candidatesState = 'loading';
+			void fetchCandidates(search, request.signal).then(
+				(loaded) => {
+					candidates = loaded;
+					candidatesState = 'ready';
+				},
+				() => {
+					if (!request.signal.aborted) {
+						candidatesState = 'failed';
+					}
+				}
+			);
+		}, SEARCH_DELAY_MS);
+
+		return () => {
+			clearTimeout(timer);
+			request.abort();
+		};
+	});
+
+	// Offers the first page of matching catalog songs; searching narrows it down.
+	async function fetchCandidates(search: string, signal: AbortSignal) {
+		const response = await fetch(`/api/admin/tracks?${new URLSearchParams({ q: search })}`, {
+			cache: 'no-store',
+			signal
+		});
+
+		if (!response.ok) {
+			throw new Error(`The songs could not be loaded (${response.status}).`);
+		}
+
+		return parseItemPage(await response.json(), isAdminSong).items.map(toAdminCollectionCandidate);
+	}
+
+	function describeAddPrompt() {
+		switch (candidatesState) {
+			case 'loading':
+				return 'Searching songs…';
+			case 'failed':
+				return 'Songs could not be loaded';
+			case 'ready':
+				return addableSongs.length ? 'Add a song…' : 'No songs to add';
+		}
+	}
+
+	function addSong(songId: string) {
+		const song = addableSongs.find((candidate) => candidate.id === songId);
+
+		if (song) {
+			songs = [...songs, song];
+		}
+	}
+
+	function removeSong(songId: string) {
+		songs = songs.filter((song) => song.id !== songId);
+	}
 </script>
 
 <section class="songs" aria-labelledby={headingId}>
-	<span id={headingId} class="label">Songs, {songs.length}</span>
+	<span id={headingId} class="label">
+		{songsState === 'ready' ? `Songs, ${songs.length}` : 'Songs'}
+	</span>
 
-	{#if songs.length === 0}
-		<p class="empty" role="status">This {collectionLabel} has no songs.</p>
+	{#if songsState === 'loading'}
+		<p class="empty" role="status">Loading songs…</p>
+	{:else if songsState === 'failed'}
+		<p class="empty" role="alert">The songs of this {collection.kind} could not be loaded.</p>
+	{:else if songs.length === 0}
+		<p class="empty" role="status">This {collection.kind} has no songs.</p>
 	{:else}
 		<ul>
 			{#each songs as song (song.id)}
@@ -40,8 +144,8 @@
 					<span class="duration">{formatTrackDuration(song.durationSeconds)}</span>
 					<button
 						type="button"
-						aria-label={`Remove ${song.title} from the ${collectionLabel}`}
-						onclick={() => onRemove(song.id)}
+						aria-label={`Remove ${song.title} from the ${collection.kind}`}
+						onclick={() => removeSong(song.id)}
 					>
 						<Icon icon={closeIcon} aria-hidden="true" />
 					</button>
@@ -51,7 +155,14 @@
 	{/if}
 
 	<div class="add">
-		<Dropdown label="Add a song" options={addOptions} onSelect={onAdd} />
+		<SearchField
+			label="Search songs to add"
+			placeholder="Search songs to add…"
+			icon={searchIcon}
+			variant="music"
+			bind:value={candidateSearch}
+		/>
+		<Dropdown label="Add a song" options={addOptions} onSelect={addSong} />
 	</div>
 </section>
 
@@ -68,6 +179,9 @@
 
 	.add {
 		--musify-control-background: var(--musify-color-bg-raised);
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-small);
 		margin-top: var(--musify-spacing-extra-small);
 	}
 

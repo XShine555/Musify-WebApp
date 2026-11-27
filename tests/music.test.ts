@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
-import { loadCreatedSongs, loadUserMusic } from '#lib/server/music';
+import {
+	loadCreatedSongs,
+	loadUserMusic,
+	loadUserMusicPage,
+	readUserMusicFilters
+} from '#lib/server/music';
 import {
 	describeProcessingStatus,
 	toTrackCoauthorMembers,
@@ -85,6 +90,52 @@ describe('Uploaded and published songs', () => {
 			)
 		).toBe(true);
 	});
+
+	it('requests one filtered page and keeps co-authored songs with their owner', async () => {
+		const requests: URL[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				requests.push(new URL((input as Request).url));
+
+				return Response.json({
+					pageNumber: 2,
+					pageSize: 25,
+					totalItemCount: 30,
+					hasNextPage: false,
+					items: [song, { ...song, id: 'foreign', ownerUserId: '42' }]
+				});
+			}
+		});
+		const filters = readUserMusicFilters(
+			new URL('https://musify.example/music?q=tide&genre=Indie&status=Completed&page=2')
+		);
+
+		const page = await loadUserMusicPage(api, userId, filters);
+
+		expect(requests).toHaveLength(1);
+		expect(Object.fromEntries(requests[0]?.searchParams ?? [])).toEqual({
+			pageNumber: '2',
+			pageSize: '25',
+			search: 'tide',
+			genre: 'Indie',
+			audioStatus: 'Completed'
+		});
+		expect(page).toMatchObject({ pageNumber: 2, pageSize: 25, totalItemCount: 30 });
+		expect(page.items.map((track) => [track.id, track.ownerUserId])).toEqual([
+			['song-one', userId],
+			['foreign', '42']
+		]);
+	});
+
+	it.each(['page=0', 'genre=Unknown', 'status=Done'])(
+		'rejects the invalid music filter %s',
+		(search) => {
+			expect(() => readUserMusicFilters(new URL(`https://musify.example/music?${search}`))).toThrow(
+				expect.objectContaining({ status: 400 })
+			);
+		}
+	);
 
 	it('preserves later-page failures rather than showing a partial catalog', async () => {
 		const api = createTypedApiClient({

@@ -37,6 +37,12 @@
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
 </script>
 
+{#snippet clearButton()}
+	{#if tracks.length > 0}
+		<button type="button" disabled={isIllustrative} onclick={onClear}>Clear</button>
+	{/if}
+{/snippet}
+
 <aside aria-label="Now playing queue">
 	<div class="header">
 		<h2>NOW PLAYING</h2>
@@ -86,9 +92,7 @@
 	<hr />
 	<div class="up-next">
 		<h4>UP NEXT</h4>
-		<button type="button" disabled={isIllustrative || tracks.length === 0} onclick={onClear}
-			>Clear</button
-		>
+		{@render clearButton()}
 	</div>
 	{#if tracks.length === 0}
 		<div class="empty-queue" aria-live="polite">
@@ -98,9 +102,7 @@
 	{/if}
 	<div class="mobile-up-next">
 		<h4>Up next</h4>
-		<button type="button" disabled={isIllustrative || tracks.length === 0} onclick={onClear}
-			>Clear</button
-		>
+		{@render clearButton()}
 	</div>
 	{#each tracks as track, index (entryIds[index] ?? index)}
 		<div

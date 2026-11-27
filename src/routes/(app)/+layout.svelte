@@ -151,46 +151,39 @@
 			href: exploreHref,
 			icon: compassIcon
 		},
-		...(hasAuthenticatedSession
-			? [
-					{
-						id: 'music',
-						label: 'Music',
-						href: musicHref,
-						icon: uploadIcon
-					},
-					{
-						id: 'albums',
-						label: 'Albums',
-						href: albumsHref,
-						icon: albumIcon
-					}
-				]
-			: [])
+		// Signed-out visitors see the full navigation too, as in the design; the server sends
+		// protected pages to sign-in.
+		{
+			id: 'music',
+			label: 'Music',
+			href: musicHref,
+			icon: uploadIcon
+		},
+		{
+			id: 'albums',
+			label: 'Albums',
+			href: albumsHref,
+			icon: albumIcon
+		}
 	]);
-	const libraryLinks = $derived(
-		hasAuthenticatedSession
-			? [
-					{
-						id: 'library',
-						label: 'Your library',
-						href: libraryHref,
-						icon: libraryIcon
-					},
-					{
-						id: 'favorites',
-						label: 'Favorites',
-						href: favoritesHref,
-						icon: heartIcon
-					}
-				]
-			: []
-	);
+	const libraryLinks = $derived([
+		{
+			id: 'library',
+			label: 'Your library',
+			href: libraryHref,
+			icon: libraryIcon
+		},
+		{
+			id: 'favorites',
+			label: 'Favorites',
+			href: favoritesHref,
+			icon: heartIcon
+		}
+	]);
 	const activeHref = $derived(routeMetadata.activeHref);
 	const subtitle = $derived(routeMetadata.subtitle);
 	const adminHrefs = $derived(routeMetadata.hrefs.admin);
-	// The admin area only exists as an illustration until the backend defines administration.
-	const hasAdminArea = $derived(data.isIllustrative && hasAuthenticatedSession);
+	const hasAdminArea = $derived(data.isAdministrator && hasAuthenticatedSession);
 	const sidebarPlaylists = $derived(hasAuthenticatedSession ? data.playlists : []);
 	const adminLinks = $derived(
 		hasAdminArea
@@ -619,11 +612,11 @@
 />
 
 <AppShell
-	queue={!isAdmin && currentTrack && data.user ? queueContent : undefined}
+	queue={currentTrack && data.user ? queueContent : undefined}
 	queueOpen={playback.isQueueOpen}
 	{theme}
 	scrollMode={isNowPlaying ? 'page' : 'regions'}
-	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview && !isAdmin}
+	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview}
 	isHome={page.url.pathname === '/'}
 	nowPlaying={isNowPlaying}
 	isLoading={isNavigationSlow}

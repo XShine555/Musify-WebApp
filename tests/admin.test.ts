@@ -8,30 +8,49 @@ import {
 	filterAdminUsers,
 	formatActivityDate,
 	formatStorageSize,
+	isAdminSongPlayable,
 	listAddableCollectionSongs,
-	listSongOwners,
+	toAdminCoverSrc,
+	toAdminPlaybackTrack,
+	toAdminCollectionCandidate,
 	summarizeStorage
 } from '#lib/data/admin';
 import { createAdminLayoutFixture } from '#lib/server/admin-layout-fixture';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { hasAdministratorRole } from '#lib/server/roles';
 
 const configuration = vi.hoisted(() => ({ isDemoMode: true }));
 
 vi.mock('#lib/server/config', () => ({ isDemoMode: () => configuration.isDemoMode }));
 
-const { isAdminPreviewAvailable, loadAdminCatalog } = await import('#lib/server/admin');
+const {
+	isAdminPreviewAvailable,
+	loadAdminOverview,
+	loadAdminCollectionSongs,
+	loadAdminPlaylistPage,
+	loadAdminSongPage,
+	loadAdminActivityPage,
+	loadAdminUserOption,
+	loadAdminUserPage,
+	loadAdminUsers,
+	readAdminSongQuery,
+	resolveAdminSource
+} = await import('#lib/server/admin');
 
 describe('admin catalog filters', () => {
 	const catalog = createAdminLayoutFixture();
 
-	it('combines the owner, status and text filters on songs', () => {
-		const everything = filterAdminSongs(catalog.songs, { query: '', owner: '', status: '' });
-		const byOwner = filterAdminSongs(catalog.songs, {
-			query: '',
-			owner: 'María Soler',
-			status: ''
+	it('combines the owner, genre, status and text filters on songs', () => {
+		const noFilters = { query: '', owners: [], genre: '', status: '' } as const;
+		const everything = filterAdminSongs(catalog.songs, noFilters);
+		const byOwner = filterAdminSongs(catalog.songs, { ...noFilters, owners: ['María Soler'] });
+		const byOwners = filterAdminSongs(catalog.songs, {
+			...noFilters,
+			owners: ['María Soler', 'Liam Park']
 		});
-		const byGenre = filterAdminSongs(catalog.songs, { query: 'jazz', owner: '', status: '' });
-		const noDrafts = filterAdminSongs(catalog.songs, { query: '', owner: '', status: 'draft' });
+		const byGenre = filterAdminSongs(catalog.songs, { ...noFilters, query: 'jazz' });
+		const byGenreFilter = filterAdminSongs(catalog.songs, { ...noFilters, genre: 'Jazz' });
+		const noDrafts = filterAdminSongs(catalog.songs, { ...noFilters, status: 'draft' });
 
 		expect(everything).toHaveLength(catalog.songs.length);
 		expect(byOwner.map((song) => song.title)).toEqual([
@@ -39,7 +58,10 @@ describe('admin catalog filters', () => {
 			'Costa Brava',
 			'Ciudad Dormida'
 		]);
+		expect(byOwners.length).toBeGreaterThan(byOwner.length);
+		expect(byOwners.every((song) => ['María Soler', 'Liam Park'].includes(song.owner))).toBe(true);
 		expect(byGenre.map((song) => song.title)).toEqual(['Nocturne', 'Blue Hour']);
+		expect(byGenreFilter.map((song) => song.title)).toEqual(['Nocturne', 'Blue Hour']);
 		expect(noDrafts).toEqual([]);
 	});
 
@@ -54,15 +76,6 @@ describe('admin catalog filters', () => {
 			'ZITADEL Admin'
 		]);
 		expect(filterAdminActivity(catalog.activity, 'corrected')).toHaveLength(1);
-	});
-
-	it('lists each song owner once in alphabetical order', () => {
-		const owners = listSongOwners([...catalog.songs, ...catalog.songs]);
-
-		expect(owners).toEqual(
-			[...new Set(owners)].sort((first, second) => first.localeCompare(second))
-		);
-		expect(owners).toHaveLength(new Set(catalog.songs.map((song) => song.owner)).size);
 	});
 });
 
@@ -111,46 +124,469 @@ describe('admin activity dates', () => {
 	});
 });
 
-describe('admin preview access', () => {
+describe('admin catalog access', () => {
+	const createApi = vi.fn(() => {
+		throw new Error('The API must not be called.');
+	});
+
 	beforeEach(() => {
 		configuration.isDemoMode = true;
+		createApi.mockClear();
 	});
 
-	it('serves the illustrative catalog only in demo mode without a session', () => {
+	it('serves the illustrative catalog only in demo mode without a session', async () => {
+		const source = resolveAdminSource({ user: null, isAdministrator: false }, createApi);
+
 		expect(isAdminPreviewAvailable({ user: null })).toBe(true);
-		expect(loadAdminCatalog({ user: null }).songs.length).toBeGreaterThan(0);
+		expect(source.kind === 'preview' && source.catalog.songs.length).toBeGreaterThan(0);
+		expect(createApi).not.toHaveBeenCalled();
 	});
 
-	it('answers 404 to a signed-in user even in demo mode', () => {
-		expect(isAdminPreviewAvailable({ user: { sub: '1' } })).toBe(false);
-		expect(() => loadAdminCatalog({ user: { sub: '1' } })).toThrowError(
-			expect.objectContaining({ status: 404 })
-		);
-	});
-
-	it('answers 404 outside demo mode so production never shows fixtures', () => {
+	it('answers 404 to a signed-in user without the administrator role', async () => {
 		configuration.isDemoMode = false;
 
-		expect(() => loadAdminCatalog({ user: null })).toThrowError(
+		expect(() =>
+			resolveAdminSource({ user: { sub: '1' }, isAdministrator: false }, createApi)
+		).toThrow(expect.objectContaining({ status: 404 }));
+		expect(createApi).not.toHaveBeenCalled();
+	});
+
+	it('answers 404 outside demo mode without a session so production never shows fixtures', async () => {
+		configuration.isDemoMode = false;
+
+		expect(() => resolveAdminSource({ user: null, isAdministrator: false }, createApi)).toThrow(
 			expect.objectContaining({ status: 404 })
 		);
+	});
+
+	it('loads the real catalog for an administrator', async () => {
+		configuration.isDemoMode = false;
+		const page = <Item>(items: Item[]) => ({
+			items,
+			pageNumber: 1,
+			pageSize: 100,
+			pageCount: 1,
+			totalItemCount: items.length,
+			hasNextPage: false,
+			hasPreviousPage: false
+		});
+		const responses: Record<string, unknown> = {
+			'/admin/overview': {
+				trackCount: 1,
+				playListCount: 1,
+				albumCount: 0,
+				recentActivity: [
+					{
+						id: 'activity-1',
+						actorUserId: '7',
+						actorName: 'Ana',
+						resourceKind: 'Track',
+						resourceId: 'track-1',
+						resourceName: 'Real Song',
+						change: 'Deleted',
+						reason: 'Duplicate',
+						occurredAt: '2026-11-02T10:00:00Z'
+					}
+				]
+			},
+			'/admin/tracks': page([
+				{
+					id: 'track-1',
+					title: 'Real Song',
+					ownerUserId: '7',
+					ownerName: 'Ana',
+					tags: ['Pop'],
+					duration: 180,
+					audioStatus: 'Completed',
+					lifeCycleStatus: 'Active',
+					createdAt: '2026-11-01T00:00:00Z',
+					updatedAt: '2026-11-01T00:00:00Z',
+					coAuthors: [{ userId: '8', name: 'Ben' }]
+				}
+			]),
+			'/admin/playlists': page([
+				{
+					id: '0b9f5e1c-6a4d-4c1e-9f0a-3d2b7c8e9a10',
+					name: 'Mix',
+					description: null,
+					ownerUserId: '7',
+					ownerName: 'Ana',
+					visibility: 'Private',
+					trackCount: 1,
+					lifeCycleStatus: 'Active',
+					createdAt: '2026-11-01T00:00:00Z',
+					updatedAt: '2026-11-01T00:00:00Z',
+					coAuthors: []
+				}
+			]),
+			'/admin/playlists/{playlistId}/tracks': {
+				tracks: [
+					{ id: 'track-1', title: 'Real Song', ownerUserId: '7', ownerName: 'Ana', duration: 180 }
+				]
+			},
+			'/admin/albums': page([]),
+			'/admin/users': page([
+				{
+					id: '7',
+					name: 'Ana',
+					firstName: null,
+					secondName: null,
+					profilePictureUrl: null,
+					role: 'Administrator',
+					createdAt: '2026-11-01T00:00:00Z',
+					updatedAt: '2026-11-01T00:00:00Z'
+				}
+			]),
+			'/admin/activity': page([
+				{
+					id: 'activity-1',
+					actorUserId: '7',
+					actorName: 'Ana',
+					resourceKind: 'Track',
+					resourceId: 'track-1',
+					resourceName: 'Real Song',
+					change: 'Deleted',
+					reason: 'Duplicate',
+					occurredAt: '2026-11-02T10:00:00Z'
+				}
+			]),
+			'/admin/storage': {
+				capacityBytes: 1000,
+				usedBytes: 600,
+				audioBytes: 500,
+				imageBytes: 80,
+				metadataBytes: 20,
+				measuredAt: '2026-11-02T10:00:00Z'
+			}
+		};
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			accessToken: 'admin-token',
+			fetch: (input) => {
+				const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+				const key = pathname.startsWith('/admin/playlists/')
+					? '/admin/playlists/{playlistId}/tracks'
+					: pathname;
+
+				return Promise.resolve(Response.json(responses[key]));
+			}
+		});
+
+		const source = resolveAdminSource({ user: { sub: '7' }, isAdministrator: true }, () => api);
+		if (source.kind !== 'api') {
+			throw new Error('Expected the API source.');
+		}
+
+		const [overview, songPage, playlistPage, playlistSongs, userPage] = await Promise.all([
+			loadAdminOverview(source.api),
+			loadAdminSongPage(source.api, {
+				search: '',
+				ownerUserIds: [],
+				genre: null,
+				status: null,
+				pageNumber: 1
+			}),
+			loadAdminPlaylistPage(source.api, { search: '', pageNumber: 1 }),
+			loadAdminCollectionSongs(source, {
+				kind: 'playlist',
+				id: '0b9f5e1c-6a4d-4c1e-9f0a-3d2b7c8e9a10'
+			}),
+			loadAdminUserPage(source.api, { search: '', pageNumber: 1 })
+		]);
+
+		expect(overview.totals).toEqual({ songs: 1, playlists: 1, albums: 0 });
+		expect(songPage).toMatchObject({ pageNumber: 1, totalItemCount: 1 });
+		expect(songPage.items).toEqual([
+			expect.objectContaining({
+				title: 'Real Song',
+				owner: 'Ana',
+				contributors: ['Ana', 'Ben'],
+				status: 'published',
+				durationSeconds: 180
+			})
+		]);
+		expect(playlistPage.items[0]).toMatchObject({ visibility: 'private', songCount: 1 });
+		expect(playlistSongs.map((song) => song.title)).toEqual(['Real Song']);
+		expect(userPage.items[0]?.role).toBe('administrator');
+		expect(overview.activity[0]).toMatchObject({ change: 'Song deleted', resourceKind: 'song' });
+		expect(overview.storage.categories.map((category) => category.bytes)).toEqual([500, 80, 20]);
+	});
+
+	it('requests one filtered song page instead of the whole catalog', async () => {
+		configuration.isDemoMode = false;
+		const requests: URL[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: (input) => {
+				requests.push(new URL(input instanceof Request ? input.url : String(input)));
+
+				return Promise.resolve(
+					Response.json({
+						items: [],
+						pageNumber: 3,
+						pageSize: 25,
+						pageCount: 3,
+						totalItemCount: 60,
+						hasNextPage: false,
+						hasPreviousPage: true
+					})
+				);
+			}
+		});
+		const query = readAdminSongQuery(
+			new URL(
+				'https://musify.example/admin/songs?q=%20blue%20&owner=7&owner=9&genre=Jazz&status=draft&page=3'
+			)
+		);
+
+		const songPage = await loadAdminSongPage(api, query);
+
+		expect(requests).toHaveLength(1);
+		expect(requests[0]?.searchParams.getAll('ownerUserId')).toEqual(['7', '9']);
+		expect(Object.fromEntries(requests[0]?.searchParams ?? [])).toEqual({
+			search: 'blue',
+			ownerUserId: '9',
+			genre: 'Jazz',
+			status: 'Draft',
+			pageNumber: '3',
+			pageSize: '25'
+		});
+		expect(songPage).toEqual({ items: [], pageNumber: 3, pageSize: 25, totalItemCount: 60 });
+	});
+
+	it.each(['page=0', 'page=abc', 'owner=a%20b', 'owner=../7', 'genre=Polka', 'status=Draft'])(
+		'rejects the invalid song query %s',
+		(search) => {
+			expect(() =>
+				readAdminSongQuery(new URL(`https://musify.example/admin/songs?${search}`))
+			).toThrow(expect.objectContaining({ status: 400 }));
+		}
+	);
+});
+
+describe('admin users and activity', () => {
+	function createRecordingApi(body: unknown) {
+		const requests: URL[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: (input) => {
+				requests.push(new URL(input instanceof Request ? input.url : String(input)));
+
+				return Promise.resolve(Response.json(body));
+			}
+		});
+
+		return { api, requests };
+	}
+
+	function pageOf(items: unknown[]) {
+		return { items, pageNumber: 1, pageSize: 25, totalItemCount: items.length };
+	}
+
+	beforeEach(() => {
+		configuration.isDemoMode = false;
+	});
+
+	it('requests one searched page of users', async () => {
+		const { api, requests } = createRecordingApi(
+			pageOf([
+				{
+					id: '7',
+					name: 'Ana',
+					firstName: null,
+					secondName: null,
+					profilePictureUrl: null,
+					role: 'Listener',
+					createdAt: '2026-11-01T00:00:00Z',
+					updatedAt: '2026-11-01T00:00:00Z'
+				}
+			])
+		);
+
+		const userPage = await loadAdminUsers({ kind: 'api', api }, { search: 'an', pageNumber: 1 });
+
+		expect(requests.map((url) => `${url.pathname}${url.search}`)).toEqual([
+			'/admin/users?pageNumber=1&pageSize=25&search=an'
+		]);
+		expect(userPage.items).toEqual([{ id: '7', name: 'Ana', account: '7', role: 'listener' }]);
+	});
+
+	it('requests one activity page and drops entries about unknown resources', async () => {
+		const entry = {
+			id: 'activity-1',
+			actorUserId: '7',
+			actorName: 'Ana',
+			resourceKind: 'Track',
+			resourceId: 'track-1',
+			resourceName: 'Real Song',
+			change: 'Deleted',
+			reason: 'Duplicate',
+			occurredAt: '2026-11-02T10:00:00Z'
+		};
+		const { api, requests } = createRecordingApi(
+			pageOf([entry, { ...entry, id: 'activity-2', resourceKind: 'Unknown' }])
+		);
+
+		const activityPage = await loadAdminActivityPage(api, { search: 'song', pageNumber: 1 });
+
+		expect(requests[0]?.searchParams.get('search')).toBe('song');
+		expect(activityPage.items.map((item) => item.id)).toEqual(['activity-1']);
+		expect(activityPage.totalItemCount).toBe(2);
+	});
+
+	it('rejects a non-numeric song owner before calling the API', async () => {
+		const { api, requests } = createRecordingApi(pageOf([]));
+
+		await expect(
+			loadAdminSongPage(api, {
+				search: '',
+				ownerUserIds: ['illustrative-admin-user-1'],
+				genre: null,
+				status: null,
+				pageNumber: 1
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests).toEqual([]);
+	});
+
+	it('rejects an owner lookup that returns a different account', async () => {
+		const { api } = createRecordingApi({ id: '8', name: 'Ben' });
+
+		await expect(loadAdminUserOption({ kind: 'api', api }, '7')).rejects.toMatchObject({
+			status: 502
+		});
 	});
 });
 
-describe('listAddableCollectionSongs', () => {
-	const catalog = createAdminLayoutFixture();
-
-	it('offers only catalog songs that are not already in the collection', () => {
-		const playlist = catalog.playlists[0];
-		const current = playlist?.songs.slice(0, 3) ?? [];
-		const addable = listAddableCollectionSongs(catalog.songs, current);
-		const currentTitles = new Set(current.map((song) => song.title));
-
-		expect(addable.length).toBeGreaterThan(0);
-		expect(addable.every((song) => !currentTitles.has(song.title))).toBe(true);
+describe('admin collection songs', () => {
+	const createApi = vi.fn(() => {
+		throw new Error('The API must not be called.');
 	});
 
-	it('offers every catalog song for an empty collection', () => {
-		expect(listAddableCollectionSongs(catalog.songs, [])).toHaveLength(catalog.songs.length);
+	beforeEach(() => {
+		configuration.isDemoMode = true;
+		createApi.mockClear();
+	});
+
+	it('offers only candidates that are not already in the collection', () => {
+		const candidates = createAdminLayoutFixture().songs.map(toAdminCollectionCandidate);
+		const current = candidates.slice(0, 3);
+		const addable = listAddableCollectionSongs(candidates, current);
+
+		expect(addable).toHaveLength(candidates.length - current.length);
+		expect(addable.some((song) => current.some((item) => item.id === song.id))).toBe(false);
+	});
+
+	it('serves illustrative collection songs only in the demo preview', async () => {
+		const catalog = createAdminLayoutFixture();
+		const playlist = catalog.playlists[0];
+		const source = resolveAdminSource({ user: null, isAdministrator: false }, createApi);
+
+		const songs = await loadAdminCollectionSongs(source, {
+			kind: 'playlist',
+			id: playlist?.id ?? ''
+		});
+
+		expect(songs).toHaveLength(playlist?.songCount ?? -1);
+		expect(createApi).not.toHaveBeenCalled();
+	});
+
+	it('rejects a collection id that is not a UUID before calling the API', async () => {
+		const fetch = vi.fn();
+		const source = {
+			kind: 'api' as const,
+			api: createTypedApiClient({ baseUrl: 'https://api.example', fetch })
+		};
+
+		await expect(
+			loadAdminCollectionSongs(source, { kind: 'album', id: '../users' })
+		).rejects.toMatchObject({ status: 400 });
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('requests one filtered playlist page', async () => {
+		const requests: URL[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: (input) => {
+				requests.push(new URL(input instanceof Request ? input.url : String(input)));
+
+				return Promise.resolve(
+					Response.json({ items: [], pageNumber: 2, pageSize: 25, totalItemCount: 30 })
+				);
+			}
+		});
+
+		const playlistPage = await loadAdminPlaylistPage(api, { search: 'mix', pageNumber: 2 });
+
+		expect(requests.map((url) => `${url.pathname}${url.search}`)).toEqual([
+			'/admin/playlists?pageNumber=2&pageSize=25&search=mix'
+		]);
+		expect(playlistPage.totalItemCount).toBe(30);
+	});
+});
+
+describe('hasAdministratorRole', () => {
+	function token(payload: unknown) {
+		const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+		return `${encode({ alg: 'RS256' })}.${encode(payload)}.signature`;
+	}
+
+	it('reads the administrator key of the Zitadel project roles claim', () => {
+		expect(
+			hasAdministratorRole(
+				token({ 'urn:zitadel:iam:org:project:roles': { administrator: { '1': 'musify' } } })
+			)
+		).toBe(true);
+	});
+
+	it('denies tokens without the role, with another role, or that are not JWTs', () => {
+		expect(hasAdministratorRole(null)).toBe(false);
+		expect(hasAdministratorRole('opaque-token')).toBe(false);
+		expect(hasAdministratorRole(token({ sub: '1' }))).toBe(false);
+		expect(
+			hasAdministratorRole(token({ 'urn:zitadel:iam:org:project:roles': { listener: {} } }))
+		).toBe(false);
+		expect(
+			hasAdministratorRole(token({ 'urn:zitadel:iam:org:project:roles': ['administrator'] }))
+		).toBe(false);
+	});
+});
+
+describe('admin playback', () => {
+	const song = createAdminLayoutFixture().songs[0];
+
+	it('plays only published songs, the ones the API can stream', () => {
+		if (!song) {
+			throw new Error('The fixture has no songs.');
+		}
+
+		expect(isAdminSongPlayable({ ...song, status: 'published' })).toBe(true);
+		expect(isAdminSongPlayable({ ...song, status: 'draft' })).toBe(false);
+	});
+
+	it('hands the player the song with its owner as artist and its cover route', () => {
+		if (!song) {
+			throw new Error('The fixture has no songs.');
+		}
+
+		expect(toAdminPlaybackTrack({ ...song, id: 'track 1' })).toEqual({
+			id: 'track 1',
+			title: song.title,
+			artist: song.owner,
+			coverSrc: '/api/tracks/track%201/cover?size=medium',
+			durationSeconds: song.durationSeconds
+		});
+	});
+});
+
+describe('toAdminCoverSrc', () => {
+	it.each([
+		['song', '/api/tracks/id%201/cover?size=small'],
+		['playlist', '/api/playlists/id%201/cover?size=small'],
+		['album', '/api/albums/id%201/cover?size=small']
+	] as const)('points a %s at its artwork route', (kind, src) => {
+		expect(toAdminCoverSrc(kind, 'id 1')).toBe(src);
 	});
 });

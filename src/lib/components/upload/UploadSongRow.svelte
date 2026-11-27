@@ -3,8 +3,8 @@
 	import closeIcon from '@iconify-icons/material-symbols/close';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
+	import { genreDisplayName } from '#lib/data/genre-display';
 	import { uploadStatus, type UploadDraft } from '#lib/upload/controller.ts';
 
 	type Props = {
@@ -14,7 +14,9 @@
 		onEdit: () => void;
 		onDelete: () => void;
 	};
+
 	let { draft, author, busy, onEdit, onDelete }: Props = $props();
+
 	const status = $derived(uploadStatus(draft));
 	const statusLabel = $derived(
 		draft.stage === 'uploaded'
@@ -35,8 +37,9 @@
 		busy || draft.stage === 'uploaded' || draft.stage === 'uploading' || draft.isCreationUncertain
 	);
 	const displayName = $derived(draft.title.trim() || draft.audio.name);
+	const genreNames = $derived(draft.tags.map(genreDisplayName).join(', '));
 
-	// The whole row opens the editor; its own action buttons keep their behavior.
+	// The remove button has its own action.
 	function handleRowClick(event: MouseEvent) {
 		if (disabled || (event.target instanceof Element && event.target.closest('button'))) {
 			return;
@@ -64,27 +67,14 @@
 	onclick={handleRowClick}
 	onkeydown={handleRowKeydown}
 >
-	<td>
-		<span class="song-cell">
-			<span class="cover"><CoverImage src={draft.coverSrc} /></span>
-			{#if draft.title.trim()}
-				<span class="title" title={draft.title}>{draft.title}</span>
-			{:else}
-				<span class="title missing" title={draft.audio.name}>Enter song title</span>
-			{/if}
-		</span>
+	<td class="cover-cell"><span class="cover"><CoverImage src={draft.coverSrc} /></span></td>
+	<td class="title-cell">
+		<span class="metadata" title={displayName}>{displayName}</span>
 	</td>
-	<td><div class="tags"><span class="author">{author}</span></div></td>
-	<td
-		><div class="tags">
-			<div class="genre-list">
-				{#each draft.tags as genre (genre)}<GenrePill
-						label={genre}
-						variant="neutral-rounded"
-					/>{/each}
-			</div>
-		</div></td
-	>
+	<td><span class="metadata" title={author}>{author}</span></td>
+	<td>
+		<span class="metadata" title={genreNames || undefined}>{genreNames || '-'}</span>
+	</td>
 	<td class="status-cell"
 		><StatusBadge
 			label={statusLabel}
@@ -112,37 +102,23 @@
 </tr>
 
 <style>
-	tr {
-		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
-		height: var(--musify-upload-review-row-height, 72px);
-	}
 	td {
-		box-sizing: border-box;
-		height: var(--musify-upload-review-row-height, 72px);
-		padding: 0 var(--musify-spacing-medium);
-		border: 0;
-		background: var(--musify-color-bg-raised);
 		text-align: right;
 	}
-	td:first-child {
-		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
+	td.cover-cell {
+		padding-inline-end: 0;
 		text-align: left;
 	}
-	td:last-child {
-		border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
+	td.title-cell {
+		padding-inline-start: 0;
+		color: var(--musify-color-text-primary);
+		text-align: left;
+		font-size: var(--musify-font-size-small);
+		font-weight: var(--musify-font-weight-medium);
+		line-height: var(--musify-line-height-large);
 	}
 	td.center {
 		text-align: center;
-	}
-	.song-cell {
-		display: flex;
-		align-items: center;
-		gap: var(--musify-spacing-small);
-		min-width: 0;
-	}
-	tr:hover > td,
-	tr:focus-within > td {
-		background: var(--musify-color-bg-hover);
 	}
 	tr.editable {
 		cursor: pointer;
@@ -163,55 +139,21 @@
 	}
 	.cover {
 		display: block;
-		flex: 0 0 var(--musify-upload-review-cover-size, 48px);
-		width: var(--musify-upload-review-cover-size, 48px);
-		height: var(--musify-upload-review-cover-size, 48px);
+		width: var(--musify-data-table-cover-size);
+		height: var(--musify-data-table-cover-size);
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;
 	}
-	.title {
+	.metadata {
 		display: block;
 		overflow: hidden;
-		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-small);
-		font-weight: var(--musify-font-weight-medium);
-		line-height: var(--musify-line-height-large);
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.title.missing {
-		color: var(--musify-color-text-secondary);
-		font-weight: var(--musify-font-weight-regular);
-	}
-	.tags {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		width: 100%;
-		min-width: 0;
-		gap: var(--musify-spacing-extra-small);
 	}
 	.status-cell {
 		--musify-status-badge-plain-min-height: var(--musify-upload-review-status-min-height, 32px);
 		--musify-status-badge-plain-padding-block: var(--musify-spacing-badge-vertical);
-	}
-	.genre-list {
-		display: flex;
-		flex: 0 1 auto;
-		align-items: center;
-		min-width: 0;
-		gap: var(--musify-spacing-extra-small);
-		overflow-x: auto;
-	}
-	.author {
-		max-width: 100%;
-		overflow: hidden;
-		padding: var(--musify-upload-chip-padding-block, 6px) var(--musify-spacing-small);
-		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-color-bg-on-raised);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	/* Like the music table, row actions appear on hover or keyboard focus and keep their space. */
 	.actions {

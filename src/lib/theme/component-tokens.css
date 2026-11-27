@@ -14,6 +14,18 @@
 	--musify-navigation-row-padding-block: 6px;
 	--musify-menu-item-height: 40px;
 
+	--musify-data-table-header-height: 40px;
+	--musify-data-table-row-height: 72px;
+	--musify-data-table-row-gap: var(--musify-spacing-small);
+	--musify-data-table-cell-padding: var(--musify-spacing-medium);
+	--musify-data-table-cover-size: 48px;
+	--musify-data-table-compact-row-min-height: 64px;
+	--musify-data-table-compact-row-padding: var(--musify-spacing-small);
+	--musify-data-table-compact-cover-size: 32px;
+	--musify-data-table-end-padding: calc(
+		var(--musify-spacing-large) - var(--musify-data-table-row-gap)
+	);
+
 	--musify-icon-button-size-inline: 24px;
 	--musify-icon-button-size-notification: 42px;
 	--musify-icon-button-size-play: 48px;

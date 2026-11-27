@@ -1,7 +1,10 @@
 import type { LayoutServerLoad } from '#route-types/(app)/admin';
 
-import { loadAdminCatalog } from '#lib/server/admin';
+import { resolveAdminSource } from '#lib/server/admin';
+import { createApiClient } from '#lib/server/api';
 
-export const load: LayoutServerLoad = ({ locals }) => {
-	return { admin: loadAdminCatalog(locals) };
+// Each page loads only its own section; this gate keeps the 404 for non-administrators
+// on every admin route, including pages without data.
+export const load: LayoutServerLoad = ({ locals, fetch }) => {
+	resolveAdminSource(locals, () => createApiClient({ fetch, accessToken: locals.accessToken }));
 };

@@ -2,6 +2,7 @@ import type {
 	AdminActivityEntry,
 	AdminAlbum,
 	AdminCatalog,
+	AdminCollectionSong,
 	AdminPlaylist,
 	AdminSong,
 	AdminUser
@@ -98,21 +99,14 @@ const ACTIVITY_SEEDS: readonly ActivitySeed[] = [
 	}
 ];
 
-function createPlaylists(): AdminPlaylist[] {
+function createPlaylists(users: readonly AdminUser[]): AdminPlaylist[] {
 	return PLAYLIST_SEEDS.map((playlist, index) => ({
 		...playlist,
 		id: `illustrative-admin-playlist-${index + 1}`,
-		description: '',
-		songs: Array.from({ length: playlist.songCount }, (_, songIndex) => {
-			const seed = SONG_SEEDS[(index + songIndex) % SONG_SEEDS.length];
-
-			return {
-				id: `illustrative-admin-playlist-${index + 1}-song-${songIndex + 1}`,
-				title: seed?.title ?? 'Untitled',
-				artist: seed?.owner ?? 'Unknown artist',
-				durationSeconds: SAMPLE_DURATION_SECONDS
-			};
-		})
+		ownerUserId:
+			users.find((user) => user.name === playlist.owner)?.id ??
+			`illustrative-admin-owner-${index + 1}`,
+		description: ''
 	}));
 }
 
@@ -122,18 +116,28 @@ function createAlbums(): AdminAlbum[] {
 		id: `illustrative-admin-album-${index + 1}`,
 		contributors: [album.owner],
 		description: '',
-		songs: Array.from({ length: album.songCount }, (_, songIndex) => {
-			const seed = SONG_SEEDS[(index + songIndex) % SONG_SEEDS.length];
-
-			return {
-				id: `illustrative-admin-album-${index + 1}-song-${songIndex + 1}`,
-				title: seed?.title ?? 'Untitled',
-				artist: album.owner,
-				durationSeconds: SAMPLE_DURATION_SECONDS
-			};
-		}),
 		status: 'published'
 	}));
+}
+
+function createCollectionSongs(
+	collections: readonly { id: string; songCount: number; artist: string | null }[]
+): Record<string, AdminCollectionSong[]> {
+	return Object.fromEntries(
+		collections.map((collection, index) => [
+			collection.id,
+			Array.from({ length: collection.songCount }, (_, songIndex) => {
+				const seed = SONG_SEEDS[(index + songIndex) % SONG_SEEDS.length];
+
+				return {
+					id: `${collection.id}-song-${songIndex + 1}`,
+					title: seed?.title ?? 'Untitled',
+					artist: collection.artist ?? seed?.owner ?? 'Unknown artist',
+					durationSeconds: SAMPLE_DURATION_SECONDS
+				};
+			})
+		])
+	);
 }
 
 function createUsers(): AdminUser[] {
@@ -151,15 +155,23 @@ function createActivity(): AdminActivityEntry[] {
 	}));
 }
 
-// Display-only content from the Figma admin frames. No admin API exists yet, so none of these ids
-// or figures may reach the backend or be presented as real catalog data.
+// Display-only content from the Figma admin frames for the demo preview. None of these ids or
+// figures may reach the backend or be presented as real catalog data.
 export function createAdminLayoutFixture(): AdminCatalog {
+	const users = createUsers();
+	const playlists = createPlaylists(users);
+	const albums = createAlbums();
+
 	return {
 		totals: { songs: 1284, playlists: 316, albums: 94 },
 		songs: createSongs(),
-		playlists: createPlaylists(),
-		albums: createAlbums(),
-		users: createUsers(),
+		playlists,
+		albums,
+		collectionSongs: {
+			...createCollectionSongs(playlists.map((playlist) => ({ ...playlist, artist: null }))),
+			...createCollectionSongs(albums.map((album) => ({ ...album, artist: album.owner })))
+		},
+		users,
 		activity: createActivity(),
 		storage: {
 			capacityBytes: 100_000_000_000,

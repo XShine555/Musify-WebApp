@@ -26,6 +26,7 @@ export interface TrackCoauthor {
 }
 
 export interface ManagedTrack extends CatalogTrack {
+	ownerUserId: string;
 	audioStatus: components['schemas']['ProcessingStatus'];
 	genres: string[];
 	isExplicit: boolean;

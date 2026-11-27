@@ -479,15 +479,14 @@
 		--musify-playlist-empty-header-height: 136px;
 		--musify-playlist-empty-header-cover-size: 112px;
 		--musify-playlist-controls-height-default: 64px;
-		--musify-playlist-controls-height-desktop: 56px;
+		--musify-playlist-controls-height-desktop: var(--musify-collection-controls-height);
 		--musify-playlist-controls-height-mobile: 124px;
 		--musify-playlist-controls-height-mobile-empty: 64px;
 		--musify-playlist-control-height-mobile: 48px;
-		--musify-playlist-controls-padding-bottom-desktop: 6px;
 		--musify-playlist-search-width-desktop: 420px;
 		--musify-playlist-search-height: var(--musify-collection-controls-height);
 		--musify-playlist-search-height-mobile: 48px;
-		--musify-playlist-empty-height-desktop: 569px;
+		--musify-playlist-empty-min-height-desktop: 320px;
 		--musify-playlist-empty-min-height-mobile: 400px;
 		--musify-playlist-empty-action-height-mobile: 48px;
 		--musify-playlist-inline-editor-border-width: 1px;
@@ -533,9 +532,6 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-none);
 	}
-	:global(main.has-player) .playlist {
-		padding-bottom: var(--musify-spacing-none);
-	}
 	.songs {
 		display: flex;
 		flex: 1 0 auto;
@@ -547,10 +543,11 @@
 		min-height: 0;
 		min-width: 0;
 	}
+	/* The empty surface fills the space left under the header instead of a fixed design height. */
 	.songs.empty {
 		display: grid;
-		height: var(--musify-playlist-empty-height-desktop);
-		min-height: var(--musify-playlist-empty-height-desktop);
+		flex: 1 1 auto;
+		min-height: var(--musify-playlist-empty-min-height-desktop);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
@@ -630,14 +627,9 @@
 			display: flex;
 			flex-direction: column;
 		}
-		:global([data-app-shell] .content-panel) > .playlist[data-page-content] {
-			gap: var(--musify-spacing-small);
-			padding-bottom: var(--musify-spacing-large);
-		}
 		.playlist-controls {
 			flex-basis: var(--musify-playlist-controls-height-desktop);
-			padding-block: var(--musify-spacing-minimal)
-				var(--musify-playlist-controls-padding-bottom-desktop);
+			padding-block: 0;
 		}
 	}
 

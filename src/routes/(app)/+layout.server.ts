@@ -39,6 +39,8 @@ export const load: LayoutServerLoad = async ({
 	return {
 		user,
 		isIllustrative,
+		// The demo preview keeps showing the illustrative administration area.
+		isAdministrator: isIllustrative || locals.isAdministrator,
 		illustrativePlayback: fixture?.initialPlayback ?? null,
 		playlists
 	};

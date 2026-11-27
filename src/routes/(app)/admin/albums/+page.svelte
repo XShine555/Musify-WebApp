@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
@@ -12,9 +14,14 @@
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import { filterAdminAlbums, formatSongCount, listAddableCollectionSongs } from '#lib/data/admin';
+	import { formatSongCount, isAdminAlbum, toAdminCoverSrc } from '#lib/data/admin';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
-	import type { AdminAlbum, AdminCollectionSong } from '#lib/types/admin';
+	import type { AdminAlbum } from '#lib/types/admin';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
+	import { showSearchParams } from '#lib/utils/search-params.ts';
+	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/admin/albums';
 
 	const COLUMNS = [
@@ -26,35 +33,54 @@
 
 	let { data }: PageProps = $props();
 
-	let query = $state('');
+	// Illustrative ids never reach the API, so the preview keeps the placeholders.
+	function describeCover(id: string) {
+		return data.isIllustrative ? undefined : toAdminCoverSrc('album', id);
+	}
+
+	// Opens the album as any other listener would see it.
+	function describeOpenAction(item: AdminAlbum) {
+		return {
+			kind: 'link' as const,
+			label: `Open ${item.title}`,
+			href: themeHref(`/albums/${encodeURIComponent(item.id)}`, resolveTheme(page.url))
+		};
+	}
+
+	const search = new UrlSearchText({
+		readSearch: () => data.query.search,
+		submit: (text) => showPage({ q: text }, { replace: true })
+	});
+
+	const list = new InfinitePages({
+		readFirstPage: () => data.albums,
+		fetchPage: (pageNumber, signal) =>
+			fetchItemPage({
+				url: page.url,
+				endpoint: '/api/admin/albums',
+				pageNumber,
+				signal,
+				isItem: isAdminAlbum
+			}),
+		readKey: (album) => album.id
+	});
+
 	let editedAlbum = $state<AdminAlbum | null>(null);
 	let editedTitle = $state('');
 	let editedDescription = $state('');
-	let editedSongs = $state<AdminCollectionSong[]>([]);
 	let changeReason = $state('');
 	const coverPreview = new ObjectUrlPreview();
-
-	const albums = $derived(filterAdminAlbums(data.admin.albums, query));
-	const addableSongs = $derived(listAddableCollectionSongs(data.admin.songs, editedSongs));
 
 	function openEditor(album: AdminAlbum) {
 		coverPreview.release();
 		editedAlbum = album;
 		editedTitle = album.title;
 		editedDescription = album.description;
-		editedSongs = [...album.songs];
 		changeReason = '';
 	}
 
-	function addSong(songId: string) {
-		const song = addableSongs.find((candidate) => candidate.id === songId);
-		if (song) {
-			editedSongs = [...editedSongs, song];
-		}
-	}
-
-	function removeSong(songId: string) {
-		editedSongs = editedSongs.filter((song) => song.id !== songId);
+	function showPage(changes: Record<string, string>, options = { replace: false }) {
+		void showSearchParams(page.url, changes, options);
 	}
 
 	function closeEditor() {
@@ -67,7 +93,12 @@
 
 {#snippet cell(album: AdminAlbum, columnId: string)}
 	{#if columnId === 'album'}
-		<AdminPrimaryCell kind="album" name={album.title} />
+		<AdminPrimaryCell
+			kind="album"
+			coverSrc={describeCover(album.id)}
+			name={album.title}
+			action={describeOpenAction(album)}
+		/>
 	{:else if columnId === 'owner'}
 		{album.owner}
 	{:else if columnId === 'songs'}
@@ -78,7 +109,12 @@
 {/snippet}
 
 {#snippet compactRow(album: AdminAlbum)}
-	<AdminCompactRow kind="album" name={album.title}>
+	<AdminCompactRow
+		kind="album"
+		coverSrc={describeCover(album.id)}
+		name={album.title}
+		action={describeOpenAction(album)}
+	>
 		{#snippet meta()}
 			<span>{album.owner},</span>
 			<span>{formatSongCount(album.songCount)}</span>
@@ -98,17 +134,24 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search albums" placeholder="Search albums…" bind:value={query} />
+		<AdminSearchField label="Search albums" placeholder="Search albums…" bind:value={search.text} />
 	</AdminFilterBar>
 
 	<AdminDataTable
 		label="Albums"
 		columns={COLUMNS}
-		rows={albums}
+		rows={list.items}
 		rowId={(album) => album.id}
 		{cell}
 		{compactRow}
 		emptyMessage="No albums match this search."
+	/>
+	<InfiniteScrollTrigger
+		hasMore={list.hasMore}
+		isLoading={list.isLoading}
+		hasError={list.hasError}
+		onLoadMore={() => void list.loadMore()}
+		onRetry={() => void list.retry()}
 	/>
 </AdminPage>
 
@@ -139,12 +182,6 @@
 			isMultiline
 			bind:value={editedDescription}
 		/>
-		<AdminCollectionSongs
-			songs={editedSongs}
-			{addableSongs}
-			collectionLabel="album"
-			onAdd={addSong}
-			onRemove={removeSong}
-		/>
+		<AdminCollectionSongs collection={{ kind: 'album', id: editedAlbum.id }} />
 	</AdminEditDialog>
 {/if}

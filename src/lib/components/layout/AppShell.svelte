@@ -8,6 +8,7 @@
 	import '#lib/theme/component-tokens.css';
 	import '#lib/theme/fonts.css';
 	import '#lib/theme/content-panels.css';
+	import '#lib/theme/data-tables.css';
 	import '#lib/theme/motion.css';
 
 	type Props = {
@@ -252,14 +253,6 @@
 		flex-direction: column;
 		overflow: hidden;
 	}
-	:global(main[data-scroll-mode='regions']:not(.has-player):has(table)) {
-		box-sizing: border-box;
-		padding-bottom: var(--musify-spacing-large);
-	}
-	:global(main[data-scroll-mode='regions']:has(table) > *) {
-		padding-bottom: 0;
-	}
-
 	@container application (max-width: 1024px) {
 		.content-area {
 			--musify-page-gutter: var(--musify-spacing-large);

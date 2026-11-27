@@ -235,16 +235,14 @@
 
 <style>
 	.favorites {
-		--musify-favorites-desktop-controls-height: 56px;
-		--musify-favorites-desktop-controls-padding-bottom: 6px;
+		--musify-favorites-desktop-controls-height: var(--musify-collection-controls-height);
 		--musify-favorites-desktop-search-width: 420px;
-		--musify-favorites-desktop-empty-height: 569px;
+		--musify-favorites-desktop-empty-min-height: 320px;
 		--musify-favorites-mobile-empty-panel-height: 452px;
 		--musify-favorites-mobile-art-size: 112px;
 		--musify-favorites-mobile-art-icon-size: 40px;
 		--musify-favorites-mobile-search-height: 48px;
-		--musify-favorites-mobile-track-height: 72px;
-		--musify-favorites-mobile-cover-size: 48px;
+		--musify-favorites-mobile-cover-size: var(--musify-data-table-compact-cover-size);
 		--musify-favorites-mobile-number-width: 28px;
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
@@ -257,9 +255,6 @@
 	.desktop-favorites {
 		display: contents;
 	}
-	:global(main.has-player) .favorites {
-		padding-bottom: var(--musify-spacing-none);
-	}
 	.mobile-favorites {
 		display: none;
 	}
@@ -270,9 +265,6 @@
 		justify-content: space-between;
 		flex: 0 0 var(--musify-favorites-desktop-controls-height);
 		min-height: var(--musify-favorites-desktop-controls-height);
-		padding-block: var(--musify-spacing-minimal)
-			var(--musify-favorites-desktop-controls-padding-bottom);
-		padding-inline: 0;
 		gap: var(--musify-spacing-medium);
 	}
 	.desktop-search {
@@ -298,10 +290,11 @@
 		flex-shrink: 0;
 		min-width: 0;
 	}
+	/* The empty surface fills the space left under the header instead of a fixed design height. */
 	.songs.empty {
 		display: grid;
-		height: var(--musify-favorites-desktop-empty-height);
-		min-height: var(--musify-favorites-desktop-empty-height);
+		flex: 1 1 auto;
+		min-height: var(--musify-favorites-desktop-empty-min-height);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 		border-radius: var(--musify-radius-large);
 	}
@@ -323,8 +316,6 @@
 		:global([data-app-shell] .content-panel) > .favorites[data-page-content] {
 			display: flex;
 			flex-direction: column;
-			gap: var(--musify-spacing-small);
-			padding-bottom: var(--musify-spacing-large);
 		}
 		.songs:not(.empty) {
 			display: flex;
@@ -442,23 +433,23 @@
 		.mobile-tracks {
 			display: flex;
 			flex-direction: column;
-			gap: var(--musify-spacing-extra-small);
+			gap: var(--musify-data-table-row-gap);
 		}
 		.mobile-track {
-			height: var(--musify-favorites-mobile-track-height);
+			min-height: var(--musify-data-table-compact-row-min-height);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-color-bg-raised);
 		}
 		.mobile-track:hover,
 		.mobile-track.active {
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-hover);
 		}
 		.mobile-track-main {
 			flex: 1;
 			align-self: stretch;
 			min-width: 0;
 			gap: var(--musify-spacing-small);
-			padding: 0 var(--musify-spacing-medium) 0 var(--musify-spacing-extra-small);
+			padding: var(--musify-data-table-compact-row-padding);
 			border: 0;
 			border-radius: inherit;
 			background: transparent;
@@ -485,6 +476,12 @@
 		}
 		.mobile-track-info {
 			flex: 1;
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-spacing-minimal);
+			min-width: 0;
+			font-size: var(--musify-font-size-small);
+			line-height: var(--musify-line-height-large);
 		}
 		.mobile-cover {
 			flex: 0 0 var(--musify-favorites-mobile-cover-size);
@@ -492,14 +489,6 @@
 			overflow: hidden;
 			border-radius: var(--musify-radius-small);
 			background: var(--musify-color-bg-image-placeholder);
-		}
-		.mobile-track-info {
-			display: flex;
-			flex-direction: column;
-			gap: var(--musify-spacing-minimal);
-			min-width: 0;
-			font-size: var(--musify-font-size-navigation);
-			line-height: var(--musify-line-height-size21);
 		}
 		.mobile-track-info span,
 		.mobile-track-info small {

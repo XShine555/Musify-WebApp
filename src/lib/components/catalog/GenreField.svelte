@@ -6,6 +6,7 @@
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { canAddGenre, type Genre, type GenreOption } from '#lib/data/upload';
+	import { searchOptions } from '#lib/utils/search-options.ts';
 
 	type Props = {
 		label: string;
@@ -18,14 +19,18 @@
 	let { label, selected, options, isDisabled = false, onChange }: Props = $props();
 	const groupId = $props.id();
 
-	const dropdownOptions = $derived(
+	let genreSearch = $state('');
+	const genreOptions = $derived(
 		options.map((option) => ({
 			value: option.genre,
 			label: genreDisplayName(option.genre),
 			disabled: !canAddGenre(selected, option, options)
 		}))
 	);
-	const canAddAny = $derived(dropdownOptions.some((option) => !option.disabled));
+	const canAddAny = $derived(genreOptions.some((option) => !option.disabled));
+	const dropdownOptions = $derived(
+		searchOptions(genreOptions, { text: genreSearch, emptyMessage: 'No genres match this search' })
+	);
 
 	function addGenre(value: string) {
 		const option = options.find((candidate) => candidate.genre === value);
@@ -51,6 +56,8 @@
 			variant="music"
 			options={dropdownOptions}
 			disabled={isDisabled || !canAddAny}
+			search={{ label: 'Search genres', placeholder: 'Search genres…' }}
+			bind:searchText={genreSearch}
 			onSelect={addGenre}
 		>
 			{#snippet trigger()}

@@ -11,11 +11,14 @@
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import SongEditDialog from '#lib/components/music/SongEditDialog.svelte';
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
+	import { isManagedTrack } from '#lib/data/music';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 
@@ -24,20 +27,49 @@
 
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { searchOptions } from '#lib/utils/search-options.ts';
+	import { showSearchParams } from '#lib/utils/search-params.ts';
+	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	let query = $state('');
-	let genre = $state('');
-	let status = $state('');
+	const search = new UrlSearchText({
+		readSearch: () => data.filters.search,
+		submit: (text) => showFilteredPage({ q: text })
+	});
+
+	const list = new InfinitePages({
+		readFirstPage: () => data.music,
+		fetchPage: (pageNumber, signal) =>
+			fetchItemPage({
+				url: page.url,
+				endpoint: '/api/music',
+				pageNumber,
+				signal,
+				isItem: isManagedTrack
+			}),
+		readKey: (track) => track.id
+	});
+
+	const genre = $derived(data.filters.genre ?? '');
+	const status = $derived(data.filters.audioStatus ?? '');
 	let isTableAtTop = $state(false);
 	let editedTrack = $state<ManagedTrack | null>(null);
 
-	const hasTracks = $derived(data.music.tracks.length > 0);
-	const genres = $derived([...new Set(data.music.tracks.flatMap((track) => track.genres))].sort());
+	const hasActiveFilters = $derived(
+		Boolean(data.filters.search || data.filters.genre || data.filters.audioStatus)
+	);
+	const hasTracks = $derived(list.totalItemCount > 0 || hasActiveFilters);
+	let genreSearch = $state('');
 	const genreOptions = $derived([
 		{ value: '', label: 'All genres' },
-		...genres.map((genre) => ({ value: genre, label: genreDisplayName(genre) }))
+		...searchOptions(
+			data.genres.map((option) => ({
+				value: option.genre,
+				label: genreDisplayName(option.genre)
+			})),
+			{ text: genreSearch, emptyMessage: 'No genres match this search' }
+		)
 	]);
 	const statusOptions = [
 		{ value: '', label: 'All statuses' },
@@ -46,14 +78,14 @@
 		{ value: 'Processing', label: 'Processing' },
 		{ value: 'Failed', label: 'Errors' }
 	];
-	const filteredTracks = $derived(
-		data.music.tracks.filter(
-			(track) =>
-				(!status || track.audioStatus === status) &&
-				(!genre || track.genres.includes(genre)) &&
-				`${track.title} ${track.artist}`.toLowerCase().includes(query.trim().toLowerCase())
-		)
-	);
+
+	function showFilteredPage(changes: Record<string, string>) {
+		showPage(changes, { replace: true });
+	}
+
+	function showPage(changes: Record<string, string>, options = { replace: false }) {
+		void showSearchParams(page.url, changes, options);
+	}
 
 	function handleMusicScroll(event: Event) {
 		const scrollArea = event.currentTarget;
@@ -119,27 +151,30 @@
 		<section class="library" aria-label="Your uploaded songs">
 			{#if hasTracks}
 				<div class="filters">
+					<div class="filter-selects">
+						<Dropdown
+							label="Filter by genre"
+							variant="music"
+							options={genreOptions}
+							displayLabel={genre ? genreDisplayName(genre) : 'All genres'}
+							search={{ label: 'Search genres', placeholder: 'Search genres…' }}
+							bind:searchText={genreSearch}
+							bind:value={() => genre, (value) => showFilteredPage({ genre: value })}
+						/>
+						<Dropdown
+							label="Filter by processing status"
+							variant="music"
+							options={statusOptions}
+							bind:value={() => status, (value) => showFilteredPage({ status: value })}
+						/>
+					</div>
 					<div class="song-search">
 						<SearchField
 							label="Search your songs"
 							placeholder="Search your songs…"
 							icon={searchIcon}
 							variant="music"
-							bind:value={query}
-						/>
-					</div>
-					<div class="filter-selects">
-						<Dropdown
-							label="Filter by genre"
-							variant="music"
-							options={genreOptions}
-							bind:value={genre}
-						/>
-						<Dropdown
-							label="Filter by processing status"
-							variant="music"
-							options={statusOptions}
-							bind:value={status}
+							bind:value={search.text}
 						/>
 					</div>
 				</div>
@@ -147,14 +182,14 @@
 			{#if hasTracks}
 				<div class="desktop-table">
 					<ManagedSongTable
-						tracks={filteredTracks}
+						tracks={list.items}
 						playbackUnavailable={data.isIllustrative}
 						onPlay={playTrack}
 						onEdit={(track) => (editedTrack = track)}
 					/>
 				</div>
 				<div class="mobile-songs">
-					{#each data.music.tracks as track (track.id)}
+					{#each list.items as track (track.id)}
 						<div
 							class="mobile-song-row"
 							role="button"
@@ -174,6 +209,13 @@
 						</div>
 					{/each}
 				</div>
+				<InfiniteScrollTrigger
+					hasMore={list.hasMore}
+					isLoading={list.isLoading}
+					hasError={list.hasError}
+					onLoadMore={() => void list.loadMore()}
+					onRetry={() => void list.retry()}
+				/>
 			{:else}
 				<div class="empty-area">
 					<EmptyState
@@ -182,6 +224,7 @@
 						icon={searchIcon}
 						actionLabel="Upload songs"
 						onAction={openUpload}
+						centered
 						badgeTone="raised"
 					/>
 				</div>
@@ -199,7 +242,8 @@
 	<SongEditDialog
 		track={editedTrack}
 		availableGenres={data.genres}
-		ownerUserId={data.user?.sub ?? null}
+		ownerUserId={editedTrack.ownerUserId}
+		canManageCoauthors={data.isIllustrative || editedTrack.ownerUserId === data.user?.sub}
 		isIllustrative={data.isIllustrative}
 		onClose={() => (editedTrack = null)}
 	/>
@@ -214,14 +258,12 @@
 		--musify-music-header-min-height: 60px;
 		--musify-music-filter-min-height: 44px;
 		--musify-music-filter-select-column-width: 200px;
-		--musify-music-search-flex-basis: 350px;
+		--musify-music-search-flex-basis: 480px;
 		--musify-music-search-min-width: 200px;
-		--musify-music-empty-library-min-height-desktop: 773px;
-		--musify-music-empty-area-padding-block-start-desktop: 230.5px;
+		--musify-music-empty-library-min-height-desktop: 320px;
 		--musify-music-compact-edit-button-size: 36px;
 		--musify-music-compact-edit-icon-size: 18px;
-		--musify-music-compact-cover-size: 48px;
-		--musify-music-compact-row-height: 72px;
+		--musify-music-compact-cover-size: var(--musify-data-table-compact-cover-size);
 		--musify-music-compact-upload-target-size: 56px;
 		--musify-music-empty-library-min-height-compact: 504px;
 		--musify-music-empty-state-height-compact: 288px;
@@ -274,18 +316,18 @@
 	.filters {
 		box-sizing: border-box;
 		display: flex;
-		/* Same rhythm as the administration pages: 16px under the heading and before the table. */
-		padding-block: 0 var(--musify-spacing-medium);
 		flex-wrap: wrap;
+		margin-block-end: var(--musify-spacing-medium);
 		align-items: center;
-		gap: var(--musify-spacing-small);
+		justify-content: space-between;
+		gap: var(--musify-spacing-small) var(--musify-spacing-medium);
 		min-height: var(--musify-music-filter-min-height);
 	}
 	.filter-selects {
 		--musify-dropdown-background: var(--musify-control-background, var(--musify-color-bg-dropdown));
 		display: grid;
 		grid-template-columns: repeat(2, var(--musify-music-filter-select-column-width));
-		gap: var(--musify-spacing-small);
+		gap: var(--musify-spacing-medium);
 	}
 	.song-search {
 		flex: 0 1 var(--musify-music-search-flex-basis);
@@ -306,11 +348,21 @@
 	:global(main.has-player) .music .library {
 		flex-grow: 1;
 	}
+	/* The empty surface fills the space left under the header instead of a fixed design height. */
 	.music:not(.has-tracks) .library {
+		display: flex;
+		flex: 1 1 auto;
 		min-height: var(--musify-music-empty-library-min-height-desktop);
+		background: transparent;
 	}
+	/* Like /upload, the empty state fills the library and centres its content in it. */
 	.empty-area {
-		padding-top: var(--musify-music-empty-area-padding-block-start-desktop);
+		--musify-empty-state-height: 100%;
+		--musify-empty-state-min-height: 0px;
+
+		display: flex;
+		flex: 1;
+		min-height: 0;
 	}
 	.mobile-heading,
 	.mobile-songs,
@@ -330,6 +382,7 @@
 
 		:global([data-app-shell] .content-panel > [data-page-content].music.has-tracks) {
 			overflow: hidden;
+			padding-block-end: 0;
 		}
 
 		:global([data-app-shell] .content-panel > .music.has-tracks > .music-scroll) {
@@ -352,12 +405,7 @@
 		}
 
 		.library {
-			padding-bottom: 0;
-		}
-
-		/* The table keeps one row spacing after its last row, so this tops the bottom gap up to the page inset. */
-		.music.has-tracks {
-			padding-bottom: var(--musify-spacing-small);
+			padding-block-end: var(--musify-data-table-end-padding);
 		}
 	}
 
@@ -394,7 +442,7 @@
 		.mobile-songs {
 			display: flex;
 			flex-direction: column;
-			gap: var(--musify-spacing-extra-small);
+			gap: var(--musify-data-table-row-gap);
 		}
 		.mobile-song-row {
 			box-sizing: border-box;
@@ -402,11 +450,10 @@
 			align-items: center;
 			gap: var(--musify-spacing-small);
 			min-width: 0;
-			height: var(--musify-music-compact-row-height);
-			padding: var(--musify-spacing-small) var(--musify-spacing-medium) var(--musify-spacing-small)
-				var(--musify-spacing-small);
+			min-height: var(--musify-data-table-compact-row-min-height);
+			padding: var(--musify-data-table-compact-row-padding);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-color-bg-raised);
 		}
 		.mobile-song-row {
 			cursor: pointer;

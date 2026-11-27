@@ -48,7 +48,6 @@
 
 <style>
 	.song-table {
-		--musify-album-song-cover-size: 42px;
 		--musify-album-song-row-action-size: 28px;
 		--musify-album-song-row-action-icon-size: 16px;
 		--musify-album-song-details-gap: 3px;
@@ -61,7 +60,7 @@
 		overflow: visible;
 		display: flex;
 		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
+		gap: var(--musify-data-table-row-gap);
 	}
 	[role='listitem'] {
 		position: relative;
@@ -84,10 +83,10 @@
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		gap: var(--musify-spacing-compact);
+		gap: var(--musify-spacing-small);
 		width: 100%;
-		height: var(--musify-table-row-height);
-		padding: 0 var(--musify-spacing-medium);
+		height: var(--musify-data-table-row-height);
+		padding: 0 var(--musify-data-table-cell-padding);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: transparent;
@@ -116,9 +115,9 @@
 	}
 	.cover {
 		display: block;
-		width: var(--musify-album-song-cover-size);
-		height: var(--musify-album-song-cover-size);
-		flex: 0 0 var(--musify-album-song-cover-size);
+		width: var(--musify-data-table-cover-size);
+		height: var(--musify-data-table-cover-size);
+		flex: 0 0 var(--musify-data-table-cover-size);
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);
 		overflow: hidden;

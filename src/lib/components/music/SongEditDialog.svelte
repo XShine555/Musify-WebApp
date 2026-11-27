@@ -19,13 +19,15 @@
 		track: ManagedTrack;
 		availableGenres: readonly GenreOption[];
 		ownerUserId: string | null;
+		canManageCoauthors: boolean;
 		isIllustrative: boolean;
 		onClose: () => void;
 	};
 
 	const TITLE_MAX_LENGTH = 200;
 
-	let { track, availableGenres, ownerUserId, isIllustrative, onClose }: Props = $props();
+	let { track, availableGenres, ownerUserId, canManageCoauthors, isIllustrative, onClose }: Props =
+		$props();
 
 	let title = $state(untrack(() => track.title));
 	let genres = $state<Genre[]>(untrack(() => track.genres.filter(isGenre)));
@@ -43,6 +45,14 @@
 	const saveUnavailableReason = $derived(
 		isIllustrative ? 'Illustrative songs cannot be saved.' : 'Add a title and at least one genre.'
 	);
+
+	function describeCoauthorSearchUnavailable() {
+		if (isIllustrative) {
+			return 'Illustrative songs cannot invite coauthors.';
+		}
+
+		return canManageCoauthors ? '' : 'Only the song owner can change its coauthors.';
+	}
 
 	function chooseCover(file: File) {
 		if (coverPreviewUrl) {
@@ -72,12 +82,15 @@
 				signal,
 				isIllustrative
 			});
-			await syncTrackCoauthors({
-				request: fetch,
-				trackId: track.id,
-				changes: diffCoauthors(savedCoauthors, coauthors),
-				signal
-			});
+			if (canManageCoauthors) {
+				await syncTrackCoauthors({
+					request: fetch,
+					trackId: track.id,
+					changes: diffCoauthors(savedCoauthors, coauthors),
+					signal
+				});
+			}
+
 			await invalidate('app:music');
 			onClose();
 		} catch (error) {
@@ -142,8 +155,8 @@
 		label="Coauthors"
 		{coauthors}
 		{ownerUserId}
-		isDisabled={isSaving || isLoadingCoauthors}
-		searchUnavailableReason={isIllustrative ? 'Illustrative songs cannot invite coauthors.' : ''}
+		isDisabled={isSaving || isLoadingCoauthors || !canManageCoauthors}
+		searchUnavailableReason={describeCoauthorSearchUnavailable()}
 		onChange={(next) => (coauthors = next)}
 	/>
 	<GenreField

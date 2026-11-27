@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
@@ -6,8 +8,12 @@
 	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import { describeUserRole, filterAdminUsers } from '#lib/data/admin';
+	import { describeUserRole, isAdminUser } from '#lib/data/admin';
 	import type { AdminUser } from '#lib/types/admin';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
+	import { showSearchParams } from '#lib/utils/search-params.ts';
+	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/admin/users';
 
 	const COLUMNS = [
@@ -18,9 +24,27 @@
 
 	let { data }: PageProps = $props();
 
-	let query = $state('');
+	const search = new UrlSearchText({
+		readSearch: () => data.query.search,
+		submit: (text) => showPage({ q: text }, { replace: true })
+	});
 
-	const users = $derived(filterAdminUsers(data.admin.users, query));
+	const list = new InfinitePages({
+		readFirstPage: () => data.users,
+		fetchPage: (pageNumber, signal) =>
+			fetchItemPage({
+				url: page.url,
+				endpoint: '/api/admin/users',
+				pageNumber,
+				signal,
+				isItem: isAdminUser
+			}),
+		readKey: (user) => user.id
+	});
+
+	function showPage(changes: Record<string, string>, options = { replace: false }) {
+		void showSearchParams(page.url, changes, options);
+	}
 </script>
 
 <svelte:head><title>Users - Administration - Musify</title></svelte:head>
@@ -54,17 +78,24 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search users" placeholder="Search users…" bind:value={query} />
+		<AdminSearchField label="Search users" placeholder="Search users…" bind:value={search.text} />
 	</AdminFilterBar>
 
 	<AdminDataTable
 		label="Users"
 		columns={COLUMNS}
-		rows={users}
+		rows={list.items}
 		rowId={(user) => user.id}
 		{cell}
 		{compactRow}
 		emptyMessage="No users match this search."
+	/>
+	<InfiniteScrollTrigger
+		hasMore={list.hasMore}
+		isLoading={list.isLoading}
+		hasError={list.hasError}
+		onLoadMore={() => void list.loadMore()}
+		onRetry={() => void list.retry()}
 	/>
 </AdminPage>
 

@@ -6,7 +6,7 @@
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import SelectField from '#lib/components/ui/SelectField.svelte';
-	import TablePagination from '#lib/components/catalog/TablePagination.svelte';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 
 	import type { ArtworkSize } from '#lib/data/artwork';
 	import { formatTrackDuration } from '#lib/data/tracks';
@@ -26,6 +26,9 @@
 		onSelect: (index: number) => void;
 		onRemove?: (trackId: string) => void;
 	};
+
+	const VISIBLE_BATCH_SIZE = 25;
+
 	let {
 		tracks,
 		removalPending,
@@ -42,7 +45,7 @@
 	}: Props = $props();
 	let query = $state('');
 	let sort = $state('recent');
-	let pageNumber = $state(1);
+	let visibleCount = $state(VISIBLE_BATCH_SIZE);
 
 	const orderedTracks = $derived.by(() => {
 		const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -61,14 +64,11 @@
 
 		return items;
 	});
-	const currentPage = $derived(
-		Math.min(pageNumber, Math.max(1, Math.ceil(orderedTracks.length / 8)))
-	);
-
-	const visibleTracks = $derived(orderedTracks.slice((currentPage - 1) * 8, currentPage * 8));
+	// The whole collection is already loaded; rows are drawn in batches as the reader scrolls.
+	const visibleTracks = $derived(orderedTracks.slice(0, visibleCount));
 </script>
 
-<div class="collection-table" data-presentation={collectionKind}>
+<div class="collection-table">
 	<div class="mobile-list">
 		{#if showToolbar}
 			<SearchField
@@ -126,9 +126,12 @@
 					icon={searchIcon}
 					variant="table"
 					bind:value={query}
-					oninput={() => (pageNumber = 1)}
+					oninput={() => (visibleCount = VISIBLE_BATCH_SIZE)}
 				/>
-				<SelectField label="Sort songs" bind:value={sort} onchange={() => (pageNumber = 1)}
+				<SelectField
+					label="Sort songs"
+					bind:value={sort}
+					onchange={() => (visibleCount = VISIBLE_BATCH_SIZE)}
 					><option value="recent">Most recent</option><option value="title">Title A-Z</option
 					><option value="duration">Duration</option></SelectField
 				>
@@ -136,6 +139,7 @@
 		{/if}
 		<div class="table-scroll">
 			<table
+				class="musify-data-table"
 				aria-label={collectionKind === 'playlist'
 					? 'Playlist songs'
 					: collectionKind === 'mix'
@@ -143,18 +147,18 @@
 						: 'Favorite songs'}
 			>
 				<colgroup
-					><col class="number-column" /><col class="title-column" /><col class="album-column" /><col
+					><col class="number-column" /><col /><col class="album-column" /><col
 						class="added-column"
 					/><col class="duration-column" /><col class="actions-column" /></colgroup
 				>
 				<thead
 					><tr
-						><th scope="col">#</th><th scope="col" class="title">Title</th><th
+						><th scope="col"><span class="musify-visually-hidden">#</span></th><th
 							scope="col"
-							class="album">Album</th
-						><th scope="col" class="added">Added</th><th scope="col">Duration</th><th scope="col"
-							>Actions</th
-						></tr
+							class="title">Title</th
+						><th scope="col" class="album">Album</th><th scope="col" class="added">Added</th><th
+							scope="col">Duration</th
+						><th scope="col"><span class="musify-visually-hidden">Actions</span></th></tr
 					></thead
 				>
 				<tbody>
@@ -173,7 +177,7 @@
 							data-track-cover={track.coverSrc ?? ''}
 							data-playback-available={!playbackUnavailable}
 						>
-							<td>{(currentPage - 1) * 8 + rowIndex + 1}</td>
+							<td>{rowIndex + 1}</td>
 							<td class="title">
 								<button
 									class="song"
@@ -210,10 +214,13 @@
 				</tbody>
 			</table>
 		</div>
-		{#if orderedTracks.length > 8}<TablePagination
-				total={orderedTracks.length}
-				bind:page={pageNumber}
-			/>{/if}
+		<InfiniteScrollTrigger
+			hasMore={visibleCount < orderedTracks.length}
+			isLoading={false}
+			hasError={false}
+			onLoadMore={() => (visibleCount += VISIBLE_BATCH_SIZE)}
+			onRetry={() => (visibleCount += VISIBLE_BATCH_SIZE)}
+		/>
 	</div>
 </div>
 
@@ -233,15 +240,11 @@
 			flex-direction: column;
 			gap: var(--musify-spacing-small);
 		}
-		.collection-table[data-presentation] {
-			overflow: visible;
-			border-radius: 0;
-			background: transparent;
-		}
 		.mobile-items {
+			--musify-track-identity-cover-size: var(--musify-data-table-compact-cover-size);
 			display: flex;
 			flex-direction: column;
-			gap: var(--musify-spacing-extra-small);
+			gap: var(--musify-data-table-row-gap);
 		}
 		.mobile-items button {
 			box-sizing: border-box;
@@ -250,11 +253,11 @@
 			gap: var(--musify-spacing-small);
 			width: 100%;
 			min-width: 0;
-			height: var(--musify-song-table-mobile-row-height);
-			padding: 0 var(--musify-spacing-medium) 0 var(--musify-spacing-extra-small);
+			min-height: var(--musify-data-table-compact-row-min-height);
+			padding: var(--musify-data-table-compact-row-padding);
 			border: 0;
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-surface);
+			background: var(--musify-color-bg-raised);
 			color: var(--musify-color-text-primary);
 			font: inherit;
 			text-align: left;
@@ -262,7 +265,7 @@
 		}
 		.mobile-items button:hover,
 		.mobile-items button.active {
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-color-bg-hover);
 		}
 		.mobile-items button > :global(*:nth-child(2)) {
 			flex: 1;
@@ -281,24 +284,15 @@
 		}
 	}
 	.collection-table {
-		--musify-song-table-toolbar-min-height: 72px;
-		--musify-song-table-header-height: 40px;
-		--musify-song-table-row-height: 72px;
-		--musify-song-table-mobile-row-height: 72px;
 		--musify-song-table-mobile-number-width: 28px;
 		--musify-song-table-remove-button-size: 32px;
 		--musify-song-table-remove-icon-size: 16px;
-		--musify-song-table-divider-width: 1px;
-		--musify-song-table-title-padding-inline: var(--musify-spacing-medium);
 		--musify-song-table-search-min-width: 240px;
 		--musify-song-table-sort-min-width: 140px;
 
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		overflow: clip;
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.toolbar {
 		display: grid;
@@ -307,34 +301,23 @@
 			minmax(var(--musify-song-table-sort-min-width), 284fr);
 		align-items: center;
 		gap: var(--musify-spacing-medium);
-		min-height: var(--musify-song-table-toolbar-min-height);
+		margin-block-end: var(--musify-spacing-medium);
 	}
 	.table-scroll {
 		align-self: stretch;
 		min-width: 0;
 		overflow: visible;
 	}
-	table {
-		width: 100%;
-		min-width: 0;
-		border-collapse: separate;
-		border-spacing: 0;
-		table-layout: fixed;
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
-	}
+	/* Table columns treat max() of a percentage and a length as auto, so each width is one plain value. */
 	.number-column {
-		width: 4%;
-	}
-	.title-column {
-		width: 36%;
+		width: calc(var(--musify-data-table-cell-padding) + 4ch);
 	}
 	.album-column {
-		width: 22.5%;
+		width: 38%;
 	}
-	.added-column {
-		width: 15.5%;
+	.added-column,
+	.added {
+		display: none;
 	}
 	.duration-column {
 		width: 11.5%;
@@ -344,52 +327,25 @@
 	}
 	th,
 	td {
-		box-sizing: border-box;
-		padding: 0;
 		text-align: center;
 	}
-	th {
-		height: var(--musify-song-table-header-height);
-		background: transparent;
-		font-size: var(--musify-font-size-label);
-		font-weight: var(--musify-font-weight-regular);
-	}
-	td {
-		height: var(--musify-song-table-row-height);
-		border-bottom: var(--musify-song-table-divider-width) solid var(--musify-color-border-subtle);
-	}
-	tbody tr:hover td,
-	tbody tr:focus-within td {
+	tbody tr.active td {
 		background: var(--musify-color-bg-hover);
 	}
 	tbody tr:hover,
 	tbody tr:hover .song {
 		cursor: pointer;
 	}
-	tbody tr:hover td:first-child,
-	tbody tr:focus-within td:first-child {
-		border-top-left-radius: var(--musify-radius-small);
-		border-bottom-left-radius: var(--musify-radius-small);
-	}
-	tbody tr:hover td:last-child,
-	tbody tr:focus-within td:last-child {
-		border-top-right-radius: var(--musify-radius-small);
-		border-bottom-right-radius: var(--musify-radius-small);
+	th:first-child,
+	td:first-child {
+		padding-inline-end: 0;
 	}
 	.title,
-	.album,
-	.added {
+	.album {
 		text-align: left;
 	}
-	.album,
-	.added,
-	tbody td:nth-child(5) {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
 	.title {
-		padding-inline: var(--musify-song-table-title-padding-inline);
+		padding-inline-start: var(--musify-spacing-small);
 	}
 	button {
 		border: 0;
@@ -415,6 +371,16 @@
 		padding: 0;
 		border-radius: var(--musify-radius-fully-rounded);
 		cursor: pointer;
+		opacity: 0;
+	}
+	tbody tr:hover .remove,
+	tbody tr:focus-within .remove {
+		opacity: 1;
+	}
+	@media (hover: none) {
+		.remove {
+			opacity: 1;
+		}
 	}
 	.remove:not(:disabled):hover {
 		background: var(--musify-color-bg-on-raised);
@@ -433,196 +399,11 @@
 		width: var(--musify-song-table-remove-icon-size);
 		height: var(--musify-song-table-remove-icon-size);
 	}
-	.collection-table[data-presentation='playlist'] .table-scroll,
-	.collection-table[data-presentation='mix'] .table-scroll {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-	}
-	.collection-table[data-presentation='playlist'] table,
-	.collection-table[data-presentation='mix'] table {
-		border-collapse: separate;
-		border-spacing: 0;
-	}
-	.collection-table[data-presentation='playlist'] .number-column,
-	.collection-table[data-presentation='mix'] .number-column {
-		width: 3.99%;
-	}
-	.collection-table[data-presentation='playlist'] .title-column,
-	.collection-table[data-presentation='mix'] .title-column {
-		width: 35.91%;
-	}
-	.collection-table[data-presentation='playlist'] .album-column,
-	.collection-table[data-presentation='mix'] .album-column {
-		width: 37.9%;
-	}
-	.collection-table[data-presentation='playlist'] .added-column,
-	.collection-table[data-presentation='mix'] .added-column,
-	.collection-table[data-presentation='playlist'] .added,
-	.collection-table[data-presentation='mix'] .added {
-		display: none;
-	}
-	.collection-table[data-presentation='playlist'] .duration-column,
-	.collection-table[data-presentation='mix'] .duration-column {
-		width: 11.47%;
-	}
-	.collection-table[data-presentation='playlist'] .actions-column,
-	.collection-table[data-presentation='mix'] .actions-column {
-		width: 10.73%;
-	}
-	.collection-table[data-presentation='playlist'] thead th,
-	.collection-table[data-presentation='mix'] thead th {
-		font-weight: var(--musify-font-weight-medium);
-	}
-	.collection-table[data-presentation='playlist'] thead th:first-child,
-	.collection-table[data-presentation='playlist'] thead th:last-child,
-	.collection-table[data-presentation='mix'] thead th:first-child,
-	.collection-table[data-presentation='mix'] thead th:last-child {
-		font-size: 0;
-	}
-	.collection-table[data-presentation='playlist'] tbody td,
-	.collection-table[data-presentation='mix'] tbody td {
-		border-bottom: 0;
-	}
-	.collection-table[data-presentation='playlist'] tbody td:first-child,
-	.collection-table[data-presentation='mix'] tbody td:first-child {
-		padding-left: var(--musify-spacing-medium);
-	}
-	.collection-table[data-presentation='playlist'] tbody tr:hover,
-	.collection-table[data-presentation='playlist'] tbody tr:focus-within,
-	.collection-table[data-presentation='mix'] tbody tr:hover,
-	.collection-table[data-presentation='mix'] tbody tr:focus-within {
-		background: transparent;
-	}
-	.collection-table[data-presentation='playlist'] tbody tr:hover td,
-	.collection-table[data-presentation='playlist'] tbody tr:focus-within td,
-	.collection-table[data-presentation='mix'] tbody tr:hover td,
-	.collection-table[data-presentation='mix'] tbody tr:focus-within td {
-		background: var(--musify-color-bg-hover);
-	}
-	.collection-table[data-presentation='playlist'] tbody tr:hover td:first-child,
-	.collection-table[data-presentation='playlist'] tbody tr:focus-within td:first-child,
-	.collection-table[data-presentation='mix'] tbody tr:hover td:first-child,
-	.collection-table[data-presentation='mix'] tbody tr:focus-within td:first-child {
-		border-top-left-radius: var(--musify-radius-medium);
-		border-bottom-left-radius: var(--musify-radius-medium);
-	}
-	.collection-table[data-presentation='playlist'] tbody tr:hover td:last-child,
-	.collection-table[data-presentation='playlist'] tbody tr:focus-within td:last-child,
-	.collection-table[data-presentation='mix'] tbody tr:hover td:last-child,
-	.collection-table[data-presentation='mix'] tbody tr:focus-within td:last-child {
-		border-top-right-radius: var(--musify-radius-medium);
-		border-bottom-right-radius: var(--musify-radius-medium);
-	}
-	.collection-table[data-presentation='playlist'] .remove {
-		opacity: 0;
-	}
-	.collection-table[data-presentation='playlist'] tbody tr:hover .remove,
-	.collection-table[data-presentation='playlist'] tbody tr:focus-within .remove {
-		opacity: 1;
-	}
-	.collection-table[data-presentation='favorites'] .number-column {
-		width: 4%;
-	}
-	.collection-table[data-presentation='favorites'] .title-column {
-		width: 36%;
-	}
-	.collection-table[data-presentation='favorites'] .album-column {
-		width: 38%;
-	}
-	.collection-table[data-presentation='favorites'] .added-column,
-	.collection-table[data-presentation='favorites'] .added {
-		display: none;
-	}
-	.collection-table[data-presentation='favorites'] .duration-column {
-		width: 11.5%;
-	}
-	.collection-table[data-presentation='favorites'] .actions-column {
-		width: 10.5%;
-	}
-	.collection-table[data-presentation='favorites'] thead th {
-		font-weight: var(--musify-font-weight-medium);
-		line-height: var(--musify-line-height-heading-small);
-	}
-	.collection-table[data-presentation='favorites'] tbody td {
-		border-bottom: 0;
-	}
-	.collection-table[data-presentation='favorites'] tbody td:first-child {
-		padding-left: var(--musify-spacing-medium);
-	}
-	.collection-table[data-presentation='favorites'] tbody tr.active td {
-		background: var(--musify-color-bg-raised);
-	}
-	.collection-table[data-presentation='favorites'] tbody tr.active td:first-child {
-		border-top-left-radius: var(--musify-radius-medium);
-		border-bottom-left-radius: var(--musify-radius-medium);
-	}
-	.collection-table[data-presentation='favorites'] tbody tr.active td:last-child {
-		border-top-right-radius: var(--musify-radius-medium);
-		border-bottom-right-radius: var(--musify-radius-medium);
-	}
-	.collection-table[data-presentation='favorites'] tbody tr:hover,
-	.collection-table[data-presentation='favorites'] tbody tr:focus-within {
-		background: transparent;
-	}
-	.collection-table[data-presentation='favorites'] tbody tr:hover td,
-	.collection-table[data-presentation='favorites'] tbody tr:focus-within td {
-		background: var(--musify-color-bg-hover);
-	}
-	.collection-table[data-presentation='favorites'] tbody tr:hover td:first-child,
-	.collection-table[data-presentation='favorites'] tbody tr:focus-within td:first-child {
-		border-top-left-radius: var(--musify-radius-small);
-	}
-	.collection-table[data-presentation='favorites'] tbody tr:hover td:last-child,
-	.collection-table[data-presentation='favorites'] tbody tr:focus-within td:last-child {
-		border-top-right-radius: var(--musify-radius-small);
-	}
-	.collection-table[data-presentation='favorites'] thead th:first-child,
-	.collection-table[data-presentation='favorites'] thead th:last-child {
-		font-size: 0;
-	}
-	.collection-table[data-presentation='favorites'] .remove {
-		opacity: 0;
-	}
-	.collection-table[data-presentation='favorites'] tbody tr:hover .remove,
-	.collection-table[data-presentation='favorites'] tbody tr:focus-within .remove {
-		opacity: 1;
-	}
-
 	@container application (min-width: 1025px) {
-		.collection-table[data-presentation] {
+		.collection-table {
 			display: flex;
 			flex: 1;
 			flex-direction: column;
-			overflow: visible;
-			border-radius: 0;
-			background: transparent;
-		}
-		.collection-table[data-presentation] .table-scroll {
-			display: flex;
-			flex: 1;
-			flex-direction: column;
-			min-height: 0;
-		}
-		.collection-table[data-presentation] table {
-			border-spacing: 0 var(--musify-spacing-small);
-		}
-		.collection-table[data-presentation] tbody td {
-			background: var(--musify-color-bg-raised);
-		}
-		.collection-table[data-presentation] tbody tr.active td {
-			background: var(--musify-color-bg-hover);
-		}
-		.collection-table[data-presentation] tbody tr:hover td,
-		.collection-table[data-presentation] tbody tr:focus-within td {
-			background: var(--musify-color-bg-hover);
-		}
-		.collection-table[data-presentation] tbody td:first-child {
-			border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
-		}
-		.collection-table[data-presentation] tbody td:last-child {
-			border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
 		}
 	}
 </style>

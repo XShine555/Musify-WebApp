@@ -171,11 +171,9 @@ describe('application route metadata', () => {
 			resolveProfilePresentation({ name: 'Taylor Vale', email: 'taylor@example.test' }, false)
 		).toEqual({
 			displayName: 'Sign in',
-			greeting: 'Te damos la bienvenida a Musify',
+			greeting: 'Discover your music',
 			initials: '?'
 		});
-		expect(resolveProfilePresentation(null, false).greeting).toBe(
-			'Te damos la bienvenida a Musify'
-		);
+		expect(resolveProfilePresentation(null, false).greeting).toBe('Discover your music');
 	});
 });

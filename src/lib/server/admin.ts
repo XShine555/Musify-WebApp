@@ -1,19 +1,428 @@
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 
-import { isDemoMode } from '#lib/server/config';
+import {
+	filterAdminActivity,
+	filterAdminAlbums,
+	filterAdminPlaylists,
+	filterAdminSongs,
+	filterAdminUsers,
+	isPublicationStatus,
+	toAdminActivityEntry,
+	toAdminAlbum,
+	toAdminCollectionSong,
+	toAdminPlaylist,
+	toAdminSong,
+	toAdminStorage,
+	toAdminUser
+} from '#lib/data/admin';
+import { isGenre, type Genre } from '#lib/data/upload';
 import { createAdminLayoutFixture } from '#lib/server/admin-layout-fixture';
-import type { AdminCatalog } from '#lib/types/admin';
+import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
+import { isDemoMode } from '#lib/server/config';
+import { readPageNumber, readSearchText, sliceItemPage, toItemPage } from '#lib/server/pagination';
+import type {
+	AdminActivityEntry,
+	AdminAlbum,
+	AdminCatalog,
+	AdminCollectionKind,
+	AdminCollectionSong,
+	AdminOverview,
+	AdminPlaylist,
+	AdminPublicationStatus,
+	AdminSong,
+	AdminUser,
+	AdminUserOption
+} from '#lib/types/admin';
+import type { ItemPage } from '#lib/types/pagination';
 
-// The backend has no administration contract or role claim yet. Until it does, the admin area is a
-// development-only illustration and every real session or production build gets a plain 404.
+type ApiClient = ReturnType<typeof createTypedApiClient>;
+
+const LIST_PAGE_SIZE = 25;
+const USER_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+// Matches the API limit on owners filtered at once.
+const MAX_OWNER_FILTER_COUNT = 50;
+const API_USER_ID_PATTERN = /^[1-9]\d{0,18}$/;
+const MAX_API_USER_ID = 9223372036854775807n;
+const COLLECTION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type AdminAccess = {
+	user: unknown;
+	isAdministrator: boolean;
+};
+
+export type AdminSource =
+	{ kind: 'preview'; catalog: AdminCatalog } | { kind: 'api'; api: ApiClient };
+
+export type AdminListQuery = {
+	search: string;
+	pageNumber: number;
+};
+
+export type AdminSongQuery = AdminListQuery & {
+	ownerUserIds: string[];
+	genre: Genre | null;
+	status: AdminPublicationStatus | null;
+};
+
+// The development demo without a session keeps the illustrative fixture.
 export function isAdminPreviewAvailable(locals: { user: unknown }): boolean {
 	return isDemoMode() && !locals.user;
 }
 
-export function loadAdminCatalog(locals: { user: unknown }): AdminCatalog {
-	if (!isAdminPreviewAvailable(locals)) {
+export function resolveAdminSource(access: AdminAccess, createApi: () => ApiClient): AdminSource {
+	if (isAdminPreviewAvailable(access)) {
+		return { kind: 'preview', catalog: createAdminLayoutFixture() };
+	}
+
+	// Hide the area from everyone else; the API still authorizes every request on its own.
+	if (!access.user || !access.isAdministrator) {
 		error(404, 'Not found');
 	}
 
-	return createAdminLayoutFixture();
+	return { kind: 'api', api: createApi() };
+}
+
+export function readAdminListQuery(url: URL): AdminListQuery {
+	return { search: readSearchText(url), pageNumber: readPageNumber(url) };
+}
+
+export function readAdminSongQuery(url: URL): AdminSongQuery {
+	const ownerUserIds = [...new Set(url.searchParams.getAll('owner'))];
+	const genre = url.searchParams.get('genre');
+	const status = url.searchParams.get('status');
+
+	// Illustrative users have text ids; the API path requires a numeric one.
+	if (
+		ownerUserIds.length > MAX_OWNER_FILTER_COUNT ||
+		!ownerUserIds.every((ownerUserId) => USER_ID_PATTERN.test(ownerUserId))
+	) {
+		error(400, 'Invalid song owner.');
+	}
+
+	if (genre !== null && !isGenre(genre)) {
+		error(400, 'Invalid song genre.');
+	}
+
+	if (status !== null && !isPublicationStatus(status)) {
+		error(400, 'Invalid song status.');
+	}
+
+	return { ...readAdminListQuery(url), ownerUserIds, genre, status };
+}
+
+function readApiUserId(value: string): string {
+	if (!API_USER_ID_PATTERN.test(value) || BigInt(value) > MAX_API_USER_ID) {
+		error(400, 'Invalid user id.');
+	}
+
+	return value;
+}
+
+function toApiPublicationStatus(status: AdminPublicationStatus) {
+	switch (status) {
+		case 'published':
+			return 'Published' as const;
+		case 'draft':
+			return 'Draft' as const;
+	}
+}
+
+function transformApiData<Result>(transform: () => Result, message: string): Result {
+	try {
+		return transform();
+	} catch (cause) {
+		if (isHttpError(cause)) {
+			throw cause;
+		}
+
+		error(502, message);
+	}
+}
+
+function listQuery(query: AdminListQuery) {
+	return {
+		pageNumber: query.pageNumber,
+		pageSize: LIST_PAGE_SIZE,
+		...(query.search ? { search: query.search } : {})
+	};
+}
+
+function sliceFixturePage<Item>(items: readonly Item[], query: AdminListQuery): ItemPage<Item> {
+	return sliceItemPage(items, { pageNumber: query.pageNumber, pageSize: LIST_PAGE_SIZE });
+}
+
+export async function loadAdminOverview(api: ApiClient): Promise<AdminOverview> {
+	const [overview, storage] = await Promise.all([
+		api.GET('/admin/overview', { cache: 'no-store' }).then(unwrapApiResponse),
+		api.GET('/admin/storage', { cache: 'no-store' }).then(unwrapApiResponse)
+	]);
+
+	return transformApiData(
+		() => ({
+			totals: {
+				songs: Number(overview.trackCount),
+				playlists: Number(overview.playListCount),
+				albums: Number(overview.albumCount)
+			},
+			activity: overview.recentActivity
+				.map(toAdminActivityEntry)
+				.filter((entry): entry is AdminActivityEntry => entry !== null),
+			storage: toAdminStorage(storage)
+		}),
+		'Musify returned an invalid administration overview.'
+	);
+}
+
+export async function loadAdminSongPage(
+	api: ApiClient,
+	query: AdminSongQuery
+): Promise<ItemPage<AdminSong>> {
+	const ownerUserIds = query.ownerUserIds.map(readApiUserId);
+	const response = unwrapApiResponse(
+		await api.GET('/admin/tracks', {
+			params: {
+				query: {
+					...listQuery(query),
+					...(ownerUserIds.length ? { ownerUserId: ownerUserIds } : {}),
+					...(query.genre ? { genre: query.genre } : {}),
+					...(query.status ? { status: toApiPublicationStatus(query.status) } : {})
+				}
+			},
+			cache: 'no-store'
+		})
+	);
+
+	return transformApiData(
+		() => toItemPage(response, toAdminSong),
+		'Musify returned invalid administration songs.'
+	);
+}
+
+export function pageAdminSongFixture(
+	catalog: AdminCatalog,
+	query: AdminSongQuery
+): ItemPage<AdminSong> {
+	const owners = catalog.users
+		.filter((user) => query.ownerUserIds.includes(user.id))
+		.map((user) => user.name);
+	const songs = filterAdminSongs(catalog.songs, {
+		query: query.search,
+		owners,
+		genre: query.genre ?? '',
+		status: query.status ?? ''
+	});
+
+	return sliceFixturePage(songs, query);
+}
+
+export async function loadAdminPlaylistPage(
+	api: ApiClient,
+	query: AdminListQuery
+): Promise<ItemPage<AdminPlaylist>> {
+	const response = unwrapApiResponse(
+		await api.GET('/admin/playlists', { params: { query: listQuery(query) }, cache: 'no-store' })
+	);
+
+	return transformApiData(
+		() => toItemPage(response, toAdminPlaylist),
+		'Musify returned invalid administration playlists.'
+	);
+}
+
+export function pageAdminPlaylistFixture(
+	catalog: AdminCatalog,
+	query: AdminListQuery
+): ItemPage<AdminPlaylist> {
+	return sliceFixturePage(filterAdminPlaylists(catalog.playlists, query.search), query);
+}
+
+export async function loadAdminAlbumPage(
+	api: ApiClient,
+	query: AdminListQuery
+): Promise<ItemPage<AdminAlbum>> {
+	const response = unwrapApiResponse(
+		await api.GET('/admin/albums', { params: { query: listQuery(query) }, cache: 'no-store' })
+	);
+
+	return transformApiData(
+		() => toItemPage(response, toAdminAlbum),
+		'Musify returned invalid administration albums.'
+	);
+}
+
+export function pageAdminAlbumFixture(
+	catalog: AdminCatalog,
+	query: AdminListQuery
+): ItemPage<AdminAlbum> {
+	return sliceFixturePage(filterAdminAlbums(catalog.albums, query.search), query);
+}
+
+export function readAdminCollectionId(value: string): string {
+	if (!COLLECTION_ID_PATTERN.test(value)) {
+		error(400, 'Invalid collection id.');
+	}
+
+	return value;
+}
+
+/** Songs of one playlist or album, loaded when an administrator opens its editor. */
+export async function loadAdminCollectionSongs(
+	source: AdminSource,
+	collection: { kind: AdminCollectionKind; id: string }
+): Promise<AdminCollectionSong[]> {
+	if (source.kind === 'preview') {
+		const songs = source.catalog.collectionSongs[collection.id];
+
+		if (!songs) {
+			error(404, 'Not found');
+		}
+
+		return songs;
+	}
+
+	const id = readAdminCollectionId(collection.id);
+	const { api } = source;
+	let result;
+
+	switch (collection.kind) {
+		case 'playlist':
+			result = await api.GET('/admin/playlists/{playlistId}/tracks', {
+				params: { path: { playlistId: id } },
+				cache: 'no-store'
+			});
+			break;
+		case 'album':
+			result = await api.GET('/admin/albums/{albumId}/tracks', {
+				params: { path: { albumId: id } },
+				cache: 'no-store'
+			});
+			break;
+	}
+
+	const response = unwrapApiResponse(result);
+
+	return transformApiData(
+		() => response.tracks.map(toAdminCollectionSong),
+		'Musify returned invalid collection songs.'
+	);
+}
+
+export async function loadAdminUserPage(
+	api: ApiClient,
+	query: AdminListQuery
+): Promise<ItemPage<AdminUser>> {
+	const response = unwrapApiResponse(
+		await api.GET('/admin/users', { params: { query: listQuery(query) }, cache: 'no-store' })
+	);
+
+	return transformApiData(
+		() => toItemPage(response, toAdminUser),
+		'Musify returned invalid administration users.'
+	);
+}
+
+export function pageAdminUserFixture(
+	catalog: AdminCatalog,
+	query: AdminListQuery
+): ItemPage<AdminUser> {
+	return sliceFixturePage(filterAdminUsers(catalog.users, query.search), query);
+}
+
+/** The account a song filter names, so the picker can show it without listing every user. */
+export async function loadAdminUserOption(
+	source: AdminSource,
+	userId: string
+): Promise<AdminUserOption> {
+	if (source.kind === 'preview') {
+		const user = source.catalog.users.find((candidate) => candidate.id === userId);
+
+		if (!user) {
+			error(404, 'Song owner not found.');
+		}
+
+		return { id: user.id, name: user.name };
+	}
+
+	const id = readApiUserId(userId);
+	const user = unwrapApiResponse(
+		await source.api.GET('/users/{id}', { params: { path: { id } }, cache: 'no-store' })
+	);
+
+	if (user?.id !== id || typeof user.name !== 'string' || !user.name.trim()) {
+		error(502, 'Musify returned an invalid song owner.');
+	}
+
+	return { id: user.id, name: user.name };
+}
+
+export async function loadAdminActivityPage(
+	api: ApiClient,
+	query: AdminListQuery
+): Promise<ItemPage<AdminActivityEntry>> {
+	const response = unwrapApiResponse(
+		await api.GET('/admin/activity', { params: { query: listQuery(query) }, cache: 'no-store' })
+	);
+
+	return transformApiData(() => {
+		const page = toItemPage(response, toAdminActivityEntry);
+
+		// Entries about resources this client does not show are dropped from their page.
+		return {
+			...page,
+			items: page.items.filter((entry): entry is AdminActivityEntry => entry !== null)
+		};
+	}, 'Musify returned invalid administration activity.');
+}
+
+export function pageAdminActivityFixture(
+	catalog: AdminCatalog,
+	query: AdminListQuery
+): ItemPage<AdminActivityEntry> {
+	return sliceFixturePage(filterAdminActivity(catalog.activity, query.search), query);
+}
+
+/** One page of each administration list, from the demo fixture or the API. */
+export async function loadAdminSongs(
+	source: AdminSource,
+	query: AdminSongQuery
+): Promise<ItemPage<AdminSong>> {
+	return source.kind === 'preview'
+		? pageAdminSongFixture(source.catalog, query)
+		: loadAdminSongPage(source.api, query);
+}
+
+export async function loadAdminPlaylists(
+	source: AdminSource,
+	query: AdminListQuery
+): Promise<ItemPage<AdminPlaylist>> {
+	return source.kind === 'preview'
+		? pageAdminPlaylistFixture(source.catalog, query)
+		: loadAdminPlaylistPage(source.api, query);
+}
+
+export async function loadAdminAlbums(
+	source: AdminSource,
+	query: AdminListQuery
+): Promise<ItemPage<AdminAlbum>> {
+	return source.kind === 'preview'
+		? pageAdminAlbumFixture(source.catalog, query)
+		: loadAdminAlbumPage(source.api, query);
+}
+
+export async function loadAdminUsers(
+	source: AdminSource,
+	query: AdminListQuery
+): Promise<ItemPage<AdminUser>> {
+	return source.kind === 'preview'
+		? pageAdminUserFixture(source.catalog, query)
+		: loadAdminUserPage(source.api, query);
+}
+
+export async function loadAdminActivity(
+	source: AdminSource,
+	query: AdminListQuery
+): Promise<ItemPage<AdminActivityEntry>> {
+	return source.kind === 'preview'
+		? pageAdminActivityFixture(source.catalog, query)
+		: loadAdminActivityPage(source.api, query);
 }

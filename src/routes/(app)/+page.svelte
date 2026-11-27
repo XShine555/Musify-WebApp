@@ -96,6 +96,7 @@
 						icon={searchIcon}
 						actionLabel="Iniciar sesión"
 						onAction={() => window.location.assign('/auth/login?returnTo=%2F')}
+						badgeTone="raised"
 					/>
 				</div>
 			{:else}
@@ -106,6 +107,7 @@
 						icon={searchIcon}
 						actionLabel="Explore music"
 						actionHref={themeHref('/explore', theme)}
+						badgeTone="raised"
 					/>
 				</div>
 			{/if}

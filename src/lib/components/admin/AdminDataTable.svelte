@@ -4,7 +4,7 @@
 	type Column = {
 		id: string;
 		label: string;
-		width: string;
+		width?: string;
 		hideLabel?: boolean;
 	};
 
@@ -17,6 +17,7 @@
 		compactRow: Snippet<[Row]>;
 		emptyMessage: string;
 		textAlign?: 'start' | 'end';
+		layout?: 'default' | 'songs';
 	};
 
 	let {
@@ -27,12 +28,21 @@
 		cell,
 		compactRow,
 		emptyMessage,
-		textAlign = 'end'
+		textAlign = 'end',
+		layout = 'default'
 	}: Props = $props();
 </script>
 
-<div class="admin-table" data-text-align={textAlign}>
-	<table aria-label={label}>
+<div
+	class="admin-table"
+	class:musify-song-data-table-scroll={layout === 'songs'}
+	data-text-align={textAlign}
+>
+	<table
+		class="musify-data-table"
+		class:musify-song-data-table={layout === 'songs'}
+		aria-label={label}
+	>
 		<colgroup>
 			{#each columns as column (column.id)}
 				<col style:width={column.width} />
@@ -75,29 +85,13 @@
 
 <style>
 	.admin-table {
-		--musify-admin-table-header-height: 40px;
-		--musify-admin-table-row-height: 72px;
 		min-width: 0;
 		width: 100%;
-	}
-
-	table {
-		width: 100%;
-		table-layout: fixed;
-		border-collapse: separate;
-		border-spacing: 0 var(--musify-spacing-small);
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-label);
-		line-height: var(--musify-line-height-heading-small);
 	}
 
 	th,
 	td {
-		box-sizing: border-box;
-		min-width: 0;
-		padding: 0;
 		text-align: left;
-		vertical-align: middle;
 	}
 
 	[data-text-align='end'] th:not(:first-child),
@@ -110,7 +104,13 @@
 		text-align: center;
 	}
 
+	tbody tr {
+		position: relative;
+	}
+
 	td :global(.actions) {
+		position: relative;
+		z-index: 1;
 		justify-content: center;
 		opacity: 0;
 	}
@@ -120,38 +120,10 @@
 		opacity: 1;
 	}
 
-	th {
-		height: var(--musify-admin-table-header-height);
-		padding-inline: var(--musify-spacing-medium);
-		font-weight: var(--musify-font-weight-medium);
-	}
-
-	td {
-		height: var(--musify-admin-table-row-height);
-		padding-inline: var(--musify-spacing-medium);
-		overflow: hidden;
-		background: var(--musify-color-bg-raised);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	td:first-child {
-		border-radius: var(--musify-radius-medium) 0 0 var(--musify-radius-medium);
-	}
-
-	td:last-child {
-		border-radius: 0 var(--musify-radius-medium) var(--musify-radius-medium) 0;
-	}
-
-	tbody tr:hover td,
-	tbody tr:focus-within td {
-		background: var(--musify-color-bg-hover);
-	}
-
 	.compact-list {
 		display: none;
 		flex-direction: column;
-		gap: var(--musify-spacing-small);
+		gap: var(--musify-data-table-row-gap);
 		margin: 0;
 		padding: 0;
 		list-style: none;

@@ -91,25 +91,21 @@
 	.mobile-track-list {
 		display: flex;
 		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
-		padding: var(--musify-spacing-extra-small) 0;
+		gap: var(--musify-data-table-row-gap);
 	}
 	.mobile-track {
-		--musify-album-selection-row-min-height: 72px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
-		min-height: var(--musify-album-selection-row-min-height);
-		padding: var(--musify-spacing-small) var(--musify-spacing-medium) var(--musify-spacing-small)
-			var(--musify-spacing-small);
+		min-height: var(--musify-data-table-compact-row-min-height);
+		padding: var(--musify-data-table-compact-row-padding);
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-surface);
 	}
 	.mobile-track-cover {
-		--musify-album-selection-cover-size: 48px;
-		flex: 0 0 var(--musify-album-selection-cover-size);
-		height: var(--musify-album-selection-cover-size);
+		flex: 0 0 var(--musify-data-table-compact-cover-size);
+		height: var(--musify-data-table-compact-cover-size);
 		overflow: hidden;
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-image-placeholder);

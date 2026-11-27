@@ -257,6 +257,8 @@ const api = createServer((request, response) => {
 		response.end(
 			JSON.stringify({
 				pageNumber: 1,
+				pageSize: Number(requestUrl.searchParams.get('pageSize')),
+				totalItemCount: 3,
 				hasNextPage: false,
 				items: [
 					{
@@ -266,7 +268,9 @@ const api = createServer((request, response) => {
 						ownerUserId: '42',
 						duration: 120,
 						audioStatus: 'Completed',
-						tags: ['Indie']
+						tags: ['Indie'],
+						isExplicit: false,
+						coAuthors: []
 					},
 					{
 						id: 'music-pending',
@@ -275,7 +279,9 @@ const api = createServer((request, response) => {
 						ownerUserId: '42',
 						duration: 0,
 						audioStatus: 'Pending',
-						tags: ['Pop']
+						tags: ['Pop'],
+						isExplicit: false,
+						coAuthors: []
 					},
 					{
 						id: 'music-foreign',
@@ -284,7 +290,9 @@ const api = createServer((request, response) => {
 						ownerUserId: '43',
 						duration: 120,
 						audioStatus: 'Completed',
-						tags: ['Jazz']
+						tags: ['Jazz'],
+						isExplicit: false,
+						coAuthors: []
 					}
 				]
 			})
@@ -611,7 +619,8 @@ try {
 			const musicHtml = await musicPage.text();
 			assert.ok(musicHtml.includes('Uploaded owned song'));
 			assert.ok(musicHtml.includes('Queued own song'));
-			assert.ok(!musicHtml.includes('Associated foreign song'));
+			// Songs the user co-authors are managed from Music too.
+			assert.ok(musicHtml.includes('Associated foreign song'));
 			assert.ok(!musicHtml.includes('private-smoke-token'));
 			const createdPage = await appFetch(`${origin}/user/42/songs`, { headers: libraryHeaders });
 			assert.equal(createdPage.status, 200);
@@ -813,8 +822,8 @@ try {
 				})
 			).text();
 			assert.ok(searchHtml.includes('Verified search result'));
-			// Match the unchanged Search route title and its accessible songs-results region.
-			assert.ok(searchHtml.includes('<title>Search - Musify</title>'));
+			// The Search title names the query; the songs results keep their accessible region.
+			assert.ok(searchHtml.includes('<title>“verified-search” - Search - Musify</title>'));
 			assert.ok(searchHtml.includes('aria-label="Song results"'));
 			assert.ok(!searchHtml.includes('Midnight Rain'));
 			assert.ok(!searchHtml.includes(session.accessToken));

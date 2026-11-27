@@ -1,6 +1,7 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { getAuthSettings, isAuthConfigured, isDemoMode } from '#lib/server/config';
 import { refreshSession } from '#lib/server/oidc';
+import { hasAdministratorRole } from '#lib/server/roles';
 import {
 	clearSessionCookie,
 	createSessionCodec,
@@ -12,6 +13,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.accessToken = null;
 	event.locals.accessTokenExpiresAt = null;
+	event.locals.isAdministrator = false;
 	const token = isDemoMode() ? null : readSessionCookie(event.cookies);
 	if (token) {
 		if (!isAuthConfigured()) {
@@ -30,6 +32,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				event.locals.user = session.user;
 				event.locals.accessToken = session.accessToken;
 				event.locals.accessTokenExpiresAt = session.expiresAt;
+				event.locals.isAdministrator = hasAdministratorRole(session.accessToken);
 			} else {
 				clearSessionCookie(event.cookies);
 			}

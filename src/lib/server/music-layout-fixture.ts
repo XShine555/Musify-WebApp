@@ -41,6 +41,7 @@ export function createMusicLayoutFixture(): ManagedTrack[] {
 
 	return createFavoritesLayoutFixture().map((track, index) => ({
 		...track,
+		ownerUserId: 'sample-owner',
 		audioStatus: statuses[index],
 		genres: genres[index].split(', '),
 		isExplicit: index === 1,
