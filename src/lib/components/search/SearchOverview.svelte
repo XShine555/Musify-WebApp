@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
+	import pauseRoundedIcon from '@iconify-icons/material-symbols/pause-rounded';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
@@ -29,14 +30,20 @@
 		theme,
 		categoryHref,
 		playbackUnavailable,
+		isIllustrative = false,
+		isTopResultPlaying = false,
 		onSelect,
+		onToggleTopResult,
 		showAdditionalSections = true
 	}: {
 		results: Results;
 		theme: 'dark' | 'light';
 		categoryHref: (category: string) => string;
 		playbackUnavailable: boolean;
+		isIllustrative?: boolean;
+		isTopResultPlaying?: boolean;
 		onSelect: (id: string) => void;
+		onToggleTopResult: () => void;
 		showAdditionalSections?: boolean;
 	} = $props();
 
@@ -60,16 +67,11 @@
 				<button
 					class="play-control"
 					type="button"
-					aria-label={'Play ' + results.topResult.title}
+					aria-label={(isTopResultPlaying ? 'Pause ' : 'Play ') + results.topResult.title}
 					disabled={playbackUnavailable}
-					onclick={() => {
-						const topResult = results.topResult;
-						if (topResult) {
-							onSelect(topResult.id);
-						}
-					}}
+					onclick={onToggleTopResult}
 				>
-					<Icon class="play-icon" icon={playArrowIcon} />
+					<Icon class="play-icon" icon={isTopResultPlaying ? pauseRoundedIcon : playArrowIcon} />
 				</button>
 			</div>
 		</section>{/if}

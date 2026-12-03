@@ -287,12 +287,36 @@
 		}
 	}
 
+	const isTopResultCurrent = $derived(
+		Boolean(data.overview?.topResult) &&
+			playback.snapshot?.currentTrack?.id === data.overview?.topResult?.id
+	);
+	const isTopResultPlaying = $derived(isTopResultCurrent && Boolean(playback.snapshot?.isPlaying));
+
+	function toggleTopResult() {
+		const topResult = data.overview?.topResult;
+		if (data.isIllustrative || !topResult) {
+			return;
+		}
+
+		if (isTopResultPlaying) {
+			playback.controller?.pause();
+		} else if (isTopResultCurrent) {
+			void playback.controller?.resume();
+		} else {
+			selectTrack(topResult.id);
+		}
+	}
+
 	function selectTrack(trackId: string) {
 		if (data.isIllustrative) {
 			return;
 		}
 
-		const playableTracks = tracks.filter((track) => track.playbackAvailable !== false);
+		// The overview lists its top result apart from the other songs.
+		const topResult = data.category === 'all' ? data.overview?.topResult : null;
+		const queue: CatalogTrack[] = topResult ? [topResult, ...tracks] : tracks;
+		const playableTracks = queue.filter((track) => track.playbackAvailable !== false);
 		const index = playableTracks.findIndex((track) => track.id === trackId);
 		if (index < 0) {
 			return;
@@ -365,7 +389,10 @@
 					{theme}
 					{categoryHref}
 					playbackUnavailable={data.isIllustrative}
+					isIllustrative={data.isIllustrative}
+					{isTopResultPlaying}
 					onSelect={selectTrack}
+					onToggleTopResult={toggleTopResult}
 				/>{:else}
 				<section
 					class="results"
