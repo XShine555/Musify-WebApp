@@ -12,9 +12,13 @@ export type PlaybackDevice = PlaybackComponents['schemas']['PlayBackDeviceRespon
 
 export type PlaybackDeviceType = PlaybackDevice['type'];
 
+export type TrackAlbum = components['schemas']['TrackAlbumResponse'];
+
 export interface CatalogTrack extends PlaybackTrack {
 	playbackAvailable?: boolean;
 	durationSeconds: number;
+	/** Absent when the source of the song does not say which albums contain it. */
+	albums?: TrackAlbum[];
 }
 
 export type CoauthorStatus = Exclude<components['schemas']['CoAuthorStatus'], 'Unknown'>;

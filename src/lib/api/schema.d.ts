@@ -2161,6 +2161,11 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        TrackAlbumResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         TrackPictureUploadResponse: {
             /** Format: uuid */
             intentId: string;
@@ -2191,6 +2196,7 @@ export interface components {
             isExplicit: boolean;
             coAuthors: components["schemas"]["CoAuthorResponse"][];
             role: components["schemas"]["ResourceRole"];
+            albums: components["schemas"]["TrackAlbumResponse"][];
         };
         TrackSearchResultResponse: {
             track: components["schemas"]["TrackResponse"];

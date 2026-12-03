@@ -1,5 +1,5 @@
 import type { components } from '#lib/api/schema';
-import type { CatalogTrack } from '#lib/types/music';
+import type { CatalogTrack, TrackAlbum } from '#lib/types/music';
 
 type ApiSchemas = components['schemas'];
 
@@ -28,8 +28,20 @@ export function requireNonnegativeMusicNumber(value: number | string, field: str
 	return numericValue;
 }
 
+function toTrackAlbums(albums: readonly TrackAlbum[]): TrackAlbum[] {
+	if (!Array.isArray(albums)) {
+		throw new Error('Musify returned invalid song albums.');
+	}
+
+	return albums.map((album) => ({
+		id: requireMusicText(album?.id, 'album ID'),
+		title: requireMusicText(album.title, 'album title')
+	}));
+}
+
 export function toCatalogTrack(
-	track: Pick<ApiSchemas['TrackResponse'], 'id' | 'title' | 'artist' | 'duration'>
+	track: Pick<ApiSchemas['TrackResponse'], 'id' | 'title' | 'artist' | 'duration'> &
+		Partial<Pick<ApiSchemas['TrackResponse'], 'albums'>>
 ): CatalogTrack {
 	const id = requireMusicText(track.id, 'track ID');
 
@@ -38,7 +50,8 @@ export function toCatalogTrack(
 		title: requireMusicText(track.title, 'track title'),
 		artist: requireMusicText(track.artist ?? '', 'track artist', true),
 		coverSrc: `/api/tracks/${encodeURIComponent(id)}/cover?size=medium`,
-		durationSeconds: requireNonnegativeMusicNumber(track.duration, 'track duration')
+		durationSeconds: requireNonnegativeMusicNumber(track.duration, 'track duration'),
+		...(track.albums === undefined ? {} : { albums: toTrackAlbums(track.albums) })
 	};
 }
 

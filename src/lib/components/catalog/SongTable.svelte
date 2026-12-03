@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
@@ -10,7 +11,9 @@
 
 	import type { ArtworkSize } from '#lib/data/artwork';
 	import { formatTrackDuration } from '#lib/data/tracks';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		tracks: readonly CatalogTrack[];
@@ -193,7 +196,18 @@
 									<TrackIdentity {track} density="compact" {coverSize} />
 								</button>
 							</td>
-							<td class="album" aria-label="Album unavailable">-</td>
+							<td class="album">
+								{#each track.albums ?? [] as album, albumIndex (album.id)}
+									{albumIndex > 0 ? ', ' : ''}<a
+										class="album-link"
+										href={resolveHref(
+											themeHref(`/albums/${encodeURIComponent(album.id)}`, resolveTheme(page.url))
+										)}>{album.title}</a
+									>
+								{:else}
+									-
+								{/each}
+							</td>
 							<td class="added" aria-label="Added date unavailable"></td>
 							<td>{formatTrackDuration(track.durationSeconds)}</td>
 							<td>
@@ -343,6 +357,18 @@
 	.title,
 	.album {
 		text-align: left;
+	}
+	.album-link {
+		color: inherit;
+		text-decoration: none;
+	}
+	.album-link:hover {
+		color: var(--musify-color-accent-primary);
+		text-decoration: underline;
+	}
+	.album-link:focus-visible {
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.title {
 		padding-inline-start: var(--musify-spacing-small);
