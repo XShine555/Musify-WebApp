@@ -91,7 +91,7 @@
 	.shell {
 		--musify-shell-player-height: 0px;
 		--musify-shell-content-start: var(--musify-shell-top-bar-height);
-		--musify-shell-player-gap: 16px;
+		--musify-shell-gap: var(--musify-spacing-small);
 		--musify-shell-bottom-bar-height: 0px;
 		--musify-shell-queue-transition-duration: 480ms;
 		position: fixed;
@@ -113,8 +113,8 @@
 		display: grid;
 		grid-template-columns: var(--musify-shell-sidebar-width) minmax(0, 1fr);
 		grid-template-rows:
-			minmax(0, 1fr) var(--musify-shell-player-gap) var(--musify-shell-player-height)
-			var(--musify-shell-player-gap);
+			minmax(0, 1fr) var(--musify-shell-gap) var(--musify-shell-player-height)
+			var(--musify-shell-gap);
 		flex: 1;
 		min-height: 0;
 	}
@@ -127,7 +127,7 @@
 		grid-column: 1;
 		grid-row: 1 / -1;
 		min-height: 0;
-		padding: var(--musify-spacing-medium);
+		padding: var(--musify-shell-gap);
 	}
 
 	.workspace {
@@ -157,7 +157,7 @@
 		box-sizing: border-box;
 		min-width: 0;
 		min-height: 0;
-		padding-right: var(--musify-spacing-medium);
+		padding-right: var(--musify-shell-gap);
 	}
 
 	.bottom-bar {
@@ -166,8 +166,8 @@
 	.shell.now-playing .body {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows:
-			minmax(0, 1fr) var(--musify-shell-player-gap) var(--musify-shell-player-height)
-			var(--musify-shell-player-gap);
+			minmax(0, 1fr) var(--musify-shell-gap) var(--musify-shell-player-height)
+			var(--musify-shell-gap);
 	}
 	.shell.now-playing .sidebar,
 	.shell.now-playing .top-bar,
@@ -181,7 +181,7 @@
 	.shell.now-playing .player {
 		grid-column: 1;
 		grid-row: 3;
-		padding-inline: var(--musify-spacing-medium);
+		padding-inline: var(--musify-shell-gap);
 	}
 	.shell.home main {
 		scrollbar-gutter: auto;
@@ -226,7 +226,7 @@
 			visibility 0s linear var(--musify-shell-queue-transition-duration);
 	}
 	.queue.is-open {
-		flex-basis: calc(var(--musify-shell-queue-width) + var(--musify-page-gutter));
+		flex-basis: calc(var(--musify-shell-queue-width) + var(--musify-shell-gap));
 		visibility: visible;
 		transition:
 			flex-basis var(--musify-shell-queue-transition-duration) cubic-bezier(0.42, 0, 0.58, 1),
@@ -234,7 +234,7 @@
 	}
 	.queue-content {
 		position: relative;
-		width: calc(var(--musify-shell-queue-width) + var(--musify-page-gutter));
+		width: calc(var(--musify-shell-queue-width) + var(--musify-shell-gap));
 		height: 100%;
 	}
 	.queue-content::before {
@@ -297,11 +297,11 @@
 			--musify-shell-bottom-bar-height: var(--musify-shell-bottom-bar-height-tablet);
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows:
-				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-player-gap)
+				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-gap)
 				var(--musify-shell-bottom-bar-height);
 		}
 		.shell:not(.has-player) .body {
-			grid-template-rows: minmax(0, 1fr) 0 var(--musify-shell-player-gap) var(
+			grid-template-rows: minmax(0, 1fr) 0 var(--musify-shell-gap) var(
 					--musify-shell-bottom-bar-height
 				);
 		}
@@ -317,8 +317,8 @@
 		.shell.now-playing .body {
 			--musify-shell-player-height: var(--musify-shell-player-height-tablet);
 			grid-template-rows:
-				minmax(0, 1fr) var(--musify-shell-player-gap) var(--musify-shell-player-height)
-				var(--musify-shell-player-gap);
+				minmax(0, 1fr) var(--musify-shell-gap) var(--musify-shell-player-height)
+				var(--musify-shell-gap);
 		}
 
 		.workspace {
@@ -329,7 +329,7 @@
 		.player {
 			grid-column: 1;
 			grid-row: 2;
-			padding-inline: var(--musify-spacing-medium);
+			padding-inline: var(--musify-shell-gap);
 		}
 
 		.bottom-bar {
@@ -351,13 +351,13 @@
 		.body {
 			--musify-shell-bottom-bar-height: var(--musify-shell-bottom-bar-height-compact);
 			grid-template-rows:
-				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-player-gap)
+				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-gap)
 				var(--musify-shell-bottom-bar-height);
 		}
 		.shell.has-player .body {
 			--musify-shell-player-height: var(--musify-shell-player-height-compact);
 			grid-template-rows:
-				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-player-gap)
+				minmax(0, 1fr) var(--musify-shell-player-height) var(--musify-shell-gap)
 				var(--musify-shell-bottom-bar-height);
 		}
 		.shell:not(.has-player) .body {
@@ -397,16 +397,16 @@
 			flex: 0 0 auto;
 			align-items: center;
 			justify-content: flex-start;
-			padding: var(--musify-spacing-large) var(--musify-spacing-medium) var(--musify-spacing-large)
-				calc(var(--musify-spacing-medium) + var(--musify-spacing-large));
+			padding: var(--musify-spacing-large) var(--musify-shell-gap) var(--musify-spacing-large)
+				calc(var(--musify-shell-gap) + var(--musify-spacing-large));
 		}
 		.shell:not(.now-playing) .workspace {
 			box-sizing: border-box;
 			padding-top: var(--musify-shell-content-start);
-			padding-right: var(--musify-spacing-medium);
+			padding-right: var(--musify-shell-gap);
 		}
 		.shell:not(.has-player):not(.now-playing) .workspace {
-			padding-bottom: var(--musify-spacing-medium);
+			padding-bottom: var(--musify-shell-gap);
 		}
 		.sidebar {
 			padding-top: var(--musify-shell-content-start);
@@ -428,7 +428,7 @@
 		}
 		.queue-content {
 			width: var(--musify-shell-queue-width);
-			margin-left: var(--musify-spacing-medium);
+			margin-left: var(--musify-shell-gap);
 		}
 	}
 

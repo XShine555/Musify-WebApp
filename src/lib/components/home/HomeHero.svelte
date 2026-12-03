@@ -23,7 +23,7 @@
 	}: Props = $props();
 </script>
 
-<section class="hero" class:anonymous={anonymousPreview} aria-label="Your day, your rhythm">
+<section class="hero" aria-label="Your day, your rhythm">
 	<div class="introduction" class:no-actions={!showActions}>
 		<h2>{anonymousPreview ? 'Descubre tu próxima canción.' : 'Your day, your rhythm.'}</h2>
 		<p class="description">
@@ -65,7 +65,6 @@
 <style>
 	.hero {
 		--musify-home-hero-height: 242px;
-		--musify-home-hero-anonymous-height: 254px;
 		--musify-home-hero-description-max-width: 455px;
 		--musify-home-hero-statistics-basis: 320px;
 		--musify-home-hero-statistic-row-height: 48px;
@@ -181,17 +180,12 @@
 		}
 	}
 
-	@container application (max-width: 1024px) {
-		.hero.anonymous {
-			min-height: var(--musify-home-hero-anonymous-height);
-		}
-	}
-
 	@container application (max-width: 600px) {
 		.hero {
 			flex-direction: column;
 			align-items: stretch;
 			gap: var(--musify-spacing-medium);
+			min-height: auto;
 			padding: var(--musify-spacing-large);
 		}
 

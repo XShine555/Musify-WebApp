@@ -110,7 +110,7 @@
 
 	.label {
 		color: var(--musify-color-text-primary);
-		font-size: var(--musify-font-size-navigation);
+		font-size: var(--musify-font-size-label);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
 	}

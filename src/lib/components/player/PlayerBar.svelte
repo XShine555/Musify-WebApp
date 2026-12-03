@@ -261,8 +261,7 @@
 		--musify-player-device-min-width: 124px;
 		--musify-player-device-unauthenticated-width: 152px;
 		--musify-player-volume-unauthenticated-width: 112px;
-		--musify-player-progress-line-height: 14px;
-		--musify-player-tablet-trailing-inset: 20px;
+		--musify-player-progress-line-height: var(--musify-line-height-heading-small);
 		box-sizing: border-box;
 		display: flex;
 		flex-shrink: 0;
@@ -272,8 +271,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: 100%;
-		padding: var(--musify-spacing-large) var(--musify-spacing-triple-extra-large)
-			var(--musify-spacing-large) var(--musify-spacing-large);
+		padding: var(--musify-spacing-large);
 		overflow: hidden;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
@@ -334,7 +332,7 @@
 
 	.title {
 		overflow: hidden;
-		font-size: var(--musify-font-size-small);
+		font-size: var(--musify-font-size-medium);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
 		text-overflow: ellipsis;
@@ -344,8 +342,8 @@
 	.artist {
 		overflow: hidden;
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-caption);
-		line-height: normal;
+		font-size: var(--musify-font-size-small);
+		line-height: var(--musify-line-height-heading-small);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -392,7 +390,7 @@
 		gap: var(--musify-spacing-medium);
 		width: 100%;
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-caption);
+		font-size: var(--musify-font-size-small);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-player-progress-line-height);
 		font-variant-numeric: tabular-nums;
@@ -420,8 +418,8 @@
 	}
 
 	.device {
+		justify-content: flex-end;
 		gap: var(--musify-spacing-medium);
-		padding-right: var(--musify-spacing-extra-extra-small);
 	}
 
 	.remote-device {
@@ -446,13 +444,6 @@
 	.device-area.unauthenticated .volume-range {
 		flex: 0 1 var(--musify-player-volume-unauthenticated-width);
 		max-width: var(--musify-player-volume-unauthenticated-width);
-	}
-
-	@container application (max-width: 1024px) {
-		footer {
-			padding: var(--musify-spacing-large) var(--musify-player-tablet-trailing-inset)
-				var(--musify-spacing-large) var(--musify-spacing-large);
-		}
 	}
 
 	@container application (max-width: 600px) {
