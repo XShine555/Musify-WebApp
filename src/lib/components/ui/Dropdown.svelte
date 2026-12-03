@@ -69,6 +69,9 @@
 		return selectedValues ? selectedValues.includes(option.value) : option.value === value;
 	}
 
+	// Chosen when the menu opens, so filtering its options never flips it to the other side.
+	let opensAbove: boolean | null = null;
+
 	// The menu sits in the top layer so scrolling containers, such as dialogs, cannot clip it.
 	function positionMenu() {
 		const anchor = trigger ? triggerElement : rootElement;
@@ -91,8 +94,9 @@
 		const belowTop = anchorBounds.bottom + MENU_OFFSET_PX;
 		const aboveTop = anchorBounds.top - MENU_OFFSET_PX - menuHeight;
 		const fitsBelow = belowTop + menuHeight <= window.innerHeight - VIEWPORT_MARGIN_PX;
-		const top = fitsBelow || aboveTop < VIEWPORT_MARGIN_PX ? belowTop : aboveTop;
-		popoverElement.style.top = `${top}px`;
+		opensAbove ??= !fitsBelow && aboveTop >= VIEWPORT_MARGIN_PX;
+		// A menu above the trigger keeps its bottom edge next to it while its height changes.
+		popoverElement.style.top = `${opensAbove ? Math.max(VIEWPORT_MARGIN_PX, aboveTop) : belowTop}px`;
 	}
 
 	function findEnabledOption(startIndex: number, direction: 1 | -1) {
@@ -263,11 +267,16 @@
 			popover.showPopover();
 		}
 
+		opensAbove = null;
 		positionMenu();
+		// Searching changes the menu height, and a menu above its trigger must move with it.
+		const resizeObserver = new ResizeObserver(positionMenu);
+		resizeObserver.observe(popover);
 		window.addEventListener('resize', positionMenu);
 		window.addEventListener('scroll', positionMenu, true);
 
 		return () => {
+			resizeObserver.disconnect();
 			window.removeEventListener('resize', positionMenu);
 			window.removeEventListener('scroll', positionMenu, true);
 		};
