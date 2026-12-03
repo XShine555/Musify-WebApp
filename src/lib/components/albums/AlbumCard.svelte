@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
+	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
 	import rightIcon from '@iconify-icons/ant-design/right-outlined';
 	import playNextIcon from '@iconify-icons/material-symbols/format-list-bulleted-add';
@@ -12,6 +13,8 @@
 	import { navigateMenuItems } from '#lib/utils/menu-navigation.ts';
 	import type { AlbumCard as Album } from '#lib/data/albums';
 	import type { Playlist } from '#lib/data/playlists';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		album: Album;
@@ -25,6 +28,11 @@
 
 	let { album, playlists, isIllustrative, enableContextMenu, mobile = false }: Props = $props();
 	const menuId = $props.id();
+	const albumHref = $derived(
+		isIllustrative
+			? undefined
+			: resolveHref(themeHref(`/albums/${encodeURIComponent(album.id)}`, resolveTheme(page.url)))
+	);
 
 	let menuPosition = $state<MenuPosition | null>(null);
 	let isPlaylistPickerOpen = $state(false);
@@ -324,13 +332,15 @@
 	</span>
 	<span class="details">
 		<span class="title">{album.title}</span>
-		<span class="artist">{album.artist}</span>
+		{#if album.artist}<span class="artist">{album.artist}</span>{/if}
 	</span>
 {/snippet}
 
 {#if mobile}
-	<article
+	<svelte:element
+		this={albumHref ? 'a' : 'article'}
 		class="mobile-card"
+		href={albumHref}
 		aria-label={`${album.title}, ${album.trackCount} ${album.trackCount === 1 ? 'song' : 'songs'}`}
 	>
 		<span class="mobile-cover" aria-hidden="true">
@@ -344,27 +354,35 @@
 				>{album.trackCount} {album.trackCount === 1 ? 'song' : 'songs'}</span
 			>
 		</span>
-	</article>
+	</svelte:element>
 {:else if enableContextMenu}
-	<button
-		class="card"
-		class:context-enabled={enableContextMenu}
-		type="button"
-		aria-label={`Acciones para el álbum ${album.title}`}
+	<svelte:element
+		this={albumHref ? 'a' : 'button'}
+		class="card context-enabled"
+		class:title-only={!album.artist}
+		href={albumHref}
+		type={albumHref ? undefined : 'button'}
+		role={albumHref ? 'link' : 'button'}
+		aria-label={albumHref ? undefined : `Acciones para el álbum ${album.title}`}
 		aria-haspopup="menu"
 		aria-expanded={Boolean(menuPosition)}
 		aria-controls={menuPosition ? menuId : undefined}
 		oncontextmenu={handleContextMenu}
 		onkeydown={handleCardKeydown}
-		onclick={handleCardClick}
+		onclick={albumHref ? undefined : handleCardClick}
 		bind:this={cardElement}
 	>
 		{@render albumCardContent()}
-	</button>
+	</svelte:element>
 {:else}
-	<article class="card">
+	<svelte:element
+		this={albumHref ? 'a' : 'article'}
+		class="card"
+		class:title-only={!album.artist}
+		href={albumHref}
+	>
 		{@render albumCardContent()}
-	</article>
+	</svelte:element>
 {/if}
 
 {#if menuPosition}
@@ -470,6 +488,12 @@
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		text-align: left;
+		text-decoration: none;
+	}
+	/* Without a subtitle the card ends right after the title. */
+	.card.title-only {
+		--musify-album-card-min-height-default: auto;
+		--musify-album-card-padding-bottom-default: var(--musify-spacing-compact);
 	}
 	.mobile-card {
 		--musify-album-mobile-card-min-height: 88px;
@@ -483,6 +507,8 @@
 		padding: var(--musify-spacing-small);
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-card-background, var(--musify-color-bg-surface));
+		color: var(--musify-color-text-primary);
+		text-decoration: none;
 	}
 	.mobile-cover {
 		display: flex;
@@ -516,17 +542,20 @@
 		line-height: var(--musify-line-height-large);
 	}
 	.card.context-enabled {
-		cursor: context-menu;
+		cursor: pointer;
 	}
+	.card[href]:focus-visible,
 	.card.context-enabled:focus-visible {
 		background: var(--musify-color-bg-hover);
 	}
 	@media (hover: hover) and (pointer: fine) {
+		.card[href]:hover,
 		.card.context-enabled:hover {
 			background: var(--musify-color-bg-hover);
 		}
 	}
-	.card:focus-visible {
+	.card:focus-visible,
+	.mobile-card:focus-visible {
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-album-card-focus-ring-offset);
 	}

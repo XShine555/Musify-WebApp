@@ -142,7 +142,7 @@
 		</section>
 		<section>
 			<h3>Created albums</h3>
-			<AlbumGallery albums={profile.albums} />
+			<AlbumGallery albums={profile.albums} isIllustrative={data.isIllustrative} />
 		</section>
 	{/if}
 </div>

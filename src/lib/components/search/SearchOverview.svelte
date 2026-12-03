@@ -105,7 +105,7 @@
 							href={resolveHref(categoryHref('albums'))}>See all</a
 						>{/if}
 				</div>
-				<AlbumGallery albums={results.albums} />
+				<AlbumGallery albums={results.albums} {isIllustrative} />
 			</section>
 		{/if}
 		{#if results.playlistCount > 0}
