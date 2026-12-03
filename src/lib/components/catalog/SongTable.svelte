@@ -25,6 +25,7 @@
 		playlistId?: string;
 		canRemoveFromPlaylist?: boolean;
 		activeTrackId?: string | null;
+		playbackAvailable?: boolean;
 		playbackUnavailable?: boolean;
 		onSelect: (index: number) => void;
 		onRemove?: (trackId: string) => void;
@@ -42,6 +43,7 @@
 		playlistId,
 		canRemoveFromPlaylist = false,
 		activeTrackId = null,
+		playbackAvailable = true,
 		playbackUnavailable = false,
 		onSelect,
 		onRemove = () => {}
@@ -101,7 +103,7 @@
 					data-track-artist={track.artist}
 					data-track-duration={track.durationSeconds}
 					data-track-cover={track.coverSrc ?? ''}
-					data-playback-available={!playbackUnavailable}
+					data-playback-available={playbackAvailable && !playbackUnavailable}
 					aria-disabled={playbackUnavailable}
 					onclick={() => {
 						if (!playbackUnavailable) {
@@ -178,7 +180,7 @@
 							data-track-artist={track.artist}
 							data-track-duration={track.durationSeconds}
 							data-track-cover={track.coverSrc ?? ''}
-							data-playback-available={!playbackUnavailable}
+							data-playback-available={playbackAvailable && !playbackUnavailable}
 						>
 							<td>{rowIndex + 1}</td>
 							<td class="title">

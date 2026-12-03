@@ -11,10 +11,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
 	import SongTable from '#lib/components/catalog/SongTable.svelte';
-	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import { coverSrcAtSize } from '#lib/data/artwork';
-	import { formatTrackDuration } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/liked';
@@ -123,34 +120,17 @@
 					/>
 				</div>
 			</div>
-			<div class="mobile-tracks">
-				{#each filteredTracks as track, index (track.id)}
-					<div class="mobile-track" class:active={track.id === activeTrackId}>
-						<button
-							class="mobile-track-main"
-							type="button"
-							data-context-menu-kind="track"
-							data-track-id={track.id}
-							data-track-title={track.title}
-							data-track-artist={track.artist}
-							data-track-duration={track.durationSeconds}
-							data-track-cover={track.coverSrc ?? ''}
-							data-playback-available={!data.isIllustrative}
-							onclick={() => selectTrack(index)}
-							aria-label={`Play ${track.title} by ${track.artist}`}
-						>
-							<span class="mobile-number">{index + 1}</span>
-							<span class="mobile-cover"
-								><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
-							>
-							<span class="mobile-track-info"
-								><span>{track.title}</span><small>{track.artist}</small></span
-							>
-							<span class="mobile-duration">{formatTrackDuration(track.durationSeconds)}</span>
-						</button>
-					</div>
-				{/each}
-			</div>
+			<SongTable
+				tracks={filteredTracks}
+				coverSize="small"
+				collectionKind="favorites"
+				showToolbar={false}
+				{activeTrackId}
+				playbackAvailable={!data.isIllustrative}
+				{removalPending}
+				onSelect={selectTrack}
+				onRemove={removeTrack}
+			/>
 		{:else}
 			<section class="mobile-empty-panel" aria-label="No favorite songs">
 				<EmptyState
@@ -242,8 +222,6 @@
 		--musify-favorites-mobile-art-size: 112px;
 		--musify-favorites-mobile-art-icon-size: 40px;
 		--musify-favorites-mobile-search-height: 48px;
-		--musify-favorites-mobile-cover-size: var(--musify-data-table-compact-cover-size);
-		--musify-favorites-mobile-number-width: 28px;
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
@@ -361,9 +339,7 @@
 			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 		.mobile-header,
-		.mobile-controls,
-		.mobile-track,
-		.mobile-track-main {
+		.mobile-controls {
 			display: flex;
 			align-items: center;
 		}
@@ -429,81 +405,6 @@
 			flex: 1;
 			min-width: 0;
 			height: var(--musify-favorites-mobile-search-height);
-		}
-		.mobile-tracks {
-			display: flex;
-			flex-direction: column;
-			gap: var(--musify-data-table-row-gap);
-		}
-		.mobile-track {
-			min-height: var(--musify-data-table-compact-row-min-height);
-			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-raised);
-		}
-		.mobile-track:hover,
-		.mobile-track.active {
-			background: var(--musify-color-bg-hover);
-		}
-		.mobile-track-main {
-			flex: 1;
-			align-self: stretch;
-			min-width: 0;
-			gap: var(--musify-spacing-small);
-			padding: var(--musify-data-table-compact-row-padding);
-			border: 0;
-			border-radius: inherit;
-			background: transparent;
-			color: inherit;
-			text-align: left;
-			font: inherit;
-			cursor: pointer;
-		}
-		.mobile-track-main:focus-visible {
-			outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-			outline-offset: var(--musify-focus-ring-offset);
-		}
-		.mobile-number {
-			flex: 0 0 var(--musify-favorites-mobile-number-width);
-			color: var(--musify-color-text-secondary);
-			font-size: var(--musify-font-size-small);
-			text-align: center;
-		}
-		.mobile-duration {
-			flex: none;
-			margin-left: auto;
-			color: var(--musify-color-text-secondary);
-			font-size: var(--musify-font-size-small);
-		}
-		.mobile-track-info {
-			flex: 1;
-			display: flex;
-			flex-direction: column;
-			gap: var(--musify-spacing-minimal);
-			min-width: 0;
-			font-size: var(--musify-font-size-small);
-			line-height: var(--musify-line-height-large);
-		}
-		.mobile-cover {
-			flex: 0 0 var(--musify-favorites-mobile-cover-size);
-			height: var(--musify-favorites-mobile-cover-size);
-			overflow: hidden;
-			border-radius: var(--musify-radius-small);
-			background: var(--musify-color-bg-image-placeholder);
-		}
-		.mobile-track-info span,
-		.mobile-track-info small {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-		.mobile-track-info small {
-			color: var(--musify-color-text-secondary);
-			font-size: var(--musify-font-size-extra-small);
-			line-height: var(--musify-line-height-heading-small);
-		}
-		.mobile-track-info span {
-			color: var(--musify-color-text-primary);
-			font-weight: var(--musify-font-weight-medium);
 		}
 	}
 </style>
