@@ -34,7 +34,7 @@
 		Boolean(currentTrack && playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))
 	);
 	let positionSeconds = $derived(
-		snapshot?.positionSeconds ?? initialPlayback?.positionSeconds ?? 0
+		snapshot ? playback.positionSeconds : (initialPlayback?.positionSeconds ?? 0)
 	);
 
 	function formatTime(seconds: number): string {

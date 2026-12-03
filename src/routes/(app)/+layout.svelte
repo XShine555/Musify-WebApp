@@ -671,7 +671,9 @@
 			track={currentTrack}
 			isAuthenticated={hasAuthenticatedSession}
 			durationSeconds={snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0}
-			positionSeconds={snapshot?.positionSeconds ?? initialPlayback?.positionSeconds ?? 0}
+			positionSeconds={snapshot
+				? playback.positionSeconds
+				: (initialPlayback?.positionSeconds ?? 0)}
 			volume={snapshot?.volume ?? initialPlayback?.volume ?? 1}
 			isPlaying={snapshot?.isPlaying ?? false}
 			isMuted={snapshot?.isMuted ?? false}

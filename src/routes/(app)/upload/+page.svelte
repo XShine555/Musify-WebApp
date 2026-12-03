@@ -13,6 +13,7 @@
 
 	import type { PageProps } from '#route-types/(app)/upload';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top.ts';
 
 	let { data }: PageProps = $props();
 	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
@@ -52,17 +53,12 @@
 		}
 	});
 
-	function handleContentScroll(event: Event) {
-		const scrollArea = event.currentTarget;
-		if (!(scrollArea instanceof HTMLElement)) {
-			return;
+	const handleContentScroll = createReachedTopScrollHandler({
+		contentSelector: '.review',
+		onChange: (hasReachedTop) => {
+			isReviewAtTop = hasReachedTop;
 		}
-
-		const review = scrollArea.querySelector('.review');
-		isReviewAtTop =
-			review !== null &&
-			review.getBoundingClientRect().top <= scrollArea.getBoundingClientRect().top;
-	}
+	});
 
 	function addFiles(files: File[]) {
 		try {

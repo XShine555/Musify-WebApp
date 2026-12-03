@@ -127,9 +127,22 @@
 		background: var(--musify-color-text-primary);
 	}
 
+	/* Playback updates progress several times per second: slide a full-width fill on the compositor
+	   instead of animating width, which would recalculate layout on every frame. The thumb hides
+	   the clipped end. */
+	div[data-variant='progress'] .track {
+		overflow: hidden;
+	}
+
+	div[data-variant='progress'] .fill {
+		width: 100%;
+		transform: translate3d(calc(var(--fill-percentage) - 100%), 0, 0);
+		will-change: transform;
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		div[data-variant='progress'] .fill {
-			transition: width 250ms linear;
+			transition: transform 250ms linear;
 		}
 
 		div[data-variant='progress'] .thumb {

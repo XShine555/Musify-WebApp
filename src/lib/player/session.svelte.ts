@@ -47,6 +47,18 @@ function readAudioPreferences(fallbackVolume: number): AudioPreferences {
 	}
 }
 
+// Position changes several times per second during playback. Publishing it apart keeps every
+// other snapshot reader (queues, track lists, buttons) from re-running on each audio tick.
+function differsBeyondPosition(previous: PlaybackState | null, next: PlaybackState): boolean {
+	if (previous === null) {
+		return true;
+	}
+
+	return (Object.keys(next) as (keyof PlaybackState)[]).some(
+		(key) => key !== 'positionSeconds' && previous[key] !== next[key]
+	);
+}
+
 function saveAudioPreferences(preferences: AudioPreferences): void {
 	try {
 		window.localStorage.setItem(
@@ -59,11 +71,13 @@ function saveAudioPreferences(preferences: AudioPreferences): void {
 }
 
 export class PlaybackSession {
-	snapshot = $state<PlaybackState | null>(null);
+	/** Everything except the live position, which is published as `positionSeconds`. */
+	snapshot = $state.raw<PlaybackState | null>(null);
+	positionSeconds = $state(0);
 	controller: PlaybackController | null = null;
 	isQueueOpen = $state(false);
 	library: LibraryController | null = null;
-	librarySnapshot = $state<LibraryState | null>(null);
+	librarySnapshot = $state.raw<LibraryState | null>(null);
 
 	mount(isIllustrative = false, fallbackVolume = 1, isAuthenticated = true): () => void {
 		this.isQueueOpen = false;
@@ -103,7 +117,11 @@ export class PlaybackSession {
 
 		this.controller = controller;
 		const unsubscribe = controller.subscribe((snapshot) => {
-			this.snapshot = snapshot;
+			this.positionSeconds = snapshot.positionSeconds;
+			if (differsBeyondPosition(this.snapshot, snapshot)) {
+				this.snapshot = snapshot;
+			}
+
 			if (
 				snapshot.volume === lastSavedAudioPreferences.volume &&
 				snapshot.isMuted === lastSavedAudioPreferences.isMuted

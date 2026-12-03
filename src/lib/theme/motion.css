@@ -42,6 +42,12 @@
 		transition-timing-function: var(--musify-motion-ease-standard);
 	}
 
+	/* Long tables hover many cells while the pointer sweeps across them: rows and cells only ease
+	   their colors, so shadow, filter and transform changes there never start extra animations. */
+	:where([data-app-shell]) :where(tr, td) {
+		transition-property: background-color, color;
+	}
+
 	:where([data-app-shell]) main {
 		scroll-behavior: smooth;
 	}

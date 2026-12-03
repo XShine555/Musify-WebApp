@@ -28,6 +28,7 @@
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
 	import { searchOptions } from '#lib/utils/search-options.ts';
+	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top.ts';
 	import { showSearchParams } from '#lib/utils/search-params.ts';
 	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 
@@ -87,17 +88,12 @@
 		void showSearchParams(page.url, changes, options);
 	}
 
-	function handleMusicScroll(event: Event) {
-		const scrollArea = event.currentTarget;
-		if (!(scrollArea instanceof HTMLElement)) {
-			return;
+	const handleMusicScroll = createReachedTopScrollHandler({
+		contentSelector: '.library',
+		onChange: (hasReachedTop) => {
+			isTableAtTop = hasReachedTop;
 		}
-
-		const library = scrollArea.querySelector('.library');
-		isTableAtTop =
-			library !== null &&
-			library.getBoundingClientRect().top <= scrollArea.getBoundingClientRect().top;
-	}
+	});
 
 	function openUpload() {
 		void goto(resolveHref(themeHref('/upload', resolveTheme(page.url))));
