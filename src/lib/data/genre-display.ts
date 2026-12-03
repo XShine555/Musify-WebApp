@@ -3,7 +3,10 @@ const DISPLAY_NAMES: Record<string, string> = {
 	RnB: 'R&B',
 	DrumAndBass: 'Drum and Bass',
 	KPop: 'K-Pop',
-	Lofi: 'Lo-fi'
+	Lofi: 'Lo-fi',
+	Edm: 'EDM',
+	Idm: 'IDM',
+	RockAndRoll: 'Rock and Roll'
 };
 
 export function genreDisplayName(genre: string): string {
