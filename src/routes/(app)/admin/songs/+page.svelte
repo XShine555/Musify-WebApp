@@ -5,6 +5,7 @@
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
 	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
+	import AdminContributorPicker from '#lib/components/admin/AdminContributorPicker.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
@@ -16,6 +17,7 @@
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
+	import GenreField from '#lib/components/catalog/GenreField.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
@@ -35,9 +37,10 @@
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
-	import { GENRES } from '#lib/data/upload';
+	import { GENRES, isGenre, type Genre } from '#lib/data/upload';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import type { AdminSong } from '#lib/types/admin';
+	import { loadTrackCoauthorIds, syncTrackCoauthors } from '#lib/tracks/coauthors';
+	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
 	import { searchOptions } from '#lib/utils/search-options.ts';
 	import { showSearchParams } from '#lib/utils/search-params.ts';
 	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
@@ -95,6 +98,11 @@
 
 	let editedSong = $state<AdminSong | null>(null);
 	let editedTitle = $state('');
+	let editedGenres = $state<Genre[]>([]);
+	let removedCoAuthorIds = $state<string[]>([]);
+	let invitedCoAuthors = $state<AdminUserOption[]>([]);
+	const invitedCoAuthorIds = $derived(invitedCoAuthors.map(({ id }) => id));
+	const contributorTags = $derived(describeContributorTags(editedSong));
 	let isEditedExplicit = $state(false);
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
@@ -131,6 +139,9 @@
 		coverPreview.release();
 		editedSong = song;
 		editedTitle = song.title;
+		editedGenres = song.genres.filter(isGenre);
+		removedCoAuthorIds = [];
+		invitedCoAuthors = [];
 		isEditedExplicit = song.isExplicit;
 		changeReason = '';
 	}
@@ -147,19 +158,81 @@
 			return;
 		}
 
-		// Genres are sent unchanged until the genre picker of the design exists.
-		const change = { title: editedTitle.trim(), genres: song.genres, reason: changeReason.trim() };
+		const change = {
+			title: editedTitle.trim(),
+			genres: editedGenres,
+			removedCoAuthorUserIds: removedCoAuthorIds,
+			reason: changeReason.trim()
+		};
+		const invitedIds = invitedCoAuthorIds;
+		let hasSavedSong = false;
 
 		void saveAction.run(async () => {
-			const changed = await saveAdminChange({
-				resource: { kind: 'song', id: song.id },
-				change,
-				isItem: isAdminSong
-			});
+			if (!hasSavedSong) {
+				const changed = await saveAdminChange({
+					resource: { kind: 'song', id: song.id },
+					change,
+					isItem: isAdminSong
+				});
 
-			list.replaceItem(changed);
+				list.replaceItem(changed);
+				editedSong = changed;
+				removedCoAuthorIds = [];
+				hasSavedSong = true;
+			}
+
+			if (invitedIds.length) {
+				const signal = new AbortController().signal;
+				const existingIds = await loadTrackCoauthorIds(song.id, signal);
+				await syncTrackCoauthors({
+					request: fetch,
+					trackId: song.id,
+					changes: {
+						invitedUserIds: invitedIds.filter((id) => !existingIds.includes(id)),
+						removedUserIds: []
+					},
+					signal
+				});
+			}
+
 			closeEditor();
 		});
+	}
+
+	function describeContributorTags(song: AdminSong | null) {
+		if (!song) {
+			return [];
+		}
+
+		return [
+			{ key: 'owner', label: song.owner },
+			...song.coAuthors
+				.filter((coAuthor) => !removedCoAuthorIds.includes(coAuthor.userId))
+				.map((coAuthor) => ({
+					key: coAuthor.userId,
+					label: coAuthor.name,
+					onRemove: () => {
+						removedCoAuthorIds = [...removedCoAuthorIds, coAuthor.userId];
+					}
+				})),
+			...invitedCoAuthors.map(({ id, name }) => ({
+				key: id,
+				label: name,
+				onRemove: () => {
+					invitedCoAuthors = invitedCoAuthors.filter((user) => user.id !== id);
+				}
+			}))
+		];
+	}
+
+	function selectContributor(user: AdminUserOption) {
+		if (removedCoAuthorIds.includes(user.id)) {
+			removedCoAuthorIds = removedCoAuthorIds.filter((removedId) => removedId !== user.id);
+
+			return;
+		}
+
+		invitedCoAuthors = [...invitedCoAuthors, user];
 	}
 
 	// Illustrative songs have no API id, so they cannot be deleted.
@@ -315,12 +388,12 @@
 </AdminPage>
 
 {#if editedSong}
+	{@const song = editedSong}
 	<AdminEditDialog
 		title="Edit song"
-		ownerLine={`Original uploader, ${editedSong.owner}`}
 		reasonPlaceholder="Explain why this song needs to be updated…"
 		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
-		isComplete={editedTitle.trim() !== ''}
+		isComplete={editedTitle.trim() !== '' && editedGenres.length > 0}
 		isSaving={saveAction.isBusy}
 		bind:reason={changeReason}
 		onSave={saveEditedSong}
@@ -328,22 +401,34 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ?? coverSrcAtSize(describeCover(editedSong.id), 'medium')}
+			src={coverPreview.url ?? coverSrcAtSize(describeCover(song.id), 'medium')}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
 		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
 		<AdminTagField
 			label="Artist / Contributors"
-			tags={editedSong.contributors}
-			addLabel="Add contributor"
-			addUnavailableReason="Contributor editing is not available yet."
-		/>
-		<AdminTagField
+			tags={contributorTags}
+			isDisabled={saveAction.isBusy}
+		>
+			{#snippet control()}
+				<AdminContributorPicker
+					{song}
+					viewerId={data.user?.sub ?? null}
+					removedIds={removedCoAuthorIds}
+					invitedIds={invitedCoAuthorIds}
+					isIllustrative={data.isIllustrative}
+					isDisabled={saveAction.isBusy}
+					onSelect={selectContributor}
+				/>
+			{/snippet}
+		</AdminTagField>
+		<GenreField
 			label="Genres"
-			tags={editedSong.genres}
-			addLabel="Add genre"
-			addUnavailableReason="Genre editing is not available yet."
+			selected={editedGenres}
+			options={data.genreOptions}
+			isDisabled={saveAction.isBusy}
+			onChange={(genres) => (editedGenres = genres)}
 		/>
 		<SwitchField
 			label="Explicit content"

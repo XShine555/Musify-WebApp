@@ -16,6 +16,7 @@
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
+	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
@@ -85,6 +86,18 @@
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 	let editedTrackIds = $state<string[] | null>(null);
+	let removedCoAuthorIds = $state<string[]>([]);
+	const coAuthorTags = $derived(
+		(editedPlaylist?.coAuthors ?? [])
+			.filter((coAuthor) => !removedCoAuthorIds.includes(coAuthor.userId))
+			.map((coAuthor) => ({
+				key: coAuthor.userId,
+				label: coAuthor.name,
+				onRemove: () => {
+					removedCoAuthorIds = [...removedCoAuthorIds, coAuthor.userId];
+				}
+			}))
+	);
 	const saveAction = new AdminAction();
 
 	let deletedPlaylist = $state<AdminPlaylist | null>(null);
@@ -99,6 +112,7 @@
 		isEditedPublic = playlist.visibility === 'public';
 		editedOwner = { id: playlist.ownerUserId, name: playlist.owner };
 		editedTrackIds = null;
+		removedCoAuthorIds = [];
 		changeReason = '';
 	}
 
@@ -126,6 +140,7 @@
 			description: editedDescription.trim() || null,
 			visibility: isEditedPublic ? 'public' : 'private',
 			trackIds,
+			removedCoAuthorUserIds: removedCoAuthorIds,
 			reason: changeReason.trim()
 		};
 
@@ -277,6 +292,16 @@
 			selected={editedOwner}
 			onSelect={(user) => (editedOwner = user)}
 		/>
+		{#if editedPlaylist.coAuthors.length > 0}
+			<!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
+			<AdminTagField
+				label="Co-authors"
+				tags={coAuthorTags}
+				addLabel="Add co-author"
+				addUnavailableReason="Adding co-authors is not available to administrators."
+				isDisabled={saveAction.isBusy}
+			/>
+		{/if}
 		<TextField label="Playlist name" isDisabled={saveAction.isBusy} bind:value={editedName} />
 		<TextField
 			label="Description"

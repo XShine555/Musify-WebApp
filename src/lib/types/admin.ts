@@ -8,11 +8,19 @@ export type AdminResourceKind = 'song' | 'playlist' | 'album';
 
 export type AdminCollectionKind = 'playlist' | 'album';
 
+/** A co-author an administrator can remove from a song or playlist. */
+export type AdminCoAuthor = {
+	userId: string;
+	name: string;
+};
+
 export type AdminSong = {
 	id: string;
 	title: string;
 	owner: string;
+	ownerUserId: string;
 	contributors: string[];
+	coAuthors: AdminCoAuthor[];
 	genres: string[];
 	status: AdminPublicationStatus;
 	isExplicit: boolean;
@@ -35,6 +43,7 @@ export type AdminPlaylist = {
 	description: string;
 	songCount: number;
 	visibility: AdminPlaylistVisibility;
+	coAuthors: AdminCoAuthor[];
 };
 
 export type AdminAlbum = {

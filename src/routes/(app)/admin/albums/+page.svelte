@@ -254,7 +254,7 @@
 		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
 		<AdminTagField
 			label="Artist / Contributors"
-			tags={editedAlbum.contributors}
+			tags={editedAlbum.contributors.map((name) => ({ key: name, label: name }))}
 			addLabel="Add contributor"
 			addUnavailableReason="Contributor editing is not available yet."
 		/>

@@ -9,6 +9,7 @@
 		label,
 		href,
 		onRemove,
+		removeLabel,
 		toneOverride,
 		variant = 'default',
 		disabled = false
@@ -16,6 +17,7 @@
 		label: string;
 		href?: string;
 		onRemove?: () => void;
+		removeLabel?: string;
 		toneOverride?: 'blue';
 		variant?: 'default' | 'neutral' | 'neutral-rounded';
 		disabled?: boolean;
@@ -74,7 +76,7 @@
 		>{displayLabel}{#if onRemove}<button
 				type="button"
 				{disabled}
-				aria-label={`Remove ${displayLabel} genre`}
+				aria-label={removeLabel ?? `Remove ${displayLabel} genre`}
 				onclick={onRemove}><Icon icon={closeIcon} class="remove-icon" aria-hidden="true" /></button
 			>{/if}</span
 	>

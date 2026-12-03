@@ -4,6 +4,7 @@ import type { CatalogTrack } from '#lib/types/music';
 import type {
 	AdminActivityEntry,
 	AdminAlbum,
+	AdminCoAuthor,
 	AdminCollectionSong,
 	AdminPlaylist,
 	AdminPlaylistVisibility,
@@ -314,12 +315,18 @@ function describeChange(change: AdminChange): string {
 	}
 }
 
+function toAdminCoAuthor(coAuthor: { userId: string; name: string }): AdminCoAuthor {
+	return { userId: coAuthor.userId, name: coAuthor.name };
+}
+
 export function toAdminSong(track: AdminTrackResponse): AdminSong {
 	return {
 		id: track.id,
 		title: track.title,
 		owner: track.ownerName,
+		ownerUserId: track.ownerUserId,
 		contributors: [track.ownerName, ...track.coAuthors.map((coAuthor) => coAuthor.name)],
+		coAuthors: track.coAuthors.map(toAdminCoAuthor),
 		genres: [...track.tags],
 		status: toPublicationStatus(track),
 		// The API has no explicit-content flag yet.
@@ -346,7 +353,8 @@ export function toAdminPlaylist(playlist: AdminPlayListResponse): AdminPlaylist 
 		ownerUserId: playlist.ownerUserId,
 		description: playlist.description ?? '',
 		songCount: toCount(playlist.trackCount),
-		visibility: toPlaylistVisibility(playlist.visibility)
+		visibility: toPlaylistVisibility(playlist.visibility),
+		coAuthors: playlist.coAuthors.map(toAdminCoAuthor)
 	};
 }
 
@@ -431,6 +439,13 @@ function isStringList(value: unknown): value is string[] {
 	return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function isCoAuthorList(value: unknown): value is AdminCoAuthor[] {
+	return (
+		Array.isArray(value) &&
+		value.every((item: unknown) => isRecord(item) && hasStrings(item, ['userId', 'name']))
+	);
+}
+
 function isCountValue(value: unknown): value is number {
 	return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
@@ -442,8 +457,9 @@ export function isPublicationStatus(value: unknown): value is AdminPublicationSt
 export function isAdminSong(value: unknown): value is AdminSong {
 	return (
 		isRecord(value) &&
-		hasStrings(value, ['id', 'title', 'owner', 'createdAt']) &&
+		hasStrings(value, ['id', 'title', 'owner', 'ownerUserId', 'createdAt']) &&
 		isStringList(value.contributors) &&
+		isCoAuthorList(value.coAuthors) &&
 		isStringList(value.genres) &&
 		isPublicationStatus(value.status) &&
 		typeof value.isExplicit === 'boolean' &&
@@ -455,6 +471,7 @@ export function isAdminPlaylist(value: unknown): value is AdminPlaylist {
 	return (
 		isRecord(value) &&
 		hasStrings(value, ['id', 'name', 'owner', 'ownerUserId', 'description']) &&
+		isCoAuthorList(value.coAuthors) &&
 		isCountValue(value.songCount) &&
 		(value.visibility === 'public' || value.visibility === 'private')
 	);

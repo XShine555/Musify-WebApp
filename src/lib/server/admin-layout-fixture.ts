@@ -7,10 +7,13 @@ import type {
 	AdminSong,
 	AdminUser
 } from '#lib/types/admin';
+import { layoutUser } from '#lib/server/home-layout-fixture';
 
 const SAMPLE_DURATION_SECONDS = 222;
 
-type SongSeed = Pick<AdminSong, 'title' | 'owner' | 'genres'>;
+type SongSeed = Pick<AdminSong, 'title' | 'owner' | 'genres'> & {
+	coAuthors?: AdminSong['coAuthors'];
+};
 type PlaylistSeed = Pick<AdminPlaylist, 'name' | 'owner' | 'songCount' | 'visibility'>;
 type AlbumSeed = Pick<AdminAlbum, 'title' | 'owner' | 'songCount'>;
 type UserSeed = Pick<AdminUser, 'name' | 'account' | 'role'>;
@@ -20,7 +23,12 @@ type ActivitySeed = Pick<
 >;
 
 const SONG_SEEDS: readonly SongSeed[] = [
-	{ title: 'Midnight Echo', owner: 'Alex Rivera', genres: ['Electronic', 'Indie'] },
+	{
+		title: 'Midnight Echo',
+		owner: 'Alex Rivera',
+		genres: ['Electronic', 'Indie'],
+		coAuthors: [{ userId: 'illustrative-admin-user-2', name: 'María Soler' }]
+	},
 	{ title: 'Luz de la Ciudad', owner: 'María Soler', genres: ['Pop', 'Indie'] },
 	{ title: 'Neon Coast', owner: 'Liam Park', genres: ['Alternative'] },
 	{ title: 'Dancing in the Rain', owner: 'Nora Vega', genres: ['Pop'] },
@@ -42,13 +50,16 @@ const SONG_SEEDS: readonly SongSeed[] = [
 	{ title: 'Soft Rain', owner: 'Nora Vega', genres: ['Pop'] }
 ];
 
-function createSongs(): AdminSong[] {
-	return SONG_SEEDS.map((seed, index) => ({
+function createSongs(users: readonly AdminUser[]): AdminSong[] {
+	return SONG_SEEDS.map(({ title, owner, genres, coAuthors = [] }, index) => ({
 		id: `illustrative-admin-song-${index + 1}`,
-		title: seed.title,
-		owner: seed.owner,
-		contributors: [seed.owner],
-		genres: [...seed.genres],
+		title,
+		owner,
+		ownerUserId:
+			users.find((user) => user.name === owner)?.id ?? `illustrative-admin-owner-${index + 1}`,
+		contributors: [owner, ...coAuthors.map(({ name }) => name)],
+		coAuthors: [...coAuthors],
+		genres: [...genres],
 		status: 'published',
 		isExplicit: index % 4 === 1,
 		createdAt: new Date(Date.UTC(2026, 9, 28 - index * 3)).toISOString(),
@@ -106,7 +117,8 @@ function createPlaylists(users: readonly AdminUser[]): AdminPlaylist[] {
 		ownerUserId:
 			users.find((user) => user.name === playlist.owner)?.id ??
 			`illustrative-admin-owner-${index + 1}`,
-		description: ''
+		description: '',
+		coAuthors: []
 	}));
 }
 
@@ -144,7 +156,7 @@ function createCollectionSongs(
 function createUsers(): AdminUser[] {
 	return USER_SEEDS.map((user, index) => ({
 		...user,
-		id: `illustrative-admin-user-${index + 1}`
+		id: user.role === 'administrator' ? layoutUser.sub : `illustrative-admin-user-${index + 1}`
 	}));
 }
 
@@ -165,7 +177,7 @@ export function createAdminLayoutFixture(): AdminCatalog {
 
 	return {
 		totals: { songs: 1284, playlists: 316, albums: 94 },
-		songs: createSongs(),
+		songs: createSongs(users),
 		playlists,
 		albums,
 		collectionSongs: {

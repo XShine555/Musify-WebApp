@@ -26,6 +26,7 @@ vi.mock('#lib/server/config', () => ({ isDemoMode: () => configuration.isDemoMod
 const {
 	changeAdminAlbum,
 	changeAdminPlaylist,
+	changeAdminSong,
 	deleteAdminResource,
 	isAdminPreviewAvailable,
 	loadAdminOverview,
@@ -601,7 +602,7 @@ describe('admin changes', () => {
 
 	type RecordedRequest = { method: string; url: URL; body: unknown };
 
-	function createRecordingApi(response: Response) {
+	function createRecordingApi(response: Response | ((request: RecordedRequest) => Response)) {
 		const requests: RecordedRequest[] = [];
 		const api = createTypedApiClient({
 			baseUrl: 'https://api.example',
@@ -609,13 +610,15 @@ describe('admin changes', () => {
 				const request = input instanceof Request ? input : new Request(String(input));
 				const text = await request.text();
 
-				requests.push({
+				const recorded = {
 					method: request.method,
 					url: new URL(request.url),
 					body: text ? JSON.parse(text) : null
-				});
+				};
 
-				return response.clone();
+				requests.push(recorded);
+
+				return typeof response === 'function' ? response(recorded) : response.clone();
 			}
 		});
 
@@ -631,8 +634,110 @@ describe('admin changes', () => {
 		visibility: 'Private',
 		trackCount: 1,
 		createdAt: '2026-11-01T00:00:00Z',
-		updatedAt: '2026-11-02T00:00:00Z'
+		updatedAt: '2026-11-02T00:00:00Z',
+		coAuthors: []
 	};
+
+	const changedTrack = {
+		id: TRACK_ID,
+		title: 'Night drive',
+		ownerUserId: '42',
+		ownerName: 'Ana',
+		tags: ['Pop', 'Indie'],
+		duration: 200,
+		audioStatus: 'Completed',
+		lifeCycleStatus: 'Active',
+		createdAt: '2026-11-01T00:00:00Z',
+		updatedAt: '2026-11-02T00:00:00Z',
+		coAuthors: []
+	};
+
+	// Co-author removals answer 204; the change itself answers with the changed resource.
+	function answerChange(item: unknown) {
+		return (request: RecordedRequest) =>
+			request.method === 'POST' ? new Response(null, { status: 204 }) : Response.json(item);
+	}
+
+	it('removes the chosen co-authors with the reason before saving the song genres', async () => {
+		const { source, requests } = createRecordingApi(answerChange(changedTrack));
+
+		const changed = await changeAdminSong(source, TRACK_ID, {
+			title: ' Night drive ',
+			genres: ['Pop', 'Indie'],
+			removedCoAuthorUserIds: ['77'],
+			reason: ' Requested by the owner '
+		});
+
+		expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
+			`POST /admin/tracks/${TRACK_ID}/co-authors/77/removal`,
+			`PUT /admin/tracks/${TRACK_ID}`
+		]);
+		expect(requests[0]?.body).toEqual({ reason: 'Requested by the owner' });
+		expect(requests[1]?.body).toEqual({
+			title: 'Night drive',
+			tags: ['Pop', 'Indie'],
+			reason: 'Requested by the owner'
+		});
+		expect(changed).toMatchObject({ genres: ['Pop', 'Indie'], coAuthors: [] });
+	});
+
+	it('stops before saving when a co-author cannot be removed', async () => {
+		const { source, requests } = createRecordingApi((request) =>
+			request.method === 'POST' ? new Response(null, { status: 404 }) : Response.json(changedTrack)
+		);
+
+		await expect(
+			changeAdminSong(source, TRACK_ID, {
+				title: 'Night drive',
+				genres: ['Pop'],
+				removedCoAuthorUserIds: ['77'],
+				reason: 'Spam'
+			})
+		).rejects.toMatchObject({ status: 404 });
+		expect(requests.map((request) => request.method)).toEqual(['POST']);
+	});
+
+	it('rejects an invalid co-author or genre before calling the API', async () => {
+		const { source, requests } = createRecordingApi(answerChange(changedTrack));
+
+		await expect(
+			changeAdminSong(source, TRACK_ID, {
+				title: 'Night drive',
+				genres: ['Pop'],
+				removedCoAuthorUserIds: ['not-a-user'],
+				reason: 'Spam'
+			})
+		).rejects.toMatchObject({ status: 400 });
+		await expect(
+			changeAdminSong(source, TRACK_ID, {
+				title: 'Night drive',
+				genres: ['NotAGenre'],
+				removedCoAuthorUserIds: [],
+				reason: 'Spam'
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests).toHaveLength(0);
+	});
+
+	it('removes playlist co-authors before saving the playlist', async () => {
+		const { source, requests } = createRecordingApi(answerChange(changedPlaylist));
+
+		await changeAdminPlaylist(source, PLAYLIST_ID, {
+			ownerUserId: '42',
+			name: 'Night drive',
+			description: null,
+			visibility: 'private',
+			trackIds: [],
+			removedCoAuthorUserIds: ['77', '78'],
+			reason: 'Left the project'
+		});
+
+		expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
+			`POST /admin/playlists/${PLAYLIST_ID}/co-authors/77/removal`,
+			`POST /admin/playlists/${PLAYLIST_ID}/co-authors/78/removal`,
+			`PUT /admin/playlists/${PLAYLIST_ID}`
+		]);
+	});
 
 	it('sends every editable playlist field in the API format', async () => {
 		const { source, requests } = createRecordingApi(Response.json(changedPlaylist));
@@ -643,6 +748,7 @@ describe('admin changes', () => {
 			description: '  ',
 			visibility: 'private',
 			trackIds: [TRACK_ID],
+			removedCoAuthorUserIds: [],
 			reason: ' Spam report '
 		});
 
@@ -698,6 +804,7 @@ describe('admin changes', () => {
 				description: null,
 				visibility: 'public',
 				trackIds: [],
+				removedCoAuthorUserIds: [],
 				reason: '   '
 			})
 		).rejects.toMatchObject({ status: 400 });

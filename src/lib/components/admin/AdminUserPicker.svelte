@@ -1,8 +1,7 @@
 <script lang="ts">
+	import { searchAdminUserOptions } from '#lib/admin/users.ts';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
-	import { isAdminUser } from '#lib/data/admin';
 	import type { AdminUserOption } from '#lib/types/admin';
-	import { parseItemPage } from '#lib/utils/infinite-pages.svelte.ts';
 
 	type SingleSelection = {
 		selection: 'single';
@@ -59,7 +58,7 @@
 		const request = new AbortController();
 		const timer = setTimeout(() => {
 			loadState = 'loading';
-			void fetchUsers(text, request.signal).then(
+			void searchAdminUserOptions(text, request.signal).then(
 				(users) => {
 					results = users;
 					loadState = 'ready';
@@ -77,22 +76,6 @@
 			request.abort();
 		};
 	});
-
-	async function fetchUsers(text: string, signal: AbortSignal) {
-		const response = await fetch(`/api/admin/users?${new URLSearchParams({ q: text })}`, {
-			cache: 'no-store',
-			signal
-		});
-
-		if (!response.ok) {
-			throw new Error(`The users could not be loaded (${response.status}).`);
-		}
-
-		return parseItemPage(await response.json(), isAdminUser).items.map((user) => ({
-			id: user.id,
-			name: user.name
-		}));
-	}
 
 	function readSelectedUsers(): readonly AdminUserOption[] {
 		if (props.selection === 'multiple') {

@@ -1,29 +1,56 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import addIcon from '@iconify-icons/material-symbols/add-rounded';
 
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 
-	type Props = {
+	/** A tag with `onRemove` shows a remove button, such as a co-author the administrator can take off. */
+	type Tag = {
+		key: string;
 		label: string;
-		tags: readonly string[];
-		addLabel: string;
-		addUnavailableReason: string;
+		onRemove?: () => void;
 	};
 
-	let { label, tags, addLabel, addUnavailableReason }: Props = $props();
+	type Props = {
+		label: string;
+		tags: readonly Tag[];
+		isDisabled?: boolean;
+	} & (
+		| { control: Snippet; addLabel?: never; addUnavailableReason?: never }
+		| { control?: never; addLabel: string; addUnavailableReason: string }
+	);
+
+	let {
+		label,
+		tags,
+		control,
+		addLabel,
+		addUnavailableReason,
+		isDisabled = false
+	}: Props = $props();
 	const groupId = $props.id();
 </script>
 
 <div class="field" role="group" aria-labelledby={groupId}>
 	<span class="label" id={groupId}>{label}</span>
 	<div class="tags">
-		{#each tags as tag (tag)}
-			<GenrePill label={tag} variant="neutral-rounded" />
+		{#each tags as tag (tag.key)}
+			<GenrePill
+				label={tag.label}
+				variant="neutral-rounded"
+				disabled={isDisabled}
+				onRemove={tag.onRemove}
+				removeLabel={`Remove ${tag.label}`}
+			/>
 		{/each}
-		<button type="button" aria-label={addLabel} title={addUnavailableReason} disabled>
-			<Icon icon={addIcon} aria-hidden="true" />
-		</button>
+		{#if control}
+			{@render control()}
+		{:else}
+			<button type="button" aria-label={addLabel} title={addUnavailableReason} disabled>
+				<Icon icon={addIcon} aria-hidden="true" />
+			</button>
+		{/if}
 	</div>
 </div>
 

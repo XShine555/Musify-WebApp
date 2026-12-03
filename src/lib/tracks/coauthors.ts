@@ -29,6 +29,38 @@ export function diffCoauthors(
 	};
 }
 
+export async function loadTrackCoauthorIds(
+	trackId: string,
+	signal: AbortSignal
+): Promise<string[]> {
+	const response = await fetch(`/api/tracks/${encodeURIComponent(trackId)}/coauthors`, {
+		cache: 'no-store',
+		signal
+	});
+
+	if (!response.ok) {
+		throw new CoauthorSyncError(`The coauthors could not be loaded (${response.status}).`);
+	}
+
+	const members: unknown = await response.json();
+	if (!Array.isArray(members)) {
+		throw new CoauthorSyncError('Musify returned invalid song coauthors.');
+	}
+
+	return members.map((member: unknown) => {
+		if (
+			!member ||
+			typeof member !== 'object' ||
+			!('userId' in member) ||
+			typeof member.userId !== 'string'
+		) {
+			throw new CoauthorSyncError('Musify returned an invalid coauthor ID.');
+		}
+
+		return member.userId;
+	});
+}
+
 export async function syncTrackCoauthors(options: {
 	request: typeof fetch;
 	trackId: string;

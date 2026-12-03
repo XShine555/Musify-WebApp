@@ -15,11 +15,12 @@ import {
 	toAdminStorage,
 	toAdminUser
 } from '#lib/data/admin';
-import { isGenre, type Genre } from '#lib/data/upload';
+import { GENRES, isGenre, type Genre, type GenreOption } from '#lib/data/upload';
 import { createAdminLayoutFixture } from '#lib/server/admin-layout-fixture';
 import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
 import { isDemoMode } from '#lib/server/config';
 import { readPageNumber, readSearchText, sliceItemPage, toItemPage } from '#lib/server/pagination';
+import { loadUploadGenres } from '#lib/server/upload';
 import type {
 	AdminActivityEntry,
 	AdminAlbum,
@@ -515,6 +516,31 @@ function readTrackIds(value: unknown): string[] {
 	});
 }
 
+function readCoAuthorRemovals(value: unknown): string[] {
+	if (!Array.isArray(value)) {
+		error(400, 'Invalid co-author list.');
+	}
+
+	return value.map((userId: unknown) => {
+		if (typeof userId !== 'string') {
+			error(400, 'Invalid co-author.');
+		}
+
+		return readApiUserId(userId);
+	});
+}
+
+function requireRemoved(result: { response: Response }, resource: string): void {
+	const status = result.response.status;
+
+	if (status !== 204) {
+		error(
+			status >= 400 && status <= 599 ? status : 502,
+			`The ${resource} co-author could not be removed.`
+		);
+	}
+}
+
 function readGenres(value: unknown): Genre[] {
 	if (!Array.isArray(value) || !value.every(isGenre)) {
 		error(400, 'Invalid song genres.');
@@ -546,6 +572,16 @@ function toApiPlaylistVisibility(value: unknown) {
 	}
 }
 
+/** The genres a song editor offers, with the pairs the API rejects together. */
+export async function loadAdminGenreOptions(source: AdminSource): Promise<GenreOption[]> {
+	// The illustrative catalog has no API, so every genre is offered without conflicts.
+	if (source.kind === 'preview') {
+		return GENRES.map((genre) => ({ genre, incompatibleWith: [] }));
+	}
+
+	return loadUploadGenres(source.api);
+}
+
 export async function changeAdminSong(
 	source: AdminSource,
 	trackId: string,
@@ -558,6 +594,19 @@ export async function changeAdminSong(
 		tags: readGenres(body.genres),
 		reason: readReason(body.reason)
 	};
+	const removedCoAuthors = readCoAuthorRemovals(body.removedCoAuthorUserIds);
+
+	// Co-authors go first, so the saved song comes back without them.
+	for (const userId of removedCoAuthors) {
+		requireRemoved(
+			await api.POST('/admin/tracks/{trackId}/co-authors/{userId}/removal', {
+				params: { path: { trackId, userId } },
+				body: { reason: change.reason },
+				cache: 'no-store'
+			}),
+			'song'
+		);
+	}
 
 	const response = unwrapApiResponse(
 		await api.PUT('/admin/tracks/{trackId}', {
@@ -590,6 +639,19 @@ export async function changeAdminPlaylist(
 		trackIds: readTrackIds(body.trackIds),
 		reason: readReason(body.reason)
 	};
+	const removedCoAuthors = readCoAuthorRemovals(body.removedCoAuthorUserIds);
+
+	// Co-authors go first, so the saved playlist comes back without them.
+	for (const userId of removedCoAuthors) {
+		requireRemoved(
+			await api.POST('/admin/playlists/{playlistId}/co-authors/{userId}/removal', {
+				params: { path: { playlistId, userId } },
+				body: { reason: change.reason },
+				cache: 'no-store'
+			}),
+			'playlist'
+		);
+	}
 
 	const response = unwrapApiResponse(
 		await api.PUT('/admin/playlists/{playlistId}', {
