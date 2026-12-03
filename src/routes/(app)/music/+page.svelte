@@ -139,38 +139,42 @@
 					<p class="mobile-heading">Manage your songs and their details.</p>
 				{/if}
 			</div>
-			<div class="upload-action">
-				<Button label="Upload songs" size="medium" onclick={openUpload} />
-			</div>
+			{#if hasTracks}
+				<div class="upload-action">
+					<Button label="Upload songs" size="medium" onclick={openUpload} />
+				</div>
+			{/if}
 		</header>
 
 		<section class="library" aria-label="Your uploaded songs">
 			{#if hasTracks}
 				<div class="filters">
-					<div class="filter-selects">
+					<div class="song-search">
+						<SearchField
+							label="Search your songs"
+							placeholder="Search your songs"
+							icon={searchIcon}
+							variant="music"
+							bind:value={search.text}
+						/>
+					</div>
+					<div class="filter">
 						<Dropdown
 							label="Filter by genre"
 							variant="music"
 							options={genreOptions}
 							displayLabel={genre ? genreDisplayName(genre) : 'All genres'}
-							search={{ label: 'Search genres', placeholder: 'Search genres…' }}
+							search={{ label: 'Search genres', placeholder: 'Search genres' }}
 							bind:searchText={genreSearch}
 							bind:value={() => genre, (value) => showFilteredPage({ genre: value })}
 						/>
+					</div>
+					<div class="filter">
 						<Dropdown
 							label="Filter by processing status"
 							variant="music"
 							options={statusOptions}
 							bind:value={() => status, (value) => showFilteredPage({ status: value })}
-						/>
-					</div>
-					<div class="song-search">
-						<SearchField
-							label="Search your songs"
-							placeholder="Search your songs…"
-							icon={searchIcon}
-							variant="music"
-							bind:value={search.text}
 						/>
 					</div>
 				</div>
@@ -253,9 +257,6 @@
 		--musify-music-page-padding-block-end-compact: var(--musify-spacing-large);
 		--musify-music-header-min-height: 60px;
 		--musify-music-filter-min-height: 44px;
-		--musify-music-filter-select-column-width: 200px;
-		--musify-music-search-flex-basis: 480px;
-		--musify-music-search-min-width: 200px;
 		--musify-music-empty-library-min-height-desktop: 320px;
 		--musify-music-compact-edit-button-size: 36px;
 		--musify-music-compact-edit-icon-size: 18px;
@@ -315,19 +316,18 @@
 		flex-wrap: wrap;
 		margin-block-end: var(--musify-spacing-medium);
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--musify-spacing-small) var(--musify-spacing-medium);
+		gap: var(--musify-spacing-small);
 		min-height: var(--musify-music-filter-min-height);
 	}
-	.filter-selects {
-		--musify-dropdown-background: var(--musify-control-background, var(--musify-color-bg-dropdown));
-		display: grid;
-		grid-template-columns: repeat(2, var(--musify-music-filter-select-column-width));
-		gap: var(--musify-spacing-medium);
+	.filter {
+		--musify-music-filter-width: 200px;
+		flex: 0 1 var(--musify-music-filter-width);
+		min-width: 0;
 	}
 	.song-search {
-		flex: 0 1 var(--musify-music-search-flex-basis);
-		min-width: var(--musify-music-search-min-width);
+		--musify-music-search-width: 350px;
+		flex: 0 1 var(--musify-music-search-width);
+		min-width: 0;
 	}
 	.library {
 		--musify-control-background: var(--musify-color-bg-raised);
