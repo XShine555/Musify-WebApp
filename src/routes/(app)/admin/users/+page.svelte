@@ -78,7 +78,7 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search users" placeholder="Search users…" bind:value={search.text} />
+		<AdminSearchField label="Search users" placeholder="Search users" bind:value={search.text} />
 	</AdminFilterBar>
 
 	<AdminDataTable

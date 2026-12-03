@@ -41,7 +41,7 @@
 	tracks={data.mix.tracks}
 	{activeTrackId}
 	isIllustrative={data.isIllustrative}
-	searchPlaceholder="Search this mix…"
+	searchPlaceholder="Search this mix"
 	emptyState={{
 		title: 'No songs in this mix',
 		description: 'Songs for this mix will appear here.'

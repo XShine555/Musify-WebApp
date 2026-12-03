@@ -165,7 +165,7 @@
 	<div class="add">
 		<SearchField
 			label="Search songs to add"
-			placeholder="Search songs to add…"
+			placeholder="Search songs to add"
 			icon={searchIcon}
 			variant="music"
 			bind:value={candidateSearch}

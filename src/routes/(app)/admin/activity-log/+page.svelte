@@ -50,7 +50,7 @@
 	<AdminFilterBar>
 		<AdminSearchField
 			label="Search activity"
-			placeholder="Search activity…"
+			placeholder="Search activity"
 			bind:value={search.text}
 		/>
 	</AdminFilterBar>

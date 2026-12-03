@@ -48,7 +48,7 @@
 		searchQuery = $bindable(''),
 		onNotifications,
 		searchLabel = 'Search the catalog',
-		searchPlaceholder = 'What do you want to listen to…',
+		searchPlaceholder = 'What do you want to listen to',
 		notificationsLabel = 'Notifications',
 		pendingActions = false,
 		profilePending = pendingActions,

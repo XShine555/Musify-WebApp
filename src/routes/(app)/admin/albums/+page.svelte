@@ -213,7 +213,7 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search albums" placeholder="Search albums…" bind:value={search.text} />
+		<AdminSearchField label="Search albums" placeholder="Search albums" bind:value={search.text} />
 	</AdminFilterBar>
 
 	<AdminDataTable

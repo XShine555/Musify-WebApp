@@ -56,7 +56,7 @@
 			variant="music"
 			options={dropdownOptions}
 			disabled={isDisabled || !canAddAny}
-			search={{ label: 'Search genres', placeholder: 'Search genres…' }}
+			search={{ label: 'Search genres', placeholder: 'Search genres' }}
 			bind:searchText={genreSearch}
 			onSelect={addGenre}
 		>

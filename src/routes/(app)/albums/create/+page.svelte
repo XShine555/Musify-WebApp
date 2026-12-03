@@ -183,7 +183,7 @@
 					<label class="search"
 						><Icon icon={searchIcon} aria-hidden="true" /><input
 							bind:value={query}
-							placeholder="Search by name…"
+							placeholder="Search by name"
 							aria-label="Search available songs"
 						/></label
 					>

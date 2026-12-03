@@ -143,7 +143,7 @@
 		<input
 			id={inputId}
 			type="search"
-			placeholder="Search users to invite…"
+			placeholder="Search users to invite"
 			autocomplete="off"
 			disabled={isSearchDisabled}
 			title={searchUnavailableReason || undefined}

@@ -263,7 +263,7 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search songs" placeholder="Search songs…" bind:value={search.text} />
+		<AdminSearchField label="Search songs" placeholder="Search songs" bind:value={search.text} />
 		<AdminUserPicker
 			label="Filter by owner"
 			layout="filter"
@@ -279,7 +279,7 @@
 				options={genreOptions}
 				value={data.query.genre ?? ''}
 				displayLabel={data.query.genre ? genreDisplayName(data.query.genre) : 'All genres'}
-				search={{ label: 'Search genres', placeholder: 'Search genres…' }}
+				search={{ label: 'Search genres', placeholder: 'Search genres' }}
 				bind:searchText={genreSearch}
 				onSelect={(genre) => showFilteredPage({ genre })}
 			/>

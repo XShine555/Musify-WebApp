@@ -230,7 +230,7 @@
 	<AdminFilterBar>
 		<AdminSearchField
 			label="Search playlists"
-			placeholder="Search playlists…"
+			placeholder="Search playlists"
 			bind:value={search.text}
 		/>
 	</AdminFilterBar>

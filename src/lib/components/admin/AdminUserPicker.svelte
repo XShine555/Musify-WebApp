@@ -152,7 +152,7 @@
 		value={selectedUsers[0]?.id ?? ''}
 		selectedValues={multipleSelection?.values}
 		displayLabel={multipleSelection?.label}
-		search={{ label: 'Search users', placeholder: 'Search users…' }}
+		search={{ label: 'Search users', placeholder: 'Search users' }}
 		bind:searchText={search}
 		onSelect={selectUser}
 	/>
