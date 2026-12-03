@@ -82,11 +82,14 @@
 	}
 
 	.trailing {
-		position: relative;
-		z-index: 1;
 		display: flex;
 		flex-shrink: 0;
 		align-items: center;
+	}
+
+	.trailing:has(:global(:is(a[href], button))) {
+		position: relative;
+		z-index: 1;
 	}
 
 	a.name,

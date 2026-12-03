@@ -8,9 +8,10 @@
 	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import { describeUserRole, isAdminUser } from '#lib/data/admin';
-	import type { AdminUser } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { describeUserRole, isAdminUser } from '#lib/data/admin';
+	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import type { AdminRowAction, AdminUser } from '#lib/types/admin';
 	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import { showSearchParams } from '#lib/utils/search-params.ts';
 	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
@@ -42,6 +43,14 @@
 		readKey: (user) => user.id
 	});
 
+	function describeProfileAction(user: AdminUser): AdminRowAction {
+		return {
+			kind: 'link',
+			label: `Open ${user.name}'s profile`,
+			href: themeHref(`/user/${encodeURIComponent(user.id)}`, resolveTheme(page.url))
+		};
+	}
+
 	function showPage(changes: Record<string, string>, options = { replace: false }) {
 		void showSearchParams(page.url, changes, options);
 	}
@@ -51,7 +60,7 @@
 
 {#snippet cell(user: AdminUser, columnId: string)}
 	{#if columnId === 'name'}
-		<AdminPrimaryCell kind="user" name={user.name} />
+		<AdminPrimaryCell kind="user" name={user.name} action={describeProfileAction(user)} />
 	{:else if columnId === 'account'}
 		{user.account}
 	{:else}
@@ -60,7 +69,7 @@
 {/snippet}
 
 {#snippet compactRow(user: AdminUser)}
-	<AdminCompactRow kind="user" name={user.name}>
+	<AdminCompactRow kind="user" name={user.name} action={describeProfileAction(user)}>
 		{#snippet meta()}
 			<span>{user.account}</span>
 		{/snippet}
