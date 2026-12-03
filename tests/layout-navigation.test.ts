@@ -53,7 +53,6 @@ describe('application route metadata', () => {
 	it('keeps contextual bottom navigation active on detail and profile routes', () => {
 		const playlist = resolveRoute('/playlists/playlist-1', { playlistId: 'playlist-1' });
 		const mix = resolveRoute('/mixes/mix-1');
-		const profile = resolveRoute('/user/owner', { hasProfile: true });
 		const createdSongs = resolveRoute('/user/owner/songs', {
 			hasCreatedSongs: true,
 			createdSongsCreatorName: 'Ari Vale'
@@ -62,7 +61,6 @@ describe('application route metadata', () => {
 		expect(playlist.activePlaylistId).toBe('playlist-1');
 		expect(playlist.bottomNavigation.playlists).toBe(true);
 		expect(mix.bottomNavigation.home).toBe(true);
-		expect(profile.bottomNavigation.profile).toBe(true);
 		expect(createdSongs.bottomNavigation.playlists).toBe(true);
 		expect(createdSongs.subtitle).toBe('All songs published by Ari Vale.');
 		expect(resolveRoute('/user/owner/songs', { hasCreatedSongs: true }).subtitle).toBe(

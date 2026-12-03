@@ -151,35 +151,42 @@
 			href: exploreHref,
 			icon: compassIcon
 		},
-		// Signed-out visitors see the full navigation too, as in the design; the server sends
-		// protected pages to sign-in.
-		{
-			id: 'music',
-			label: 'Music',
-			href: musicHref,
-			icon: uploadIcon
-		},
-		{
-			id: 'albums',
-			label: 'Albums',
-			href: albumsHref,
-			icon: albumIcon
-		}
+		// Signed-out visitors only get the pages that do not require an account.
+		...(hasAuthenticatedSession
+			? [
+					{
+						id: 'music',
+						label: 'Music',
+						href: musicHref,
+						icon: uploadIcon
+					},
+					{
+						id: 'albums',
+						label: 'Albums',
+						href: albumsHref,
+						icon: albumIcon
+					}
+				]
+			: [])
 	]);
-	const libraryLinks = $derived([
-		{
-			id: 'library',
-			label: 'Your library',
-			href: libraryHref,
-			icon: libraryIcon
-		},
-		{
-			id: 'favorites',
-			label: 'Favorites',
-			href: favoritesHref,
-			icon: heartIcon
-		}
-	]);
+	const libraryLinks = $derived(
+		hasAuthenticatedSession
+			? [
+					{
+						id: 'library',
+						label: 'Your library',
+						href: libraryHref,
+						icon: libraryIcon
+					},
+					{
+						id: 'favorites',
+						label: 'Favorites',
+						href: favoritesHref,
+						icon: heartIcon
+					}
+				]
+			: []
+	);
 	const activeHref = $derived(routeMetadata.activeHref);
 	const subtitle = $derived(routeMetadata.subtitle);
 	const adminHrefs = $derived(routeMetadata.hrefs.admin);
@@ -265,13 +272,17 @@
 			icon: homeIcon,
 			active: routeMetadata.bottomNavigation.home
 		},
-		{
-			id: 'playlists',
-			label: 'Playlists',
-			href: libraryHref,
-			icon: bookIcon,
-			active: routeMetadata.bottomNavigation.playlists
-		},
+		...(hasAuthenticatedSession
+			? [
+					{
+						id: 'playlists',
+						label: 'Playlists',
+						href: libraryHref,
+						icon: bookIcon,
+						active: routeMetadata.bottomNavigation.playlists
+					}
+				]
+			: []),
 		{
 			id: 'discover',
 			label: 'Discover',
@@ -279,15 +290,17 @@
 			icon: compassIcon,
 			active: routeMetadata.bottomNavigation.discover
 		},
-		{
-			id: 'more',
-			label: 'More',
-			href: hasAdminArea ? adminHrefs.overview : profileHref,
-			icon: moreIcon,
-			active: hasAdminArea
-				? routeMetadata.bottomNavigation.more
-				: routeMetadata.bottomNavigation.profile
-		}
+		...(hasAdminArea
+			? [
+					{
+						id: 'more',
+						label: 'More',
+						href: adminHrefs.overview,
+						icon: moreIcon,
+						active: routeMetadata.bottomNavigation.more
+					}
+				]
+			: [])
 	]);
 
 	function togglePlayback() {

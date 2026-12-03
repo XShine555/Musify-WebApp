@@ -45,7 +45,8 @@
 	nav {
 		box-sizing: border-box;
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
 		height: var(--musify-shell-bottom-bar-height-tablet);
 		padding: var(--musify-spacing-small) 0 var(--musify-spacing-medium);
 		background: var(--musify-color-bg-surface);

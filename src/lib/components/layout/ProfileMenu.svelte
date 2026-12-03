@@ -69,7 +69,7 @@
 			onclick={() => (isOpen = !isOpen)}
 		>
 			<Avatar {initials} />
-			<span>{displayName}</span>
+			<span class="name">{displayName}</span>
 		</button>
 		{#if isOpen}
 			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
@@ -179,5 +179,16 @@
 	}
 	form {
 		margin: 0;
+	}
+	/* Narrow headers keep only the avatar; the name stays available to screen readers. */
+	@container application (max-width: 1024px) {
+		.name {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 </style>

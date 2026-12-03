@@ -235,18 +235,19 @@
 		header {
 			justify-content: center;
 			height: var(--musify-shell-top-bar-height-responsive);
-			gap: 0;
+			gap: var(--musify-spacing-medium);
 			padding: var(--musify-top-bar-responsive-block-padding) var(--musify-spacing-large);
 		}
 
 		.greeting,
 		header > :global(button),
-		header > :global(.profile-menu) {
+		header[data-variant='admin'] > :global(.profile-menu) {
 			display: none;
 		}
 
 		form {
-			width: 100%;
+			flex: 1;
+			min-width: 0;
 		}
 
 		form.mobile-search-only {

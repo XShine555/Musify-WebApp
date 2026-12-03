@@ -111,7 +111,6 @@ export type AppRouteMetadata = {
 		home: boolean;
 		discover: boolean;
 		playlists: boolean;
-		profile: boolean;
 		more: boolean;
 	};
 	adminBottomNavigation: {
@@ -246,7 +245,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 			home: isHome || isMixes,
 			discover: isExplore || isSearch,
 			playlists: isLibrary || isPlaylist || isCreatedSongs || isMusic || isFavorites,
-			profile: isProfile,
 			more: isAdmin
 		},
 		adminBottomNavigation: {
