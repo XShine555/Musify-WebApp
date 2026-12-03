@@ -1,5 +1,8 @@
 import { error } from '@sveltejs/kit';
 
+// Matches the API's own cover lifetime. Covers keep one URL per item, so the edit flows reload
+// the cached copies after changing a picture.
+const COVER_MAX_AGE_SECONDS = 300;
 const ALLOWED_SIZES = new Set(['small', 'medium', 'large']);
 const ALLOWED_CONTENT_TYPES = new Set([
 	'image/webp',
@@ -37,10 +40,11 @@ export async function proxyArtwork(options: {
 		error(502, 'No se pudo obtener la portada.');
 	}
 
-	const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
-
 	if (!upstream.ok) {
-		return new Response(null, { status: upstream.status, headers });
+		return new Response(null, {
+			status: upstream.status,
+			headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
+		});
 	}
 
 	const contentType = upstream.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
@@ -51,6 +55,10 @@ export async function proxyArtwork(options: {
 
 	return new Response(upstream.body, {
 		status: 200,
-		headers: { ...headers, 'Content-Type': contentType }
+		headers: {
+			'Cache-Control': `private, max-age=${COVER_MAX_AGE_SECONDS}`,
+			'X-Content-Type-Options': 'nosniff',
+			'Content-Type': contentType
+		}
 	});
 }

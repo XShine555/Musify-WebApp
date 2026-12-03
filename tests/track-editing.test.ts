@@ -83,7 +83,15 @@ describe('saveTrackDraft', () => {
 			isIllustrative: false
 		});
 
-		expect(requests.map((item) => item.method)).toEqual(['POST', 'PUT', 'PUT', 'PATCH']);
+		expect(requests.map((item) => item.method)).toEqual([
+			'POST',
+			'PUT',
+			'PUT',
+			'PATCH',
+			'GET',
+			'GET',
+			'GET'
+		]);
 		expect(requests[0].url).toBe('http://localhost/api/tracks/upload-picture');
 		expect(requests[1].url).toContain('storage.example');
 		expect(requests[1].credentials).toBe('omit');
@@ -91,6 +99,12 @@ describe('saveTrackDraft', () => {
 		expect(await requests[2].json()).toEqual({ title: 'Updated title', tags: ['Rock'] });
 		expect(requests[3].url).toBe(`http://localhost/api/tracks/${trackId}`);
 		expect(await requests[3].json()).toEqual({ imageIntentId: pictureIntentId });
+		// The cover keeps its URL, so every cached size is replaced with the new picture.
+		expect(requests.slice(4).map((item) => `${item.cache} ${item.url}`)).toEqual(
+			['small', 'medium', 'large'].map(
+				(size) => `reload http://localhost/api/tracks/${trackId}/cover?size=${size}`
+			)
+		);
 	});
 
 	it('does not send illustrative songs to the API', async () => {

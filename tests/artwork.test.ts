@@ -26,7 +26,7 @@ describe('Artwork delivery', () => {
 		expect(requestedUrl).toBe('https://api.example/prefix/tracks/track-one/cover?size=medium');
 		expect(new Headers(requestOptions?.headers).get('authorization')).toBe('Bearer private-token');
 		expect(requestOptions?.redirect).toBe('error');
-		expect(result.headers.get('cache-control')).toBe('private, no-store');
+		expect(result.headers.get('cache-control')).toBe('private, max-age=300');
 		expect(result.headers.get('authorization')).toBeNull();
 		expect([...new Uint8Array(await result.arrayBuffer())]).toEqual([1, 2, 3]);
 	});

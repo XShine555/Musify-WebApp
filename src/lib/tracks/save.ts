@@ -1,3 +1,4 @@
+import { coverUrlsAtAllSizes } from '#lib/data/artwork';
 import { describeUploadFile, isUploadIntentId, validateUploadMetadata } from '#lib/data/upload';
 import type { Genre, GenreOption } from '#lib/data/upload';
 import type { ManagedTrack } from '#lib/types/music';
@@ -141,5 +142,15 @@ export async function saveTrackDraft(options: {
 		savedTrack.id !== track.id
 	) {
 		throw new TrackSaveError('The saved song could not be verified. Refresh your library.');
+	}
+
+	if (pictureIntentId) {
+		// The saved song is already confirmed; a failed reload only shows the previous cover until
+		// the cached copy expires.
+		await Promise.allSettled(
+			coverUrlsAtAllSizes('tracks', track.id).map((url) =>
+				request(url, { cache: 'reload', signal })
+			)
+		);
 	}
 }

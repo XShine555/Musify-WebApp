@@ -328,7 +328,7 @@ describe('Playlist browser saves', () => {
 		expect(paths).toEqual([`/api/playlists/${playlistId}`]);
 	});
 	it('uploads a new cover, sends the full metadata, then changes the picture', async () => {
-		const calls: { path: string; method?: string; body?: unknown }[] = [];
+		const calls: { path: string; method?: string; cache?: RequestCache; body?: unknown }[] = [];
 		const cover = new File(['picture'], 'cover.png', { type: 'image/png' });
 		await savePlaylistDraft({
 			request: async (input, options) => {
@@ -336,7 +336,11 @@ describe('Playlist browser saves', () => {
 				calls.push({
 					path,
 					method: options?.method,
-					body: path.startsWith('/api/') ? JSON.parse(String(options?.body)) : undefined
+					cache: options?.cache,
+					body:
+						path.startsWith('/api/') && options?.body !== undefined
+							? JSON.parse(String(options.body))
+							: undefined
 				});
 				if (path === '/api/playlists/upload-picture') {
 					return Response.json({
@@ -362,10 +366,15 @@ describe('Playlist browser saves', () => {
 			'POST /api/playlists/upload-picture',
 			'PUT https://storage.example/cover',
 			`PUT ${playlistPath}`,
-			`PATCH ${playlistPath}`
+			`PATCH ${playlistPath}`,
+			`undefined ${playlistPath}/cover?size=small`,
+			`undefined ${playlistPath}/cover?size=medium`,
+			`undefined ${playlistPath}/cover?size=large`
 		]);
 		expect(calls[2].body).toEqual({ name: 'Renamed', description: null, visibility: 'Public' });
 		expect(calls[3].body).toEqual({ imageIntentId: intentId });
+		// The cover keeps its URL, so every cached size is replaced with the new picture.
+		expect(calls.slice(4).map((call) => call.cache)).toEqual(['reload', 'reload', 'reload']);
 	});
 
 	it('never submits illustrative playlists', async () => {

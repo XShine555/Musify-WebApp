@@ -1,6 +1,7 @@
 import { describePlaylistCover, validatePlaylistMetadata } from '#lib/data/playlists';
 import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
 import { isUploadIntentId } from '#lib/data/upload';
+import { coverUrlsAtAllSizes } from '#lib/data/artwork';
 import { uploadToStorage } from '#lib/upload/storage';
 
 export class PlaylistSaveError extends Error {
@@ -155,6 +156,16 @@ export async function savePlaylistDraft(options: {
 			throw new PlaylistSaveError(
 				'The saved playlist could not be verified. Refresh Library before trying again.',
 				true
+			);
+		}
+
+		if (original && pictureIntentId) {
+			// The saved playlist is already confirmed; a failed reload only shows the previous cover
+			// until the cached copy expires.
+			await Promise.allSettled(
+				coverUrlsAtAllSizes('playlists', original.id).map((url) =>
+					request(url, { cache: 'reload', signal })
+				)
 			);
 		}
 

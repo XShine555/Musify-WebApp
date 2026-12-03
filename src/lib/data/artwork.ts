@@ -18,3 +18,10 @@ export function coverSrcAtSize(src: string | undefined, size: ArtworkSize): stri
 		return src;
 	}
 }
+
+const ARTWORK_SIZES: readonly ArtworkSize[] = ['small', 'medium', 'large'];
+
+/** Every cover URL the app may have cached for one item, one per size. */
+export function coverUrlsAtAllSizes(kind: 'tracks' | 'playlists', id: string): string[] {
+	return ARTWORK_SIZES.map((size) => `/api/${kind}/${encodeURIComponent(id)}/cover?size=${size}`);
+}

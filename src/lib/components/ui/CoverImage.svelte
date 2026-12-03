@@ -27,6 +27,7 @@
 		bind:this={imageElement}
 		{src}
 		{loading}
+		decoding="async"
 		alt=""
 		onerror={() => {
 			hasFailed = true;
