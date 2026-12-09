@@ -153,15 +153,14 @@
 <style>
 	header {
 		--musify-top-bar-search-width: 350px;
-		--musify-top-bar-responsive-block-padding: 13px;
 		box-sizing: border-box;
 		display: flex;
 		flex-shrink: 0;
 		align-items: center;
-		gap: var(--musify-spacing-medium);
+		gap: var(--musify-spacing-extra-small);
 		height: var(--musify-shell-top-bar-height);
-		padding: var(--musify-spacing-large) var(--musify-spacing-extra-large-plus)
-			var(--musify-spacing-large) 0;
+		padding: var(--musify-spacing-compact) var(--musify-spacing-compact)
+			var(--musify-spacing-compact) 0;
 		background: var(--musify-color-bg-base);
 	}
 
@@ -236,7 +235,7 @@
 			justify-content: center;
 			height: var(--musify-shell-top-bar-height-responsive);
 			gap: var(--musify-spacing-medium);
-			padding: var(--musify-top-bar-responsive-block-padding) var(--musify-spacing-large);
+			padding: var(--musify-spacing-compact);
 		}
 
 		.greeting,
@@ -255,7 +254,7 @@
 		}
 
 		header[data-variant='admin'] {
-			padding-inline: var(--musify-spacing-large);
+			padding-inline: var(--musify-spacing-compact);
 		}
 
 		.admin-compact {

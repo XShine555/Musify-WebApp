@@ -397,7 +397,7 @@
 		flex-direction: column;
 		align-items: center;
 		gap: var(--musify-spacing-medium);
-		padding: var(--musify-spacing-large);
+		padding: var(--musify-spacing-small);
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 		text-align: center;
@@ -477,7 +477,8 @@
 			min-height: 100%;
 			flex-direction: column;
 			gap: var(--musify-spacing-medium);
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 			color: var(--musify-color-text-primary);
 		}
 		.mobile-header {
@@ -597,7 +598,7 @@
 		.delete-overlay {
 			z-index: 120;
 			align-items: flex-end;
-			padding: 0 var(--musify-spacing-large) var(--musify-spacing-extra-large);
+			padding: 0 var(--musify-spacing-extra-small) var(--musify-spacing-extra-large);
 		}
 		.delete-confirmation {
 			max-width: none;

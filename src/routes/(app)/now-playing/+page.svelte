@@ -203,11 +203,11 @@
 <style>
 	.now-playing-screen {
 		--musify-now-playing-back-navigation-basis: 64px;
-		--musify-now-playing-back-navigation-padding-inline-desktop: 24px;
+		--musify-now-playing-back-navigation-padding-inline-desktop: var(--musify-spacing-compact);
 		--musify-now-playing-back-navigation-padding-block-start-desktop: 24px;
 		--musify-now-playing-back-button-size-desktop: 40px;
 		--musify-now-playing-stage-gap-desktop: 20px;
-		--musify-now-playing-stage-padding-inline-desktop: 32px;
+		--musify-now-playing-stage-padding-inline-desktop: var(--musify-spacing-compact);
 		--musify-now-playing-stage-padding-block-end-desktop: 24px;
 		--musify-now-playing-artwork-max-size-desktop: 480px;
 		--musify-now-playing-artwork-viewport-inset-desktop: 64px;
@@ -216,7 +216,8 @@
 		--musify-now-playing-artwork-radius: 13px;
 		--musify-now-playing-metadata-gap: 4px;
 		--musify-now-playing-metadata-max-width: 600px;
-		--musify-now-playing-screen-padding-compact: 24px;
+		--musify-now-playing-screen-padding-block-compact: 24px;
+		--musify-now-playing-screen-padding-inline-compact: var(--musify-spacing-compact);
 		--musify-now-playing-back-navigation-size-compact: 48px;
 		--musify-now-playing-stage-size-compact: 410px;
 		--musify-now-playing-stage-height-offset-compact: 180px;
@@ -224,7 +225,9 @@
 		--musify-now-playing-artwork-max-size-compact: 300px;
 		--musify-now-playing-artwork-height-offset-compact: 500px;
 		--musify-now-playing-artwork-min-size-compact: 180px;
-		--musify-now-playing-content-inset-compact: 48px;
+		--musify-now-playing-content-inset-compact: calc(
+			2 * var(--musify-now-playing-screen-padding-inline-compact)
+		);
 		--musify-now-playing-controls-gap: 20px;
 		--musify-now-playing-progress-gap: 12px;
 		--musify-now-playing-transport-gap: clamp(16px, 7vw, 28px);
@@ -356,7 +359,8 @@
 				--musify-now-playing-back-navigation-size-compact
 			);
 			min-height: 100%;
-			padding: var(--musify-now-playing-screen-padding-compact);
+			padding: var(--musify-now-playing-screen-padding-block-compact)
+				var(--musify-now-playing-screen-padding-inline-compact);
 		}
 
 		.back-navigation {
@@ -507,6 +511,12 @@
 			margin: var(--musify-spacing-extra-small) 0 0;
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-small);
+		}
+	}
+
+	@container application (max-width: 600px) {
+		.now-playing-screen {
+			--musify-now-playing-screen-padding-inline-compact: var(--musify-spacing-extra-small);
 		}
 	}
 </style>

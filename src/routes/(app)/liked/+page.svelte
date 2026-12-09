@@ -312,7 +312,8 @@
 		.favorites {
 			display: flex;
 			flex-direction: column;
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 		.desktop-favorites {
 			display: none;

@@ -253,7 +253,7 @@
 	.music {
 		--musify-music-page-padding-inline-desktop: 38px;
 		--musify-music-page-padding-block-start-compact: var(--musify-spacing-medium);
-		--musify-music-page-padding-inline-compact: var(--musify-spacing-large);
+		--musify-music-page-padding-inline-compact: var(--musify-spacing-extra-small);
 		--musify-music-page-padding-block-end-compact: var(--musify-spacing-large);
 		--musify-music-header-min-height: 60px;
 		--musify-music-filter-min-height: 44px;

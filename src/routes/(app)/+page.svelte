@@ -121,9 +121,9 @@
 		--musify-home-page-padding-inline-end-desktop: 38px;
 		--musify-home-page-padding-inline-start-desktop: 22px;
 		--musify-home-page-padding-block-start-tablet: 26px;
-		--musify-home-page-padding-inline-tablet: 32px;
+		--musify-home-page-padding-inline-tablet: var(--musify-spacing-extra-small);
 		--musify-home-page-padding-block-start-compact: 16px;
-		--musify-home-page-padding-inline-compact: 24px;
+		--musify-home-page-padding-inline-compact: var(--musify-spacing-extra-small);
 		box-sizing: border-box;
 		display: flex;
 		align-items: flex-start;

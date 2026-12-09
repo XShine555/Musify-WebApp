@@ -330,7 +330,8 @@
 
 	@container application (max-width: 1024px) {
 		.upload {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 		.empty-state-page .desktop-subtitle,
 		.empty-state-page .header-action,

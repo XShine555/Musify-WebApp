@@ -22,8 +22,9 @@
 	--musify-data-table-compact-row-min-height: 64px;
 	--musify-data-table-compact-row-padding: var(--musify-spacing-small);
 	--musify-data-table-compact-cover-size: 32px;
-	--musify-data-table-end-padding: calc(
-		var(--musify-spacing-large) - var(--musify-data-table-row-gap)
+	--musify-data-table-end-padding: max(
+		0px,
+		calc(var(--musify-spacing-compact) - var(--musify-data-table-row-gap))
 	);
 
 	--musify-icon-button-size-inline: 24px;
@@ -45,7 +46,8 @@
 	--musify-icon-size-navigation: 24px;
 	--musify-icon-size-profile-menu: 18px;
 
-	--musify-shell-sidebar-width: 288px;
+	/* Sidebar island (256px) plus the shell gap on each side. */
+	--musify-shell-sidebar-width: 272px;
 	--musify-shell-top-bar-height: 94px;
 	--musify-shell-top-bar-height-responsive: 72px;
 	--musify-shell-player-height-desktop: 112px;

@@ -83,7 +83,8 @@
 			--musify-genre-pill-neutral-background: var(--musify-color-bg-surface);
 		}
 		.explore-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 
 		.genres {

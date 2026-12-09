@@ -91,7 +91,7 @@
 	.shell {
 		--musify-shell-player-height: 0px;
 		--musify-shell-content-start: var(--musify-shell-top-bar-height);
-		--musify-shell-gap: var(--musify-spacing-small);
+		--musify-shell-gap: var(--musify-spacing-extra-small);
 		--musify-shell-bottom-bar-height: 0px;
 		--musify-shell-queue-transition-duration: 480ms;
 		position: fixed;
@@ -255,7 +255,7 @@
 	}
 	@container application (max-width: 1024px) {
 		.content-area {
-			--musify-page-gutter: var(--musify-spacing-large);
+			--musify-page-gutter: var(--musify-spacing-extra-small);
 			--musify-page-top-inset: 0px;
 		}
 		.queue {
@@ -397,8 +397,7 @@
 			flex: 0 0 auto;
 			align-items: center;
 			justify-content: flex-start;
-			padding: var(--musify-spacing-large) var(--musify-shell-gap) var(--musify-spacing-large)
-				calc(var(--musify-shell-gap) + var(--musify-spacing-large));
+			padding: var(--musify-spacing-compact);
 		}
 		.shell:not(.now-playing) .workspace {
 			box-sizing: border-box;
@@ -413,7 +412,7 @@
 		}
 		.content-area {
 			--musify-page-top-inset: 0px;
-			--musify-page-gutter: 16px;
+			--musify-page-gutter: var(--musify-spacing-compact);
 		}
 		main.content-panel {
 			--musify-section-background: transparent;

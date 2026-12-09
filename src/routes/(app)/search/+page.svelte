@@ -517,7 +517,8 @@
 
 	@container application (max-width: 1024px) {
 		.search-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 		.content {
 			--musify-search-overview-margin-block-start: calc(0px - var(--musify-spacing-extra-small));

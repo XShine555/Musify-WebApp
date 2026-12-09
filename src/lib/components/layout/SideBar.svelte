@@ -85,7 +85,7 @@
 		box-sizing: border-box;
 		height: 100%;
 		min-height: 0;
-		padding: var(--musify-spacing-large);
+		padding: var(--musify-spacing-compact);
 		overflow: auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);

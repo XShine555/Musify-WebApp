@@ -170,7 +170,8 @@
 
 	@container application (max-width: 1024px) {
 		.library {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 		.create-action {
 			display: none;

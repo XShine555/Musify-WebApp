@@ -8,7 +8,7 @@
 		min-width: 0;
 		min-height: 0;
 		margin: 0;
-		padding: var(--musify-spacing-large);
+		padding: var(--musify-spacing-compact);
 		gap: var(--musify-spacing-medium);
 		overflow: auto;
 		overscroll-behavior: contain;

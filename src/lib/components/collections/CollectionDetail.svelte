@@ -214,7 +214,8 @@
 	@container application (max-width: 1024px) {
 		.collection-detail {
 			--musify-collection-search-height: var(--musify-collection-search-height-mobile);
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 		.collection-controls {
 			flex: 0 0 var(--musify-collection-controls-height-mobile);

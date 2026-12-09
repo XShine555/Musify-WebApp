@@ -375,7 +375,7 @@
 		:global([data-app-shell] .content-panel > [data-page-content].create-page) {
 			gap: var(--musify-spacing-medium);
 			margin: 0;
-			padding: var(--musify-spacing-large);
+			padding: var(--musify-spacing-compact);
 			overflow: hidden;
 		}
 
@@ -665,11 +665,11 @@
 				var(--musify-album-create-mobile-nav-side-column-width);
 			align-items: center;
 			flex: 0 0 var(--musify-album-create-mobile-nav-height);
-			padding: 0 var(--musify-spacing-large);
+			padding: 0 var(--musify-spacing-extra-small);
 		}
 		.no-songs .mobile-nav {
 			flex-basis: var(--musify-album-create-mobile-nav-height);
-			padding: 0 var(--musify-spacing-large);
+			padding: 0 var(--musify-spacing-extra-small);
 		}
 		.mobile-nav h2 {
 			margin: 0;
@@ -738,7 +738,7 @@
 			display: flex;
 			flex: 1;
 			min-height: 0;
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large)
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
 				var(--musify-spacing-extra-large);
 		}
 		.mobile-form {
@@ -746,7 +746,7 @@
 			flex: 1;
 			flex-direction: column;
 			min-height: 0;
-			padding: 0 var(--musify-spacing-large) var(--musify-spacing-extra-large);
+			padding: 0 var(--musify-spacing-extra-small) var(--musify-spacing-extra-large);
 		}
 		.mobile-details {
 			display: flex;
@@ -865,7 +865,8 @@
 			opacity: 0.6;
 		}
 		.create-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 	}
 
@@ -874,7 +875,7 @@
 		.create-page {
 			--musify-album-create-tablet-gap: 20px;
 			--musify-album-create-tablet-cover-size: 178px;
-			padding: 0 var(--musify-spacing-extra-large) var(--musify-spacing-large);
+			padding: 0 var(--musify-spacing-extra-small) var(--musify-spacing-large);
 		}
 		.creation {
 			display: flex;

@@ -106,7 +106,7 @@
 	}
 	.mobile-create {
 		position: fixed;
-		right: var(--musify-spacing-large);
+		right: var(--musify-spacing-extra-small);
 		bottom: var(--musify-albums-page-create-button-bottom-offset);
 		z-index: 20;
 		place-items: center;
@@ -145,14 +145,15 @@
 
 	@container application (max-width: 1024px) {
 		.albums-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-large)
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
 				var(--musify-spacing-large);
 		}
 	}
 
 	@container application (max-width: 600px) {
 		.albums-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-large) var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+				var(--musify-spacing-large);
 		}
 		.desktop-gallery {
 			display: none;
@@ -160,7 +161,7 @@
 		.mobile-empty {
 			--musify-empty-state-height: 100%;
 			--musify-empty-state-min-height: 0;
-			--musify-empty-state-padding: var(--musify-spacing-large);
+			--musify-empty-state-padding: var(--musify-spacing-compact);
 			--musify-empty-state-gap: var(--musify-spacing-medium);
 			--musify-button-width: 100%;
 			display: block;

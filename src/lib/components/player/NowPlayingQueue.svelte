@@ -145,13 +145,13 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		gap: var(--musify-spacing-medium);
+		gap: var(--musify-spacing-compact);
 		position: relative;
 		z-index: 1;
 		width: var(--musify-shell-queue-width);
 		height: 100%;
 		max-height: 100%;
-		padding: var(--musify-spacing-large) var(--musify-spacing-medium);
+		padding: var(--musify-spacing-compact);
 		border-radius: var(--musify-shell-queue-border-radius);
 		background: transparent;
 		overflow-y: auto;

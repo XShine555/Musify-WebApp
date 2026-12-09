@@ -88,7 +88,7 @@
 		box-sizing: border-box;
 		width: var(--musify-playlist-deletion-modal-width);
 		max-width: calc(100vw - var(--musify-spacing-extra-extra-large));
-		padding: var(--musify-spacing-large) var(--musify-spacing-extra-large);
+		padding: var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);

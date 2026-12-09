@@ -48,7 +48,7 @@
 		grid-auto-flow: column;
 		grid-auto-columns: minmax(0, 1fr);
 		height: var(--musify-shell-bottom-bar-height-tablet);
-		padding: var(--musify-spacing-small) 0 var(--musify-spacing-medium);
+		padding: var(--musify-spacing-small) var(--musify-spacing-compact) var(--musify-spacing-medium);
 		background: var(--musify-color-bg-surface);
 	}
 
