@@ -287,13 +287,13 @@
 	class="dropdown"
 	data-variant={variant}
 	class:is-open={isOpen}
-	class:icon-trigger={trigger}
+	class:inline-trigger={trigger}
 	bind:this={rootElement}
 >
 	<button
 		class="trigger"
 		class:is-open={isOpen}
-		class:icon-trigger={trigger}
+		class:inline-trigger={trigger}
 		type="button"
 		aria-label={trigger ? label : `${label}: ${displayValue}`}
 		aria-haspopup="listbox"
@@ -366,7 +366,7 @@
 
 <style>
 	.dropdown {
-		--musify-dropdown-icon-trigger-size: 20px;
+		--musify-dropdown-inline-trigger-height: 20px;
 		--musify-dropdown-options-max-height-default: 240px;
 		--musify-dropdown-options-max-height-music: 400px;
 		--musify-dropdown-search-icon-size: 16px;
@@ -536,20 +536,20 @@
 	.dropdown[data-variant='music'] .options {
 		max-height: min(var(--musify-dropdown-options-max-height-music), 60vh);
 	}
-	.dropdown.icon-trigger {
-		width: var(--musify-dropdown-icon-trigger-size);
-		flex: 0 0 var(--musify-dropdown-icon-trigger-size);
+	.dropdown.inline-trigger {
+		width: auto;
+		flex: 0 0 auto;
 	}
-	.trigger.icon-trigger {
+	.trigger.inline-trigger {
 		justify-content: center;
-		width: var(--musify-dropdown-icon-trigger-size);
-		min-width: var(--musify-dropdown-icon-trigger-size);
-		height: var(--musify-dropdown-icon-trigger-size);
+		width: auto;
+		height: var(--musify-dropdown-inline-trigger-height);
 		padding: 0;
 		background: transparent;
 		color: var(--musify-color-text-secondary);
+		white-space: nowrap;
 	}
-	.trigger.icon-trigger:focus-visible {
+	.trigger.inline-trigger:focus-visible {
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-focus-ring-offset);
 	}

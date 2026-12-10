@@ -259,8 +259,8 @@
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
+		font-size: var(--musify-font-size-label);
+		line-height: var(--musify-line-height-heading-small);
 		outline: none;
 	}
 

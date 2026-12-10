@@ -1,7 +1,4 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import addIcon from '@iconify-icons/material-symbols/add-rounded';
-
 	import { searchAdminUserOptions } from '#lib/admin/users.ts';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import { loadTrackCoauthorIds } from '#lib/tracks/coauthors';
@@ -144,7 +141,7 @@
 </script>
 
 <Dropdown
-	label="Add contributor"
+	label="Add coauthors"
 	variant="music"
 	options={dropdownOptions}
 	disabled={isDisabled}
@@ -153,13 +150,6 @@
 	onSelect={selectUser}
 >
 	{#snippet trigger()}
-		<Icon class="add-contributor-icon" icon={addIcon} aria-hidden="true" />
+		Add coauthors
 	{/snippet}
 </Dropdown>
-
-<style>
-	:global(.dropdown .icon-trigger > svg.add-contributor-icon) {
-		width: 16px;
-		height: 16px;
-	}
-</style>

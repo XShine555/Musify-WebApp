@@ -1,7 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Icon from '@iconify/svelte';
-	import addIcon from '@iconify-icons/material-symbols/add-rounded';
 
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 
@@ -47,9 +45,7 @@
 		{#if control}
 			{@render control()}
 		{:else}
-			<button type="button" aria-label={addLabel} title={addUnavailableReason} disabled>
-				<Icon icon={addIcon} aria-hidden="true" />
-			</button>
+			<button type="button" title={addUnavailableReason} disabled>{addLabel}</button>
 		{/if}
 	</div>
 </div>
@@ -85,19 +81,16 @@
 	}
 
 	button {
-		display: inline-grid;
-		place-items: center;
-		width: 24px;
 		height: 24px;
 		padding: 0;
 		border: 0;
 		background: transparent;
-		color: var(--musify-color-icon-secondary);
+		color: var(--musify-color-text-secondary);
+		font: inherit;
+		font-size: var(--musify-font-size-label);
+		line-height: var(--musify-line-height-heading-small);
+		white-space: nowrap;
 		cursor: not-allowed;
-	}
-
-	button :global(svg) {
-		width: 16px;
-		height: 16px;
+		opacity: 0.4;
 	}
 </style>

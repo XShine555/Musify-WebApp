@@ -1,7 +1,4 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import addIcon from '@iconify-icons/material-symbols/add-rounded';
-
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
@@ -52,7 +49,7 @@
 			/>
 		{/each}
 		<Dropdown
-			label="Add genre"
+			label="Add genres"
 			variant="music"
 			options={dropdownOptions}
 			disabled={isDisabled || !canAddAny}
@@ -61,7 +58,7 @@
 			onSelect={addGenre}
 		>
 			{#snippet trigger()}
-				<Icon class="add-genre-icon" icon={addIcon} aria-hidden="true" />
+				Add genres
 			{/snippet}
 		</Dropdown>
 	</div>
@@ -85,7 +82,7 @@
 	.tags {
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		--musify-genre-pill-neutral-hover-background: var(--musify-color-bg-on-raised);
-		--musify-dropdown-icon-trigger-size: 24px;
+		--musify-dropdown-inline-trigger-height: 24px;
 		/* One row of 30px pills fits the 44px field height, so adding a tag never resizes the field. */
 		--musify-tag-field-padding-block: 7px;
 		box-sizing: border-box;
@@ -97,10 +94,5 @@
 		padding: var(--musify-tag-field-padding-block) var(--musify-spacing-medium);
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-raised);
-	}
-
-	.tags :global(svg.add-genre-icon) {
-		width: 16px;
-		height: 16px;
 	}
 </style>

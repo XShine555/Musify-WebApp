@@ -297,7 +297,7 @@
 			<AdminTagField
 				label="Co-authors"
 				tags={coAuthorTags}
-				addLabel="Add co-author"
+				addLabel="Add coauthors"
 				addUnavailableReason="Adding co-authors is not available to administrators."
 				isDisabled={saveAction.isBusy}
 			/>
