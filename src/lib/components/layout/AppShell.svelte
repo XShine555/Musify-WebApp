@@ -3,6 +3,7 @@
 
 	import Brand from '#lib/components/layout/Brand.svelte';
 	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
+	import latinFontHref from '#lib/assets/fonts/dm-sans-variable-latin.woff2';
 
 	import '#lib/theme/tokens.css';
 	import '#lib/theme/component-tokens.css';
@@ -43,6 +44,11 @@
 		isLoading = false
 	}: Props = $props();
 </script>
+
+<svelte:head>
+	<!-- Fetched with the page instead of after the CSS, so text does not switch fonts on load. -->
+	<link rel="preload" href={latinFontHref} as="font" type="font/woff2" crossorigin="anonymous" />
+</svelte:head>
 
 <div
 	class="shell"
