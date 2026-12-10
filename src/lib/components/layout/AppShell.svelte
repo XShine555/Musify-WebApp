@@ -99,7 +99,7 @@
 		--musify-shell-content-start: var(--musify-shell-top-bar-height);
 		--musify-shell-gap: var(--musify-spacing-extra-small);
 		--musify-shell-bottom-bar-height: 0px;
-		--musify-shell-queue-transition-duration: 480ms;
+		--musify-shell-queue-transition-duration: var(--musify-motion-duration-slow);
 		position: fixed;
 		inset: 0;
 		display: flex;
@@ -220,6 +220,9 @@
 		background: transparent;
 		pointer-events: none;
 	}
+	/* Animating the column width would lay out the whole page on every frame. The column changes
+	   width in one step instead (when opening, and after the panel has left when closing) and only
+	   the panel slides, on the compositor. */
 	.queue {
 		flex: 0 0 0px;
 		min-width: 0;
@@ -228,20 +231,32 @@
 		overflow: hidden;
 		visibility: hidden;
 		transition:
-			flex-basis var(--musify-shell-queue-transition-duration) cubic-bezier(0.42, 0, 0.58, 1),
+			flex-basis 0s linear var(--musify-shell-queue-transition-duration),
 			visibility 0s linear var(--musify-shell-queue-transition-duration);
 	}
 	.queue.is-open {
 		flex-basis: calc(var(--musify-shell-queue-width) + var(--musify-shell-gap));
 		visibility: visible;
 		transition:
-			flex-basis var(--musify-shell-queue-transition-duration) cubic-bezier(0.42, 0, 0.58, 1),
+			flex-basis 0s,
 			visibility 0s;
 	}
 	.queue-content {
 		position: relative;
 		width: calc(var(--musify-shell-queue-width) + var(--musify-shell-gap));
 		height: 100%;
+		opacity: 0;
+		transform: translate3d(100%, 0, 0);
+		transition:
+			transform var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-in),
+			opacity var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-in);
+	}
+	.queue.is-open .queue-content {
+		opacity: 1;
+		transform: none;
+		transition:
+			transform var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-out),
+			opacity var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-out);
 	}
 	.queue-content::before {
 		position: absolute;
@@ -290,6 +305,9 @@
 		.shell.queue-fullscreen-open .queue-content {
 			width: 100%;
 			height: 100%;
+			opacity: 1;
+			transform: none;
+			transition: none;
 		}
 
 		.shell.queue-fullscreen-open .queue-content::before {
@@ -439,7 +457,9 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.queue,
-		.queue.is-open {
+		.queue.is-open,
+		.queue-content,
+		.queue.is-open .queue-content {
 			transition: none;
 		}
 	}
