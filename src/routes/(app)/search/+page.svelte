@@ -204,7 +204,9 @@
 			}
 
 			if (!request.signal.aborted && pendingRequest === request) {
-				tracks = [...tracks, ...result.tracks];
+				// Offset pages can repeat a song when the catalog changes between requests.
+				const loadedTrackIds = new Set(tracks.map((track) => track.id));
+				tracks = [...tracks, ...result.tracks.filter((track) => !loadedTrackIds.has(track.id))];
 				nextPage = result.pageNumber + 1;
 				hasNextPage = result.hasNextPage;
 			}

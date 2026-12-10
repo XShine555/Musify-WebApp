@@ -13,7 +13,7 @@
 </script>
 
 <div class="songs">
-	{#each tracks as track, index (`${track.id}-${index}`)}
+	{#each tracks as track, index (track.id)}
 		<button
 			type="button"
 			data-compact-hidden={compactVisibleCount !== undefined && index >= compactVisibleCount
