@@ -82,6 +82,11 @@
 		color: var(--musify-color-status-error);
 	}
 
+	button[data-variant='primary'][data-tone='danger'] {
+		background: var(--musify-color-status-error);
+		color: var(--musify-color-text-on-accent);
+	}
+
 	button[data-size='compact'] {
 		min-height: var(--musify-button-min-height, var(--musify-button-height-compact));
 		padding-block: var(--musify-button-padding-block, var(--musify-spacing-extra-small));

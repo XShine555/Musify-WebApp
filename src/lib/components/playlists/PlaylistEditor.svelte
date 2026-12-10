@@ -223,10 +223,8 @@
 	}
 	dialog {
 		--musify-playlist-editor-dialog-width: 840px;
-		--musify-playlist-editor-dialog-height: 520px;
 		--musify-playlist-editor-cover-size: 240px;
 		--musify-playlist-editor-cover-radius: 14px;
-		--musify-playlist-editor-section-offset: 28px;
 		--musify-playlist-editor-input-radius: 10px;
 		--musify-playlist-editor-input-height: 44px;
 		--musify-playlist-editor-description-height: 124px;
@@ -240,13 +238,9 @@
 			var(--musify-playlist-editor-dialog-width),
 			calc(100vw - var(--musify-spacing-extra-extra-large))
 		);
-		height: min(
-			var(--musify-playlist-editor-dialog-height),
-			calc(100dvh - var(--musify-spacing-extra-extra-large))
-		);
 		max-width: calc(100vw - var(--musify-spacing-extra-extra-large));
 		max-height: calc(100dvh - var(--musify-spacing-extra-extra-large));
-		padding: var(--musify-spacing-small);
+		padding: var(--musify-spacing-large) var(--musify-spacing-small);
 		border: 0;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
@@ -290,7 +284,7 @@
 		display: grid;
 		grid-template-columns: var(--musify-playlist-editor-cover-size) minmax(0, 1fr);
 		gap: var(--musify-spacing-large);
-		margin-top: var(--musify-playlist-editor-section-offset);
+		margin-top: var(--musify-spacing-medium);
 	}
 	.cover-picker {
 		display: flex;
@@ -361,7 +355,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
-		margin-top: var(--musify-playlist-editor-section-offset);
+		margin-top: var(--musify-spacing-medium);
 	}
 	.visibility-label {
 		color: var(--musify-color-text-primary);
@@ -399,9 +393,8 @@
 	footer {
 		display: flex;
 		justify-content: flex-end;
-		gap: var(--musify-spacing-medium);
-		margin-top: 37px;
-		padding-right: var(--musify-spacing-minimal);
+		gap: var(--musify-spacing-small);
+		margin-top: var(--musify-spacing-medium);
 	}
 	.save-message {
 		flex: 1;
@@ -417,7 +410,6 @@
 	@media (max-width: 1024px), (max-height: 568px) {
 		dialog {
 			--musify-playlist-editor-mobile-dialog-width: 480px;
-			--musify-playlist-editor-mobile-dialog-height: 720px;
 			--musify-playlist-editor-cover-size: 120px;
 			--musify-playlist-editor-cover-radius: var(--musify-radius-medium);
 			--musify-playlist-editor-input-height: 48px;
@@ -430,13 +422,9 @@
 				var(--musify-playlist-editor-mobile-dialog-width),
 				calc(100vw - var(--musify-spacing-extra-large))
 			);
-			height: min(
-				var(--musify-playlist-editor-mobile-dialog-height),
-				calc(100dvh - var(--musify-spacing-extra-large))
-			);
 			max-width: calc(100vw - var(--musify-spacing-extra-large));
 			max-height: calc(100dvh - var(--musify-spacing-extra-large));
-			padding: var(--musify-spacing-small);
+			padding: var(--musify-spacing-large) var(--musify-spacing-small);
 		}
 		form {
 			display: flex;
@@ -447,9 +435,6 @@
 		header {
 			flex: 0 0 auto;
 		}
-		header p {
-			margin-top: var(--musify-spacing-small);
-		}
 		.content {
 			display: flex;
 			flex: 0 1 auto;
@@ -457,7 +442,7 @@
 			min-height: 0;
 			overflow-y: auto;
 			gap: var(--musify-spacing-medium);
-			margin-top: var(--musify-spacing-small);
+			margin-top: var(--musify-spacing-medium);
 		}
 		.cover-picker {
 			align-self: center;
@@ -498,8 +483,8 @@
 				var(--musify-line-height-large);
 			align-items: center;
 			column-gap: var(--musify-spacing-small);
-			row-gap: var(--musify-spacing-large);
-			margin-top: var(--musify-spacing-large);
+			row-gap: var(--musify-spacing-extra-small);
+			margin-top: var(--musify-spacing-medium);
 		}
 		.visibility > div {
 			display: contents;
@@ -518,19 +503,11 @@
 			grid-row: 1;
 		}
 		footer {
-			--musify-playlist-editor-footer-button-height: 48px;
-			--musify-button-min-height: var(--musify-playlist-editor-footer-button-height);
-			--musify-button-height: var(--musify-playlist-editor-footer-button-height);
 			--musify-button-min-width: 0px;
-			--musify-button-padding-inline: var(--musify-spacing-small);
 			--musify-playlist-editor-cancel-flex: 1 1 0;
-			--musify-playlist-editor-submit-flex: 1;
+			--musify-playlist-editor-submit-flex: 1 1 0;
 
-			gap: var(--musify-spacing-extra-small);
 			flex: 0 0 auto;
-			margin-top: auto;
-			padding-top: var(--musify-spacing-small);
-			padding-right: 0;
 		}
 	}
 </style>

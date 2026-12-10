@@ -3,6 +3,7 @@
 	import Icon from '@iconify/svelte';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 
+	import AlertModal from '#lib/components/ui/AlertModal.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import UploadEditDialog from '#lib/components/upload/UploadEditDialog.svelte';
@@ -40,8 +41,6 @@
 
 	let editedDraftId = $state<string | null>(null);
 	let deleteConfirmationDraft = $state<UploadDraft | null>(null);
-	let deleteConfirmationDialog = $state<HTMLDialogElement>();
-	let keepFileButton = $state<HTMLButtonElement>();
 	let mobileFileList = $state<HTMLDivElement>();
 
 	const editedDraft = $derived(drafts.find((draft) => draft.id === editedDraftId) ?? null);
@@ -56,38 +55,6 @@
 	const reviewSummary = $derived(
 		`${drafts.length} ${drafts.length === 1 ? 'file' : 'files'} · ${readyCount} ready · ${toFixCount} to fix · ${processingCount} processing`
 	);
-
-	$effect(() => {
-		if (!deleteConfirmationDraft) {
-			return;
-		}
-
-		let isActive = true;
-		let returnFocusTarget: HTMLElement | null = null;
-		void tick().then(() => {
-			if (!isActive || !deleteConfirmationDialog?.isConnected) {
-				return;
-			}
-
-			const activeElement = document.activeElement;
-			returnFocusTarget = activeElement instanceof HTMLElement ? activeElement : null;
-			deleteConfirmationDialog.showModal();
-			keepFileButton?.focus();
-		});
-
-		return () => {
-			isActive = false;
-			if (deleteConfirmationDialog?.open) {
-				deleteConfirmationDialog.close();
-			}
-
-			void tick().then(() => {
-				if (returnFocusTarget?.isConnected) {
-					returnFocusTarget.focus();
-				}
-			});
-		};
-	});
 
 	function fileStatus(draft: UploadDraft) {
 		if (draft.stage === 'uploaded') {
@@ -255,34 +222,16 @@
 {/if}
 
 {#if deleteConfirmationDraft}
-	<dialog
-		bind:this={deleteConfirmationDialog}
-		class="delete-overlay"
-		aria-labelledby="remove-title"
-		oncancel={(event) => {
-			event.preventDefault();
-			if (!busy) {
-				deleteConfirmationDraft = null;
-			}
-		}}
-	>
-		<section class="delete-confirmation">
-			<h2 id="remove-title">Remove this file?</h2>
-			<p>
-				{deleteConfirmationDraft.title || deleteConfirmationDraft.audio.name}
-			</p>
-			<p>Remove it from this upload.</p>
-			<button class="confirm-remove" type="button" disabled={busy} onclick={confirmFileRemoval}
-				>Remove file</button
-			>
-			<button
-				bind:this={keepFileButton}
-				class="keep-file"
-				type="button"
-				onclick={() => (deleteConfirmationDraft = null)}>Keep file</button
-			>
-		</section>
-	</dialog>
+	<AlertModal
+		title="Remove this file?"
+		description={`Remove ${deleteConfirmationDraft.title || deleteConfirmationDraft.audio.name} from this upload.`}
+		dismissLabel="Keep file"
+		confirmLabel="Remove file"
+		confirmTone="danger"
+		isBusy={busy}
+		onDismiss={() => (deleteConfirmationDraft = null)}
+		onConfirm={confirmFileRemoval}
+	/>
 {/if}
 
 <style>
@@ -295,7 +244,6 @@
 		--musify-upload-review-mobile-header-height: 60px;
 		--musify-upload-review-mobile-back-size: 48px;
 		--musify-upload-review-mobile-action-height: 48px;
-		--musify-upload-review-delete-sheet-min-height: 276px;
 		--musify-upload-review-icon-size: 24px;
 		--musify-upload-review-remove-icon-size: 16px;
 
@@ -358,82 +306,6 @@
 	}
 	.mobile-review {
 		display: none;
-	}
-	.delete-overlay {
-		box-sizing: border-box;
-		position: fixed;
-		inset: 0;
-		z-index: 120;
-		display: flex;
-		width: auto;
-		max-width: none;
-		height: auto;
-		max-height: none;
-		--musify-upload-review-mobile-action-height: 48px;
-		--musify-upload-review-delete-sheet-min-height: 276px;
-		align-items: center;
-		justify-content: center;
-		margin: 0;
-		padding: var(--musify-spacing-medium);
-		border: 0;
-		background: transparent;
-		color: var(--musify-color-text-primary);
-	}
-	.delete-overlay:not([open]) {
-		display: none;
-	}
-	.delete-overlay::backdrop {
-		background: var(--musify-modal-backdrop);
-		backdrop-filter: var(--musify-modal-backdrop-filter);
-		animation: var(--musify-motion-fade-in);
-	}
-	.delete-confirmation {
-		animation: var(--musify-motion-modal-in);
-		box-sizing: border-box;
-		display: flex;
-		width: 100%;
-		max-width: var(--musify-upload-review-delete-card-max-width, 400px);
-		min-height: var(--musify-upload-review-delete-sheet-min-height);
-		flex-direction: column;
-		align-items: center;
-		gap: var(--musify-spacing-medium);
-		padding: var(--musify-spacing-small);
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
-		text-align: center;
-	}
-	.delete-confirmation h2,
-	.delete-confirmation p {
-		margin: 0;
-	}
-	.delete-confirmation h2 {
-		font-size: var(--musify-font-size-heading-medium);
-		font-weight: var(--musify-font-weight-semi-bold);
-		line-height: var(--musify-line-height-size28);
-	}
-	.delete-confirmation p {
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
-	}
-	.confirm-remove,
-	.keep-file {
-		width: 100%;
-		min-height: var(--musify-upload-review-mobile-action-height);
-		border: 0;
-		border-radius: var(--musify-radius-fully-rounded);
-		font: inherit;
-		font-size: var(--musify-font-size-label);
-		font-weight: var(--musify-font-weight-medium);
-		cursor: pointer;
-	}
-	.confirm-remove {
-		background: var(--musify-color-status-error);
-		color: var(--musify-neutral-950);
-	}
-	.keep-file {
-		background: var(--musify-color-bg-raised);
-		color: var(--musify-color-text-primary);
 	}
 	button:focus-visible {
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
@@ -594,14 +466,6 @@
 			flex: 0 0 var(--musify-upload-review-mobile-action-height);
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			gap: var(--musify-spacing-small);
-		}
-		.delete-overlay {
-			z-index: 120;
-			align-items: flex-end;
-			padding: 0 var(--musify-spacing-extra-small) var(--musify-spacing-extra-large);
-		}
-		.delete-confirmation {
-			max-width: none;
 		}
 	}
 </style>

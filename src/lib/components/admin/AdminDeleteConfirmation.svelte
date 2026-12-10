@@ -20,6 +20,7 @@
 	description={`This ${kind} will be deleted for everyone. This action cannot be undone.`}
 	dismissLabel="Cancel"
 	confirmLabel={isDeleting ? 'Deleting…' : 'Delete'}
+	confirmTone="danger"
 	isBusy={isDeleting}
 	isConfirmDisabled={!reason.trim()}
 	onDismiss={onClose}

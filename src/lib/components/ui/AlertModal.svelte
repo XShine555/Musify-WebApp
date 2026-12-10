@@ -3,11 +3,16 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 
+	const FOCUSABLE_SELECTOR =
+		'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
+
 	type Props = {
 		title: string;
 		description: string;
 		dismissLabel: string;
 		confirmLabel: string;
+		/** `danger` marks a destructive confirmation, such as a deletion. */
+		confirmTone?: 'default' | 'danger';
 		isBusy?: boolean;
 		isConfirmDisabled?: boolean;
 		onDismiss: () => void;
@@ -20,6 +25,7 @@
 		description,
 		dismissLabel,
 		confirmLabel,
+		confirmTone = 'default',
 		isBusy = false,
 		isConfirmDisabled = false,
 		onDismiss,
@@ -41,6 +47,31 @@
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			requestDismiss();
+
+			return;
+		}
+
+		if (event.key !== 'Tab' || !modalElement) {
+			return;
+		}
+
+		// Keep focus inside this modal, also when it opens above another dialog.
+		const focusable = [...modalElement.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+		const first = focusable[0];
+		const last = focusable[focusable.length - 1];
+		if (!first || !last) {
+			event.preventDefault();
+
+			return;
+		}
+
+		const isInside = modalElement.contains(document.activeElement);
+		if (event.shiftKey && (!isInside || document.activeElement === first)) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && (!isInside || document.activeElement === last)) {
+			event.preventDefault();
+			first.focus();
 		}
 	}
 
@@ -97,6 +128,7 @@
 			<Button
 				label={confirmLabel}
 				size="medium"
+				tone={confirmTone}
 				disabled={isBusy || isConfirmDisabled}
 				onclick={onConfirm}
 			/>
@@ -125,11 +157,11 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: var(--musify-spacing-small);
+		gap: var(--musify-spacing-medium);
 		width: var(--musify-alert-modal-width);
 		max-width: 100%;
 		max-height: 100%;
-		padding: var(--musify-spacing-small);
+		padding: var(--musify-spacing-large) var(--musify-spacing-small);
 		overflow-y: auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
@@ -149,11 +181,16 @@
 		color: var(--musify-color-status-error);
 	}
 
-	.icon,
-	h2 {
+	.icon {
 		font-size: var(--musify-font-size-heading-small);
 		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-metric);
+	}
+
+	h2 {
+		font-size: var(--musify-font-size-heading-medium);
+		font-weight: var(--musify-font-weight-semi-bold);
+		line-height: var(--musify-line-height-size28);
 	}
 
 	h2,
