@@ -69,7 +69,8 @@
 
 		return items;
 	});
-	// The whole collection is already loaded; rows are drawn in batches as the reader scrolls.
+	// The whole collection is already loaded; rows are drawn in batches as the reader scrolls, in
+	// both the mobile list and the desktop table, so a long collection never mounts every row at once.
 	const visibleTracks = $derived(orderedTracks.slice(0, visibleCount));
 </script>
 
@@ -86,10 +87,11 @@
 				icon={searchIcon}
 				variant="table"
 				bind:value={query}
+				oninput={() => (visibleCount = VISIBLE_BATCH_SIZE)}
 			/>
 		{/if}
 		<div class="mobile-items">
-			{#each orderedTracks as { track, index }, rowIndex (track.id)}
+			{#each visibleTracks as { track, index }, rowIndex (track.id)}
 				<button
 					class:active={track.id === activeTrackId}
 					type="button"
@@ -230,14 +232,15 @@
 				</tbody>
 			</table>
 		</div>
-		<InfiniteScrollTrigger
-			hasMore={visibleCount < orderedTracks.length}
-			isLoading={false}
-			hasError={false}
-			onLoadMore={() => (visibleCount += VISIBLE_BATCH_SIZE)}
-			onRetry={() => (visibleCount += VISIBLE_BATCH_SIZE)}
-		/>
 	</div>
+	<!-- Both layouts draw the same batch, so one trigger outside them works at every width. -->
+	<InfiniteScrollTrigger
+		hasMore={visibleCount < orderedTracks.length}
+		isLoading={false}
+		hasError={false}
+		onLoadMore={() => (visibleCount += VISIBLE_BATCH_SIZE)}
+		onRetry={() => (visibleCount += VISIBLE_BATCH_SIZE)}
+	/>
 </div>
 
 <style>
@@ -262,8 +265,11 @@
 			flex-direction: column;
 			gap: var(--musify-data-table-row-gap);
 		}
+		/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
 		.mobile-items button {
 			box-sizing: border-box;
+			content-visibility: auto;
+			contain-intrinsic-size: auto var(--musify-data-table-compact-row-min-height);
 			display: flex;
 			align-items: center;
 			gap: var(--musify-spacing-small);

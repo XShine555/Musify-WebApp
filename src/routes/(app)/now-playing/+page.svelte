@@ -13,12 +13,18 @@
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
+	// Playing a long playlist queues every song: rows are drawn in batches as the page scrolls.
+	const VISIBLE_QUEUE_BATCH_SIZE = 30;
+
 	let { data }: PageProps = $props();
+	let visibleQueueCount = $state(VISIBLE_QUEUE_BATCH_SIZE);
+
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const snapshot = $derived(playback.snapshot);
 	const initialPlayback = $derived(data.illustrativePlayback);
@@ -29,6 +35,7 @@
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
+	const visibleUpcomingTracks = $derived(upcomingTracks.slice(0, visibleQueueCount));
 	const durationSeconds = $derived(snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0);
 	const isLiked = $derived(
 		Boolean(currentTrack && playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))
@@ -176,7 +183,7 @@
 				<p class="queue-empty">Your queue is empty</p>
 			{:else}
 				<div class="queue-list">
-					{#each upcomingTracks as track, index (snapshot?.entryIds[snapshot.currentIndex + 1 + index] ?? index)}
+					{#each visibleUpcomingTracks as track, index (snapshot?.entryIds[snapshot.currentIndex + 1 + index] ?? index)}
 						<div
 							class="queue-item"
 							data-context-menu-kind="track"
@@ -195,6 +202,13 @@
 						</div>
 					{/each}
 				</div>
+				<InfiniteScrollTrigger
+					hasMore={visibleQueueCount < upcomingTracks.length}
+					isLoading={false}
+					hasError={false}
+					onLoadMore={() => (visibleQueueCount += VISIBLE_QUEUE_BATCH_SIZE)}
+					onRetry={() => (visibleQueueCount += VISIBLE_QUEUE_BATCH_SIZE)}
+				/>
 			{/if}
 		</section>
 	{/if}
@@ -459,10 +473,13 @@
 			flex-direction: column;
 		}
 
+		/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
 		.queue-item {
 			box-sizing: border-box;
 			display: flex;
 			flex: 0 0 var(--musify-now-playing-queue-item-height);
+			content-visibility: auto;
+			contain-intrinsic-size: auto var(--musify-now-playing-queue-item-height);
 			align-items: center;
 			gap: var(--musify-spacing-small);
 			min-width: 0;

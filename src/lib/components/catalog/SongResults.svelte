@@ -56,8 +56,12 @@
 		);
 		gap: var(--musify-song-results-gap, var(--musify-song-results-gap-default));
 	}
+	/* Off-screen results skip layout and paint; the size keeps the scroll length stable. */
 	button {
 		box-sizing: border-box;
+		content-visibility: auto;
+		contain-intrinsic-size: auto
+			var(--musify-song-results-row-height, var(--musify-song-results-row-height-default));
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);

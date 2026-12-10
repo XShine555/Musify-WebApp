@@ -6,6 +6,7 @@
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
@@ -34,6 +35,13 @@
 		nowPlayingHref,
 		likePending = false
 	}: Props = $props();
+
+	// Playing a long playlist queues every song: rows are drawn in batches as the panel scrolls.
+	const VISIBLE_BATCH_SIZE = 30;
+
+	let visibleCount = $state(VISIBLE_BATCH_SIZE);
+
+	const visibleTracks = $derived(tracks.slice(0, visibleCount));
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
 </script>
 
@@ -104,7 +112,7 @@
 		<h4>Up next</h4>
 		{@render clearButton()}
 	</div>
-	{#each tracks as track, index (entryIds[index] ?? index)}
+	{#each visibleTracks as track, index (entryIds[index] ?? index)}
 		<div
 			class="queue-item"
 			data-context-menu-kind="track"
@@ -124,6 +132,13 @@
 			</div>
 		</div>
 	{/each}
+	<InfiniteScrollTrigger
+		hasMore={visibleCount < tracks.length}
+		isLoading={false}
+		hasError={false}
+		onLoadMore={() => (visibleCount += VISIBLE_BATCH_SIZE)}
+		onRetry={() => (visibleCount += VISIBLE_BATCH_SIZE)}
+	/>
 </aside>
 
 <style>
@@ -287,9 +302,12 @@
 		line-height: var(--musify-line-height-medium);
 	}
 
+	/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
 	.queue-item {
 		display: flex;
 		align-items: center;
+		content-visibility: auto;
+		contain-intrinsic-size: auto var(--musify-queue-desktop-item-cover-size);
 		gap: var(--musify-spacing-compact);
 	}
 
@@ -488,6 +506,7 @@
 		.queue-item {
 			box-sizing: border-box;
 			flex: 0 0 var(--musify-queue-compact-item-height);
+			contain-intrinsic-size: auto var(--musify-queue-compact-item-height);
 			gap: var(--musify-spacing-small);
 			height: var(--musify-queue-compact-item-height);
 			padding: var(--musify-spacing-small);
