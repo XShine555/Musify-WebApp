@@ -36,10 +36,15 @@
 	/* Colors, fades and presses ease instead of snapping. Lower specificity so any component can override. */
 	:where([data-app-shell])
 		:where(a, button, label, input, textarea, select, tr, td, svg, [role='listitem']) {
-		transition-property:
-			background-color, color, border-color, box-shadow, opacity, filter, transform;
+		transition-property: background-color, color, border-color, opacity, transform;
 		transition-duration: var(--musify-motion-duration-fast);
 		transition-timing-function: var(--musify-motion-ease-standard);
+	}
+
+	/* Only buttons change brightness on hover and press; filter transitions elsewhere would only
+	   cost repaints. */
+	:where([data-app-shell]) :where(button) {
+		transition-property: background-color, color, border-color, opacity, filter, transform;
 	}
 
 	/* Long tables hover many cells while the pointer sweeps across them: rows and cells only ease

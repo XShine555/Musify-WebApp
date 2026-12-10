@@ -21,6 +21,7 @@
 	--musify-white: #ffffff;
 	--musify-black: #000000;
 	--musify-modal-backdrop: rgb(0 0 0 / 64%);
+	--musify-modal-backdrop-filter: blur(3px);
 	--musify-elevation-floating: 0 18px 52px rgb(0 0 0 / 28%);
 
 	/* Musify / Layout */
@@ -224,4 +225,12 @@
 	--musify-color-bg-image-placeholder: #d0d0d0;
 	--musify-color-bg-hover: #e1e1e1;
 	--musify-color-bg-dropdown: #ffffff;
+}
+
+/* Blurring the page behind a modal is costly on phone and tablet GPUs while the modal animates,
+   and the dark backdrop already separates it there. */
+@media (max-width: 1024px), (prefers-reduced-transparency: reduce) {
+	:root {
+		--musify-modal-backdrop-filter: none;
+	}
 }

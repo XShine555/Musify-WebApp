@@ -384,7 +384,7 @@
 	}
 	.delete-overlay::backdrop {
 		background: var(--musify-modal-backdrop);
-		backdrop-filter: blur(3px);
+		backdrop-filter: var(--musify-modal-backdrop-filter);
 		animation: var(--musify-motion-fade-in);
 	}
 	.delete-confirmation {
