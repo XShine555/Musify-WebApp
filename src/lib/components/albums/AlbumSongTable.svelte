@@ -106,11 +106,11 @@
 		opacity: 0;
 	}
 	[role='listitem']:hover .row-action,
-	[role='listitem']:focus-within .row-action {
+	[role='listitem']:is(:focus-visible, :has(:focus-visible)) .row-action {
 		opacity: 1;
 	}
 	[role='listitem']:hover::before,
-	[role='listitem']:focus-within::before {
+	[role='listitem']:is(:focus-visible, :has(:focus-visible))::before {
 		opacity: 1;
 	}
 	.cover {

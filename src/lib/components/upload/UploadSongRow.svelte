@@ -163,7 +163,7 @@
 		opacity: 0;
 	}
 	tr:hover .actions,
-	tr:focus-within .actions {
+	tr:is(:focus-visible, :has(:focus-visible)) .actions {
 		opacity: 1;
 	}
 	@media (hover: none) {

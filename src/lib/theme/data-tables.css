@@ -29,7 +29,7 @@
 	white-space: nowrap;
 }
 
-.musify-data-table tbody tr:is(:hover, :focus-within) > td {
+.musify-data-table tbody tr:is(:hover, :focus-visible, :has(:focus-visible)) > td {
 	background: var(--musify-color-bg-hover);
 }
 

@@ -291,7 +291,7 @@
 
 	/* The button keeps its space so the duration does not shift when it appears. */
 	li:hover button,
-	li:focus-within button {
+	li:is(:focus-visible, :has(:focus-visible)) button {
 		opacity: 1;
 	}
 

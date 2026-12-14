@@ -116,7 +116,7 @@
 	}
 
 	tbody tr:hover :global(.actions),
-	tbody tr:focus-within :global(.actions) {
+	tbody tr:is(:focus-visible, :has(:focus-visible)) :global(.actions) {
 		opacity: 1;
 	}
 

@@ -2,6 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 
 	import Button from '#lib/components/ui/Button.svelte';
+	import { restoreFocus } from '#lib/utils/restore-focus.ts';
 
 	const FOCUSABLE_SELECTOR =
 		'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
@@ -80,9 +81,7 @@
 		modalElement?.querySelector<HTMLElement>('textarea, input, button:not([disabled])')?.focus();
 
 		return () => {
-			if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
-				previouslyFocused.focus();
-			}
+			restoreFocus(previouslyFocused);
 		};
 	});
 </script>

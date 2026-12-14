@@ -2,6 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
+	import { restoreFocus } from '#lib/utils/restore-focus.ts';
 
 	import Button from '#lib/components/ui/Button.svelte';
 
@@ -71,9 +72,7 @@
 		dialogElement?.querySelector<HTMLElement>('input, textarea, select')?.focus();
 
 		return () => {
-			if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
-				previouslyFocused.focus();
-			}
+			restoreFocus(previouslyFocused);
 		};
 	});
 </script>

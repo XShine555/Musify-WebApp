@@ -212,7 +212,7 @@
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-card-background, var(--musify-color-bg-surface));
 	}
-	.top-result:focus-within {
+	.top-result:is(:focus-visible, :has(:focus-visible)) {
 		background: var(--musify-color-bg-raised);
 	}
 	@media (hover: hover) and (pointer: fine) {

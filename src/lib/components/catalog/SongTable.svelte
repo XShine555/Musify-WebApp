@@ -408,7 +408,7 @@
 		opacity: 0;
 	}
 	tbody tr:hover .remove,
-	tbody tr:focus-within .remove {
+	tbody tr:is(:focus-visible, :has(:focus-visible)) .remove {
 		opacity: 1;
 	}
 	@media (hover: none) {

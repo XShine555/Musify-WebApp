@@ -6,6 +6,7 @@
 	import { describePlaylistCover, validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
 	import { PlaylistSaveError } from '#lib/playlists/save.ts';
+	import { restoreFocus } from '#lib/utils/restore-focus.ts';
 
 	type Props = {
 		original?: Playlist;
@@ -40,11 +41,7 @@
 			dialog.close();
 			onBusy(false);
 
-			void tick().then(() => {
-				if (trigger instanceof HTMLElement && trigger.isConnected) {
-					trigger.focus();
-				}
-			});
+			void tick().then(() => restoreFocus(trigger));
 		};
 	});
 
