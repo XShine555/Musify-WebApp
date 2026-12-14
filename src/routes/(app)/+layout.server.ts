@@ -6,6 +6,7 @@ import { isSignedOutDemo } from '#lib/server/demo-session';
 import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
 import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 import type { PlaylistSummary } from '#lib/data/playlists';
+import { createNotificationsLayoutFixture } from '#lib/server/notifications-layout-fixture';
 import { loadPlaylistLibrary } from '#lib/server/playlists';
 
 export const load: LayoutServerLoad = async ({
@@ -42,6 +43,7 @@ export const load: LayoutServerLoad = async ({
 		// The demo preview keeps showing the illustrative administration area.
 		isAdministrator: isIllustrative || locals.isAdministrator,
 		illustrativePlayback: fixture?.initialPlayback ?? null,
-		playlists
+		playlists,
+		illustrativeNotifications: isIllustrative ? createNotificationsLayoutFixture(Date.now()) : []
 	};
 };

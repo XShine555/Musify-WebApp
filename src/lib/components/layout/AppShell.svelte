@@ -26,6 +26,8 @@
 		queue?: Snippet;
 		queueOpen?: boolean;
 		isLoading?: boolean;
+		/** Narrow screens give the page the whole viewport, without bars or player. */
+		compactFullScreen?: boolean;
 	};
 
 	let {
@@ -41,7 +43,8 @@
 		children,
 		queue,
 		queueOpen = true,
-		isLoading = false
+		isLoading = false,
+		compactFullScreen = false
 	}: Props = $props();
 </script>
 
@@ -55,6 +58,7 @@
 	class:has-player={hasPlayer}
 	class:home={isHome}
 	class:now-playing={nowPlaying}
+	class:compact-full-screen={compactFullScreen}
 	class:queue-fullscreen-open={Boolean(queue) && queueOpen}
 	data-theme={theme}
 	data-app-shell
@@ -402,6 +406,19 @@
 		}
 		.shell.now-playing main {
 			overflow: auto;
+		}
+	}
+
+	@container application (max-width: 1024px) {
+		.shell.compact-full-screen .top-bar,
+		.shell.compact-full-screen .player,
+		.shell.compact-full-screen .bottom-bar {
+			display: none;
+		}
+
+		.shell.compact-full-screen .body,
+		.shell.compact-full-screen.has-player .body {
+			grid-template-rows: minmax(0, 1fr);
 		}
 	}
 

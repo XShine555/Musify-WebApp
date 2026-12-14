@@ -22,6 +22,7 @@
 	import NowPlayingQueue from '#lib/components/player/NowPlayingQueue.svelte';
 	import MusicContextMenu from '#lib/components/collections/MusicContextMenu.svelte';
 	import PlaylistDeletionConfirmation from '#lib/components/playlists/PlaylistDeletionConfirmation.svelte';
+	import { NOTIFICATIONS_CONTEXT, NotificationCenter } from '#lib/notifications/center.svelte.ts';
 	import { deletePlaylist, PlaylistDeletionError } from '#lib/playlists/delete.ts';
 	import { PlaylistRemovalError, removePlaylistSong } from '#lib/playlists/membership.ts';
 	import {
@@ -39,6 +40,8 @@
 	import type { MusicContextMenuAction, MusicContextMenuItem } from '#lib/types/music-interaction';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
 	const NAVIGATION_LOADING_DELAY_MS = 300;
+	// The API has no push delivery yet, so the unread badge is polled.
+	const NOTIFICATION_POLL_MS = 30_000;
 
 	let { data, children }: LayoutProps = $props();
 	let isNavigationSlow = $state(false);
@@ -47,6 +50,11 @@
 	const playlistMutations = new PlaylistMutationCoordinator(playlistMutationState);
 	setContext(PLAYBACK_CONTEXT, playback);
 	setContext(PLAYLIST_MUTATION_CONTEXT, playlistMutations);
+	const notifications = new NotificationCenter({
+		request: (input, init) => fetch(input, init),
+		onPlaylistJoined: () => invalidate('app:playlists')
+	});
+	setContext(NOTIFICATIONS_CONTEXT, notifications);
 	const routeHeading = $state<RouteHeading>({ subtitle: null });
 	setContext(ROUTE_HEADING_CONTEXT, routeHeading);
 	const playbackIdentity = $derived(
@@ -88,6 +96,37 @@
 			}
 
 			return cleanup;
+		});
+	});
+
+	$effect(() => {
+		const identity = playbackIdentity;
+
+		return untrack(() => {
+			if (identity === 'illustrative') {
+				if (data.user) {
+					notifications.showPreview(data.illustrativeNotifications);
+				}
+
+				return;
+			}
+
+			const cleanup = notifications.mount(identity !== 'anonymous');
+			const refresh = () => {
+				if (document.visibilityState === 'visible') {
+					void notifications.refreshCount();
+				}
+			};
+
+			const timer = setInterval(refresh, NOTIFICATION_POLL_MS);
+			document.addEventListener('visibilitychange', refresh);
+			refresh();
+
+			return () => {
+				clearInterval(timer);
+				document.removeEventListener('visibilitychange', refresh);
+				cleanup();
+			};
 		});
 	});
 
@@ -633,6 +672,7 @@
 	isHome={page.url.pathname === '/'}
 	nowPlaying={isNowPlaying}
 	isLoading={isNavigationSlow}
+	compactFullScreen={page.url.pathname === '/notifications'}
 >
 	{#snippet sidebar()}
 		<SideBar
@@ -675,7 +715,8 @@
 				void goto(resolveHref(`/search?${new URLSearchParams({ query, theme })}`));
 			}}
 			pendingActions
-			onNotifications={() => {}}
+			{notifications}
+			notificationsHref={themeHref('/notifications', theme)}
 		/>
 	{/snippet}
 

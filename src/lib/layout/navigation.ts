@@ -172,7 +172,7 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	let activeHref = hrefs.home;
 	if (adminSection) {
 		activeHref = hrefs.admin[adminSection];
-	} else if (isProfile || isCreatedSongs || isPlaylist) {
+	} else if (isProfile || isCreatedSongs || isPlaylist || pathname === '/notifications') {
 		activeHref = '';
 	} else if (isAlbums) {
 		activeHref = hrefs.albums;

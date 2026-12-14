@@ -3,12 +3,12 @@
 
 	import Icon from '@iconify/svelte';
 	import monitorIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
-	import notificationsOutlineRoundedIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
-	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import NotificationsMenu from '#lib/components/layout/NotificationsMenu.svelte';
 	import ProfileMenu from '#lib/components/layout/ProfileMenu.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
+	import type { NotificationCenter } from '#lib/notifications/center.svelte.ts';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	const SEARCH_DEBOUNCE_MS = 400;
@@ -22,10 +22,10 @@
 		isAuthenticated: boolean;
 		searchAction: string;
 		searchQuery?: string;
-		onNotifications: () => void;
+		notifications: NotificationCenter;
+		notificationsHref: string;
 		searchLabel?: string;
 		searchPlaceholder?: string;
-		notificationsLabel?: string;
 		pendingActions?: boolean;
 		profilePending?: boolean;
 		showNotifications?: boolean;
@@ -46,10 +46,10 @@
 		isAuthenticated,
 		searchAction,
 		searchQuery = $bindable(''),
-		onNotifications,
+		notifications,
+		notificationsHref,
 		searchLabel = 'Search the catalog',
 		searchPlaceholder = 'What do you want to listen to',
-		notificationsLabel = 'Notifications',
 		pendingActions = false,
 		profilePending = pendingActions,
 		showNotifications = true,
@@ -138,13 +138,7 @@
 
 	{#if showActions}
 		{#if showNotifications}
-			<IconButton
-				label={notificationsLabel}
-				icon={notificationsOutlineRoundedIcon}
-				variant="notification"
-				onclick={onNotifications}
-				disabled={pendingActions}
-			/>
+			<NotificationsMenu center={notifications} href={notificationsHref} />
 		{/if}
 		<ProfileMenu {displayName} {initials} {profileHref} {profilePending} {isAuthenticated} />
 	{/if}
@@ -247,6 +241,10 @@
 		form {
 			flex: 1;
 			min-width: 0;
+		}
+
+		form :global(input) {
+			text-overflow: ellipsis;
 		}
 
 		form.mobile-search-only {
