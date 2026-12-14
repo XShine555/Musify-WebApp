@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import notificationsOutlineRoundedIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
+	import notificationsRoundedIcon from '@iconify-icons/material-symbols/notifications-rounded';
 	import { afterNavigate } from '$app/navigation';
 
 	import NotificationList from '#lib/components/layout/NotificationList.svelte';
@@ -77,7 +77,7 @@
 	<span class="wide">
 		<IconButton
 			{label}
-			icon={notificationsOutlineRoundedIcon}
+			icon={notificationsRoundedIcon}
 			variant="notification"
 			aria-expanded={isOpen}
 			aria-controls={panelId}
@@ -86,7 +86,7 @@
 		{@render badge()}
 	</span>
 	<a class="compact" href={resolveHref(href)} aria-label={label}>
-		<Icon icon={notificationsOutlineRoundedIcon} aria-hidden="true" />
+		<Icon icon={notificationsRoundedIcon} aria-hidden="true" />
 		{@render badge()}
 	</a>
 
