@@ -13,7 +13,6 @@ The backlog of capabilities that are blocked or unverified. Remove an entry when
 | Owner label on a public playlist   | Omitted: the DTO has no owner                                                                                                         | An owner field or lookup; never show the current user as owner                                               |
 | Global playlist search             | The mixed search playlist collection stays empty: no global playlist endpoint                                                         | A global playlist GET or search endpoint                                                                     |
 | Search ranking and metadata        | The first returned song fills the top-result slot without a ranking guarantee; user role, follower counts and album artist stay blank | Supported relevance and metadata fields                                                                      |
-| Explore genres                     | Source-only genres missing from the backend enum stay inactive in preview                                                             | A mapping the backend supports                                                                               |
 | Administration area                | Read-only: lists, overview, activity and storage come from the admin API for administrators; edit and delete do not save yet          | Wiring the edit dialogs to `PUT /admin/*` and deletion to `POST /admin/*/deletion` (with their Figma states) |
 | Admin edits, deletion, storage     | Dialogs take input but Save, delete and the "+" pickers stay inactive; storage figures are fixture numbers                            | The same contracts plus a storage usage endpoint                                                             |
 
@@ -33,6 +32,10 @@ The backlog of capabilities that are blocked or unverified. Remove an entry when
 | Administration More menu (mobile)                             | The admin bottom bar shows More inactive; its old menu frame was removed                                | Design for reaching Albums, Users and Activity log          |
 | Admin deletion confirmation                                   | Delete buttons are inactive                                                                             | Inspect or approve the confirmation design                  |
 | Remaining motion audit                                        | Checked on Music desktop and Home tablet                                                                | Audit the other roots                                       |
+
+## Genre search
+
+Browsing by genre left with the Explore page. To be replaced by the Spotify approach: typing "Pop" (or any genre) in the search field detects the genre and searches by it too. Today `/search` only filters by genre through the `?genre=` parameter.
 
 ## Real-service verification
 

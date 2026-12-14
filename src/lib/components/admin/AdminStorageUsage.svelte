@@ -105,7 +105,6 @@
 
 	.bar {
 		display: flex;
-		gap: 2px;
 		height: 12px;
 		overflow: hidden;
 		border-radius: var(--musify-radius-small);

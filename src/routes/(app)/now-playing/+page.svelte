@@ -12,6 +12,7 @@
 	import skipPreviousIcon from '@iconify-icons/material-symbols/skip-previous-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { coverSrcAtSize } from '#lib/data/artwork';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
@@ -29,9 +30,18 @@
 	const snapshot = $derived(playback.snapshot);
 	const initialPlayback = $derived(data.illustrativePlayback);
 	const currentTrack = $derived(snapshot?.currentTrack ?? initialPlayback?.tracks[0] ?? null);
-	const currentTrackCoverSrc = $derived(
-		currentTrack ? `/api/tracks/${encodeURIComponent(currentTrack.id)}/cover?size=large` : undefined
-	);
+	// Illustrative tracks have no API id, so they keep their own artwork (or the placeholder).
+	const currentTrackCoverSrc = $derived.by(() => {
+		if (!currentTrack) {
+			return undefined;
+		}
+
+		if (data.isIllustrative) {
+			return coverSrcAtSize(currentTrack.coverSrc, 'large');
+		}
+
+		return `/api/tracks/${encodeURIComponent(currentTrack.id)}/cover?size=large`;
+	});
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);

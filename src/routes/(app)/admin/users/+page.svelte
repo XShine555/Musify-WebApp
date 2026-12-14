@@ -5,7 +5,7 @@
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
-	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
@@ -80,7 +80,7 @@
 {/snippet}
 
 <AdminPage>
-	<AdminPageHeading
+	<PageHeader
 		title="Users"
 		description="Review the accounts and roles associated with the catalog."
 		compactDescription="Review accounts and their roles."

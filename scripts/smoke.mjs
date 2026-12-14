@@ -923,7 +923,7 @@ try {
 			});
 			assert.equal(artwork.status, 200);
 			assert.equal(artwork.headers.get('content-type'), 'image/png');
-			assert.equal(artwork.headers.get('cache-control'), 'private, no-store');
+			assert.equal(artwork.headers.get('cache-control'), 'private, max-age=300');
 			assert.ok((await artwork.arrayBuffer()).byteLength > 0);
 			assert.equal(requests.at(-1).authorization, 'Bearer private-smoke-token');
 			const damaged = await appFetch(`${origin}/api/tracks`, {

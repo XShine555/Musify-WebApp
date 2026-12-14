@@ -662,6 +662,7 @@ describe('admin changes', () => {
 		const { source, requests } = createRecordingApi(answerChange(changedTrack));
 
 		const changed = await changeAdminSong(source, TRACK_ID, {
+			ownerUserId: '5',
 			title: ' Night drive ',
 			genres: ['Pop', 'Indie'],
 			removedCoAuthorUserIds: ['77'],
@@ -674,6 +675,7 @@ describe('admin changes', () => {
 		]);
 		expect(requests[0]?.body).toEqual({ reason: 'Requested by the owner' });
 		expect(requests[1]?.body).toEqual({
+			ownerUserId: '5',
 			title: 'Night drive',
 			tags: ['Pop', 'Indie'],
 			reason: 'Requested by the owner'
@@ -688,6 +690,7 @@ describe('admin changes', () => {
 
 		await expect(
 			changeAdminSong(source, TRACK_ID, {
+				ownerUserId: '5',
 				title: 'Night drive',
 				genres: ['Pop'],
 				removedCoAuthorUserIds: ['77'],
@@ -697,11 +700,26 @@ describe('admin changes', () => {
 		expect(requests.map((request) => request.method)).toEqual(['POST']);
 	});
 
+	it('rejects a song change without an author before calling the API', async () => {
+		const { source, requests } = createRecordingApi(answerChange(changedTrack));
+
+		await expect(
+			changeAdminSong(source, TRACK_ID, {
+				title: 'Night drive',
+				genres: ['Pop'],
+				removedCoAuthorUserIds: [],
+				reason: 'Spam'
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests).toHaveLength(0);
+	});
+
 	it('rejects an invalid co-author or genre before calling the API', async () => {
 		const { source, requests } = createRecordingApi(answerChange(changedTrack));
 
 		await expect(
 			changeAdminSong(source, TRACK_ID, {
+				ownerUserId: '5',
 				title: 'Night drive',
 				genres: ['Pop'],
 				removedCoAuthorUserIds: ['not-a-user'],
@@ -710,6 +728,7 @@ describe('admin changes', () => {
 		).rejects.toMatchObject({ status: 400 });
 		await expect(
 			changeAdminSong(source, TRACK_ID, {
+				ownerUserId: '5',
 				title: 'Night drive',
 				genres: ['NotAGenre'],
 				removedCoAuthorUserIds: [],
@@ -783,6 +802,7 @@ describe('admin changes', () => {
 		);
 
 		const changed = await changeAdminAlbum(source, PLAYLIST_ID, {
+			ownerUserId: '42',
 			title: 'Echoes',
 			description: null,
 			releaseYear: 2024,
@@ -790,8 +810,23 @@ describe('admin changes', () => {
 			reason: 'Typo in the title'
 		});
 
-		expect(requests[0]?.body).toMatchObject({ releaseYear: 2024, trackIds: [] });
-		expect(changed.releaseYear).toBe(2024);
+		expect(requests[0]?.body).toMatchObject({ ownerUserId: '42', releaseYear: 2024, trackIds: [] });
+		expect(changed).toMatchObject({ releaseYear: 2024, ownerUserId: '42' });
+	});
+
+	it('rejects an album change without an author before calling the API', async () => {
+		const { source, requests } = createRecordingApi(Response.json(changedPlaylist));
+
+		await expect(
+			changeAdminAlbum(source, PLAYLIST_ID, {
+				title: 'Echoes',
+				description: null,
+				releaseYear: 2024,
+				trackIds: [],
+				reason: 'Typo in the title'
+			})
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests).toHaveLength(0);
 	});
 
 	it('rejects a change without a reason before calling the API', async () => {

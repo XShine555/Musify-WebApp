@@ -10,7 +10,7 @@
 		title: string;
 		description: string;
 		icon: IconifyIcon;
-		actionLabel: string;
+		actionLabel?: string;
 		actionHref?: string;
 		onAction?: () => void;
 		actionSize?: 'default' | 'small' | 'medium' | 'large' | 'compact';
@@ -44,18 +44,20 @@
 	</span>
 	<h2>{title}</h2>
 	<p>{description}</p>
-	<Button
-		label={actionLabel}
-		size={actionSize}
-		style="--musify-button-min-height: var(--musify-empty-state-action-min-height); --musify-button-height: var(--musify-empty-state-action-height)"
-		onclick={() => {
-			if (onAction) {
-				onAction();
-			} else if (actionHref) {
-				void goto(resolveHref(actionHref));
-			}
-		}}
-	/>
+	{#if actionLabel}
+		<Button
+			label={actionLabel}
+			size={actionSize}
+			style="--musify-button-min-height: var(--musify-empty-state-action-min-height); --musify-button-height: var(--musify-empty-state-action-height)"
+			onclick={() => {
+				if (onAction) {
+					onAction();
+				} else if (actionHref) {
+					void goto(resolveHref(actionHref));
+				}
+			}}
+		/>
+	{/if}
 </section>
 
 <style>

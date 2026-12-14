@@ -19,8 +19,10 @@
 		flex-shrink: 0;
 	}
 
-	/* The table's trailing border spacing supplies the rest of the page inset. */
-	[data-app-shell] .content-panel > [data-page-content]:has(.musify-data-table) {
+	/* A table that ends the page supplies the rest of the inset with its trailing border spacing. */
+	[data-app-shell]
+		.content-panel
+		> [data-page-content]:has(> .musify-data-table:last-child, > :last-child .musify-data-table) {
 		padding-block-end: var(--musify-data-table-end-padding);
 	}
 }

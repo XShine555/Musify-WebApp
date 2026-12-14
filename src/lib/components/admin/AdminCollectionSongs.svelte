@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
 	import searchIcon from '@iconify-icons/material-symbols/search';
@@ -25,21 +26,27 @@
 	type LoadState = 'loading' | 'ready' | 'failed';
 
 	const SEARCH_DELAY_MS = 300;
+	const STATUS_OPTION_VALUE = 'song-search-status';
 
 	let { collection, trackIds = $bindable(null) }: Props = $props();
 
 	const headingId = $props.id();
 	let songs = $state<AdminCollectionSong[]>([]);
 	let songsState = $state<LoadState>('loading');
+	let songFilter = $state('');
+	let listElement = $state<HTMLUListElement>();
 	let candidateSearch = $state('');
 	let candidates = $state<AdminCollectionSong[]>([]);
 	let candidatesState = $state<LoadState>('loading');
 
+	const visibleSongs = $derived(filterByTitle(songs, songFilter));
 	const addableSongs = $derived(listAddableCollectionSongs(candidates, songs));
-	const addOptions = $derived([
-		{ value: '', label: describeAddPrompt(), disabled: true },
-		...addableSongs.map((song) => ({ value: song.id, label: `${song.title}, ${song.artist}` }))
-	]);
+	// Results of a previous search stay hidden until the current one answers.
+	const addOptions = $derived(
+		candidatesState === 'ready' && addableSongs.length
+			? addableSongs.map((song) => ({ value: song.id, label: `${song.title}, ${song.artist}` }))
+			: [{ value: STATUS_OPTION_VALUE, label: describeAddStatus(), disabled: true }]
+	);
 
 	// The collection songs load only when its editor opens, never with the list page.
 	$effect(() => {
@@ -65,8 +72,8 @@
 	$effect(() => {
 		const search = candidateSearch.trim();
 		const request = new AbortController();
+		candidatesState = 'loading';
 		const timer = setTimeout(() => {
-			candidatesState = 'loading';
 			void fetchCandidates(search, request.signal).then(
 				(loaded) => {
 					candidates = loaded;
@@ -100,14 +107,27 @@
 		return parseItemPage(await response.json(), isAdminSong).items.map(toAdminCollectionCandidate);
 	}
 
-	function describeAddPrompt() {
+	function describeAddStatus() {
 		switch (candidatesState) {
 			case 'loading':
 				return 'Searching songs…';
 			case 'failed':
 				return 'Songs could not be loaded';
 			case 'ready':
-				return addableSongs.length ? 'Add a song…' : 'No songs to add';
+				return 'No songs to add';
+		}
+	}
+
+	function filterByTitle(list: readonly AdminCollectionSong[], filter: string) {
+		const text = filter.trim().toLowerCase();
+
+		return list.filter((song) => song.title.toLowerCase().includes(text));
+	}
+
+	// Enter in a search field must not save the dialog around it.
+	function preventSubmit(event: KeyboardEvent) {
+		if (event.key === 'Enter') {
+			event.preventDefault();
 		}
 	}
 
@@ -116,11 +136,16 @@
 		trackIds = changed.map((song) => song.id);
 	}
 
-	function addSong(songId: string) {
+	async function addSong(songId: string) {
 		const song = addableSongs.find((candidate) => candidate.id === songId);
 
 		if (song && songsState === 'ready') {
 			showSongs([...songs, song]);
+			candidateSearch = '';
+			// The new song goes last, so a filter must not hide it and the list scrolls down to it.
+			songFilter = '';
+			await tick();
+			listElement?.scrollTo({ top: listElement.scrollHeight });
 		}
 	}
 
@@ -141,8 +166,19 @@
 	{:else if songs.length === 0}
 		<p class="empty" role="status">This {collection.kind} has no songs.</p>
 	{:else}
-		<ul>
-			{#each songs as song (song.id)}
+		<SearchField
+			label={`Search songs in this ${collection.kind}`}
+			placeholder={`Search songs in this ${collection.kind}`}
+			icon={searchIcon}
+			variant="music"
+			onkeydown={preventSubmit}
+			bind:value={songFilter}
+		/>
+		{#if visibleSongs.length === 0}
+			<p class="empty" role="status">No songs match this search.</p>
+		{/if}
+		<ul bind:this={listElement}>
+			{#each visibleSongs as song (song.id)}
 				<li>
 					<span class="cover"><EmptyCover type="song" /></span>
 					<span class="text">
@@ -162,20 +198,21 @@
 		</ul>
 	{/if}
 
-	<div class="add">
-		<SearchField
-			label="Search songs to add"
-			placeholder="Search songs to add"
-			icon={searchIcon}
-			variant="music"
-			bind:value={candidateSearch}
-		/>
-		<Dropdown label="Add a song" options={addOptions} onSelect={addSong} />
-	</div>
+	<Dropdown
+		label="Add a song"
+		variant="music"
+		options={addOptions}
+		displayLabel="Add a song"
+		disabled={songsState !== 'ready'}
+		search={{ label: 'Search songs to add', placeholder: 'Search songs to add' }}
+		bind:searchText={candidateSearch}
+		onSelect={addSong}
+	/>
 </section>
 
 <style>
 	.songs {
+		--musify-control-background: var(--musify-color-bg-raised);
 		--musify-admin-playlist-song-row-height: 56px;
 		--musify-admin-playlist-song-cover-size: 40px;
 		--musify-admin-playlist-songs-visible-rows: 4;
@@ -183,14 +220,6 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
 		min-width: 0;
-	}
-
-	.add {
-		--musify-control-background: var(--musify-color-bg-raised);
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
-		margin-top: var(--musify-spacing-extra-small);
 	}
 
 	.label {

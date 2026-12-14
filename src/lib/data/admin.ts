@@ -363,6 +363,7 @@ export function toAdminAlbum(album: AdminAlbumResponse): AdminAlbum {
 		id: album.id,
 		title: album.title,
 		owner: album.ownerName,
+		ownerUserId: album.ownerUserId,
 		contributors: [album.ownerName],
 		description: album.description ?? '',
 		releaseYear: album.releaseYear === null ? null : toCount(album.releaseYear),
@@ -480,7 +481,7 @@ export function isAdminPlaylist(value: unknown): value is AdminPlaylist {
 export function isAdminAlbum(value: unknown): value is AdminAlbum {
 	return (
 		isRecord(value) &&
-		hasStrings(value, ['id', 'title', 'owner', 'description']) &&
+		hasStrings(value, ['id', 'title', 'owner', 'ownerUserId', 'description']) &&
 		isStringList(value.contributors) &&
 		(value.releaseYear === null || isCountValue(value.releaseYear)) &&
 		isCountValue(value.songCount) &&

@@ -439,9 +439,6 @@
 					title="This playlist is empty"
 					description="Add songs to this playlist and they’ll appear here."
 					icon={searchIcon}
-					actionLabel="Browse songs"
-					actionHref={themeHref('/explore', resolveTheme(page.url))}
-					actionSize="small"
 					centered
 					contentSized
 					badgeTone="raised"
@@ -636,8 +633,7 @@
 	@container application (max-width: 1024px) {
 		.playlist {
 			--musify-playlist-search-height: var(--musify-playlist-search-height-mobile);
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.playlist:has(.songs.empty) {
 			--musify-collection-header-min-height: var(--musify-playlist-empty-header-height);

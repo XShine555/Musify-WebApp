@@ -137,9 +137,6 @@
 					title="No favorites yet"
 					description="Save the songs you love and they’ll show up here."
 					icon={favoriteOutlineIcon}
-					actionLabel="Explore music"
-					actionHref={themeHref('/explore', theme)}
-					actionSize="medium"
 					contentSized
 					centered
 					badgeTone="raised"
@@ -200,9 +197,6 @@
 						title="No favorites yet"
 						description="Save the songs you love and they’ll show up here."
 						icon={searchIcon}
-						actionLabel="Explore music"
-						actionHref={themeHref('/explore', theme)}
-						actionSize="medium"
 						contentSized
 						centered
 						badgeTone="raised"
@@ -312,8 +306,7 @@
 		.favorites {
 			display: flex;
 			flex-direction: column;
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.desktop-favorites {
 			display: none;

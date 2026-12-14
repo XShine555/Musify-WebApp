@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import Icon from '@iconify/svelte';
-	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
-
+	import ChipRemoveButton from '#lib/components/ui/ChipRemoveButton.svelte';
 	import type { CoauthorStatus, TrackCoauthor } from '#lib/types/music';
 
 	type UserResult = { id: string; name: string };
@@ -124,18 +122,17 @@
 			<ul class="chips" aria-label={label}>
 				{#each coauthors as coauthor (coauthor.userId)}
 					<li class="chip" data-status={coauthor.status}>
-						<span class="name">{coauthor.name}</span>
-						{#if STATUS_LABELS[coauthor.status]}
-							<span class="status">{STATUS_LABELS[coauthor.status]}</span>
-						{/if}
-						<button
-							type="button"
-							aria-label={`Remove ${coauthor.name}`}
-							disabled={isDisabled}
-							onclick={() => removeCoauthor(coauthor.userId)}
-						>
-							<Icon icon={closeIcon} aria-hidden="true" />
-						</button>
+						<span class="text">
+							<span class="name">{coauthor.name}</span>
+							{#if STATUS_LABELS[coauthor.status]}
+								<span class="status">{STATUS_LABELS[coauthor.status]}</span>
+							{/if}
+						</span>
+						<ChipRemoveButton
+							label={`Remove ${coauthor.name}`}
+							{isDisabled}
+							onRemove={() => removeCoauthor(coauthor.userId)}
+						/>
 					</li>
 				{/each}
 			</ul>
@@ -227,27 +224,15 @@
 		line-height: var(--musify-line-height-heading-small);
 	}
 
+	.text {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--musify-spacing-extra-extra-small);
+	}
+
 	.status {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
-	}
-
-	.chip button {
-		display: inline-grid;
-		place-items: center;
-		width: 22px;
-		height: 22px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--musify-radius-fully-rounded);
-		background: transparent;
-		color: var(--musify-color-icon-secondary);
-		cursor: pointer;
-	}
-
-	.chip button :global(svg) {
-		width: 14px;
-		height: 14px;
 	}
 
 	input {
@@ -312,11 +297,6 @@
 	.result:focus-visible {
 		background: var(--musify-color-bg-hover);
 		outline: none;
-	}
-
-	button:disabled {
-		cursor: not-allowed;
-		opacity: 0.6;
 	}
 
 	.hint {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
-import { loadExplore } from '#lib/server/explore';
 import { createAlbumWithTracks, loadUserAlbums } from '#lib/server/albums';
 import { loadProfile, setFollowing } from '#lib/server/profile';
 import { loadDiscoverySearch } from '#lib/server/discovery-search';
@@ -46,24 +45,6 @@ function page(items: unknown[]) {
 }
 
 describe('Discovery and album creation', () => {
-	it('preserves populated genre order and uses private requests', async () => {
-		const genres = await loadExplore(
-			client((request) => {
-				expect(request.cache).toBe('no-store');
-				expect(request.headers.get('authorization')).toBe('Bearer private-token');
-
-				return Response.json([
-					{ genre: 'Indie', trackCount: 8 },
-					{ genre: 'RnB', trackCount: 3 }
-				]);
-			})
-		);
-		expect(genres.map((item) => item.label)).toEqual(['Indie', 'R&B']);
-		await expect(
-			loadExplore(client(() => Response.json([{ genre: 'Invented', trackCount: 1 }])))
-		).rejects.toMatchObject({ status: 502 });
-	});
-
 	it('passes validated genre filters and disables unprocessed search results', async () => {
 		expect(readSearchParameters(new URL('https://app.example/search?genre=Indie')).genre).toBe(
 			'Indie'

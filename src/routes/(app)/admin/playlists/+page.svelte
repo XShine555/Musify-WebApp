@@ -12,7 +12,7 @@
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
-	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
@@ -236,7 +236,7 @@
 {/snippet}
 
 <AdminPage>
-	<AdminPageHeading
+	<PageHeader
 		title="Playlists"
 		description="Review community playlists and their visibility."
 		compactDescription="Review playlists and their visibility."
@@ -295,7 +295,7 @@
 		{#if editedPlaylist.coAuthors.length > 0}
 			<!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
 			<AdminTagField
-				label="Co-authors"
+				label="Coauthors"
 				tags={coAuthorTags}
 				addLabel="Add coauthors"
 				addUnavailableReason="Adding co-authors is not available to administrators."

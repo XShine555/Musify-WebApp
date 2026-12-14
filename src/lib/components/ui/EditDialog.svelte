@@ -155,7 +155,7 @@
 		width: var(--musify-edit-dialog-width);
 		max-width: 100%;
 		max-height: 100%;
-		padding: var(--musify-spacing-large) var(--musify-spacing-small);
+		padding: var(--musify-spacing-large);
 		overflow-y: auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
@@ -222,6 +222,11 @@
 	.close {
 		width: 32px;
 		height: 32px;
+		border-radius: var(--musify-radius-fully-rounded);
+	}
+
+	.close:not(:disabled):hover {
+		background: var(--musify-color-bg-hover);
 	}
 
 	.close :global(svg) {
@@ -249,7 +254,7 @@
 		.dialog {
 			width: 100%;
 			height: 100%;
-			padding: var(--musify-spacing-large) var(--musify-spacing-small);
+			padding: var(--musify-spacing-large);
 			border-radius: 0;
 			background: var(--musify-color-bg-base);
 		}

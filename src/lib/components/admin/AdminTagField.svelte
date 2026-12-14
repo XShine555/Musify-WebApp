@@ -66,6 +66,7 @@
 	}
 
 	.tags {
+		--musify-dropdown-inline-trigger-color: var(--musify-color-text-primary);
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		/* One row of 30px pills fits the 44px field height, so the field matches the text inputs. */
 		--musify-tag-field-padding-block: 7px;

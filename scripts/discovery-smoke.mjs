@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import compassIcon from '@iconify-icons/material-symbols/explore-outline-rounded';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -257,7 +256,7 @@ try {
 	}
 
 	assert.ok(ready, output);
-	for (const path of ['/explore', '/albums', '/albums/create', '/user/43', '/search?query=own']) {
+	for (const path of ['/albums', '/albums/create', '/user/43', '/search?query=own']) {
 		const response = await fetch(origin + path, { headers });
 		assert.equal(response.status, 200, path);
 		assert.equal(response.headers.get('cache-control'), 'private, no-store');
@@ -265,7 +264,6 @@ try {
 		assert.ok(!html.includes(session.accessToken));
 		assert.ok(!html.includes('Secret playlist'));
 		assert.match(html, /<svg\b[^>]*>[\s\S]*?<path\b/);
-		assert.ok(html.includes(compassIcon.body));
 		assert.doesNotMatch(html, /https?:\/\/api\.iconify\.design\b/);
 		if (path === '/albums/create') {
 			assert.ok(html.includes('Completed own song'));

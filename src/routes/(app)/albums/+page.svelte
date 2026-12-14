@@ -5,6 +5,7 @@
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
 	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums';
@@ -16,13 +17,11 @@
 
 <svelte:head><title>Albums - Musify</title></svelte:head>
 <div data-page-content class="albums-page">
-	<header>
-		<h1>Albums</h1>
-		<p>
-			<span class="desktop-description">Create albums and organize your songs in one place.</span
-			><span class="mobile-description">Create albums and organize your music.</span>
-		</p>
-	</header>
+	<PageHeader
+		title="Albums"
+		description="Create albums and organize your songs in one place."
+		compactDescription="Create albums and organize your music."
+	/>
 	<div class="album-content">
 		{#if data.albums.length === 0}
 			<div class="mobile-empty">
@@ -70,7 +69,6 @@
 		--musify-albums-page-padding-top: 17px;
 		--musify-albums-page-padding-inline: 38px;
 		--musify-albums-page-padding-bottom: 24px;
-		--musify-albums-page-header-min-height: 72px;
 		--musify-albums-page-create-button-size: 56px;
 		--musify-albums-page-create-button-bottom-offset: 160px;
 		box-sizing: border-box;
@@ -84,22 +82,12 @@
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 	}
-	header {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
-		flex-shrink: 0;
-		min-height: var(--musify-albums-page-header-min-height);
-		padding-bottom: var(--musify-spacing-small);
-	}
 	.album-content {
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
 	}
 	.mobile-empty,
-	.mobile-description,
 	.mobile-gallery,
 	.mobile-create {
 		display: none;
@@ -121,20 +109,6 @@
 		width: var(--musify-icon-size-default);
 		height: var(--musify-icon-size-default);
 	}
-	h1,
-	p {
-		margin: 0;
-	}
-	h1 {
-		font-size: var(--musify-font-size-page-title);
-		font-weight: var(--musify-font-weight-semi-bold);
-		line-height: var(--musify-line-height-page-title);
-	}
-	p {
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
-	}
 	@container application (min-width: 1025px) {
 		.album-content {
 			flex: 1 0 auto;
@@ -145,15 +119,13 @@
 
 	@container application (max-width: 1024px) {
 		.albums-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 	}
 
 	@container application (max-width: 600px) {
 		.albums-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.desktop-gallery {
 			display: none;
@@ -166,12 +138,6 @@
 			--musify-button-width: 100%;
 			display: block;
 			height: 100%;
-		}
-		.desktop-description {
-			display: none;
-		}
-		.mobile-description {
-			display: inline;
 		}
 		.mobile-gallery {
 			display: flex;

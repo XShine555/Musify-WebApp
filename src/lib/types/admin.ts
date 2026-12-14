@@ -50,6 +50,7 @@ export type AdminAlbum = {
 	id: string;
 	title: string;
 	owner: string;
+	ownerUserId: string;
 	contributors: string[];
 	description: string;
 	/** Not shown, but every change sends it back because the API clears a missing year. */

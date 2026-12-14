@@ -6,6 +6,7 @@
 	import addIcon from '@iconify-icons/material-symbols/add';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
@@ -123,28 +124,21 @@
 
 <div data-page-content class="music" class:has-tracks={hasTracks}>
 	<div class="music-scroll" class:table-at-top={isTableAtTop} onscroll={handleMusicScroll}>
-		<header class="music-header">
-			<div>
-				<h1 class="desktop-heading">{hasTracks ? 'Uploaded songs' : 'Music'}</h1>
-				<p class="desktop-heading">
-					{hasTracks
-						? 'Manage, edit, and track your songs in one place.'
-						: 'Manage your songs, complete their details and get them ready to play.'}
-				</p>
+		<PageHeader
+			title={hasTracks ? 'Uploaded songs' : 'Music'}
+			description={hasTracks
+				? 'Manage, edit, and track your songs in one place.'
+				: 'Manage your songs, complete their details and get them ready to play.'}
+			compactDescription={hasTracks
+				? 'Manage, edit, and track your songs in one place.'
+				: 'Manage your songs and their details.'}
+		>
+			{#snippet actions()}
 				{#if hasTracks}
-					<h1 class="mobile-heading">Uploaded songs</h1>
-					<p class="mobile-heading">Manage, edit, and track your songs in one place.</p>
-				{:else}
-					<h1 class="mobile-heading">Music</h1>
-					<p class="mobile-heading">Manage your songs and their details.</p>
-				{/if}
-			</div>
-			{#if hasTracks}
-				<div class="upload-action">
 					<Button label="Upload songs" size="medium" onclick={openUpload} />
-				</div>
-			{/if}
-		</header>
+				{/if}
+			{/snippet}
+		</PageHeader>
 
 		<section class="library" aria-label="Your uploaded songs">
 			{#if hasTracks}
@@ -253,9 +247,8 @@
 	.music {
 		--musify-music-page-padding-inline-desktop: 38px;
 		--musify-music-page-padding-block-start-compact: var(--musify-spacing-medium);
-		--musify-music-page-padding-inline-compact: var(--musify-spacing-extra-small);
+		--musify-music-page-padding-inline-compact: var(--musify-page-gutter);
 		--musify-music-page-padding-block-end-compact: var(--musify-spacing-large);
-		--musify-music-header-min-height: 60px;
 		--musify-music-filter-min-height: 44px;
 		--musify-music-empty-library-min-height-desktop: 320px;
 		--musify-music-compact-edit-button-size: 36px;
@@ -278,37 +271,6 @@
 	}
 	.music > * {
 		flex-shrink: 0;
-	}
-	.music-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--musify-spacing-large);
-		min-height: var(--musify-music-header-min-height);
-	}
-	.music-header > div:first-child {
-		min-width: 0;
-	}
-	h1,
-	p {
-		margin: 0;
-	}
-	h1 {
-		font-size: var(--musify-font-size-heading-large);
-		line-height: var(--musify-line-height-page-title);
-		font-weight: var(--musify-font-weight-semi-bold);
-		letter-spacing: var(--musify-letter-spacing-tight04);
-	}
-	p {
-		margin-top: var(--musify-spacing-extra-small);
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
-	}
-
-	.music:not(.has-tracks) h1 {
-		font-size: var(--musify-font-size-page-title);
-		letter-spacing: var(--musify-letter-spacing-normal);
 	}
 	.filters {
 		box-sizing: border-box;
@@ -360,7 +322,6 @@
 		flex: 1;
 		min-height: 0;
 	}
-	.mobile-heading,
 	.mobile-songs,
 	.mobile-upload {
 		display: none;
@@ -371,11 +332,6 @@
 	}
 
 	@container application (min-width: 1025px) {
-		h1 {
-			font-size: var(--musify-font-size-page-title);
-			letter-spacing: var(--musify-letter-spacing-normal);
-		}
-
 		:global([data-app-shell] .content-panel > [data-page-content].music.has-tracks) {
 			overflow: hidden;
 			padding-block-end: 0;
@@ -416,17 +372,9 @@
 		.music.has-tracks {
 			padding-bottom: 0;
 		}
-		.desktop-heading,
-		.upload-action,
 		.filters,
 		.desktop-table {
 			display: none;
-		}
-		.mobile-heading {
-			display: block;
-		}
-		.music-header {
-			min-height: var(--musify-music-header-min-height);
 		}
 		.library,
 		.music:not(.has-tracks) .library {

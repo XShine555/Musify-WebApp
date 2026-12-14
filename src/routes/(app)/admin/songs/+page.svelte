@@ -12,7 +12,7 @@
 	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
-	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
@@ -98,6 +98,7 @@
 
 	let editedSong = $state<AdminSong | null>(null);
 	let editedTitle = $state('');
+	let editedOwner = $state<AdminUserOption | null>(null);
 	let editedGenres = $state<Genre[]>([]);
 	let removedCoAuthorIds = $state<string[]>([]);
 	let invitedCoAuthors = $state<AdminUserOption[]>([]);
@@ -139,6 +140,7 @@
 		coverPreview.release();
 		editedSong = song;
 		editedTitle = song.title;
+		editedOwner = { id: song.ownerUserId, name: song.owner };
 		editedGenres = song.genres.filter(isGenre);
 		removedCoAuthorIds = [];
 		invitedCoAuthors = [];
@@ -153,12 +155,14 @@
 
 	function saveEditedSong() {
 		const song = editedSong;
+		const owner = editedOwner;
 
-		if (!song) {
+		if (!song || !owner) {
 			return;
 		}
 
 		const change = {
+			ownerUserId: owner.id,
 			title: editedTitle.trim(),
 			genres: editedGenres,
 			removedCoAuthorUserIds: removedCoAuthorIds,
@@ -205,7 +209,6 @@
 		}
 
 		return [
-			{ key: 'owner', label: song.owner },
 			...song.coAuthors
 				.filter((coAuthor) => !removedCoAuthorIds.includes(coAuthor.userId))
 				.map((coAuthor) => ({
@@ -329,7 +332,7 @@
 {/snippet}
 
 <AdminPage>
-	<AdminPageHeading
+	<PageHeader
 		title="Songs"
 		description="Review song metadata, publication and ownership across accounts."
 		compactDescription="Review songs and their metadata."
@@ -393,7 +396,7 @@
 		title="Edit song"
 		reasonPlaceholder="Explain why this song needs to be updated…"
 		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
-		isComplete={editedTitle.trim() !== '' && editedGenres.length > 0}
+		isComplete={editedTitle.trim() !== '' && editedOwner !== null && editedGenres.length > 0}
 		isSaving={saveAction.isBusy}
 		bind:reason={changeReason}
 		onSave={saveEditedSong}
@@ -406,11 +409,14 @@
 			onSelect={(file) => coverPreview.show(file)}
 		/>
 		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
-		<AdminTagField
-			label="Artist / Contributors"
-			tags={contributorTags}
-			isDisabled={saveAction.isBusy}
-		>
+		<AdminUserPicker
+			label="Author"
+			layout="field"
+			selection="single"
+			selected={editedOwner}
+			onSelect={(user) => (editedOwner = user)}
+		/>
+		<AdminTagField label="Coauthors" tags={contributorTags} isDisabled={saveAction.isBusy}>
 			{#snippet control()}
 				<AdminContributorPicker
 					{song}

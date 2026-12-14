@@ -3,7 +3,7 @@
 
 	import AdminActivityTable from '#lib/components/admin/AdminActivityTable.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
-	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminStorageUsage from '#lib/components/admin/AdminStorageUsage.svelte';
 	import { summarizeStorage } from '#lib/data/admin';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
@@ -28,11 +28,18 @@
 <svelte:head><title>Overview - Administration - Musify</title></svelte:head>
 
 <AdminPage>
-	<AdminPageHeading
+	<PageHeader
 		title="Overview"
 		description="Review the community catalog and recent admin changes."
 		compactDescription="Review the community catalog."
 	/>
+
+	<section aria-labelledby="storage-usage-heading">
+		<div class="section-heading">
+			<h2 id="storage-usage-heading">Storage usage</h2>
+		</div>
+		<AdminStorageUsage summary={storageSummary} />
+	</section>
 
 	<ul class="totals" aria-label="Catalog totals">
 		{#each totals as total (total.id)}
@@ -56,13 +63,6 @@
 			showReason={false}
 			emptyMessage="No catalog changes have been recorded yet."
 		/>
-	</section>
-
-	<section aria-labelledby="storage-usage-heading">
-		<div class="section-heading">
-			<h2 id="storage-usage-heading">Storage usage</h2>
-		</div>
-		<AdminStorageUsage summary={storageSummary} />
 	</section>
 </AdminPage>
 

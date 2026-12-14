@@ -81,7 +81,6 @@ export type AppRouteMetadata = {
 	isNoLoginPreview: boolean;
 	isEmptyHomePreview: boolean;
 	isHome: boolean;
-	isExplore: boolean;
 	isSearch: boolean;
 	isFavorites: boolean;
 	isMixes: boolean;
@@ -98,7 +97,6 @@ export type AppRouteMetadata = {
 	activePlaylistId?: string;
 	hrefs: {
 		home: string;
-		explore: string;
 		music: string;
 		albums: string;
 		favorites: string;
@@ -109,7 +107,6 @@ export type AppRouteMetadata = {
 	activeHref: string;
 	bottomNavigation: {
 		home: boolean;
-		discover: boolean;
 		playlists: boolean;
 		more: boolean;
 	};
@@ -126,7 +123,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	const { pathname } = url;
 	const theme = resolveTheme(url);
 	const isHome = pathname === '/';
-	const isExplore = pathname === '/explore';
 	const isSearch = pathname === '/search';
 	const isFavorites = pathname === '/liked';
 	const isMixes = /^\/mixes(?:\/|$)/.test(pathname);
@@ -151,7 +147,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		(!input.hasUser || ['empty', 'no-login'].includes(url.searchParams.get('homeState') ?? ''));
 	const hrefs = {
 		home: themeHref('/', theme),
-		explore: themeHref('/explore', theme),
 		music: themeHref('/music', theme),
 		albums: themeHref('/albums', theme),
 		favorites: themeHref('/liked', theme),
@@ -172,7 +167,14 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 	let activeHref = hrefs.home;
 	if (adminSection) {
 		activeHref = hrefs.admin[adminSection];
-	} else if (isProfile || isCreatedSongs || isPlaylist || pathname === '/notifications') {
+	} else if (
+		isProfile ||
+		isCreatedSongs ||
+		isSearch ||
+		isPlaylist ||
+		pathname === '/notifications'
+	) {
+		// An open playlist is marked on its own sidebar entry, not on the Playlists link.
 		activeHref = '';
 	} else if (isAlbums) {
 		activeHref = hrefs.albums;
@@ -182,8 +184,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		activeHref = hrefs.music;
 	} else if (isFavorites) {
 		activeHref = hrefs.favorites;
-	} else if (isSearch || isExplore) {
-		activeHref = hrefs.explore;
 	}
 
 	let subtitle = 'Your soundtrack starts here.';
@@ -195,8 +195,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		subtitle = 'Discover their playlists, favorites and original music.';
 	} else if (isAlbums) {
 		subtitle = isCreateAlbum ? 'Shape your new album.' : 'All your albums in one place.';
-	} else if (isExplore) {
-		subtitle = 'Explore new sounds and find your next favorite song.';
 	} else if (isCreatedSongs) {
 		const creatorName = input.createdSongsCreatorName?.trim();
 		subtitle = creatorName
@@ -224,7 +222,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		isNoLoginPreview,
 		isEmptyHomePreview,
 		isHome,
-		isExplore,
 		isSearch,
 		isFavorites,
 		isMixes,
@@ -243,7 +240,6 @@ export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata 
 		activeHref,
 		bottomNavigation: {
 			home: isHome || isMixes,
-			discover: isExplore || isSearch,
 			playlists: isLibrary || isPlaylist || isCreatedSongs || isMusic || isFavorites,
 			more: isAdmin
 		},

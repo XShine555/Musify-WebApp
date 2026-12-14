@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
 
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import UploadReview from '#lib/components/upload/UploadReview.svelte';
@@ -79,7 +80,9 @@
 	}
 
 	function returnToMusic() {
-		void goto(resolveHref(themeHref('/music', resolveTheme(page.url))));
+		void goto(resolveHref(themeHref('/music', resolveTheme(page.url))), {
+			invalidate: ['app:music']
+		});
 	}
 </script>
 
@@ -93,34 +96,33 @@
 		class:review-at-top={isReviewAtTop}
 		onscroll={handleContentScroll}
 	>
-		<header>
-			<div>
-				<h1>Upload songs</h1>
-				<p class="desktop-subtitle">
-					{drafts.length
-						? 'Add multiple songs, fill in any missing details, and publish them all at once.'
-						: 'Check each file and complete any missing details.'}
-				</p>
-				{#if !drafts.length}<p class="mobile-subtitle">Add audio files to get started.</p>{/if}
-			</div>
-			{#if drafts.length}
-				<div class="header-action">
-					<Button
-						label="Add more files"
-						variant="secondary"
-						size="medium"
-						disabled={isUploading}
-						onclick={() => fileInput.click()}
-					/>
-					<Button
-						label="Upload all"
-						size="medium"
-						disabled={!canUpload}
-						onclick={uploadReadyFiles}
-					/>
-				</div>
-			{/if}
-		</header>
+		<PageHeader
+			title="Upload songs"
+			description={drafts.length
+				? 'Add multiple songs, fill in any missing details, and publish them all at once.'
+				: 'Check each file and complete any missing details.'}
+			compactDescription="Add audio files to get started."
+		>
+			{#snippet actions()}
+				{#if drafts.length}
+					<div class="header-action">
+						<Button
+							label="Add more files"
+							variant="secondary"
+							size="medium"
+							disabled={isUploading}
+							onclick={() => fileInput.click()}
+						/>
+						<Button
+							label="Upload all"
+							size="medium"
+							disabled={!canUpload}
+							onclick={uploadReadyFiles}
+						/>
+					</div>
+				{/if}
+			{/snippet}
+		</PageHeader>
 
 		<input
 			bind:this={fileInput}
@@ -184,8 +186,6 @@
 
 	.upload {
 		--musify-scrollbar-top-inset: 0px;
-		--musify-upload-header-height: 72px;
-		--musify-upload-compact-header-height: 60px;
 		margin-top: var(--musify-page-top-inset);
 		display: flex;
 		flex: 1;
@@ -206,35 +206,6 @@
 	}
 	.content.has-files {
 		gap: var(--musify-spacing-medium);
-	}
-	header {
-		position: relative;
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		flex-shrink: 0;
-		height: var(--musify-upload-header-height);
-		padding-bottom: var(--musify-spacing-small);
-	}
-	.content.has-files > header {
-		height: var(--musify-upload-compact-header-height);
-		align-items: center;
-		padding-bottom: 0;
-	}
-	h1,
-	p {
-		margin: 0;
-	}
-	h1 {
-		font-size: var(--musify-font-size-page-title);
-		font-weight: var(--musify-font-weight-semi-bold);
-		line-height: var(--musify-line-height-page-title);
-	}
-	p {
-		margin-top: var(--musify-spacing-extra-small);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
-		color: var(--musify-color-text-secondary);
 	}
 	.header-action {
 		display: flex;
@@ -277,7 +248,6 @@
 		width: 100%;
 		height: 100%;
 	}
-	.mobile-subtitle,
 	.mobile-empty {
 		display: none;
 	}
@@ -285,12 +255,6 @@
 	@container application (min-width: 1025px) {
 		.upload > .content.empty-state-page {
 			gap: var(--musify-spacing-medium);
-		}
-
-		.upload > .content.empty-state-page > header {
-			height: var(--musify-upload-compact-header-height);
-			align-items: center;
-			padding-bottom: 0;
 		}
 
 		.upload[data-page-content] {
@@ -330,23 +294,17 @@
 
 	@container application (max-width: 1024px) {
 		.upload {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
-		.empty-state-page .desktop-subtitle,
-		.empty-state-page .header-action,
 		.desktop-empty {
 			display: none;
 		}
-		.has-files > header {
+		.has-files > :global(.page-header) {
 			display: none;
 		}
 		.upload.reviewing {
 			padding: 0;
 			overflow: visible;
-		}
-		.mobile-subtitle {
-			display: block;
 		}
 		.mobile-empty {
 			--musify-empty-state-padding: 0px;

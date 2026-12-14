@@ -237,7 +237,7 @@
 		);
 		max-width: calc(100vw - var(--musify-spacing-extra-extra-large));
 		max-height: calc(100dvh - var(--musify-spacing-extra-extra-large));
-		padding: var(--musify-spacing-large) var(--musify-spacing-small);
+		padding: var(--musify-spacing-large);
 		border: 0;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
@@ -421,7 +421,7 @@
 			);
 			max-width: calc(100vw - var(--musify-spacing-extra-large));
 			max-height: calc(100dvh - var(--musify-spacing-extra-large));
-			padding: var(--musify-spacing-large) var(--musify-spacing-small);
+			padding: var(--musify-spacing-large);
 		}
 		form {
 			display: flex;

@@ -355,8 +355,7 @@
 			--musify-gallery-card-copy-overflow: hidden;
 			--musify-gallery-card-copy-text-overflow: ellipsis;
 			--musify-gallery-card-copy-white-space: nowrap;
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.profile-header {
 			min-height: 0;

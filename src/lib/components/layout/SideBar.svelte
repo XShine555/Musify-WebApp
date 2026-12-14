@@ -1,105 +1,211 @@
 <script lang="ts">
+	import Icon from '@iconify/svelte';
 	import type { IconifyIcon } from '@iconify/svelte';
+	import panelCloseIcon from '@iconify-icons/material-symbols/left-panel-close-rounded';
+	import panelOpenIcon from '@iconify-icons/material-symbols/left-panel-open-rounded';
 
 	import NavigationItem from '#lib/components/layout/NavigationItem.svelte';
-	import type { Playlist } from '#lib/data/playlists';
+	import type { PlaylistSummary } from '#lib/data/playlists';
 	import { themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type NavigationLink = {
 		id: string;
 		label: string;
 		href: string;
 		icon: IconifyIcon;
-		disabled?: boolean;
 	};
 
 	type Props = {
+		title: string;
+		navigationLabel: string;
 		activeHref: string;
-		primaryLinks: readonly NavigationLink[];
-		adminLinks?: readonly NavigationLink[];
-		libraryLinks: readonly NavigationLink[];
-		playlists: readonly Playlist[];
+		links: readonly NavigationLink[];
+		/** Listed below the links, after a divider. */
+		secondaryLinks?: readonly NavigationLink[];
+		playlists?: readonly PlaylistSummary[];
+		/** Pinned to the bottom of the panel. */
+		footerLink?: NavigationLink;
 		theme: 'dark' | 'light';
 		activePlaylistId?: string;
-		navigationLabel?: string;
+		collapsed: boolean;
+		onToggle: () => void;
 	};
 
 	let {
+		title,
+		navigationLabel,
 		activeHref,
-		primaryLinks,
-		adminLinks = [],
-		libraryLinks,
-		playlists,
+		links,
+		secondaryLinks = [],
+		playlists = [],
+		footerLink,
 		theme,
 		activePlaylistId,
-		navigationLabel = 'Main navigation'
+		collapsed,
+		onToggle
 	}: Props = $props();
+
+	const toggleLabel = $derived(collapsed ? 'Expand sidebar' : 'Collapse sidebar');
 </script>
 
-<aside>
-	<div class="desktop">
-		<nav aria-label={navigationLabel}>
-			{#each primaryLinks as link (link.id)}
-				<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
-			{/each}
-			{#if adminLinks.length}
-				<hr />
-				<div class="admin-links" role="group" aria-label="Administration">
-					{#each adminLinks as link (link.id)}
-						<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
-					{/each}
-				</div>
-			{/if}
-			{#if libraryLinks.length || playlists.length}
-				<hr />
-			{/if}
-			{#each libraryLinks as link (link.id)}
-				<NavigationItem {...link} state={link.href === activeHref ? 'active' : 'default'} />
-			{/each}
-			{#if playlists.length}
-				<hr />
-				<div class="playlist-list" role="group" aria-label="Your playlists">
-					{#each playlists as playlist (playlist.id)}
-						<a
-							class="playlist-link"
-							data-context-menu-kind="playlist"
-							data-playlist-id={playlist.id}
-							data-playlist-name={playlist.name}
-							data-playlist-track-count={'trackCount' in playlist ? playlist.trackCount : undefined}
-							data-playlist-owned="true"
-							href={resolveHref(themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme))}
-							aria-current={activePlaylistId === playlist.id ? 'page' : undefined}
-						>
-							<span class="playlist-name">{playlist.name}</span>
-						</a>
-					{/each}
-				</div>
-			{/if}
-		</nav>
+{#snippet item(link: NavigationLink)}
+	<NavigationItem
+		label={link.label}
+		href={link.href}
+		icon={link.icon}
+		state={link.href === activeHref ? 'active' : 'default'}
+		{collapsed}
+	/>
+{/snippet}
+
+<aside class:collapsed>
+	<div class="header">
+		<h2>{title}</h2>
+		<button
+			type="button"
+			aria-label={toggleLabel}
+			title={toggleLabel}
+			aria-expanded={!collapsed}
+			onclick={onToggle}
+		>
+			<Icon icon={collapsed ? panelOpenIcon : panelCloseIcon} aria-hidden="true" />
+		</button>
 	</div>
+
+	<nav aria-label={navigationLabel}>
+		{#each links as link (link.id)}
+			{@render item(link)}
+		{/each}
+
+		{#if secondaryLinks.length || playlists.length}
+			<hr />
+		{/if}
+		{#each secondaryLinks as link (link.id)}
+			{@render item(link)}
+		{/each}
+
+		{#if playlists.length}
+			<div class="playlist-list" role="group" aria-label="Your playlists">
+				{#each playlists as playlist (playlist.id)}
+					<NavigationItem
+						label={playlist.name}
+						href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
+						coverSrc={playlist.coverSrc}
+						state={activePlaylistId === playlist.id ? 'current' : 'default'}
+						{collapsed}
+						data-context-menu-kind="playlist"
+						data-playlist-id={playlist.id}
+						data-playlist-name={playlist.name}
+						data-playlist-track-count={playlist.trackCount}
+						data-playlist-owned="true"
+					/>
+				{/each}
+			</div>
+		{/if}
+
+		{#if footerLink}
+			<div class="footer">{@render item(footerLink)}</div>
+		{/if}
+	</nav>
 </aside>
 
 <style>
 	aside {
 		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-extra-small);
 		height: 100%;
 		min-height: 0;
 		padding: var(--musify-spacing-compact);
-		overflow: auto;
+		overflow: hidden auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 		box-shadow: var(--musify-elevation-floating);
 	}
 
-	.desktop,
+	.header {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--musify-spacing-extra-small);
+		height: var(--musify-sidebar-header-height);
+		padding-inline: 6px 2px;
+		transition:
+			gap var(--musify-motion-duration-slow) var(--musify-motion-ease-in-out),
+			padding var(--musify-motion-duration-slow) var(--musify-motion-ease-in-out);
+	}
+
+	/* The title shrinks away instead of leaving the layout, so the button travels with the edge of
+	   the column and ends up aligned with the tiles. */
+	.collapsed .header {
+		gap: 0;
+		padding-inline: var(--musify-spacing-extra-small);
+	}
+
+	h2 {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		overflow: hidden;
+		color: var(--musify-color-text-primary);
+		font-size: var(--musify-font-size-medium);
+		font-weight: var(--musify-font-weight-semi-bold);
+		line-height: normal;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		transition:
+			opacity var(--musify-motion-duration-slow) var(--musify-motion-ease-in-out),
+			transform var(--musify-motion-duration-slow) var(--musify-motion-ease-in-out),
+			visibility var(--musify-motion-duration-slow);
+	}
+
+	.collapsed h2 {
+		visibility: hidden;
+		opacity: 0;
+		transform: translateX(calc(-1 * var(--musify-spacing-medium)));
+		text-overflow: clip;
+	}
+
+	button {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: var(--musify-navigation-tile-size);
+		height: var(--musify-navigation-tile-size);
+		padding: 0;
+		border: 0;
+		border-radius: var(--musify-radius-small);
+		background: var(--musify-color-bg-raised);
+		color: var(--musify-color-icon-primary);
+		cursor: pointer;
+	}
+
+	button:hover {
+		background: var(--musify-color-bg-hover);
+	}
+
+	button:focus-visible {
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
+	}
+
+	button :global(svg) {
+		width: 22px;
+		height: 22px;
+	}
+
 	nav {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		gap: var(--musify-spacing-extra-small);
+		min-height: 0;
 	}
 
 	hr {
+		flex-shrink: 0;
 		width: 100%;
 		height: 1px;
 		margin: 0;
@@ -107,49 +213,25 @@
 		background: var(--musify-color-border-subtle);
 	}
 
-	.admin-links {
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
-		padding-block: 0;
-	}
-
+	/* Only the playlists scroll, so the footer link stays in place. */
 	.playlist-list {
 		display: flex;
+		flex: 0 1 auto;
 		flex-direction: column;
-		gap: var(--musify-spacing-small);
-		padding-block: 0;
+		gap: var(--musify-spacing-extra-small);
+		min-height: var(--musify-navigation-row-height);
+		overflow-y: auto;
 	}
 
-	.playlist-link {
-		box-sizing: border-box;
-		display: flex;
-		min-width: 0;
-		min-height: var(--musify-navigation-row-min-height);
-		align-items: center;
-		padding-inline: var(--musify-spacing-medium);
-		padding-block: var(--musify-navigation-row-padding-block);
-		border-radius: var(--musify-radius-small);
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		font-weight: var(--musify-font-weight-medium);
-		line-height: var(--musify-line-height-heading-small);
-		text-decoration: none;
+	.footer {
+		flex-shrink: 0;
+		margin-top: auto;
 	}
 
-	.playlist-link:hover {
-		background: var(--musify-color-bg-hover);
-	}
-
-	.playlist-link[aria-current='page'] {
-		background: var(--musify-color-bg-hover);
-		color: var(--musify-color-accent-primary);
-	}
-
-	.playlist-name {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	@media (prefers-reduced-motion: reduce) {
+		.header,
+		h2 {
+			transition: none;
+		}
 	}
 </style>

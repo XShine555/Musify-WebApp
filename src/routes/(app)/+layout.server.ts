@@ -5,6 +5,7 @@ import { isDemoMode } from '#lib/server/config';
 import { isSignedOutDemo } from '#lib/server/demo-session';
 import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
 import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
+import { SIDEBAR_COLLAPSED_VALUE, SIDEBAR_COOKIE } from '#lib/data/sidebar';
 import type { PlaylistSummary } from '#lib/data/playlists';
 import { createNotificationsLayoutFixture } from '#lib/server/notifications-layout-fixture';
 import { loadPlaylistLibrary } from '#lib/server/playlists';
@@ -31,10 +32,8 @@ export const load: LayoutServerLoad = async ({
 	if (isIllustrative) {
 		playlists = createLibraryLayoutFixture();
 	} else if (user) {
-		playlists = await loadPlaylistLibrary(
-			createApiClient({ fetch, accessToken: locals.accessToken }),
-			user.sub
-		);
+		const api = createApiClient({ fetch, accessToken: locals.accessToken });
+		playlists = await loadPlaylistLibrary(api, user.sub);
 	}
 
 	return {
@@ -44,6 +43,7 @@ export const load: LayoutServerLoad = async ({
 		isAdministrator: isIllustrative || locals.isAdministrator,
 		illustrativePlayback: fixture?.initialPlayback ?? null,
 		playlists,
-		illustrativeNotifications: isIllustrative ? createNotificationsLayoutFixture(Date.now()) : []
+		illustrativeNotifications: isIllustrative ? createNotificationsLayoutFixture(Date.now()) : [],
+		isSidebarCollapsed: cookies.get(SIDEBAR_COOKIE) === SIDEBAR_COLLAPSED_VALUE
 	};
 };

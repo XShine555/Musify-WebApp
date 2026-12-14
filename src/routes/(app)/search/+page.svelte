@@ -7,6 +7,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import SearchOverview from '#lib/components/search/SearchOverview.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import UserResults from '#lib/components/search/UserResults.svelte';
@@ -35,6 +36,16 @@
 	let pendingRequest: AbortController | null = null;
 	const userCount = $derived(data.userSearch?.totalItemCount ?? data.overview?.userCount ?? 0);
 	const theme = $derived(resolveTheme(page.url));
+	const categoryTitle = $derived.by(() => {
+		switch (data.category) {
+			case 'all':
+				return 'Search';
+			case 'users':
+				return 'Users';
+			default:
+				return 'Songs';
+		}
+	});
 	const categoryResultSubtitle = $derived.by(() => {
 		if (data.category === 'all') {
 			return data.search.query
@@ -338,14 +349,7 @@
 
 <div data-page-content class="search-page" data-category={data.category} bind:this={scrollRegion}>
 	<div class="content" class:empty-results={hasNoResults}>
-		<header class="results-header">
-			<h2>
-				{data.category === 'all' ? 'Search' : data.category === 'users' ? 'Users' : 'Songs'}
-			</h2>
-			{#if categoryResultSubtitle}
-				<p>{categoryResultSubtitle}</p>
-			{/if}
-		</header>
+		<PageHeader title={categoryTitle} description={categoryResultSubtitle} />
 
 		{#if availableFilters.length > 0}
 			<div class="filters" aria-label="Search categories">
@@ -376,8 +380,6 @@
 					? 'Try another genre or remove the genre filter.'
 					: 'Try a different search or check your spelling.'}
 				icon={searchIcon}
-				actionLabel="Explore music"
-				actionHref={themeHref('/explore', theme)}
 				centered
 			/>
 		{:else}
@@ -422,8 +424,6 @@
 	.search-page {
 		--musify-search-page-padding-inline-desktop: 38px;
 		--musify-search-page-padding-block-end-desktop: 13px;
-		--musify-search-results-header-height: 60px;
-		--musify-search-filters-height: 44px;
 		--musify-search-filters-min-height-songs-compact: 84px;
 		--musify-search-filter-height: 32px;
 		--musify-search-filter-height-songs-compact: 38px;
@@ -438,32 +438,10 @@
 		overscroll-behavior: contain;
 	}
 	.content {
-		--musify-search-overview-margin-block-start: 0px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);
 		padding-bottom: var(--musify-spacing-large);
-	}
-	.results-header {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
-		height: var(--musify-search-results-header-height);
-	}
-	h2,
-	p {
-		margin: 0;
-	}
-	h2 {
-		font-size: var(--musify-font-size-page-title);
-		font-weight: var(--musify-font-weight-semi-bold);
-		line-height: var(--musify-line-height-page-title);
-	}
-	p {
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
 	}
 	.filters {
 		--musify-genre-pill-height: var(--musify-search-filter-height);
@@ -482,7 +460,8 @@
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
-		height: var(--musify-search-filters-height);
+		/* The page header already ends with a small inset; pull the filters up so the space above them matches the space below. */
+		margin-top: calc(-1 * var(--musify-spacing-extra-small));
 	}
 	.filters button,
 	.filter {
@@ -519,16 +498,12 @@
 
 	@container application (max-width: 1024px) {
 		.search-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
-		}
-		.content {
-			--musify-search-overview-margin-block-start: calc(0px - var(--musify-spacing-extra-small));
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.filters {
 			--musify-genre-pill-neutral-padding-right: var(--musify-spacing-compact);
-			height: auto;
 			min-height: 0;
+			margin-top: 0;
 			align-content: flex-start;
 			flex-wrap: wrap;
 			gap: var(--musify-spacing-extra-small) var(--musify-spacing-small);

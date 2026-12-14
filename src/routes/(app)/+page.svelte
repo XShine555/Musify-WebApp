@@ -62,7 +62,6 @@
 			<HomeHero
 				stats={homeStats}
 				anonymousPreview={isNoLoginPreview}
-				exploreHref={themeHref('/explore', theme)}
 				showActions={hasHomeContent}
 				onListen={listenNow}
 				canListen={!data.isIllustrative &&
@@ -105,8 +104,6 @@
 						title="You haven't explored anything yet."
 						description="Discover new music and find something you'll love."
 						icon={searchIcon}
-						actionLabel="Explore music"
-						actionHref={themeHref('/explore', theme)}
 						badgeTone="raised"
 					/>
 				</div>
@@ -121,9 +118,9 @@
 		--musify-home-page-padding-inline-end-desktop: 38px;
 		--musify-home-page-padding-inline-start-desktop: 22px;
 		--musify-home-page-padding-block-start-tablet: 26px;
-		--musify-home-page-padding-inline-tablet: var(--musify-spacing-extra-small);
+		--musify-home-page-padding-inline-tablet: var(--musify-page-gutter);
 		--musify-home-page-padding-block-start-compact: 16px;
-		--musify-home-page-padding-inline-compact: var(--musify-spacing-extra-small);
+		--musify-home-page-padding-inline-compact: var(--musify-page-gutter);
 		box-sizing: border-box;
 		display: flex;
 		align-items: flex-start;

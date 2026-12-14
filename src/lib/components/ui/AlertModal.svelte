@@ -160,7 +160,7 @@
 		width: var(--musify-alert-modal-width);
 		max-width: 100%;
 		max-height: 100%;
-		padding: var(--musify-spacing-large) var(--musify-spacing-small);
+		padding: var(--musify-spacing-large);
 		overflow-y: auto;
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);

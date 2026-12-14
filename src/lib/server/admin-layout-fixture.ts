@@ -122,10 +122,13 @@ function createPlaylists(users: readonly AdminUser[]): AdminPlaylist[] {
 	}));
 }
 
-function createAlbums(): AdminAlbum[] {
+function createAlbums(users: readonly AdminUser[]): AdminAlbum[] {
 	return ALBUM_SEEDS.map((album, index) => ({
 		...album,
 		id: `illustrative-admin-album-${index + 1}`,
+		ownerUserId:
+			users.find((user) => user.name === album.owner)?.id ??
+			`illustrative-admin-owner-${index + 1}`,
 		contributors: [album.owner],
 		description: '',
 		releaseYear: null,
@@ -173,7 +176,7 @@ function createActivity(): AdminActivityEntry[] {
 export function createAdminLayoutFixture(): AdminCatalog {
 	const users = createUsers();
 	const playlists = createPlaylists(users);
-	const albums = createAlbums();
+	const albums = createAlbums(users);
 
 	return {
 		totals: { songs: 1284, playlists: 316, albums: 94 },

@@ -97,8 +97,7 @@
 	@container application (max-width: 1024px) {
 		.created-songs {
 			--musify-card-background: var(--musify-color-bg-surface);
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 			--musify-song-results-gap: var(--musify-spacing-extra-small);
 			--musify-song-results-padding-block: var(--musify-spacing-small);
 			--musify-song-results-padding-inline: var(--musify-spacing-small);

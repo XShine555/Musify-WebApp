@@ -27,20 +27,28 @@ export class InfinitePages<Item> {
 	constructor(options: InfinitePagesOptions<Item>) {
 		this.#options = options;
 
+		// Effects do not run during server rendering, so the first page is shown right away;
+		// otherwise the server HTML would render the empty state until hydration.
+		this.#showFirstPage(options.readFirstPage());
+
 		$effect.pre(() => {
 			const firstPage = options.readFirstPage();
 
 			this.#request?.abort();
 			this.#request = null;
-			this.items = firstPage.items;
-			this.#lastPageNumber = firstPage.pageNumber;
-			this.hasMore = hasPageAfter(firstPage);
-			this.totalItemCount = firstPage.totalItemCount;
-			this.isLoading = false;
-			this.hasError = false;
+			this.#showFirstPage(firstPage);
 		});
 
 		$effect(() => () => this.#request?.abort());
+	}
+
+	#showFirstPage(firstPage: ItemPage<Item>): void {
+		this.items = firstPage.items;
+		this.#lastPageNumber = firstPage.pageNumber;
+		this.hasMore = hasPageAfter(firstPage);
+		this.totalItemCount = firstPage.totalItemCount;
+		this.isLoading = false;
+		this.hasError = false;
 	}
 
 	async loadMore(): Promise<void> {

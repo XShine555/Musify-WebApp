@@ -1,13 +1,9 @@
 <script lang="ts">
-	import Icon from '@iconify/svelte';
-	import closeIcon from '@iconify-icons/material-symbols/close';
-
+	import ChipRemoveButton from '#lib/components/ui/ChipRemoveButton.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	let {
 		label,
-		href,
 		onRemove,
 		removeLabel,
 		toneOverride,
@@ -15,7 +11,6 @@
 		disabled = false
 	}: {
 		label: string;
-		href?: string;
 		onRemove?: () => void;
 		removeLabel?: string;
 		toneOverride?: 'blue';
@@ -67,20 +62,13 @@
 	);
 </script>
 
-{#if href}
-	<a class="genre-pill" data-tone={tone} data-variant={variant} href={resolveHref(href)}
-		>{displayLabel}</a
-	>
-{:else}
-	<span class="genre-pill" data-tone={tone} data-variant={variant}
-		>{displayLabel}{#if onRemove}<button
-				type="button"
-				{disabled}
-				aria-label={removeLabel ?? `Remove ${displayLabel} genre`}
-				onclick={onRemove}><Icon icon={closeIcon} class="remove-icon" aria-hidden="true" /></button
-			>{/if}</span
-	>
-{/if}
+<span class="genre-pill" class:removable={onRemove} data-tone={tone} data-variant={variant}
+	>{displayLabel}{#if onRemove}<ChipRemoveButton
+			label={removeLabel ?? `Remove ${displayLabel} genre`}
+			isDisabled={disabled}
+			{onRemove}
+		/>{/if}</span
+>
 
 <style>
 	.genre-pill {
@@ -104,7 +92,6 @@
 		max-width: var(--musify-genre-pill-max-width, none);
 		overflow: var(--musify-genre-pill-overflow, visible);
 		text-overflow: var(--musify-genre-pill-text-overflow, clip);
-		text-decoration: none;
 		white-space: nowrap;
 	}
 	.genre-pill[data-tone='mint'] {
@@ -157,27 +144,18 @@
 			var(--musify-radius-fully-rounded)
 		);
 	}
-	.genre-pill[data-variant='neutral'] {
-		--musify-genre-pill-remove-icon-size: 12px;
-	}
-	.genre-pill[data-variant='neutral-rounded'] {
-		--musify-genre-pill-remove-icon-size: 10px;
-	}
 	.genre-pill[data-variant='neutral']:is(:hover, :focus-visible),
 	.genre-pill[data-variant='neutral-rounded']:is(:hover, :focus-visible) {
 		background: var(--musify-genre-pill-neutral-hover-background, var(--musify-color-bg-hover));
 	}
-	.genre-pill :global(.remove-icon) {
-		width: var(--musify-genre-pill-remove-icon-size, 12px);
-		height: var(--musify-genre-pill-remove-icon-size, 12px);
-	}
-	button {
-		display: inline-flex;
-		align-items: center;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		cursor: pointer;
+	/* The remove button's inner space keeps the glyph as far from the text and edge as the text is from the start. */
+	.genre-pill.removable {
+		--musify-genre-pill-removable-height: 30px;
+		box-sizing: border-box;
+		height: var(--musify-genre-pill-removable-height);
+		padding-block: 0;
+		padding-inline-end: var(--musify-spacing-extra-extra-small);
+		gap: var(--musify-spacing-extra-extra-small);
+		color: var(--musify-color-text-primary);
 	}
 </style>

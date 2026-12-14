@@ -21,7 +21,6 @@
 		isIllustrative: boolean;
 		searchPlaceholder: string;
 		emptyState: { title: string; description: string };
-		exploreHref: string;
 		onPlay: (tracks: readonly CatalogTrack[], index: number) => void;
 	};
 
@@ -36,7 +35,6 @@
 		isIllustrative,
 		searchPlaceholder,
 		emptyState,
-		exploreHref,
 		onPlay
 	}: Props = $props();
 
@@ -104,15 +102,7 @@
 			</div>
 		{:else}
 			<div class="empty-area">
-				<EmptyState
-					{...emptyState}
-					icon={searchIcon}
-					actionLabel="Explore music"
-					actionHref={exploreHref}
-					centered
-					contentSized
-					badgeTone="raised"
-				/>
+				<EmptyState {...emptyState} icon={searchIcon} centered contentSized badgeTone="raised" />
 			</div>
 		{/if}
 	</section>
@@ -214,8 +204,7 @@
 	@container application (max-width: 1024px) {
 		.collection-detail {
 			--musify-collection-search-height: var(--musify-collection-search-height-mobile);
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.collection-controls {
 			flex: 0 0 var(--musify-collection-controls-height-mobile);

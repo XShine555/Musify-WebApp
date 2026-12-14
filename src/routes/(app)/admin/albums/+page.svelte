@@ -11,17 +11,17 @@
 	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
-	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
+	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { formatSongCount, isAdminAlbum, toAdminCoverSrc } from '#lib/data/admin';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
-	import type { AdminAlbum } from '#lib/types/admin';
+	import type { AdminAlbum, AdminUserOption } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import { showSearchParams } from '#lib/utils/search-params.ts';
@@ -72,6 +72,7 @@
 
 	let editedAlbum = $state<AdminAlbum | null>(null);
 	let editedTitle = $state('');
+	let editedOwner = $state<AdminUserOption | null>(null);
 	let editedDescription = $state('');
 	let changeReason = $state('');
 	let editedTrackIds = $state<string[] | null>(null);
@@ -86,6 +87,7 @@
 		coverPreview.release();
 		editedAlbum = album;
 		editedTitle = album.title;
+		editedOwner = { id: album.ownerUserId, name: album.owner };
 		editedDescription = album.description;
 		editedTrackIds = null;
 		changeReason = '';
@@ -102,14 +104,16 @@
 
 	function saveEditedAlbum() {
 		const album = editedAlbum;
+		const owner = editedOwner;
 		const trackIds = editedTrackIds;
 
-		if (!album || !trackIds) {
+		if (!album || !owner || !trackIds) {
 			return;
 		}
 
 		// The release year has no field in the design, so the current one is kept.
 		const change = {
+			ownerUserId: owner.id,
 			title: editedTitle.trim(),
 			description: editedDescription.trim() || null,
 			releaseYear: album.releaseYear,
@@ -206,7 +210,7 @@
 {/snippet}
 
 <AdminPage>
-	<AdminPageHeading
+	<PageHeader
 		title="Albums"
 		description="Review released albums and the songs they contain."
 		compactDescription="Review albums and their songs."
@@ -239,7 +243,7 @@
 		title="Edit album"
 		reasonPlaceholder="Explain why this album needs to be updated…"
 		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
-		isComplete={editedTitle.trim() !== '' && editedTrackIds !== null}
+		isComplete={editedTitle.trim() !== '' && editedOwner !== null && editedTrackIds !== null}
 		isSaving={saveAction.isBusy}
 		bind:reason={changeReason}
 		onSave={saveEditedAlbum}
@@ -252,11 +256,12 @@
 			onSelect={(file) => coverPreview.show(file)}
 		/>
 		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
-		<AdminTagField
-			label="Artist / Contributors"
-			tags={editedAlbum.contributors.map((name) => ({ key: name, label: name }))}
-			addLabel="Add contributor"
-			addUnavailableReason="Contributor editing is not available yet."
+		<AdminUserPicker
+			label="Author"
+			layout="field"
+			selection="single"
+			selected={editedOwner}
+			onSelect={(user) => (editedOwner = user)}
 		/>
 		<TextField
 			label="Description"

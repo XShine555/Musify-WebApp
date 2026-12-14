@@ -154,7 +154,6 @@
 		--musify-search-overview-top-details-min-height: auto;
 		--musify-search-overview-top-result-gap: var(--musify-spacing-large);
 
-		margin-block-start: var(--musify-search-overview-margin-block-start, 0px);
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-medium);

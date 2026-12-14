@@ -21,13 +21,7 @@ function resolveRoute(
 describe('application route metadata', () => {
 	it.each([
 		['home', '/', '/?theme=light', 'Your soundtrack starts here.'],
-		[
-			'explore',
-			'/explore',
-			'/explore?theme=light',
-			'Explore new sounds and find your next favorite song.'
-		],
-		['search', '/search', '/explore?theme=light', 'Find songs, albums, playlists and users.'],
+		['search', '/search', '', 'Find songs, albums, playlists and users.'],
 		['favorites', '/liked', '/liked?theme=light', 'Your favorite songs, always close at hand.'],
 		['library', '/library', '/library?theme=light', 'Your playlists, organized in one place.'],
 		[

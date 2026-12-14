@@ -5,7 +5,6 @@ type RouteSegment = string | null;
 const routePatterns: RouteSegment[][] = [
 	['albums'],
 	['albums', 'create'],
-	['explore'],
 	['library'],
 	['liked'],
 	['music'],

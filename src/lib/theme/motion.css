@@ -7,6 +7,8 @@
 	--musify-motion-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--musify-motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
 	--musify-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+	/* Symmetric, so a panel feels the same opening as closing. */
+	--musify-motion-ease-in-out: cubic-bezier(0.4, 0, 0.6, 1);
 	/* Animation shorthands resolve to none for reduced motion. */
 	--musify-motion-fade-in: none;
 	--musify-motion-modal-in: none;

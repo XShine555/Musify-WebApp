@@ -139,6 +139,13 @@
 	}
 
 	function handleSearchKeydown(event: KeyboardEvent) {
+		// Enter in the search field must not submit a surrounding form.
+		if (event.key === 'Enter') {
+			event.preventDefault();
+
+			return;
+		}
+
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			closeMenu(true);
@@ -546,7 +553,7 @@
 		height: var(--musify-dropdown-inline-trigger-height);
 		padding: 0;
 		background: transparent;
-		color: var(--musify-color-text-secondary);
+		color: var(--musify-dropdown-inline-trigger-color, var(--musify-color-text-secondary));
 		white-space: nowrap;
 	}
 	.trigger.inline-trigger:focus-visible {

@@ -589,7 +589,13 @@ export async function changeAdminSong(
 ): Promise<AdminSong> {
 	const api = requireApiClient(source);
 	const body = readRecord(value);
+
+	if (typeof body.ownerUserId !== 'string') {
+		error(400, 'Invalid song author.');
+	}
+
 	const change = {
+		ownerUserId: readApiUserId(body.ownerUserId),
 		title: readRequiredText(body.title, 'title'),
 		tags: readGenres(body.genres),
 		reason: readReason(body.reason)
@@ -671,7 +677,13 @@ export async function changeAdminAlbum(
 ): Promise<AdminAlbum> {
 	const api = requireApiClient(source);
 	const body = readRecord(value);
+
+	if (typeof body.ownerUserId !== 'string') {
+		error(400, 'Invalid album author.');
+	}
+
 	const change = {
+		ownerUserId: readApiUserId(body.ownerUserId),
 		title: readRequiredText(body.title, 'title'),
 		description: readOptionalText(body.description, 'description'),
 		releaseYear: readReleaseYear(body.releaseYear),

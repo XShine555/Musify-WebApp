@@ -4,7 +4,7 @@
 	import AdminActivityTable from '#lib/components/admin/AdminActivityTable.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
-	import AdminPageHeading from '#lib/components/admin/AdminPageHeading.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
@@ -41,7 +41,7 @@
 <svelte:head><title>Activity log - Administration - Musify</title></svelte:head>
 
 <AdminPage>
-	<AdminPageHeading
+	<PageHeader
 		title="Activity log"
 		description="Review catalog changes, who made them and the reasons recorded."
 		compactDescription="Review changes to the catalog."

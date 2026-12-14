@@ -29,6 +29,14 @@
 		Failed: 'error'
 	} as const;
 
+	const NO_COAUTHORS_LABEL = '-';
+
+	function describeCoauthors(track: ManagedTrack) {
+		return track.coauthors.length > 0
+			? track.coauthors.map(({ name }) => name).join(', ')
+			: NO_COAUTHORS_LABEL;
+	}
+
 	function canPlay(track: ManagedTrack) {
 		return (
 			!playbackUnavailable && track.audioStatus === 'Completed' && track.playbackAvailable !== false
@@ -93,7 +101,7 @@
 		</colgroup>
 		<thead>
 			<tr
-				><th scope="col">Song</th><th scope="col">Authors</th><th scope="col">Genres</th><th
+				><th scope="col">Song</th><th scope="col">Coauthors</th><th scope="col">Genres</th><th
 					scope="col">Status</th
 				><th scope="col">Added</th><th scope="col">Duration</th><th scope="col"
 					><span class="musify-visually-hidden">Actions</span></th
@@ -121,8 +129,10 @@
 							<span class="song-title" title={track.title}>{track.title}</span>
 						</span>
 					</td>
-					<td class="authors">
-						<span class="plain-metadata" title={track.artist}>{track.artist}</span>
+					<td class="coauthors">
+						<span class="plain-metadata" title={describeCoauthors(track)}
+							>{describeCoauthors(track)}</span
+						>
 					</td>
 					<td class="genres">
 						<span class="plain-metadata">{track.genres.map(genreDisplayName).join(', ')}</span>

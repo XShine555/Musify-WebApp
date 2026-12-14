@@ -3,15 +3,18 @@
 	import { navigating, page } from '$app/state';
 	import { goto, invalidate } from '$app/navigation';
 	import homeIcon from '@iconify-icons/material-symbols/home-rounded';
-	import compassIcon from '@iconify-icons/material-symbols/explore-rounded';
 	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
+	import musicNoteIcon from '@iconify-icons/material-symbols/music-note-rounded';
+	import playlistsIcon from '@iconify-icons/material-symbols/queue-music-rounded';
+	import adminIcon from '@iconify-icons/material-symbols/admin-panel-settings-rounded';
+	import groupIcon from '@iconify-icons/material-symbols/group-rounded';
+	import historyIcon from '@iconify-icons/material-symbols/history-rounded';
+	import backIcon from '@iconify-icons/material-symbols/arrow-back-rounded';
 	import albumIcon from '@iconify-icons/material-symbols/album-rounded';
 	import dashboardIcon from '@iconify-icons/material-symbols/dashboard-rounded';
 	import libraryIcon from '@iconify-icons/material-symbols/library-music-rounded';
 	import heartIcon from '@iconify-icons/material-symbols/favorite-rounded';
 	import bookIcon from '@iconify-icons/material-symbols/menu-book-rounded';
-	import userRoundIcon from '@iconify-icons/material-symbols/person-rounded';
-	import bellIcon from '@iconify-icons/material-symbols/notifications-rounded';
 	import moreIcon from '@iconify-icons/material-symbols/format-list-bulleted-rounded';
 
 	import AppShell from '#lib/components/layout/AppShell.svelte';
@@ -33,6 +36,7 @@
 	import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
 	import { PLAYBACK_CONTEXT, PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveAppRouteMetadata, resolveProfilePresentation } from '#lib/layout/navigation.ts';
+	import { SIDEBAR_COLLAPSED_VALUE, SIDEBAR_COOKIE } from '#lib/data/sidebar';
 	import { themeHref } from '#lib/theme/navigation';
 	import type { LayoutProps } from '#route-types/(app)';
 	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
@@ -171,108 +175,117 @@
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
 	const homeHref = $derived(routeMetadata.hrefs.home);
-	const exploreHref = $derived(routeMetadata.hrefs.explore);
 	const musicHref = $derived(routeMetadata.hrefs.music);
 	const albumsHref = $derived(routeMetadata.hrefs.albums);
 	const favoritesHref = $derived(routeMetadata.hrefs.favorites);
 	const libraryHref = $derived(routeMetadata.hrefs.library);
 	const profileHref = $derived(routeMetadata.hrefs.profile);
-	const primaryLinks = $derived([
+	// Signed-out visitors only get the pages that do not require an account.
+	const appLinks = $derived([
 		{
 			id: 'home',
 			label: 'Home',
 			href: homeHref,
 			icon: homeIcon
 		},
-		{
-			id: 'explore',
-			label: 'Explore',
-			href: exploreHref,
-			icon: compassIcon
-		},
-		// Signed-out visitors only get the pages that do not require an account.
 		...(hasAuthenticatedSession
 			? [
 					{
+						id: 'favorites',
+						label: 'Favorites',
+						href: favoritesHref,
+						icon: heartIcon
+					},
+					{
 						id: 'music',
-						label: 'Music',
+						label: 'Your songs',
 						href: musicHref,
-						icon: uploadIcon
+						icon: musicNoteIcon
 					},
 					{
 						id: 'albums',
 						label: 'Albums',
 						href: albumsHref,
 						icon: albumIcon
+					},
+					{
+						id: 'library',
+						label: 'Playlists',
+						href: libraryHref,
+						icon: playlistsIcon
 					}
 				]
 			: [])
 	]);
-	const libraryLinks = $derived(
-		hasAuthenticatedSession
-			? [
-					{
-						id: 'library',
-						label: 'Your library',
-						href: libraryHref,
-						icon: libraryIcon
-					},
-					{
-						id: 'favorites',
-						label: 'Favorites',
-						href: favoritesHref,
-						icon: heartIcon
-					}
-				]
-			: []
-	);
 	const activeHref = $derived(routeMetadata.activeHref);
 	const subtitle = $derived(routeMetadata.subtitle);
 	const adminHrefs = $derived(routeMetadata.hrefs.admin);
 	const hasAdminArea = $derived(data.isAdministrator && hasAuthenticatedSession);
 	const sidebarPlaylists = $derived(hasAuthenticatedSession ? data.playlists : []);
-	const adminLinks = $derived(
+	const administrationLink = $derived(
 		hasAdminArea
-			? [
-					{
-						id: 'admin-overview',
-						label: 'Overview',
-						href: adminHrefs.overview,
-						icon: dashboardIcon
-					},
-					{
-						id: 'admin-songs',
-						label: 'Songs',
-						href: adminHrefs.songs,
-						icon: uploadIcon
-					},
-					{
-						id: 'admin-playlists',
-						label: 'Playlists',
-						href: adminHrefs.playlists,
-						icon: libraryIcon
-					},
-					{
-						id: 'admin-albums',
-						label: 'Albums',
-						href: adminHrefs.albums,
-						icon: albumIcon
-					},
-					{
-						id: 'admin-users',
-						label: 'Users',
-						href: adminHrefs.users,
-						icon: userRoundIcon
-					},
-					{
-						id: 'admin-activity-log',
-						label: 'Activity log',
-						href: adminHrefs['activity-log'],
-						icon: bellIcon
-					}
-				]
-			: []
+			? {
+					id: 'administration',
+					label: 'Administration',
+					href: adminHrefs.overview,
+					icon: adminIcon
+				}
+			: undefined
 	);
+	const adminLinks = $derived([
+		{
+			id: 'admin-overview',
+			label: 'Overview',
+			href: adminHrefs.overview,
+			icon: dashboardIcon
+		},
+		{
+			id: 'admin-songs',
+			label: 'Songs',
+			href: adminHrefs.songs,
+			icon: musicNoteIcon
+		},
+		{
+			id: 'admin-playlists',
+			label: 'Playlists',
+			href: adminHrefs.playlists,
+			icon: playlistsIcon
+		},
+		{
+			id: 'admin-albums',
+			label: 'Albums',
+			href: adminHrefs.albums,
+			icon: albumIcon
+		},
+		{
+			id: 'admin-users',
+			label: 'Users',
+			href: adminHrefs.users,
+			icon: groupIcon
+		},
+		{
+			id: 'admin-activity-log',
+			label: 'Activity log',
+			href: adminHrefs['activity-log'],
+			icon: historyIcon
+		}
+	]);
+	const backToAppLinks = $derived([
+		{
+			id: 'back-to-app',
+			label: 'Back to app',
+			href: homeHref,
+			icon: backIcon
+		}
+	]);
+	let isSidebarCollapsed = $derived(data.isSidebarCollapsed);
+
+	function toggleSidebar() {
+		isSidebarCollapsed = !isSidebarCollapsed;
+		const value = isSidebarCollapsed ? SIDEBAR_COLLAPSED_VALUE : 'expanded';
+		document.cookie = `${SIDEBAR_COOKIE}=${value}; path=/; max-age=31536000; SameSite=Lax`;
+	}
+
 	const adminBottomLinks = $derived([
 		{
 			id: 'admin-overview',
@@ -322,13 +335,6 @@
 					}
 				]
 			: []),
-		{
-			id: 'discover',
-			label: 'Discover',
-			href: exploreHref,
-			icon: compassIcon,
-			active: routeMetadata.bottomNavigation.discover
-		},
 		...(hasAdminArea
 			? [
 					{
@@ -672,20 +678,37 @@
 	scrollMode={isNowPlaying ? 'page' : 'regions'}
 	hasPlayer={Boolean(currentTrack) && !isEmptyHomePreview}
 	isHome={page.url.pathname === '/'}
+	sidebarCollapsed={isSidebarCollapsed}
 	nowPlaying={isNowPlaying}
 	isLoading={isNavigationSlow}
 	compactFullScreen={page.url.pathname === '/notifications'}
 >
 	{#snippet sidebar()}
-		<SideBar
-			{activeHref}
-			{primaryLinks}
-			{adminLinks}
-			{libraryLinks}
-			playlists={sidebarPlaylists}
-			{theme}
-			{activePlaylistId}
-		/>
+		{#if isAdmin}
+			<SideBar
+				title="Administration"
+				navigationLabel="Administration navigation"
+				{activeHref}
+				links={adminLinks}
+				secondaryLinks={backToAppLinks}
+				{theme}
+				collapsed={isSidebarCollapsed}
+				onToggle={toggleSidebar}
+			/>
+		{:else}
+			<SideBar
+				title="Your library"
+				navigationLabel="Main navigation"
+				{activeHref}
+				links={appLinks}
+				playlists={sidebarPlaylists}
+				footerLink={administrationLink}
+				{theme}
+				{activePlaylistId}
+				collapsed={isSidebarCollapsed}
+				onToggle={toggleSidebar}
+			/>
+		{/if}
 	{/snippet}
 
 	{#snippet bottomBar()}

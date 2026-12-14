@@ -25,8 +25,7 @@
 		.admin-page {
 			box-sizing: border-box;
 			height: 100%;
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 			overflow-y: auto;
 		}
 

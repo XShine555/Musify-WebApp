@@ -92,7 +92,7 @@
 		display: grid;
 		grid-template-columns: repeat(
 			auto-fill,
-			minmax(min(100%, var(--musify-recent-row-width)), var(--musify-recent-row-width))
+			minmax(min(100%, var(--musify-recent-row-width)), 1fr)
 		);
 		gap: var(--musify-spacing-medium);
 	}
@@ -103,7 +103,6 @@
 		align-items: center;
 		gap: var(--musify-spacing-small);
 		width: 100%;
-		max-width: var(--musify-recent-row-width);
 		height: var(--musify-recent-row-height);
 		padding: var(--musify-spacing-small);
 		border: 0;
@@ -137,8 +136,6 @@
 		}
 
 		button {
-			width: 100%;
-			max-width: none;
 			height: var(--musify-recent-row-height-compact);
 		}
 	}

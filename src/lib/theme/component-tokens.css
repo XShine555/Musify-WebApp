@@ -48,6 +48,11 @@
 
 	/* Sidebar island (256px) plus the shell gap on each side. */
 	--musify-shell-sidebar-width: 272px;
+	--musify-shell-sidebar-width-collapsed: 88px;
+	--musify-sidebar-header-height: 44px;
+	--musify-navigation-row-height: 52px;
+	--musify-navigation-tile-size: 36px;
+	--musify-navigation-cover-radius: 6px;
 	--musify-shell-top-bar-height: 94px;
 	--musify-shell-top-bar-height-responsive: 72px;
 	--musify-shell-player-height-desktop: 112px;

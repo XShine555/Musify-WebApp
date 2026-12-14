@@ -21,7 +21,7 @@
 
 ## Anonymous single-track listening
 
-- Anonymous visitors can browse Home, Explore, search, public profiles and public playlists. Libraries, uploads and mutations need authentication. Public BFF reads send no bearer token without a session.
+- Anonymous visitors can browse Home, search, public profiles and public playlists. Libraries, uploads and mutations need authentication. Public BFF reads send no bearer token without a session.
 - The anonymous controller keeps `currentTrack` separate from the queue, which stays empty: no next, shuffle or repeat, and selecting a song replaces the current one. It never creates a `RemoteQueue`, opens SSE or SignalR, loads favorites, sends checkpoints or reports listening.
 - The stream response supplies `previewDurationSeconds`; the player limits its duration, seeking and playback to it. A null limit means the full song. Gateway ticket byte limits apply independently.
 - Playback mode follows the user identity: signing in or out disposes the previous player without copying an anonymous song into a server queue.

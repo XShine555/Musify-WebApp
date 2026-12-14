@@ -18,6 +18,7 @@
 		hasPlayer?: boolean;
 		isHome?: boolean;
 		nowPlaying?: boolean;
+		sidebarCollapsed?: boolean;
 		sidebar: Snippet;
 		topBar: Snippet;
 		player: Snippet;
@@ -36,6 +37,7 @@
 		hasPlayer = true,
 		isHome = false,
 		nowPlaying = false,
+		sidebarCollapsed = false,
 		sidebar,
 		topBar,
 		player,
@@ -59,6 +61,7 @@
 	class:home={isHome}
 	class:now-playing={nowPlaying}
 	class:compact-full-screen={compactFullScreen}
+	class:sidebar-collapsed={sidebarCollapsed}
 	class:queue-fullscreen-open={Boolean(queue) && queueOpen}
 	data-theme={theme}
 	data-app-shell
@@ -119,6 +122,10 @@
 		--musify-shell-player-height: var(--musify-shell-player-height-desktop);
 	}
 
+	.shell.sidebar-collapsed {
+		--musify-shell-sidebar-width: var(--musify-shell-sidebar-width-collapsed);
+	}
+
 	.body {
 		display: grid;
 		grid-template-columns: var(--musify-shell-sidebar-width) minmax(0, 1fr);
@@ -127,6 +134,9 @@
 			var(--musify-shell-gap);
 		flex: 1;
 		min-height: 0;
+		/* Pushes the page smoothly while the sidebar collapses or expands. */
+		transition: grid-template-columns var(--musify-motion-duration-slow)
+			var(--musify-motion-ease-in-out);
 	}
 	.shell:not(.has-player) .body {
 		grid-template-rows: minmax(0, 1fr) 0 0 0;
@@ -224,9 +234,7 @@
 		background: transparent;
 		pointer-events: none;
 	}
-	/* Animating the column width would lay out the whole page on every frame. The column changes
-	   width in one step instead (when opening, and after the panel has left when closing) and only
-	   the panel slides, on the compositor. */
+	/* The column width animates, so the page resizes along with the panel instead of jumping. */
 	.queue {
 		flex: 0 0 0px;
 		min-width: 0;
@@ -235,14 +243,14 @@
 		overflow: hidden;
 		visibility: hidden;
 		transition:
-			flex-basis 0s linear var(--musify-shell-queue-transition-duration),
+			flex-basis var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-in-out),
 			visibility 0s linear var(--musify-shell-queue-transition-duration);
 	}
 	.queue.is-open {
 		flex-basis: calc(var(--musify-shell-queue-width) + var(--musify-shell-gap));
 		visibility: visible;
 		transition:
-			flex-basis 0s,
+			flex-basis var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-in-out),
 			visibility 0s;
 	}
 	.queue-content {
@@ -250,17 +258,11 @@
 		width: calc(var(--musify-shell-queue-width) + var(--musify-shell-gap));
 		height: 100%;
 		opacity: 0;
-		transform: translate3d(100%, 0, 0);
-		transition:
-			transform var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-in),
-			opacity var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-in);
+		transition: opacity var(--musify-shell-queue-transition-duration)
+			var(--musify-motion-ease-in-out);
 	}
 	.queue.is-open .queue-content {
 		opacity: 1;
-		transform: none;
-		transition:
-			transform var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-out),
-			opacity var(--musify-shell-queue-transition-duration) var(--musify-motion-ease-out);
 	}
 	.queue-content::before {
 		position: absolute;
@@ -280,7 +282,7 @@
 	}
 	@container application (max-width: 1024px) {
 		.content-area {
-			--musify-page-gutter: var(--musify-spacing-extra-small);
+			--musify-page-gutter: var(--musify-spacing-medium);
 			--musify-page-top-inset: 0px;
 		}
 		.queue {
@@ -310,7 +312,6 @@
 			width: 100%;
 			height: 100%;
 			opacity: 1;
-			transform: none;
 			transition: none;
 		}
 
@@ -427,10 +428,12 @@
 			--musify-card-background: var(--musify-color-bg-raised);
 		}
 		.shell:not(.now-playing) .top-bar {
+			box-sizing: border-box;
 			position: absolute;
 			inset: 0 0 auto;
 			display: flex;
 			height: var(--musify-shell-top-bar-height);
+			padding-inline: var(--musify-spacing-large);
 		}
 		.brand-column {
 			box-sizing: border-box;
@@ -439,6 +442,7 @@
 			align-items: center;
 			justify-content: flex-start;
 			padding: var(--musify-spacing-compact);
+			padding-inline-start: 0;
 		}
 		.shell:not(.now-playing) .workspace {
 			box-sizing: border-box;
@@ -473,6 +477,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.body,
 		.queue,
 		.queue.is-open,
 		.queue-content,

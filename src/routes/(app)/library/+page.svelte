@@ -5,6 +5,7 @@
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
 
 	import Button from '#lib/components/ui/Button.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import PlaylistEditor from '#lib/components/playlists/PlaylistEditor.svelte';
 	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
@@ -36,11 +37,9 @@
 <svelte:head><title>Your library - Musify</title></svelte:head>
 
 <div data-page-content class="library">
-	<header>
-		<h1>Your library</h1>
-		<p>All your playlists in one place.</p>
-		{#if data.library.length > 0}
-			<div class="create-action">
+	<PageHeader title="Your library" description="All your playlists in one place.">
+		{#snippet actions()}
+			{#if data.library.length > 0}
 				<Button
 					label="Create playlist"
 					size="medium"
@@ -48,9 +47,9 @@
 						editorOpen = true;
 					}}
 				/>
-			</div>
-		{/if}
-	</header>
+			{/if}
+		{/snippet}
+	</PageHeader>
 	<nav class="mobile-shortcuts" aria-label="Library shortcuts">
 		<a href={resolveHref(themeHref('/music', theme))}>My songs</a>
 		<a href={resolveHref(themeHref('/albums', theme))}>Albums</a>
@@ -99,7 +98,6 @@
 
 <style>
 	.library {
-		--musify-library-header-height: 72px;
 		--musify-library-empty-area-min-height: 480px;
 		--musify-library-empty-state-gap: 20px;
 		--musify-library-mobile-empty-area-height: 372px;
@@ -107,7 +105,6 @@
 		--musify-library-empty-state-action-height: 48px;
 		--musify-library-mobile-create-button-size: 56px;
 		--musify-library-create-icon-size: 24px;
-		--musify-library-create-action-inset-block-start: 20px;
 		--musify-library-tablet-shortcut-min-width: 150px;
 		--musify-library-tablet-empty-area-max-width: 900px;
 
@@ -136,33 +133,6 @@
 		border-radius: var(--musify-radius-extra-large);
 		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
-	header {
-		position: relative;
-		box-sizing: border-box;
-		height: var(--musify-library-header-height);
-		padding-bottom: var(--musify-spacing-small);
-		flex-shrink: 0;
-	}
-	h1,
-	p {
-		margin: 0;
-	}
-	h1 {
-		font-size: var(--musify-font-size-page-title);
-		font-weight: var(--musify-font-weight-semi-bold);
-		line-height: var(--musify-line-height-page-title);
-	}
-	p {
-		margin-top: var(--musify-spacing-extra-small);
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
-	}
-	.create-action {
-		position: absolute;
-		right: var(--musify-spacing-minimal);
-		top: var(--musify-library-create-action-inset-block-start);
-	}
 	.mobile-shortcuts,
 	.mobile-create {
 		display: none;
@@ -170,11 +140,7 @@
 
 	@container application (max-width: 1024px) {
 		.library {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
-		}
-		.create-action {
-			display: none;
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.mobile-shortcuts {
 			display: grid;

@@ -10,6 +10,7 @@
 	import AlbumSongTable from '#lib/components/albums/AlbumSongTable.svelte';
 	import AlbumTrackSelection from '#lib/components/albums/AlbumTrackSelection.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 
 	import { describePlaylistCover } from '#lib/data/playlists';
@@ -119,10 +120,10 @@
 
 <svelte:head><title>Create album - Musify</title></svelte:head>
 <div data-page-content class="create-page">
-	<header>
-		<h1>Create album</h1>
-		<p>Complete the details and choose the songs for the album.</p>
-	</header>
+	<PageHeader
+		title="Create album"
+		description="Complete the details and choose the songs for the album."
+	/>
 	<form class="creation" onsubmit={submit}>
 		<section class="metadata">
 			<div class="metadata-fields">
@@ -329,7 +330,6 @@
 <style>
 	.create-page,
 	.mobile-creation {
-		--musify-album-create-page-header-height: 72px;
 		--musify-album-create-desktop-padding-inline: 38px;
 		--musify-album-create-input-border-radius: 10px;
 		--musify-album-create-text-input-height: 46px;
@@ -383,24 +383,9 @@
 			flex: 1 1 0;
 		}
 	}
-	header {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-extra-small);
-		flex: 0 0 var(--musify-album-create-page-header-height);
-		height: var(--musify-album-create-page-header-height);
-		padding-bottom: var(--musify-spacing-small);
-	}
-	h1,
 	h3,
 	p {
 		margin: 0;
-	}
-	h1 {
-		font-size: var(--musify-font-size-page-title);
-		font-weight: var(--musify-font-weight-semi-bold);
-		line-height: var(--musify-line-height-page-title);
 	}
 	h3 {
 		font-size: var(--musify-font-size-heading-medium);
@@ -665,11 +650,11 @@
 				var(--musify-album-create-mobile-nav-side-column-width);
 			align-items: center;
 			flex: 0 0 var(--musify-album-create-mobile-nav-height);
-			padding: 0 var(--musify-spacing-extra-small);
+			padding: 0 var(--musify-page-gutter);
 		}
 		.no-songs .mobile-nav {
 			flex-basis: var(--musify-album-create-mobile-nav-height);
-			padding: 0 var(--musify-spacing-extra-small);
+			padding: 0 var(--musify-page-gutter);
 		}
 		.mobile-nav h2 {
 			margin: 0;
@@ -738,7 +723,7 @@
 			display: flex;
 			flex: 1;
 			min-height: 0;
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter)
 				var(--musify-spacing-extra-large);
 		}
 		.mobile-form {
@@ -746,7 +731,7 @@
 			flex: 1;
 			flex-direction: column;
 			min-height: 0;
-			padding: 0 var(--musify-spacing-extra-small) var(--musify-spacing-extra-large);
+			padding: 0 var(--musify-page-gutter) var(--musify-spacing-extra-large);
 		}
 		.mobile-details {
 			display: flex;
@@ -865,8 +850,7 @@
 			opacity: 0.6;
 		}
 		.create-page {
-			padding: var(--musify-spacing-medium) var(--musify-spacing-extra-small)
-				var(--musify-spacing-large);
+			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 	}
 
@@ -875,7 +859,7 @@
 		.create-page {
 			--musify-album-create-tablet-gap: 20px;
 			--musify-album-create-tablet-cover-size: 178px;
-			padding: 0 var(--musify-spacing-extra-small) var(--musify-spacing-large);
+			padding: 0 var(--musify-page-gutter) var(--musify-spacing-large);
 		}
 		.creation {
 			display: flex;

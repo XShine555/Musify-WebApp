@@ -80,6 +80,7 @@
 	}
 
 	.tags {
+		--musify-dropdown-inline-trigger-color: var(--musify-color-text-primary);
 		--musify-genre-pill-neutral-background: var(--musify-color-bg-on-raised);
 		--musify-genre-pill-neutral-hover-background: var(--musify-color-bg-on-raised);
 		--musify-dropdown-inline-trigger-height: 24px;

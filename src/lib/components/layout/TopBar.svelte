@@ -153,8 +153,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
 		height: var(--musify-shell-top-bar-height);
-		padding: var(--musify-spacing-compact) var(--musify-spacing-compact)
-			var(--musify-spacing-compact) 0;
+		padding: var(--musify-spacing-compact) 0;
 		background: var(--musify-color-bg-base);
 	}
 
@@ -229,7 +228,7 @@
 			justify-content: center;
 			height: var(--musify-shell-top-bar-height-responsive);
 			gap: var(--musify-spacing-medium);
-			padding: var(--musify-spacing-compact);
+			padding: var(--musify-spacing-compact) var(--musify-spacing-medium);
 		}
 
 		.greeting,
@@ -252,7 +251,7 @@
 		}
 
 		header[data-variant='admin'] {
-			padding-inline: var(--musify-spacing-compact);
+			padding-inline: var(--musify-spacing-medium);
 		}
 
 		.admin-compact {

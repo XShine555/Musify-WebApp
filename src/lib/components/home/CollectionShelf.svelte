@@ -60,9 +60,7 @@
 		--musify-collection-shelf-card-min-height-compact: 250px;
 		--musify-collection-playlist-card-height-compact: 218px;
 		--musify-collection-shelf-card-radius: 15px;
-		--musify-collection-cover-size: 185px;
 		--musify-collection-cover-radius: 13px;
-		--musify-collection-subtitle-width: 183px;
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);
@@ -106,8 +104,11 @@
 	}
 
 	.items {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(
+			auto-fill,
+			minmax(var(--musify-collection-shelf-card-flex-basis), 1fr)
+		);
 		gap: var(--musify-spacing-medium) var(--musify-spacing-small);
 	}
 
@@ -115,9 +116,9 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		flex: 0 0 var(--musify-collection-shelf-card-flex-basis);
 		gap: var(--musify-spacing-extra-small);
-		height: var(--musify-collection-shelf-card-height);
+		width: 100%;
+		min-height: var(--musify-collection-shelf-card-height);
 		padding: var(--musify-spacing-compact);
 		padding-bottom: var(--musify-spacing-small);
 		border: 0;
@@ -127,11 +128,6 @@
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		text-align: left;
-	}
-
-	[data-variant='mixes'] button {
-		height: auto;
-		min-height: var(--musify-collection-shelf-card-height);
 	}
 
 	button:not(:disabled):focus-visible {
@@ -144,8 +140,9 @@
 	}
 
 	.cover {
-		flex: 0 0 var(--musify-collection-cover-size);
-		width: var(--musify-collection-cover-size);
+		flex: 0 0 auto;
+		width: 100%;
+		aspect-ratio: 1;
 		border-radius: var(--musify-collection-cover-radius);
 		overflow: hidden;
 		background: var(--musify-color-bg-image-placeholder);
@@ -166,7 +163,7 @@
 	.subtitle {
 		flex: 0 0 auto;
 		min-width: 0;
-		width: var(--musify-collection-subtitle-width);
+		width: 100%;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-caption);
 		font-weight: var(--musify-font-weight-regular);
@@ -174,57 +171,18 @@
 		overflow-wrap: anywhere;
 	}
 
-	@container application (max-width: 1024px) {
+	@container application (max-width: 767px) {
 		.items {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			column-gap: var(--musify-spacing-medium);
 		}
 
-		button {
-			flex-basis: calc((100% - var(--musify-spacing-medium)) / 2);
-			width: calc((100% - var(--musify-spacing-medium)) / 2);
-		}
-
 		[data-variant='mixes'] button {
-			height: auto;
 			min-height: var(--musify-collection-shelf-card-min-height-compact);
 		}
 
 		[data-variant='playlists'] button {
-			height: var(--musify-collection-playlist-card-height-compact);
-		}
-
-		.cover {
-			flex: 0 0 auto;
-			width: 100%;
-			aspect-ratio: 1;
-		}
-
-		.subtitle {
-			width: 100%;
-		}
-	}
-
-	@container application (min-width: 768px) and (max-width: 1024px) {
-		.items {
-			display: grid;
-			grid-template-columns: repeat(
-				auto-fill,
-				minmax(var(--musify-collection-shelf-card-flex-basis), 1fr)
-			);
-			row-gap: var(--musify-spacing-medium);
-		}
-		button {
-			width: 100%;
-			flex: none;
-			height: auto;
-			min-height: var(--musify-collection-shelf-card-height);
-		}
-		.cover {
-			align-self: center;
-			flex: 0 0 var(--musify-collection-cover-size);
-			width: var(--musify-collection-cover-size);
-			height: var(--musify-collection-cover-size);
-			aspect-ratio: auto;
+			min-height: var(--musify-collection-playlist-card-height-compact);
 		}
 	}
 </style>

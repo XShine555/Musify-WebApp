@@ -46,6 +46,5 @@
 		title: 'No songs in this mix',
 		description: 'Songs for this mix will appear here.'
 	}}
-	exploreHref={themeHref('/explore', resolveTheme(page.url))}
 	onPlay={playTracks}
 />

@@ -44,6 +44,5 @@
 		title: 'No songs in this album',
 		description: 'Songs in this album will appear here.'
 	}}
-	exploreHref={themeHref('/explore', resolveTheme(page.url))}
 	onPlay={playTracks}
 />

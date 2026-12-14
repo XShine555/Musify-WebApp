@@ -1401,6 +1401,8 @@ export interface components {
         /** @enum {unknown} */
         AdminChange: "Unknown" | "Updated" | "Deleted" | "OwnerTransferred" | "CoAuthorRemoved";
         AdminChangeAlbumRequest: {
+            /** Format: int64 */
+            ownerUserId: number | string;
             title: string;
             description: null | string;
             /** Format: int32 */
@@ -1418,6 +1420,8 @@ export interface components {
             reason: string;
         };
         AdminChangeTrackRequest: {
+            /** Format: int64 */
+            ownerUserId: number | string;
             title: string;
             tags: components["schemas"]["Genre"][];
             reason: string;
