@@ -189,4 +189,13 @@
 		filter: brightness(0.95);
 		transform: scale(0.92);
 	}
+
+	/* The notification bell stays still: no press shrink and no eased hover. */
+	button[data-variant='notification']:not(:disabled):active {
+		transform: none;
+	}
+
+	button[data-variant='notification'] {
+		transition: none;
+	}
 </style>
