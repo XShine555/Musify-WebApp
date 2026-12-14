@@ -630,6 +630,8 @@
 			isIllustrative={data.isIllustrative}
 			nowPlayingHref={themeHref('/now-playing', theme)}
 			onClear={() => playback.controller?.clearUpcoming()}
+			onMove={({ entryId, beforeEntryId }) =>
+				playback.controller?.moveEntry(entryId, beforeEntryId)}
 			isLiked={Boolean(playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))}
 			likePending={data.isIllustrative ||
 				!playback.librarySnapshot?.likedTrackIds ||

@@ -7,6 +7,7 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { resolveQueueMove, type QueueMove } from '#lib/data/queue';
 	import type { PlaybackTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
@@ -15,6 +16,7 @@
 		tracks: readonly PlaybackTrack[];
 		entryIds: readonly string[];
 		onClear: () => void;
+		onMove: (move: QueueMove) => void;
 		isIllustrative: boolean;
 		isLiked: boolean;
 		onClose: () => void;
@@ -28,6 +30,7 @@
 		tracks,
 		entryIds,
 		onClear,
+		onMove,
 		isIllustrative,
 		isLiked,
 		onClose,
@@ -40,9 +43,75 @@
 	const VISIBLE_BATCH_SIZE = 30;
 
 	let visibleCount = $state(VISIBLE_BATCH_SIZE);
+	let draggedEntryId = $state<string | null>(null);
+	let dropTarget = $state<{ move: QueueMove; lineTopPixels: number } | null>(null);
 
 	const visibleTracks = $derived(tracks.slice(0, visibleCount));
 	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
+
+	function startDrag(event: DragEvent, entryId: string) {
+		if (!event.dataTransfer) {
+			return;
+		}
+
+		// Firefox only starts a drag that carries data.
+		event.dataTransfer.setData('text/plain', entryId);
+		event.dataTransfer.effectAllowed = 'move';
+		draggedEntryId = entryId;
+	}
+
+	function dragOver(event: DragEvent) {
+		if (!draggedEntryId) {
+			return;
+		}
+
+		// Accepting the gaps between rows too keeps the last indicated position droppable.
+		event.preventDefault();
+
+		const row =
+			event.target instanceof Element
+				? event.target.closest<HTMLElement>('[data-queue-entry-id]')
+				: null;
+		const overEntryId = row?.dataset.queueEntryId;
+		if (!row || !overEntryId) {
+			return;
+		}
+
+		const bounds = row.getBoundingClientRect();
+		const isAfter = event.clientY > bounds.top + bounds.height / 2;
+		const move = resolveQueueMove(entryIds, { entryId: draggedEntryId, overEntryId, isAfter });
+		// No line where dropping would leave the order as it is.
+		dropTarget = move
+			? { move, lineTopPixels: row.offsetTop + (isAfter ? row.offsetHeight : 0) }
+			: null;
+	}
+
+	function dragLeave(event: DragEvent & { currentTarget: HTMLElement }) {
+		const next = event.relatedTarget;
+		if (!(next instanceof Node) || !event.currentTarget.contains(next)) {
+			dropTarget = null;
+		}
+	}
+
+	function drop(event: DragEvent) {
+		if (!draggedEntryId) {
+			return;
+		}
+
+		event.preventDefault();
+
+		const move = dropTarget?.move;
+		endDrag();
+
+		if (move) {
+			onMove(move);
+		}
+	}
+
+	function endDrag() {
+		draggedEntryId = null;
+		dropTarget = null;
+	}
 </script>
 
 {#snippet clearButton()}
@@ -112,26 +181,37 @@
 		<h4>Up next</h4>
 		{@render clearButton()}
 	</div>
-	{#each visibleTracks as track, index (entryIds[index] ?? index)}
-		<div
-			class="queue-item"
-			data-context-menu-kind="track"
-			data-queue-entry-id={entryIds[index]}
-			data-track-id={track.id}
-			data-track-title={track.title}
-			data-track-artist={track.artist}
-			data-track-duration="0"
-			data-track-cover={track.coverSrc ?? ''}
-		>
-			<div class="cover">
-				<CoverImage src={track.coverSrc} />
+	<div class="queue-list" role="list" ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
+		{#each visibleTracks as track, index (entryIds[index] ?? index)}
+			{@const entryId = entryIds[index]}
+			<div
+				class="queue-item"
+				class:is-dragged={draggedEntryId !== null && draggedEntryId === entryId}
+				role="listitem"
+				draggable={Boolean(entryId)}
+				ondragstart={(event) => startDrag(event, entryId)}
+				ondragend={endDrag}
+				data-context-menu-kind="track"
+				data-queue-entry-id={entryId}
+				data-track-id={track.id}
+				data-track-title={track.title}
+				data-track-artist={track.artist}
+				data-track-duration="0"
+				data-track-cover={track.coverSrc ?? ''}
+			>
+				<div class="cover">
+					<CoverImage src={track.coverSrc} />
+				</div>
+				<div class="track-details">
+					<span class="title">{track.title}</span>
+					<span class="artist">{track.artist}</span>
+				</div>
 			</div>
-			<div class="track-details">
-				<span class="title">{track.title}</span>
-				<span class="artist">{track.artist}</span>
-			</div>
-		</div>
-	{/each}
+		{/each}
+		{#if dropTarget}
+			<div class="drop-line" style:top="{dropTarget.lineTopPixels}px" aria-hidden="true"></div>
+		{/if}
+	</div>
 	<InfiniteScrollTrigger
 		hasMore={visibleCount < tracks.length}
 		isLoading={false}
@@ -302,6 +382,14 @@
 		line-height: var(--musify-line-height-medium);
 	}
 
+	/* Rows pad half the space between songs each, so a row edge is the middle of that space. */
+	.queue-list {
+		display: flex;
+		position: relative;
+		flex-direction: column;
+		margin-block: calc(var(--musify-spacing-extra-small) * -1);
+	}
+
 	/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
 	.queue-item {
 		display: flex;
@@ -309,6 +397,32 @@
 		content-visibility: auto;
 		contain-intrinsic-size: auto var(--musify-queue-desktop-item-cover-size);
 		gap: var(--musify-spacing-compact);
+		padding-block: var(--musify-spacing-extra-small);
+	}
+
+	.queue-item[draggable='true'] {
+		cursor: grab;
+		user-select: none;
+	}
+
+	/* The artwork would otherwise start its own image drag. */
+	.queue-item :global(img) {
+		pointer-events: none;
+	}
+
+	.queue-item.is-dragged {
+		opacity: 0.4;
+	}
+
+	/* Outside the rows: content-visibility would clip a line centered on a row edge. */
+	.drop-line {
+		position: absolute;
+		right: 0;
+		left: 0;
+		height: 1px;
+		background: var(--musify-color-accent-primary);
+		pointer-events: none;
+		transform: translateY(-50%);
 	}
 
 	.cover {
@@ -501,6 +615,10 @@
 		}
 		.empty-queue {
 			display: none;
+		}
+
+		.queue-list {
+			margin-block: 0;
 		}
 
 		.queue-item {
