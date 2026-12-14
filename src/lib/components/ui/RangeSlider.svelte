@@ -23,6 +23,9 @@
 		...attributes
 	}: Props = $props();
 
+	// Pointer travel that turns a press into a drag.
+	const DRAG_THRESHOLD_PX = 3;
+
 	let pointerStartX = $state<number | null>(null);
 	let isDragging = $state(false);
 
@@ -32,7 +35,7 @@
 	}
 
 	function movePointerInteraction(event: PointerEvent) {
-		if (pointerStartX !== null && Math.abs(event.clientX - pointerStartX) > 3) {
+		if (pointerStartX !== null && Math.abs(event.clientX - pointerStartX) > DRAG_THRESHOLD_PX) {
 			isDragging = true;
 		}
 	}

@@ -7,8 +7,9 @@
 	import GenreField from '#lib/components/catalog/GenreField.svelte';
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
+	import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 	import { describeUploadFile, type Genre, type GenreOption } from '#lib/data/upload';
-	import type { UploadDraft } from '#lib/upload/controller.ts';
+	import type { UploadDraft } from '#lib/upload/controller';
 
 	type DraftChanges = Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>;
 
@@ -23,7 +24,6 @@
 		onChange: (changes: DraftChanges) => void;
 	};
 
-	const TITLE_MAX_LENGTH = 200;
 	const COVER_ACCEPT = '.jpg,.jpeg,.png,.webp';
 
 	let { draft, index, count, genres, busy, onClose, onRemove, onChange }: Props = $props();
@@ -88,7 +88,7 @@
 	<TextField
 		label="Song title"
 		placeholder="Enter song title…"
-		maxLength={TITLE_MAX_LENGTH}
+		maxLength={MAX_TITLE_LENGTH_CHARACTERS}
 		isRequired
 		isDisabled={busy}
 		bind:value={title}

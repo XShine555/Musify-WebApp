@@ -1,12 +1,10 @@
 import { error } from '@sveltejs/kit';
 
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
+import { isApiUserId } from '#lib/data/ids';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
+import { isApiPageNumber, readSearchPage } from '#lib/server/pagination';
 
 const USER_SEARCH_PAGE_SIZE = 24;
-const MAX_API_PAGE_NUMBER = 2147483647;
-
-type ApiClient = ReturnType<typeof createTypedApiClient>;
 
 export async function loadUserSearchPage(options: {
 	api: ApiClient;
@@ -15,7 +13,7 @@ export async function loadUserSearchPage(options: {
 	signal?: AbortSignal;
 }) {
 	const { api, query, pageNumber, signal } = options;
-	if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > MAX_API_PAGE_NUMBER) {
+	if (!isApiPageNumber(pageNumber)) {
 		error(400, 'Invalid user search page.');
 	}
 
@@ -33,26 +31,18 @@ export async function loadUserSearchPage(options: {
 		})
 	);
 
-	if (
-		!Array.isArray(result?.items) ||
-		!isNonnegativeInteger(result.pageNumber) ||
-		Number(result.pageNumber) !== pageNumber ||
-		!isNonnegativeInteger(result.totalItemCount) ||
-		Number(result.totalItemCount) < result.items.length ||
-		typeof result.hasNextPage !== 'boolean' ||
-		typeof result.hasPreviousPage !== 'boolean' ||
-		(result.hasNextPage && !result.items.length)
-	) {
-		error(502, 'Musify returned invalid user search pagination.');
-	}
+	const page = readSearchPage(result, {
+		pageNumber,
+		message: 'Musify returned invalid user search pagination.'
+	});
 
 	try {
 		return {
 			query,
 			pageNumber,
-			totalItemCount: Number(result.totalItemCount),
-			hasNextPage: result.hasNextPage,
-			users: result.items.map((user) => {
+			totalItemCount: page.totalItemCount,
+			hasNextPage: page.hasNextPage,
+			users: page.items.map((user) => {
 				const userSummary = readUserSummary(user);
 
 				return { id: userSummary.id, name: userSummary.name, subtitle: '' };
@@ -69,8 +59,7 @@ function readUserSummary(value: unknown): { id: string; name: string } {
 		value === null ||
 		!('id' in value) ||
 		typeof value.id !== 'string' ||
-		!/^[1-9]\d{0,18}$/.test(value.id) ||
-		BigInt(value.id) > 9223372036854775807n ||
+		!isApiUserId(value.id) ||
 		!('name' in value) ||
 		typeof value.name !== 'string' ||
 		!value.name.trim()
@@ -79,16 +68,4 @@ function readUserSummary(value: unknown): { id: string; name: string } {
 	}
 
 	return { id: value.id, name: value.name };
-}
-
-function isNonnegativeInteger(value: unknown): boolean {
-	if (typeof value !== 'number' && typeof value !== 'string') {
-		return false;
-	}
-
-	if (typeof value === 'string' && !/^\d+$/.test(value)) {
-		return false;
-	}
-
-	return Number.isSafeInteger(Number(value)) && Number(value) >= 0;
 }

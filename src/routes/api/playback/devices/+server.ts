@@ -1,8 +1,9 @@
-import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from '#route-types/api/playback/devices';
 import createClient from 'openapi-fetch';
+
+import type { RequestHandler } from '#route-types/api/playback/devices';
 import type { paths } from '#lib/api/playback-schema';
 import { getApiBaseUrl } from '#lib/server/config';
+import { privateJson, requireUser } from '#lib/server/endpoint';
 
 function createApiClient(options: { fetch: typeof fetch; accessToken?: string | null }) {
 	return createClient<paths>({
@@ -13,15 +14,10 @@ function createApiClient(options: { fetch: typeof fetch; accessToken?: string | 
 }
 
 export const GET: RequestHandler = async ({ locals, fetch }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to use playback devices.');
-	}
+	requireUser(locals, 'Sign in to use playback devices.');
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const result = await api.GET('/playback/devices', { cache: 'no-store' });
 
-	return json(result.data ?? result.error, {
-		status: result.response.status,
-		headers: { 'Cache-Control': 'private, no-store' }
-	});
+	return privateJson(result.data ?? result.error, { status: result.response.status });
 };

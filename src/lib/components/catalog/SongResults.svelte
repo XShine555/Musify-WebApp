@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
-
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
@@ -16,6 +16,8 @@
 	{#each tracks as track, index (track.id)}
 		<button
 			type="button"
+			class:musify-skeleton={isPlaceholder(track.id)}
+			inert={isPlaceholder(track.id)}
 			data-compact-hidden={compactVisibleCount !== undefined && index >= compactVisibleCount
 				? 'true'
 				: undefined}

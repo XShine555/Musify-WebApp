@@ -1,14 +1,13 @@
 import { error } from '@sveltejs/kit';
 
-import type { components } from '#lib/api/schema.d.ts';
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
+import type { components } from '#lib/api/schema';
+import { isRecord } from '#lib/data/guards';
 import { toCatalogTrack } from '#lib/data/tracks';
-
 import { isGenre, type Genre } from '#lib/data/upload';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
+import { readPageNumber, readSearchPage, readSearchText } from '#lib/server/pagination';
 
 const SEARCH_PAGE_SIZE = 24;
-const MAX_API_PAGE_NUMBER = 2147483647;
 
 type ApiSchemas = components['schemas'];
 
@@ -19,32 +18,22 @@ type TrackSearchItem = {
 };
 
 export function readSearchParameters(url: URL) {
-	const pageValue = url.searchParams.get('page') ?? '1';
-	const pageNumber = Number(pageValue);
-
-	if (
-		!/^\d+$/.test(pageValue) ||
-		!Number.isSafeInteger(pageNumber) ||
-		pageNumber < 1 ||
-		pageNumber > MAX_API_PAGE_NUMBER
-	) {
-		error(400, 'Invalid search page.');
-	}
-
+	const pageNumber = readPageNumber(url);
 	const genre = url.searchParams.get('genre');
+
 	if (genre !== null && !isGenre(genre)) {
 		error(400, 'Invalid search genre.');
 	}
 
 	return {
 		...(genre ? { genre } : {}),
-		query: (url.searchParams.get('query') ?? url.searchParams.get('q') ?? '').trim(),
+		query: readSearchText(url, { parameterNames: ['query', 'q'] }),
 		pageNumber
 	};
 }
 
 export async function loadSearchPage(options: {
-	api: ReturnType<typeof createTypedApiClient>;
+	api: ApiClient;
 	query: string;
 	genre?: Genre;
 	pageNumber: number;
@@ -61,27 +50,19 @@ export async function loadSearchPage(options: {
 		})
 	);
 
-	if (
-		!Array.isArray(result?.items) ||
-		!isNonnegativeInteger(result.pageNumber) ||
-		Number(result.pageNumber) !== pageNumber ||
-		!isNonnegativeInteger(result.totalItemCount) ||
-		Number(result.totalItemCount) < result.items.length ||
-		typeof result.hasNextPage !== 'boolean' ||
-		typeof result.hasPreviousPage !== 'boolean' ||
-		(result.hasNextPage && !result.items.length)
-	) {
-		error(502, 'Musify returned invalid search pagination.');
-	}
+	const page = readSearchPage(result, {
+		pageNumber,
+		message: 'Musify returned invalid search pagination.'
+	});
 
 	try {
 		return {
 			query,
 			...(genre ? { genre } : {}),
 			pageNumber,
-			totalItemCount: Number(result.totalItemCount),
-			hasNextPage: result.hasNextPage,
-			tracks: result.items.map((item) => {
+			totalItemCount: page.totalItemCount,
+			hasNextPage: page.hasNextPage,
+			tracks: page.items.map((item) => {
 				const { track } = readTrackSearchItem(item);
 
 				return {
@@ -117,20 +98,4 @@ function isTrackSearchItem(value: unknown): value is TrackSearchItem {
 		(typeof track.duration === 'number' || typeof track.duration === 'string') &&
 		(track.audioStatus === undefined || typeof track.audioStatus === 'string')
 	);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isNonnegativeInteger(value: unknown): boolean {
-	if (typeof value !== 'number' && typeof value !== 'string') {
-		return false;
-	}
-
-	if (typeof value === 'string' && !/^\d+$/.test(value)) {
-		return false;
-	}
-
-	return Number.isSafeInteger(Number(value)) && Number(value) >= 0;
 }

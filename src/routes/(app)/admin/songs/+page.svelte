@@ -1,9 +1,15 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { getContext, onDestroy } from 'svelte';
 	import { page } from '$app/state';
 
+	import { PLACEHOLDER_ADMIN_SONGS } from '#lib/data/placeholders';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
-	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
+	import { AdminDeletion } from '#lib/admin/admin-deletion.svelte.ts';
+	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
+	import { saveAdminChange } from '#lib/admin/changes';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminContributorPicker from '#lib/components/admin/AdminContributorPicker.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
@@ -26,12 +32,11 @@
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import {
 		describePublicationStatus,
 		isAdminSong,
 		isAdminSongPlayable,
-		toAdminCoverSrc,
+		describeAdminCover,
 		toAdminPlaybackTrack
 	} from '#lib/data/admin';
 	import { coverSrcAtSize } from '#lib/data/artwork';
@@ -41,9 +46,7 @@
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { loadTrackCoauthorIds, syncTrackCoauthors } from '#lib/tracks/coauthors';
 	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
-	import { searchOptions } from '#lib/utils/search-options.ts';
-	import { showSearchParams } from '#lib/utils/search-params.ts';
-	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
+	import { searchOptions } from '#lib/utils/search-options';
 	import type { PageProps } from '#route-types/(app)/admin/songs';
 
 	const COLUMNS = [
@@ -65,30 +68,32 @@
 	];
 	let { data }: PageProps = $props();
 
-	// Illustrative ids never reach the API, so the preview keeps the placeholders.
-	function describeCover(id: string) {
-		return data.isIllustrative ? undefined : toAdminCoverSrc('song', id);
-	}
+	const lifetime = new AbortController();
+
+	onDestroy(() => {
+		lifetime.abort();
+	});
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 
-	const search = new UrlSearchText({
+	const list = new AdminList({
 		readSearch: () => data.query.search,
-		submit: (text) => showFilteredPage({ q: text })
-	});
-
-	const list = new InfinitePages({
 		readFirstPage: () => data.songs,
-		fetchPage: (pageNumber, signal) =>
-			fetchItemPage({
-				url: page.url,
-				endpoint: '/api/admin/tracks',
-				pageNumber,
-				signal,
-				isItem: isAdminSong
-			}),
+		placeholderItems: PLACEHOLDER_ADMIN_SONGS,
+		endpoint: '/api/admin/tracks',
+		isItem: isAdminSong,
 		readKey: (song) => song.id
 	});
+
+	// Changing a filter keeps the filter controls filled.
+	const owners = new Streamed(
+		() => data.owners,
+		() => page.url.pathname
+	);
+	const genreChoices = new Streamed(
+		() => data.genreOptions,
+		() => page.url.pathname
+	);
 
 	let genreSearch = $state('');
 	const genreOptions = $derived([
@@ -105,24 +110,13 @@
 	const invitedCoAuthorIds = $derived(invitedCoAuthors.map(({ id }) => id));
 	const contributorTags = $derived(describeContributorTags(editedSong));
 	let isEditedExplicit = $state(false);
+	// The chosen file only previews: the admin contracts have no cover field, so it is never
+	// saved. The object URL is released when the editor closes and when the page is destroyed.
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 	const saveAction = new AdminAction();
 
-	let deletedSong = $state<AdminSong | null>(null);
-	let deletionReason = $state('');
-	const deleteAction = new AdminAction();
-
-	function showFilteredPage(changes: Record<string, string | readonly string[]>) {
-		showPage(changes, { replace: true });
-	}
-
-	function showPage(
-		changes: Record<string, string | readonly string[]>,
-		options = { replace: false }
-	) {
-		void showSearchParams(page.url, changes, options);
-	}
+	const deletion = new AdminDeletion<AdminSong>({ kind: 'song', readId: (song) => song.id });
 
 	function describePlayAction(song: AdminSong) {
 		if (data.isIllustrative || !isAdminSongPlayable(song)) {
@@ -179,14 +173,14 @@
 					isItem: isAdminSong
 				});
 
-				list.replaceItem(changed);
+				list.pages.replaceItem(changed);
 				editedSong = changed;
 				removedCoAuthorIds = [];
 				hasSavedSong = true;
 			}
 
 			if (invitedIds.length) {
-				const signal = new AbortController().signal;
+				const signal = lifetime.signal;
 				const existingIds = await loadTrackCoauthorIds(song.id, signal);
 				await syncTrackCoauthors({
 					request: fetch,
@@ -240,32 +234,11 @@
 
 	// Illustrative songs have no API id, so they cannot be deleted.
 	function describeDeleteAction(song: AdminSong) {
-		return data.isIllustrative ? null : () => openDeletion(song);
-	}
-
-	function openDeletion(song: AdminSong) {
-		deletedSong = song;
-		deletionReason = '';
-	}
-
-	function closeDeletion() {
-		deletedSong = null;
+		return data.isIllustrative ? null : () => deletion.open(song);
 	}
 
 	function deleteSong() {
-		const song = deletedSong;
-
-		if (!song) {
-			return;
-		}
-
-		const reason = deletionReason.trim();
-
-		void deleteAction.run(async () => {
-			await deleteAdminResource({ resource: { kind: 'song', id: song.id }, reason });
-			list.removeItem(song.id);
-			closeDeletion();
-		});
+		deletion.confirm({ onDeleted: (song) => list.pages.removeItem(song.id) });
 	}
 
 	function tone(song: AdminSong) {
@@ -279,7 +252,11 @@
 	{#if columnId === 'song'}
 		<AdminPrimaryCell
 			kind="song"
-			coverSrc={describeCover(song.id)}
+			coverSrc={describeAdminCover({
+				kind: 'song',
+				id: song.id,
+				isIllustrative: data.isIllustrative
+			})}
 			name={song.title}
 			action={describePlayAction(song)}
 		/>
@@ -305,7 +282,11 @@
 {#snippet compactRow(song: AdminSong)}
 	<AdminCompactRow
 		kind="song"
-		coverSrc={describeCover(song.id)}
+		coverSrc={describeAdminCover({
+			kind: 'song',
+			id: song.id,
+			isIllustrative: data.isIllustrative
+		})}
 		name={song.title}
 		action={describePlayAction(song)}
 	>
@@ -339,14 +320,18 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search songs" placeholder="Search songs" bind:value={search.text} />
+		<AdminSearchField
+			label="Search songs"
+			placeholder="Search songs"
+			bind:value={list.search.text}
+		/>
 		<AdminUserPicker
 			label="Filter by owner"
 			layout="filter"
 			selection="multiple"
-			selected={data.owners}
+			selected={owners.value ?? []}
 			placeholder="All owners"
-			onChange={(users) => showFilteredPage({ owner: users.map((user) => user.id) })}
+			onChange={(users) => list.showFilteredPage({ owner: users.map((user) => user.id) })}
 		/>
 		<div class="filter">
 			<Dropdown
@@ -357,7 +342,7 @@
 				displayLabel={data.query.genre ? genreDisplayName(data.query.genre) : 'All genres'}
 				search={{ label: 'Search genres', placeholder: 'Search genres' }}
 				bind:searchText={genreSearch}
-				onSelect={(genre) => showFilteredPage({ genre })}
+				onSelect={(genre) => list.showFilteredPage({ genre })}
 			/>
 		</div>
 		<div class="filter">
@@ -366,27 +351,34 @@
 				variant="music"
 				options={STATUS_OPTIONS}
 				value={data.query.status ?? ''}
-				onSelect={(status) => showFilteredPage({ status })}
+				onSelect={(status) => list.showFilteredPage({ status })}
 			/>
 		</div>
 	</AdminFilterBar>
 
-	<AdminDataTable
-		label="Songs"
-		layout="songs"
-		columns={COLUMNS}
-		rows={list.items}
-		rowId={(song) => song.id}
-		{cell}
-		{compactRow}
-		emptyMessage="No songs match these filters."
-	/>
+	{#if list.firstPage.isPending}
+		<LoadingStatus label="Loading songs" />
+	{/if}
+	{#if list.firstPage.errorMessage}
+		<LoadError message={list.firstPage.errorMessage} />
+	{:else}
+		<AdminDataTable
+			label="Songs"
+			layout="songs"
+			columns={COLUMNS}
+			rows={list.rows}
+			rowId={(song) => song.id}
+			{cell}
+			{compactRow}
+			emptyMessage="No songs match these filters."
+		/>
+	{/if}
 	<InfiniteScrollTrigger
-		hasMore={list.hasMore}
-		isLoading={list.isLoading}
-		hasError={list.hasError}
-		onLoadMore={() => void list.loadMore()}
-		onRetry={() => void list.retry()}
+		hasMore={list.pages.hasMore}
+		isLoading={list.pages.isLoading}
+		hasError={list.pages.hasError}
+		onLoadMore={() => void list.pages.loadMore()}
+		onRetry={() => void list.pages.retry()}
 	/>
 </AdminPage>
 
@@ -404,7 +396,15 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ?? coverSrcAtSize(describeCover(song.id), 'medium')}
+			src={coverPreview.url ??
+				coverSrcAtSize(
+					describeAdminCover({
+						kind: 'song',
+						id: song.id,
+						isIllustrative: data.isIllustrative
+					}),
+					'medium'
+				)}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
@@ -432,7 +432,7 @@
 		<GenreField
 			label="Genres"
 			selected={editedGenres}
-			options={data.genreOptions}
+			options={genreChoices.value ?? []}
 			isDisabled={saveAction.isBusy}
 			onChange={(genres) => (editedGenres = genres)}
 		/>
@@ -444,14 +444,14 @@
 	</AdminEditDialog>
 {/if}
 
-{#if deletedSong}
+{#if deletion.target}
 	<AdminDeleteConfirmation
-		name={deletedSong.title}
+		name={deletion.target.title}
 		kind="song"
-		isDeleting={deleteAction.isBusy}
-		bind:reason={deletionReason}
+		isDeleting={deletion.action.isBusy}
+		bind:reason={deletion.reason}
 		onConfirm={deleteSong}
-		onClose={closeDeletion}
+		onClose={() => deletion.close()}
 	/>
 {/if}
 
@@ -463,11 +463,11 @@
 	/>
 {/if}
 
-{#if deleteAction.hasFailed}
+{#if deletion.action.hasFailed}
 	<AdminFailureModal
-		isRetrying={deleteAction.isBusy}
-		onDismiss={() => deleteAction.dismissFailure()}
-		onRetry={() => void deleteAction.retry()}
+		isRetrying={deletion.action.isBusy}
+		onDismiss={() => deletion.action.dismissFailure()}
+		onRetry={() => void deletion.action.retry()}
 	/>
 {/if}
 

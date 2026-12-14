@@ -3,12 +3,12 @@
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
 
 	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
-	import type { AlbumCard as Album } from '#lib/data/albums';
+	import type { AlbumSummary } from '#lib/data/albums';
 	import type { Playlist } from '#lib/data/playlists';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
-		albums: readonly Album[];
+		albums: readonly AlbumSummary[];
 		playlists?: readonly Playlist[];
 		isIllustrative?: boolean;
 		enableContextMenu?: boolean;

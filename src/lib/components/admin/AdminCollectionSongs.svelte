@@ -4,18 +4,16 @@
 	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
-	import { fetchAdminCollectionSongs } from '#lib/admin/collections.ts';
+	import {
+		fetchAdminCollectionSongs,
+		searchAdminCollectionCandidates
+	} from '#lib/admin/collections';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import {
-		isAdminSong,
-		listAddableCollectionSongs,
-		toAdminCollectionCandidate
-	} from '#lib/data/admin';
+	import { listAddableCollectionSongs } from '#lib/data/admin';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { AdminCollectionKind, AdminCollectionSong } from '#lib/types/admin';
-	import { parseItemPage } from '#lib/utils/infinite-pages.svelte.ts';
 
 	type Props = {
 		collection: { kind: AdminCollectionKind; id: string };
@@ -74,7 +72,7 @@
 		const request = new AbortController();
 		candidatesState = 'loading';
 		const timer = setTimeout(() => {
-			void fetchCandidates(search, request.signal).then(
+			void searchAdminCollectionCandidates(search, request.signal).then(
 				(loaded) => {
 					candidates = loaded;
 					candidatesState = 'ready';
@@ -92,20 +90,6 @@
 			request.abort();
 		};
 	});
-
-	// Offers the first page of matching catalog songs; searching narrows it down.
-	async function fetchCandidates(search: string, signal: AbortSignal) {
-		const response = await fetch(`/api/admin/tracks?${new URLSearchParams({ q: search })}`, {
-			cache: 'no-store',
-			signal
-		});
-
-		if (!response.ok) {
-			throw new Error(`The songs could not be loaded (${response.status}).`);
-		}
-
-		return parseItemPage(await response.json(), isAdminSong).items.map(toAdminCollectionCandidate);
-	}
 
 	function describeAddStatus() {
 		switch (candidatesState) {
@@ -337,11 +321,6 @@
 	button :global(svg) {
 		width: 16px;
 		height: 16px;
-	}
-
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	.empty {

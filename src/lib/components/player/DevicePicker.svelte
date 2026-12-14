@@ -9,7 +9,7 @@
 	import phoneAndroidOutlineRoundedIcon from '@iconify-icons/material-symbols/phone-android-outline-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
+	import { menuTransition } from '#lib/utils/menu-transition';
 	import type { PlaybackDevice, PlaybackDeviceType } from '#lib/types/music';
 
 	type Props = {
@@ -59,7 +59,7 @@
 		return device.id === thisDeviceId ? device.name : DEVICE_TYPE_LABELS[device.type];
 	}
 
-	function closePopover(restoreTriggerFocus = false) {
+	function closePopover({ restoreTriggerFocus }: { restoreTriggerFocus: boolean }) {
 		isOpen = false;
 
 		if (restoreTriggerFocus) {
@@ -69,7 +69,7 @@
 
 	function togglePopover() {
 		if (isOpen) {
-			closePopover();
+			closePopover({ restoreTriggerFocus: false });
 		} else {
 			isOpen = true;
 		}
@@ -77,7 +77,7 @@
 
 	function transferTo(device: PlaybackDevice) {
 		onTransfer(device.id);
-		closePopover(true);
+		closePopover({ restoreTriggerFocus: true });
 	}
 
 	function positionPopover() {
@@ -108,7 +108,7 @@
 
 	$effect(() => {
 		if (isOpen && disabled) {
-			closePopover();
+			closePopover({ restoreTriggerFocus: false });
 		}
 	});
 
@@ -130,13 +130,13 @@
 		function handleKeydown(event: KeyboardEvent) {
 			if (event.key === 'Escape') {
 				event.preventDefault();
-				closePopover(true);
+				closePopover({ restoreTriggerFocus: true });
 			}
 		}
 
 		function closeWhenOutside(event: PointerEvent | FocusEvent) {
 			if (event.target instanceof Node && !rootElement?.contains(event.target)) {
-				closePopover();
+				closePopover({ restoreTriggerFocus: false });
 			}
 		}
 
@@ -246,7 +246,6 @@
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-dropdown);
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 		outline: none;

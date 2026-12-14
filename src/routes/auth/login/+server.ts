@@ -2,17 +2,15 @@ import { error, redirect } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
 
 import type { RequestHandler } from '#route-types/auth/login';
-
-import { createAuthorizationUrl } from '#lib/server/authorization';
 import { getAuthSettings } from '#lib/server/config';
-import { FLOW_COOKIES, getOidcConfig } from '#lib/server/oidc';
+import { createAuthorizationUrl, FLOW_COOKIES, getOidcConfig } from '#lib/server/oidc';
 import { safeReturnTo } from '#lib/server/return-to';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
 	const settings = getAuthSettings();
 
 	if (new URL(settings.redirectUri).origin !== url.origin) {
-		error(503, 'La URL de callback debe pertenecer al dominio de esta aplicación.');
+		error(503, 'The callback URL must belong to this application domain.');
 	}
 
 	const configuration = await getOidcConfig();

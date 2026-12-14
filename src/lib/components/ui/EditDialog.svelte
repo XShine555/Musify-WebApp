@@ -2,12 +2,9 @@
 	import { onMount, type Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
-	import { restoreFocus } from '#lib/utils/restore-focus.ts';
 
 	import Button from '#lib/components/ui/Button.svelte';
-
-	const FOCUSABLE_SELECTOR =
-		'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
+	import { focusDialog, trapTabFocus } from '#lib/utils/dialog-focus';
 
 	type Props = {
 		title: string;
@@ -42,23 +39,8 @@
 			return;
 		}
 
-		if (event.key !== 'Tab' || !dialogElement) {
-			return;
-		}
-
-		const focusable = [...dialogElement.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
-		const first = focusable[0];
-		const last = focusable[focusable.length - 1];
-		if (!first || !last) {
-			return;
-		}
-
-		if (event.shiftKey && document.activeElement === first) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && document.activeElement === last) {
-			event.preventDefault();
-			first.focus();
+		if (event.key === 'Tab' && dialogElement) {
+			trapTabFocus(event, dialogElement, { isStrict: false });
 		}
 	}
 
@@ -67,20 +49,13 @@
 		onSubmit();
 	}
 
-	onMount(() => {
-		const previouslyFocused = document.activeElement;
-		dialogElement?.querySelector<HTMLElement>('input, textarea, select')?.focus();
-
-		return () => {
-			restoreFocus(previouslyFocused);
-		};
-	});
+	onMount(() => focusDialog(dialogElement, 'input, textarea, select'));
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
 <div
-	class="backdrop"
+	class="backdrop musify-modal-backdrop"
 	role="presentation"
 	onclick={(event) => {
 		if (event.target === event.currentTarget) {
@@ -133,16 +108,9 @@
 </div>
 
 <style>
+	/* Layout and fade come from the shared `.musify-modal-backdrop` class in global.css. */
 	.backdrop {
-		position: fixed;
-		z-index: 20000;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		padding: var(--musify-spacing-medium);
-		background: var(--musify-modal-backdrop);
-		backdrop-filter: var(--musify-modal-backdrop-filter);
-		animation: var(--musify-motion-fade-in);
+		--musify-modal-backdrop-z-index: var(--musify-z-index-dialog);
 	}
 
 	.dialog {
@@ -160,7 +128,6 @@
 		border-radius: var(--musify-radius-large);
 		background: var(--musify-color-bg-surface);
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 
 	header {
@@ -194,7 +161,7 @@
 
 	footer :global(button:disabled) {
 		cursor: not-allowed;
-		opacity: 0.6;
+		opacity: var(--musify-disabled-opacity);
 	}
 
 	.cancel-action {
@@ -216,7 +183,7 @@
 	.close:disabled,
 	.compact-cancel:disabled {
 		cursor: not-allowed;
-		opacity: 0.6;
+		opacity: var(--musify-disabled-opacity);
 	}
 
 	.close {
@@ -237,11 +204,6 @@
 	.compact-cancel {
 		display: none;
 		font-size: var(--musify-font-size-label);
-	}
-
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	@container application (max-width: 1024px) {

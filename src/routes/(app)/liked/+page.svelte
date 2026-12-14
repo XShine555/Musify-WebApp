@@ -1,34 +1,38 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { invalidate } from '$app/navigation';
-	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import Icon from '@iconify/svelte';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
 	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
+	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
 	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/liked';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	const theme = $derived(resolveTheme(page.url));
 	let query = $state('');
 	let previousMembership: string | null = null;
 
+	const favorites = new Streamed(() => data.favorites);
 	const tracks = $derived(
-		data.favorites.tracks.filter(
-			(track) =>
-				data.isIllustrative ||
-				!playback.librarySnapshot?.likedTrackIds ||
-				playback.librarySnapshot.likedTrackIds.includes(track.id)
-		)
+		favorites.isPending
+			? PLACEHOLDER_TRACKS
+			: (favorites.value?.tracks ?? []).filter(
+					(track) =>
+						data.isIllustrative ||
+						!playback.librarySnapshot?.likedTrackIds ||
+						playback.librarySnapshot.likedTrackIds.includes(track.id)
+				)
 	);
 	const activeTrackId = $derived(
 		playback.snapshot?.queue[playback.snapshot.currentIndex]?.id ??
@@ -89,11 +93,11 @@
 	<div class="mobile-favorites">
 		<header class="mobile-header">
 			<div class="mobile-art"><Icon icon={favoriteIcon} /></div>
-			<div class="mobile-info">
+			<div class="mobile-info" class:musify-skeleton={favorites.isPending}>
 				<span class="mobile-label">PLAYLIST</span>
 				<h1>Favorites</h1>
 				<p>Your favorite songs in one playlist</p>
-				<span class="mobile-meta"
+				<span class="mobile-meta" data-bone="text"
 					>{tracks.length}
 					{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length}
 						&nbsp;· {Math.floor(durationSeconds / 60)} min {durationSeconds % 60} s · Public{/if}</span
@@ -101,15 +105,20 @@
 			</div>
 		</header>
 		{#if tracks.length}
-			<div class="mobile-controls">
+			<div
+				class="mobile-controls"
+				class:musify-skeleton={favorites.isPending}
+				inert={favorites.isPending}
+			>
 				<button
 					class="mobile-play"
+					data-bone="shape"
 					type="button"
 					aria-label="Play favorites"
 					disabled={data.isIllustrative}
 					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
-				<div class="mobile-search">
+				<div class="mobile-search" data-bone="shape">
 					<SearchField
 						label="Search liked songs"
 						placeholder="Search liked songs"
@@ -131,6 +140,8 @@
 				onSelect={selectTrack}
 				onRemove={removeTrack}
 			/>
+		{:else if favorites.errorMessage}
+			<LoadError message={favorites.errorMessage} />
 		{:else}
 			<section class="mobile-empty-panel" aria-label="No favorite songs">
 				<EmptyState
@@ -144,6 +155,9 @@
 			</section>
 		{/if}
 	</div>
+	{#if favorites.isPending}
+		<LoadingStatus label="Loading favorite songs" />
+	{/if}
 	<div class="desktop-favorites">
 		<CollectionHeader
 			title="Favorites"
@@ -152,24 +166,30 @@
 			count={tracks.length}
 			{durationSeconds}
 			visibility="Public"
+			isPending={favorites.isPending}
 		/>
 		{#if tracks.length}
-			<div class="desktop-controls">
+			<div
+				class="desktop-controls"
+				class:musify-skeleton={favorites.isPending}
+				inert={favorites.isPending}
+			>
 				<button
 					class="desktop-play"
+					data-bone="shape"
 					type="button"
 					aria-label="Play favorites"
 					disabled={data.isIllustrative}
 					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
-				<div class="desktop-search">
+				<div class="desktop-search" data-bone="shape">
 					<SearchField
 						label="Search favorite songs"
 						placeholder="Search your liked songs"
 						icon={searchIcon}
 						variant="table"
 						style="--musify-search-field-height: var(--musify-collection-controls-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
-						inputStyle="--musify-search-field-font-size: var(--musify-font-size-small); --musify-search-field-line-height: var(--musify-line-height-large);"
+						textSize="small"
 						bind:value={query}
 					/>
 				</div>
@@ -191,6 +211,8 @@
 						onRemove={removeTrack}
 					/>
 				</div>
+			{:else if favorites.errorMessage}
+				<LoadError message={favorites.errorMessage} />
 			{:else}
 				<div class="empty-area">
 					<EmptyState

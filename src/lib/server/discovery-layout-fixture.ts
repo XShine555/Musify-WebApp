@@ -1,6 +1,30 @@
-export function createAlbumsLayoutFixture() {
-	return [];
-}
+type PlaylistSample = { name: string; trackCount: number };
+
+const PROFILE_PLAYLIST_SAMPLES: readonly PlaylistSample[] = [
+	{ name: 'In the Dim Light', trackCount: 14 },
+	{ name: 'Summer Route', trackCount: 22 },
+	{ name: 'Sunday Calm', trackCount: 11 },
+	{ name: 'New Finds', trackCount: 36 },
+	{ name: 'Favorites', trackCount: 4 }
+];
+
+const SEARCH_ALBUM_SAMPLES: readonly { title: string; artist: string }[] = [
+	{ title: 'Midnights', artist: 'Taylor Swift' },
+	{ title: 'Midnight Memories', artist: 'One Direction' },
+	{ title: 'Midnight Marauders', artist: 'A Tribe Called Quest' }
+];
+
+const SEARCH_PLAYLIST_SAMPLES: readonly PlaylistSample[] = [
+	{ name: 'Midnight drive', trackCount: 32 },
+	{ name: 'Midnight focus', trackCount: 18 },
+	{ name: 'Midnight mood', trackCount: 41 }
+];
+
+const SEARCH_USER_SAMPLES: readonly { name: string; subtitle: string }[] = [
+	{ name: 'The Midnight', subtitle: 'Artist · 124K followers' },
+	{ name: 'Midnight Kids', subtitle: 'Artist' },
+	{ name: 'Midnight Waves', subtitle: 'User · 1,320 followers' }
+];
 
 export function createProfileLayoutFixture(userId: string) {
 	return {
@@ -11,16 +35,10 @@ export function createProfileLayoutFixture(userId: string) {
 			followingCount: 318,
 			isFollowing: false
 		},
-		playlists: [
-			['In the Dim Light', 14],
-			['Summer Route', 22],
-			['Sunday Calm', 11],
-			['New Finds', 36],
-			['Favorites', 4]
-		].map(([name, trackCount], index) => ({
+		playlists: PROFILE_PLAYLIST_SAMPLES.map(({ name, trackCount }, index) => ({
 			id: 'profile-playlist-sample-' + index,
-			name: String(name),
-			trackCount: Number(trackCount),
+			name,
+			trackCount,
 			description: null,
 			visibility: 'Public' as const,
 			updatedAt: '2026-10-09T00:00:00Z'
@@ -48,11 +66,7 @@ export function createSearchOverviewFixture(
 		topResult: tracks[0] ?? null,
 		tracks: tracks.slice(1, 9),
 		trackCount: Math.max(0, tracks.length - 1),
-		albums: [
-			['Midnights', 'Taylor Swift'],
-			['Midnight Memories', 'One Direction'],
-			['Midnight Marauders', 'A Tribe Called Quest']
-		].map(([title, artist], index) => ({
+		albums: SEARCH_ALBUM_SAMPLES.map(({ title, artist }, index) => ({
 			id: 'search-album-sample-' + index,
 			title,
 			artist,
@@ -60,25 +74,21 @@ export function createSearchOverviewFixture(
 			ownerUserId: '1'
 		})),
 		albumCount: 3,
-		playlists: [
-			['Midnight drive', 32],
-			['Midnight focus', 18],
-			['Midnight mood', 41]
-		].map(([name, trackCount], index) => ({
+		playlists: SEARCH_PLAYLIST_SAMPLES.map(({ name, trackCount }, index) => ({
 			id: 'search-playlist-sample-' + index,
 			ownerLabel: 'Alex',
-			name: String(name),
-			trackCount: Number(trackCount),
+			name,
+			trackCount,
 			description: null,
 			visibility: 'Public' as const,
 			updatedAt: '2026-10-09T00:00:00Z'
 		})),
 		playlistCount: 3,
-		users: [
-			['The Midnight', 'Artist · 124K followers'],
-			['Midnight Kids', 'Artist'],
-			['Midnight Waves', 'User · 1,320 followers']
-		].map(([name, subtitle], index) => ({ id: String(index + 1), name, subtitle })),
+		users: SEARCH_USER_SAMPLES.map(({ name, subtitle }, index) => ({
+			id: String(index + 1),
+			name,
+			subtitle
+		})),
 		userCount: 3
 	};
 }

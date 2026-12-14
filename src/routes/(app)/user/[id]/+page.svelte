@@ -5,6 +5,11 @@
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import libraryMusicIcon from '@iconify-icons/material-symbols/library-music-rounded';
+
+	import { PLACEHOLDER_PROFILE } from '#lib/data/placeholders';
+	import { Streamed, waitForPageData } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
@@ -12,18 +17,24 @@
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const theme = $derived(resolveTheme(page.url));
-	const profile = $derived(data.profile);
-	const isOwner = $derived(data.user?.sub === profile.user.id);
+	const loaded = new Streamed(() => data.profile);
+	const profile = $derived(loaded.value ?? (loaded.isPending ? PLACEHOLDER_PROFILE : undefined));
+	const isOwner = $derived(Boolean(profile) && data.user?.sub === profile?.user.id);
 	const emptyVisitor = $derived(
-		!isOwner && !profile.playlists.length && !profile.tracks.length && !profile.albums.length
+		Boolean(profile) &&
+			!loaded.isPending &&
+			!isOwner &&
+			!profile?.playlists.length &&
+			!profile?.tracks.length &&
+			!profile?.albums.length
 	);
 	const initials = $derived(
-		profile.user.name
+		(profile?.user.name ?? '')
 			.trim()
 			.split(/\s+/)
 			.slice(0, 2)
@@ -34,7 +45,7 @@
 	let isSaving = $state(false);
 
 	function selectTrack(trackId: string) {
-		if (data.isIllustrative) {
+		if (data.isIllustrative || !profile) {
 			return;
 		}
 
@@ -48,104 +59,123 @@
 	}
 </script>
 
-<svelte:head><title>{profile.user.name} - Musify</title></svelte:head>
-<div data-page-content class="profile-page" class:empty-visitor={emptyVisitor}>
-	<header class="profile-header" class:visitor-header={emptyVisitor}>
-		<div class="identity-row">
-			<div class="avatar" aria-hidden="true">{initials}</div>
-			<div class="identity">
-				<span class="label">PROFILE</span>
-				<h2>{profile.user.name}</h2>
-				<p>
-					{Number(profile.user.followersCount).toLocaleString('en-US')} followers
-					<span>{Number(profile.user.followingCount).toLocaleString('en-US')} following</span>
-				</p>
+<svelte:head><title>{loaded.value?.user.name ?? 'Profile'} - Musify</title></svelte:head>
+{#if profile}
+	<div
+		data-page-content
+		class="profile-page"
+		class:empty-visitor={emptyVisitor}
+		class:musify-skeleton={loaded.isPending}
+		inert={loaded.isPending}
+	>
+		{#if loaded.isPending}
+			<LoadingStatus label="Loading profile" />
+		{/if}
+		<header class="profile-header" class:visitor-header={emptyVisitor}>
+			<div class="identity-row">
+				<div class="avatar" data-bone="shape" aria-hidden="true">{initials}</div>
+				<div class="identity">
+					<span class="label" data-bone="text">PROFILE</span>
+					<h2 data-bone="text">{profile.user.name}</h2>
+					<p data-bone="text">
+						{Number(profile.user.followersCount).toLocaleString('en-US')} followers
+						<span>{Number(profile.user.followingCount).toLocaleString('en-US')} following</span>
+					</p>
+				</div>
 			</div>
-		</div>
-		<form
-			class:own-profile={isOwner}
-			method="POST"
-			action="?/follow"
-			use:enhance={() => {
-				isSaving = true;
+			<form
+				class:own-profile={isOwner}
+				data-bone="shape"
+				method="POST"
+				action="?/follow"
+				use:enhance={() => {
+					isSaving = true;
 
-				return async ({ update }) => {
-					try {
-						await update();
-					} finally {
-						isSaving = false;
-					}
-				};
-			}}
-		>
-			<input type="hidden" name="following" value={String(!profile.user.isFollowing)} />
-			<Button
-				type="submit"
-				size="medium"
-				label={profile.user.isFollowing ? 'Unfollow' : 'Follow'}
-				disabled={data.isIllustrative || isOwner || isSaving}
-			/>
-		</form>
-	</header>
-	{#if emptyVisitor}
-		<section class="profile-empty" aria-label="Profile has no shared content">
-			<div class="empty-profile-content">
-				<span class="empty-profile-badge" aria-hidden="true">
-					<span class="desktop-empty-icon"><Icon icon={searchIcon} /></span>
-					<span class="mobile-empty-icon"><Icon icon={libraryMusicIcon} /></span>
-				</span>
-				<h2>Aún no ha compartido nada</h2>
-				<p>Síguele para saber cuándo publique algo y vuelve más tarde.</p>
-				<form
-					class="empty-follow"
-					method="POST"
-					action="?/follow"
-					use:enhance={() => {
-						isSaving = true;
+					return async ({ update }) => {
+						try {
+							await update();
+							await waitForPageData();
+						} finally {
+							isSaving = false;
+						}
+					};
+				}}
+			>
+				<input type="hidden" name="following" value={String(!profile.user.isFollowing)} />
+				<Button
+					type="submit"
+					size="medium"
+					label={profile.user.isFollowing ? 'Unfollow' : 'Follow'}
+					disabled={data.isIllustrative || isOwner || isSaving}
+				/>
+			</form>
+		</header>
+		{#if emptyVisitor}
+			<section class="profile-empty" aria-label="Profile has no shared content">
+				<div class="empty-profile-content">
+					<span class="empty-profile-badge" aria-hidden="true">
+						<span class="desktop-empty-icon"><Icon icon={searchIcon} /></span>
+						<span class="mobile-empty-icon"><Icon icon={libraryMusicIcon} /></span>
+					</span>
+					<h2>Nothing shared yet</h2>
+					<p>Follow them to know when they publish something, and check back later.</p>
+					<form
+						class="empty-follow"
+						method="POST"
+						action="?/follow"
+						use:enhance={() => {
+							isSaving = true;
 
-						return async ({ update }) => {
-							try {
-								await update();
-							} finally {
-								isSaving = false;
-							}
-						};
-					}}
-				>
-					<input type="hidden" name="following" value={String(!profile.user.isFollowing)} />
-					<Button
-						type="submit"
-						size="medium"
-						label={profile.user.isFollowing ? 'Dejar de seguir' : 'Seguir'}
-						disabled={data.isIllustrative || isSaving}
-					/>
-				</form>
-			</div>
-		</section>
-	{:else}
-		<section>
-			<h3>Playlists</h3>
-			<PlaylistGallery playlists={profile.playlists} {theme} />
-		</section>
-		<section class="created">
-			<h3>Created songs</h3>
-			<a
-				class="see-all"
-				href={resolveHref(themeHref(`/user/${encodeURIComponent(profile.user.id)}/songs`, theme))}
-				>See all</a
-			><SongResults
-				tracks={profile.tracks}
-				playbackUnavailable={data.isIllustrative}
-				compactVisibleCount={1}
-				onSelect={selectTrack}
-			/>
-		</section>
-		<section>
-			<h3>Created albums</h3>
-			<AlbumGallery albums={profile.albums} isIllustrative={data.isIllustrative} />
-		</section>
-	{/if}
-</div>
+							return async ({ update }) => {
+								try {
+									await update();
+									await waitForPageData();
+								} finally {
+									isSaving = false;
+								}
+							};
+						}}
+					>
+						<input type="hidden" name="following" value={String(!profile.user.isFollowing)} />
+						<Button
+							type="submit"
+							size="medium"
+							label={profile.user.isFollowing ? 'Dejar de seguir' : 'Seguir'}
+							disabled={data.isIllustrative || isSaving}
+						/>
+					</form>
+				</div>
+			</section>
+		{:else}
+			<section>
+				<h3>Playlists</h3>
+				<PlaylistGallery playlists={profile.playlists} {theme} />
+			</section>
+			<section class="created">
+				<h3>Created songs</h3>
+				<a
+					class="see-all"
+					data-bone="text"
+					href={resolveHref(themeHref(`/user/${encodeURIComponent(profile.user.id)}/songs`, theme))}
+					>See all</a
+				><SongResults
+					tracks={profile.tracks}
+					playbackUnavailable={data.isIllustrative}
+					compactVisibleCount={1}
+					onSelect={selectTrack}
+				/>
+			</section>
+			<section>
+				<h3>Created albums</h3>
+				<AlbumGallery albums={profile.albums} isIllustrative={data.isIllustrative} />
+			</section>
+		{/if}
+	</div>
+{:else}
+	<div data-page-content class="profile-page">
+		<LoadError message={loaded.errorMessage} />
+	</div>
+{/if}
 
 <style>
 	.profile-page {

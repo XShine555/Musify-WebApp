@@ -1,7 +1,9 @@
-import type { components } from '#lib/api/schema.d.ts';
-import { isUploadIntentId } from '#lib/data/upload';
+import type { components } from '#lib/api/schema';
+import { coverPath } from '#lib/data/artwork';
+import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
+import { isUuid } from '#lib/data/ids';
 
-export type AlbumCard = {
+export type AlbumSummary = {
 	id: string;
 	title: string;
 	ownerUserId: string;
@@ -10,20 +12,17 @@ export type AlbumCard = {
 	coverSrc?: string;
 };
 
-export function toAlbumCard(
+export function toAlbumSummary(
 	album: components['schemas']['AlbumResponse'],
 	ownerName = ''
-): AlbumCard {
+): AlbumSummary {
 	if (
-		!isUploadIntentId(album?.id) ||
+		!isUuid(album?.id) ||
 		typeof album.title !== 'string' ||
 		!album.title.trim() ||
 		typeof album.ownerUserId !== 'string' ||
 		!album.ownerUserId ||
-		(typeof album.trackCount !== 'number' && typeof album.trackCount !== 'string') ||
-		!String(album.trackCount).trim() ||
-		!Number.isSafeInteger(Number(album.trackCount)) ||
-		Number(album.trackCount) < 0
+		!isNonnegativeInteger(album.trackCount)
 	) {
 		throw new Error('Invalid album response.');
 	}
@@ -33,10 +32,10 @@ export function toAlbumCard(
 		title: album.title,
 		ownerUserId: album.ownerUserId,
 		artist: ownerName,
-		trackCount: Number(album.trackCount),
+		trackCount: parseCount(album.trackCount),
 		coverSrc:
 			album.smallImageKeyName || album.mediumImageKeyName || album.largeImageKeyName
-				? '/api/albums/' + encodeURIComponent(album.id) + '/cover?size=medium'
+				? coverPath({ kind: 'albums', id: album.id, size: 'medium' })
 				: undefined
 	};
 }

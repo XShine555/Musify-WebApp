@@ -2,25 +2,27 @@ const FALLBACK_DEVICE_NAME = 'Web browser';
 const MAXIMUM_DEVICE_NAME_LENGTH = 100;
 
 // Order matters: Edge, Opera and Chrome on iOS also contain the Chrome or Safari tokens.
-const BROWSER_PATTERNS: readonly (readonly [string, RegExp])[] = [
-	['Edge', /\bEdg(?:e|A|iOS)?\//],
-	['Opera', /\b(?:OPR|OPiOS)\//],
-	['Firefox', /\b(?:Firefox|FxiOS)\//],
-	['Chrome', /\b(?:Chrome|CriOS)\//],
-	['Safari', /\bSafari\//]
+type LabelPattern = { label: string; pattern: RegExp };
+
+const BROWSER_PATTERNS: readonly LabelPattern[] = [
+	{ label: 'Edge', pattern: /\bEdg(?:e|A|iOS)?\// },
+	{ label: 'Opera', pattern: /\b(?:OPR|OPiOS)\// },
+	{ label: 'Firefox', pattern: /\b(?:Firefox|FxiOS)\// },
+	{ label: 'Chrome', pattern: /\b(?:Chrome|CriOS)\// },
+	{ label: 'Safari', pattern: /\bSafari\// }
 ];
 
-const SYSTEM_PATTERNS: readonly (readonly [string, RegExp])[] = [
-	['Android', /\bAndroid\b/],
-	['iOS', /\b(?:iPhone|iPad|iPod)\b/],
-	['Windows', /\bWindows\b/],
-	['macOS', /\bMacintosh\b/],
-	['ChromeOS', /\bCrOS\b/],
-	['Linux', /\b(?:Linux|X11)\b/]
+const SYSTEM_PATTERNS: readonly LabelPattern[] = [
+	{ label: 'Android', pattern: /\bAndroid\b/ },
+	{ label: 'iOS', pattern: /\b(?:iPhone|iPad|iPod)\b/ },
+	{ label: 'Windows', pattern: /\bWindows\b/ },
+	{ label: 'macOS', pattern: /\bMacintosh\b/ },
+	{ label: 'ChromeOS', pattern: /\bCrOS\b/ },
+	{ label: 'Linux', pattern: /\b(?:Linux|X11)\b/ }
 ];
 
-function findLabel(patterns: readonly (readonly [string, RegExp])[], userAgent: string) {
-	return patterns.find(([, pattern]) => pattern.test(userAgent))?.[0] ?? null;
+function findLabel(patterns: readonly LabelPattern[], userAgent: string): string | null {
+	return patterns.find(({ pattern }) => pattern.test(userAgent))?.label ?? null;
 }
 
 // Android also reports Linux, so the system list is ordered from most to least specific.

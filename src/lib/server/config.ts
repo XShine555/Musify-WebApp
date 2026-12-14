@@ -30,7 +30,7 @@ function requireHttpUrl(value: string | undefined, name: string): string {
 
 		return url.href;
 	} catch {
-		error(503, `La configuración ${name} no es una URL HTTP válida.`);
+		error(503, `The ${name} setting is not a valid HTTP URL.`);
 	}
 }
 
@@ -39,7 +39,7 @@ export function getAuthSettings() {
 	const sessionSecret = env.SESSION_SECRET;
 
 	if (!isAuthConfigured() || !clientId || !sessionSecret) {
-		error(503, 'La conexión con Zitadel todavía no está configurada.');
+		error(503, 'The Zitadel connection is not configured yet.');
 	}
 
 	return {

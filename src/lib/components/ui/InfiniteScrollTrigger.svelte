@@ -1,5 +1,5 @@
 <script lang="ts">
-	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 
 	type Props = {
 		hasMore: boolean;
@@ -40,7 +40,7 @@
 {#if hasMore}
 	<div class="end" bind:this={marker}>
 		{#if isLoading}
-			<LoadingIndicator />
+			<LoadingStatus label="Loading more results" />
 		{:else if hasError}
 			<p role="alert">
 				More results could not be loaded.
@@ -74,10 +74,5 @@
 		color: var(--musify-color-text-primary);
 		font: inherit;
 		cursor: pointer;
-	}
-
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

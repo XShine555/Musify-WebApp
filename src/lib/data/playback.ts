@@ -1,14 +1,21 @@
+import { isRecord } from '#lib/data/guards';
 import type { components } from '#lib/api/playback-schema';
+import { isUuid } from '#lib/data/ids';
 import type { PlaybackDevice, PlaybackDeviceType } from '#lib/types/music';
 
-export type TrackStream = components['schemas']['TrackStreamResponse'];
+type TrackStream = components['schemas']['TrackStreamResponse'];
 
-export function parseTrackStream(value: unknown): TrackStream {
-	if (typeof value !== 'object' || value === null) {
+/** A stream whose preview length has been validated as a whole number of seconds. */
+type ParsedTrackStream = Omit<TrackStream, 'previewDurationSeconds'> & {
+	previewDurationSeconds: number | null;
+};
+
+export function parseTrackStream(value: unknown): ParsedTrackStream {
+	if (!isRecord(value)) {
 		throw new Error('Invalid stream response.');
 	}
 
-	const stream = value as Record<string, unknown>;
+	const stream = value;
 	const expiresInSeconds = Number(stream.expiresInSeconds);
 	const previewDurationSeconds = stream.previewDurationSeconds ?? null;
 
@@ -51,12 +58,7 @@ export function createStreamUrl(stream: TrackStream): string {
 	return mediaUrl.href;
 }
 
-const DEVICE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEVICE_TYPES: readonly PlaybackDeviceType[] = ['Web', 'Desktop', 'Mobile'];
-
-export function isPlaybackDeviceId(value: unknown): value is string {
-	return typeof value === 'string' && DEVICE_ID_PATTERN.test(value);
-}
 
 export function parsePlaybackDevices(value: unknown): PlaybackDevice[] {
 	if (!Array.isArray(value)) {
@@ -64,11 +66,10 @@ export function parsePlaybackDevices(value: unknown): PlaybackDevice[] {
 	}
 
 	return value.map((item: unknown) => {
-		const device =
-			typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {};
+		const device: Record<string, unknown> = isRecord(item) ? item : {};
 
 		if (
-			!isPlaybackDeviceId(device.id) ||
+			!isUuid(device.id) ||
 			typeof device.name !== 'string' ||
 			!DEVICE_TYPES.includes(device.type as PlaybackDeviceType) ||
 			typeof device.isActive !== 'boolean'

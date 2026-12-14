@@ -1,6 +1,7 @@
 <script lang="ts">
 	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
 	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 
 	type Props = {

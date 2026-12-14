@@ -30,11 +30,11 @@
 
 {#snippet cell(entry: AdminActivityEntry, columnId: string)}
 	{#if columnId === 'change'}
-		<span class="change">{entry.change}</span>
+		<span class="change" data-bone="text">{entry.change}</span>
 	{:else if columnId === 'resource'}
 		<span class="resource">
 			<AdminResourceIcon kind={entry.resourceKind} />
-			<span class="resource-name">{entry.resourceName}</span>
+			<span class="resource-name" data-bone="text">{entry.resourceName}</span>
 		</span>
 	{:else if columnId === 'actor'}
 		{entry.actor}
@@ -49,12 +49,12 @@
 	<div class="compact">
 		<AdminResourceIcon kind={entry.resourceKind} />
 		<div class="compact-text">
-			<span class="change">{entry.change}</span>
-			<span class="resource-name">{entry.resourceName}</span>
+			<span class="change" data-bone="text">{entry.change}</span>
+			<span class="resource-name" data-bone="text">{entry.resourceName}</span>
 			{#if showReason}
-				<span class="meta">{entry.reason}</span>
+				<span class="meta" data-bone="text">{entry.reason}</span>
 			{/if}
-			<span class="meta">
+			<span class="meta" data-bone="text">
 				{entry.actor},
 				<time datetime={entry.occurredAtUtc}>{formatActivityDate(entry.occurredAtUtc)}</time>
 			</span>

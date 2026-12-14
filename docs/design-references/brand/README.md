@@ -1,0 +1,5 @@
+# Brand symbol exports
+
+`symbol-dark.svg` and `symbol-light.svg` were exported from Figma nodes `138:6708` and `141:8443` on 2026-10-09. They preserve the original gradient artwork from the SideBar brand row in **Musify - MusicWebApp**. The SideBar symbol is drawn inline in `components/layout/Brand.svelte`: four evenly spaced bars, consistent bar widths and a distinct play mark, with uniform gaps and the artwork centered in its viewport. It uses `currentColor` set to `--musify-color-icon-accent`, so it follows the accent color token instead of the original fixed green gradient. The favicon follows the same token: the root layout redraws it with `createFaviconHref()` (`theme/favicon.ts`) from the themed shell's accent color, and `src/lib/assets/favicon.svg` is only the fallback before the page runs.
+
+The original node measures 36 × 26.64 px; Figma exports a rounded 36 × 27 px SVG viewport. The inline symbol keeps the 36 × 27 px viewport while refining the geometry for more consistent spacing. The adjacent Musify wordmark remains a separate text layer in SideBar.

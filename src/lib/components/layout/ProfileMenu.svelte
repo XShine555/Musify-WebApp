@@ -1,27 +1,20 @@
 <script lang="ts">
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
 	import Icon from '@iconify/svelte';
 	import logoutIcon from '@iconify-icons/material-symbols/logout-rounded';
 	import personOutlineIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 
+	import { menuTransition } from '#lib/utils/menu-transition';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		displayName: string;
 		initials: string;
 		profileHref: string;
 		isAuthenticated: boolean;
-		profilePending?: boolean;
 	};
 
-	let {
-		displayName,
-		initials,
-		profileHref,
-		isAuthenticated,
-		profilePending = false
-	}: Props = $props();
+	let { displayName, initials, profileHref, isAuthenticated }: Props = $props();
 	const menuId = $props.id();
 	let isOpen = $state(false);
 	let rootElement: HTMLDivElement;
@@ -73,19 +66,14 @@
 		</button>
 		{#if isOpen}
 			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
-				<a
-					href={profilePending ? undefined : resolveHref(profileHref)}
-					aria-disabled={profilePending || undefined}
-					tabindex={profilePending ? -1 : undefined}
-					onclick={() => (isOpen = false)}
-				>
+				<a href={resolveHref(profileHref)} onclick={() => (isOpen = false)}>
 					<Icon icon={personOutlineIcon} aria-hidden="true" />
 					<span>Ver perfil</span>
 				</a>
 				<form method="POST" action="/auth/logout">
 					<button type="submit">
 						<Icon icon={logoutIcon} aria-hidden="true" />
-						<span>Cerrar sesión</span>
+						<span>Log out</span>
 					</button>
 				</form>
 			</nav>
@@ -162,20 +150,13 @@
 		height: var(--musify-icon-size-profile-menu);
 		color: var(--musify-color-icon-secondary);
 	}
-	.menu a:not([aria-disabled]):hover,
+	.menu a:hover,
 	.menu button:not(:disabled):hover {
 		background: var(--musify-color-bg-raised);
 	}
-	.menu button:disabled,
-	.menu a[aria-disabled] {
-		opacity: 0.4;
+	.menu button:disabled {
+		opacity: var(--musify-disabled-opacity-low);
 		cursor: not-allowed;
-	}
-	.trigger:focus-visible,
-	.menu a:focus-visible,
-	.menu button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 	form {
 		margin: 0;

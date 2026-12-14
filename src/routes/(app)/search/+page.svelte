@@ -1,40 +1,111 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { SvelteURLSearchParams } from 'svelte/reactivity';
-
 	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/material-symbols/search';
+
+	import {
+		PLACEHOLDER_ALBUMS,
+		PLACEHOLDER_PLAYLISTS,
+		PLACEHOLDER_TRACKS,
+		PLACEHOLDER_USERS
+	} from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import SearchOverview from '#lib/components/search/SearchOverview.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import UserResults from '#lib/components/search/UserResults.svelte';
-	import { parseSearchPage, parseSearchUserPage, type SearchUser } from '#lib/data/search';
+	import { isSearchUser, parseSearchPage, type SearchUser } from '#lib/data/search';
+	import { isCatalogTrack } from '#lib/data/tracks';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { resolveTheme } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
+	import type { HasNextItemPage } from '#lib/types/pagination';
 	import type { PageProps } from '#route-types/(app)/search';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	const ILLUSTRATIVE_LOADING_DURATION_MS = 6000;
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	let tracks: CatalogTrack[] = $derived(data.search.tracks);
-	let users: SearchUser[] = $state([]);
-	let nextPage = $derived(data.search.pageNumber + 1);
-	let hasNextPage = $derived(data.search.hasNextPage);
-	let nextUserPage = $state(1);
-	let hasNextUserPage = $state(false);
-	let isLoading = $state(false);
-	let hasLoadError = $state(false);
+	function createPlaceholderOverview() {
+		const tracks = PLACEHOLDER_TRACKS.slice(1, 5);
+
+		return {
+			topResult: PLACEHOLDER_TRACKS[0],
+			tracks,
+			trackCount: tracks.length,
+			albums: PLACEHOLDER_ALBUMS,
+			albumCount: PLACEHOLDER_ALBUMS.length,
+			playlists: PLACEHOLDER_PLAYLISTS,
+			playlistCount: PLACEHOLDER_PLAYLISTS.length,
+			users: PLACEHOLDER_USERS,
+			userCount: PLACEHOLDER_USERS.length
+		};
+	}
+
+	const results = new Streamed(() => data.results);
+	const search = $derived(
+		results.value?.search ?? {
+			query: data.query,
+			genre: data.genre,
+			pageNumber: 1,
+			totalItemCount: 0,
+			hasNextPage: false,
+			tracks: results.isPending && data.category === 'songs' ? PLACEHOLDER_TRACKS : []
+		}
+	);
+	const overview = $derived(
+		results.value?.overview ??
+			(results.isPending && data.category === 'all' ? createPlaceholderOverview() : null)
+	);
+	const userSearch = $derived(
+		results.value?.userSearch ??
+			(results.isPending && data.category === 'users'
+				? {
+						query: data.query,
+						pageNumber: 1,
+						totalItemCount: PLACEHOLDER_USERS.length,
+						hasNextPage: false,
+						users: PLACEHOLDER_USERS
+					}
+				: null)
+	);
+	const trackPages = createResultPages<CatalogTrack>({
+		endpoint: '/api/search',
+		itemsKey: 'tracks',
+		isItem: isCatalogTrack,
+		readKey: (track) => track.id,
+		readFirstPage: () => ({
+			items: search.tracks,
+			pageNumber: search.pageNumber,
+			totalItemCount: search.totalItemCount,
+			hasNextPage: search.hasNextPage
+		}),
+		readGenre: () => search.genre
+	});
+	const userPages = createResultPages<SearchUser>({
+		endpoint: '/api/search/users',
+		itemsKey: 'users',
+		isItem: isSearchUser,
+		readKey: (user) => user.id,
+		readFirstPage: () => ({
+			items: userSearch?.users ?? [],
+			pageNumber: userSearch?.pageNumber ?? 1,
+			totalItemCount: userSearch?.totalItemCount ?? 0,
+			hasNextPage: userSearch?.hasNextPage ?? false
+		}),
+		readGenre: () => undefined
+	});
+	const resultPages = $derived(data.category === 'users' ? userPages : trackPages);
 	let scrollRegion = $state<HTMLDivElement>();
 	let endMarker = $state<HTMLDivElement>();
-	let pendingRequest: AbortController | null = null;
-	const userCount = $derived(data.userSearch?.totalItemCount ?? data.overview?.userCount ?? 0);
+	const userCount = $derived(userSearch?.totalItemCount ?? overview?.userCount ?? 0);
 	const theme = $derived(resolveTheme(page.url));
 	const categoryTitle = $derived.by(() => {
 		switch (data.category) {
@@ -47,51 +118,53 @@
 		}
 	});
 	const categoryResultSubtitle = $derived.by(() => {
+		if (results.isPending) {
+			return search.query ? `Searching for “${search.query}”…` : 'Searching…';
+		}
+
 		if (data.category === 'all') {
-			return data.search.query
-				? `Results for “${data.search.query}”`
+			return search.query
+				? `Results for “${search.query}”`
 				: 'Find songs, albums, playlists and users.';
 		}
 
 		const label = data.category === 'users' ? 'user' : 'song';
-		const count = data.category === 'users' ? userCount : data.search.totalItemCount;
+		const count = data.category === 'users' ? userCount : search.totalItemCount;
 		const resultsLabel = `${count} ${count === 1 ? label : `${label}s`} found`;
 
-		if (data.search.query) {
-			return `${resultsLabel} for “${data.search.query}”`;
+		if (search.query) {
+			return `${resultsLabel} for “${search.query}”`;
 		}
 
-		return data.search.genre
-			? `${resultsLabel} in ${genreDisplayName(data.search.genre)}`
-			: resultsLabel;
+		return search.genre ? `${resultsLabel} in ${genreDisplayName(search.genre)}` : resultsLabel;
 	});
 	const resultCounts = $derived({
-		all: data.overview
-			? (data.overview.topResult ? 1 : 0) +
-				data.overview.trackCount +
-				data.overview.albumCount +
-				data.overview.playlistCount +
-				data.overview.userCount
-			: (data.userSearch?.totalItemCount ?? data.search.totalItemCount),
-		songs: data.overview
-			? data.overview.trackCount + (data.overview.topResult ? 1 : 0)
+		all: overview
+			? (overview.topResult ? 1 : 0) +
+				overview.trackCount +
+				overview.albumCount +
+				overview.playlistCount +
+				overview.userCount
+			: (userSearch?.totalItemCount ?? search.totalItemCount),
+		songs: overview
+			? overview.trackCount + (overview.topResult ? 1 : 0)
 			: data.category === 'users'
 				? 0
-				: data.search.totalItemCount,
-		albums: data.overview?.albumCount ?? 0,
-		playlists: data.overview?.playlistCount ?? 0,
-		users: data.userSearch?.totalItemCount ?? data.overview?.userCount ?? 0
+				: search.totalItemCount,
+		albums: overview?.albumCount ?? 0,
+		playlists: overview?.playlistCount ?? 0,
+		users: userSearch?.totalItemCount ?? overview?.userCount ?? 0
 	});
 	const hasNoResults = $derived.by(() => {
-		if (
-			data.category === 'songs' &&
-			Boolean(data.search.genre) &&
-			data.search.totalItemCount === 0
-		) {
+		if (!results.value) {
+			return false;
+		}
+
+		if (data.category === 'songs' && Boolean(search.genre) && search.totalItemCount === 0) {
 			return true;
 		}
 
-		if (!data.search.query.trim()) {
+		if (!search.query.trim()) {
 			return false;
 		}
 
@@ -106,13 +179,12 @@
 		return resultCounts.all === 0;
 	});
 	const hasNoGenreResults = $derived(
-		data.category === 'songs' && Boolean(data.search.genre) && data.search.totalItemCount === 0
+		data.category === 'songs' && Boolean(search.genre) && search.totalItemCount === 0
 	);
-	const hasNextResultsPage = $derived(data.category === 'users' ? hasNextUserPage : hasNextPage);
 	function categoryHref(category: string) {
-		const parameters = new SvelteURLSearchParams({ query: data.search.query, category });
-		if (data.search.genre && category === 'songs') {
-			parameters.set('genre', data.search.genre);
+		const parameters = new URLSearchParams({ query: search.query, category });
+		if (search.genre && category === 'songs') {
+			parameters.set('genre', search.genre);
 		}
 
 		if (theme === 'light') {
@@ -134,33 +206,20 @@
 	const availableFilters = $derived(filters.filter((filter) => resultCounts[filter.category] > 0));
 
 	$effect(() => {
-		const search = data.search;
-		const userSearch = data.userSearch;
-		pendingRequest?.abort();
-		pendingRequest = null;
-		tracks = search.tracks;
-		users = userSearch?.users ?? [];
-		nextPage = search.pageNumber + 1;
-		hasNextPage = search.hasNextPage;
-		nextUserPage = (userSearch?.pageNumber ?? 1) + 1;
-		hasNextUserPage = userSearch?.hasNextPage ?? false;
-		isLoading = false;
-		hasLoadError = false;
-
-		return () => {
-			pendingRequest?.abort();
-		};
-	});
-
-	$effect(() => {
-		if (!scrollRegion || !endMarker || !hasNextResultsPage || isLoading || hasLoadError) {
+		if (
+			!scrollRegion ||
+			!endMarker ||
+			!resultPages.hasMore ||
+			resultPages.isLoading ||
+			resultPages.hasError
+		) {
 			return;
 		}
 
 		const observer = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) {
-					void loadNextPage();
+					void resultPages.loadMore();
 				}
 			},
 			{ root: scrollRegion }
@@ -170,144 +229,71 @@
 		return () => observer.disconnect();
 	});
 
-	async function loadNextPage() {
-		if (data.category === 'users') {
-			await loadNextUserSearchPage();
+	/** Appends the later pages of one search list, which reports `hasNextPage` instead of a page size. */
+	function createResultPages<Item>(options: {
+		endpoint: string;
+		itemsKey: string;
+		isItem: (item: unknown) => item is Item;
+		readKey: (item: Item) => string;
+		readFirstPage: () => HasNextItemPage<Item>;
+		readGenre: () => string | undefined;
+	}): InfinitePages<Item> {
+		const pages: InfinitePages<Item> = new InfinitePages({
+			readFirstPage: options.readFirstPage,
+			readKey: options.readKey,
+			fetchPage: async (pageNumber, signal) => {
+				if (data.isIllustrative) {
+					// Holds the loading state for a while so the illustrative page can show it; no request is sent.
+					await new Promise((resolve) => setTimeout(resolve, ILLUSTRATIVE_LOADING_DURATION_MS));
 
-			return;
-		}
+					return {
+						items: [],
+						pageNumber,
+						totalItemCount: pages.totalItemCount,
+						hasNextPage: false
+					};
+				}
 
-		if (isLoading || !hasNextPage || hasLoadError) {
-			return;
-		}
+				const query = search.query;
+				const genre = options.readGenre();
+				const parameters = new URLSearchParams({ query, page: String(pageNumber) });
 
-		if (data.isIllustrative) {
-			await showIllustrativeLoading();
+				if (genre) {
+					parameters.set('genre', genre);
+				}
 
-			return;
-		}
+				const response = await fetch(`${options.endpoint}?${parameters}`, {
+					cache: 'no-store',
+					signal
+				});
 
-		const request = new AbortController();
-		pendingRequest = request;
-		isLoading = true;
-		const query = data.search.query;
-		const requestedPage = nextPage;
+				if (!response.ok) {
+					throw new Error('Search request failed.');
+				}
 
-		try {
-			const parameters = new SvelteURLSearchParams({ query, page: String(requestedPage) });
-			if (data.search.genre) {
-				parameters.set('genre', data.search.genre);
+				const result = parseSearchPage(await response.json(), {
+					itemsKey: options.itemsKey,
+					isItem: options.isItem
+				});
+
+				if (result.query !== query || result.pageNumber !== pageNumber) {
+					throw new Error('Unexpected search page.');
+				}
+
+				return result;
 			}
+		});
 
-			const response = await fetch(`/api/search?${parameters}`, {
-				cache: 'no-store',
-				signal: request.signal
-			});
-
-			if (!response.ok) {
-				throw new Error('Search request failed.');
-			}
-
-			const result = parseSearchPage(await response.json());
-
-			if (result.query !== query || result.pageNumber !== requestedPage) {
-				throw new Error('Unexpected search page.');
-			}
-
-			if (!request.signal.aborted && pendingRequest === request) {
-				// Offset pages can repeat a song when the catalog changes between requests.
-				const loadedTrackIds = new Set(tracks.map((track) => track.id));
-				tracks = [...tracks, ...result.tracks.filter((track) => !loadedTrackIds.has(track.id))];
-				nextPage = result.pageNumber + 1;
-				hasNextPage = result.hasNextPage;
-			}
-		} catch {
-			if (!request.signal.aborted) {
-				hasLoadError = true;
-			}
-		} finally {
-			if (pendingRequest === request) {
-				pendingRequest = null;
-				isLoading = false;
-			}
-		}
-	}
-
-	/** Holds the loading state for a while so the illustrative page can show it; no request is sent. */
-	async function showIllustrativeLoading() {
-		const request = new AbortController();
-		pendingRequest = request;
-		isLoading = true;
-
-		await new Promise((resolve) => setTimeout(resolve, ILLUSTRATIVE_LOADING_DURATION_MS));
-
-		if (pendingRequest === request) {
-			pendingRequest = null;
-			isLoading = false;
-			hasNextPage = false;
-			hasNextUserPage = false;
-		}
-	}
-
-	async function loadNextUserSearchPage() {
-		if (isLoading || !hasNextUserPage || hasLoadError) {
-			return;
-		}
-
-		if (data.isIllustrative) {
-			await showIllustrativeLoading();
-
-			return;
-		}
-
-		const request = new AbortController();
-		pendingRequest = request;
-		isLoading = true;
-		const query = data.search.query;
-		const requestedPage = nextUserPage;
-
-		try {
-			const parameters = new SvelteURLSearchParams({ query, page: String(requestedPage) });
-			const response = await fetch(`/api/search/users?${parameters}`, {
-				cache: 'no-store',
-				signal: request.signal
-			});
-
-			if (!response.ok) {
-				throw new Error('User search request failed.');
-			}
-
-			const result = parseSearchUserPage(await response.json());
-
-			if (result.query !== query || result.pageNumber !== requestedPage) {
-				throw new Error('Unexpected user search page.');
-			}
-
-			if (!request.signal.aborted && pendingRequest === request) {
-				users = [...users, ...result.users];
-				nextUserPage = result.pageNumber + 1;
-				hasNextUserPage = result.hasNextPage;
-			}
-		} catch {
-			if (!request.signal.aborted) {
-				hasLoadError = true;
-			}
-		} finally {
-			if (pendingRequest === request) {
-				pendingRequest = null;
-				isLoading = false;
-			}
-		}
+		return pages;
 	}
 
 	const isTopResultCurrent = $derived(
-		Boolean(data.overview?.topResult) &&
-			playback.snapshot?.currentTrack?.id === data.overview?.topResult?.id
+		Boolean(overview?.topResult) && playback.snapshot?.currentTrack?.id === overview?.topResult?.id
 	);
 	const isTopResultPlaying = $derived(isTopResultCurrent && Boolean(playback.snapshot?.isPlaying));
 
 	function toggleTopResult() {
-		const topResult = data.overview?.topResult;
+		const topResult = overview?.topResult;
 		if (data.isIllustrative || !topResult) {
 			return;
 		}
@@ -327,8 +313,8 @@
 		}
 
 		// The overview lists its top result apart from the other songs.
-		const topResult = data.category === 'all' ? data.overview?.topResult : null;
-		const queue: CatalogTrack[] = topResult ? [topResult, ...tracks] : tracks;
+		const topResult = data.category === 'all' ? overview?.topResult : null;
+		const queue: CatalogTrack[] = topResult ? [topResult, ...trackPages.items] : trackPages.items;
 		const playableTracks = queue.filter((track) => track.playbackAvailable !== false);
 		const index = playableTracks.findIndex((track) => track.id === trackId);
 		if (index < 0) {
@@ -342,8 +328,7 @@
 </script>
 
 <svelte:head
-	><title
-		>{data.search.query.trim() ? `“${data.search.query.trim()}” - Search` : 'Search'} - Musify</title
+	><title>{search.query.trim() ? `“${search.query.trim()}” - Search` : 'Search'} - Musify</title
 	></svelte:head
 >
 
@@ -352,18 +337,24 @@
 		<PageHeader title={categoryTitle} description={categoryResultSubtitle} />
 
 		{#if availableFilters.length > 0}
-			<div class="filters" aria-label="Search categories">
+			<div
+				class="filters"
+				aria-label="Search categories"
+				class:musify-skeleton={results.isPending}
+				inert={results.isPending}
+			>
 				{#each availableFilters as filter (filter.category)}
 					{#if filter.category === data.category || !canNavigateToCategory(filter.category)}
 						<button
 							type="button"
 							class="filter"
+							data-bone="shape"
 							class:active={data.category === filter.category}
 							aria-current={data.category === filter.category ? 'page' : undefined}
 							disabled><GenrePill label={filter.label} variant="neutral" /></button
 						>
 					{:else}
-						<a class="filter" href={resolveHref(categoryHref(filter.category))}
+						<a class="filter" data-bone="shape" href={resolveHref(categoryHref(filter.category))}
 							><GenrePill label={filter.label} variant="neutral" /></a
 						>
 					{/if}
@@ -371,10 +362,15 @@
 			</div>
 		{/if}
 
-		{#if hasNoResults}
+		{#if results.isPending}
+			<LoadingStatus label="Searching" />
+		{/if}
+		{#if results.errorMessage}
+			<LoadError message={results.errorMessage} />
+		{:else if hasNoResults}
 			<EmptyState
 				title={hasNoGenreResults
-					? `No songs found for ${genreDisplayName(data.search.genre ?? '')}`
+					? `No songs found for ${genreDisplayName(search.genre ?? '')}`
 					: 'No results found'}
 				description={hasNoGenreResults
 					? 'Try another genre or remove the genre filter.'
@@ -384,12 +380,19 @@
 			/>
 		{:else}
 			{#if data.category === 'users'}
-				<section class="results" aria-label="User results" aria-busy={isLoading}>
-					<UserResults {users} {theme} />
+				<section class="results" aria-label="User results" aria-busy={resultPages.isLoading}>
+					<UserResults
+						users={results.isPending
+							? PLACEHOLDER_USERS
+							: userPages.isLoading
+								? [...userPages.items, ...PLACEHOLDER_USERS.slice(0, 2)]
+								: userPages.items}
+						{theme}
+					/>
 					<div class="end-marker" bind:this={endMarker} aria-hidden="true"></div>
 				</section>
-			{:else if data.category === 'all' && data.overview}<SearchOverview
-					results={data.overview}
+			{:else if data.category === 'all' && overview}<SearchOverview
+					results={overview}
 					{theme}
 					{categoryHref}
 					playbackUnavailable={data.isIllustrative}
@@ -402,10 +405,16 @@
 					class="results"
 					class:song-list={data.category === 'songs'}
 					aria-label="Song results"
-					aria-busy={isLoading}
+					aria-busy={resultPages.isLoading}
 				>
-					<SongResults {tracks} playbackUnavailable={data.isIllustrative} onSelect={selectTrack} />
-					{#if hasNextResultsPage}<div
+					<SongResults
+						tracks={trackPages.isLoading
+							? [...trackPages.items, ...PLACEHOLDER_TRACKS.slice(0, 2)]
+							: trackPages.items}
+						playbackUnavailable={data.isIllustrative}
+						onSelect={selectTrack}
+					/>
+					{#if resultPages.hasMore}<div
 							class="end-marker"
 							bind:this={endMarker}
 							aria-hidden="true"
@@ -414,8 +423,8 @@
 			{/if}
 		{/if}
 
-		{#if isLoading}
-			<LoadingIndicator />
+		{#if resultPages.isLoading}
+			<LoadingStatus label="Loading more results" />
 		{/if}
 	</div>
 </div>

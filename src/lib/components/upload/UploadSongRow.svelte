@@ -5,7 +5,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { uploadStatus, type UploadDraft } from '#lib/upload/controller.ts';
+	import { uploadStatus, type UploadDraft } from '#lib/upload/controller';
 
 	type Props = {
 		draft: UploadDraft;
@@ -86,7 +86,8 @@
 						? 'processing'
 						: 'ready'}
 			variant="plain"
-		/>{#if draft.error}<span class="sr-only" role="alert">{draft.error}</span>{/if}</td
+		/>{#if draft.error}<span class="musify-visually-hidden" role="alert">{draft.error}</span
+			>{/if}</td
 	>
 	<td class="center"
 		><div class="actions">
@@ -186,19 +187,8 @@
 	.icon-action:not(:disabled):hover {
 		background: var(--musify-color-bg-on-raised);
 	}
-	:global(.remove-icon) {
+	.icon-action :global(.remove-icon) {
 		width: var(--musify-upload-review-remove-icon-size, 16px);
 		height: var(--musify-upload-review-remove-icon-size, 16px);
-	}
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
-	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
 	}
 </style>

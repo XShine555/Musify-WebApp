@@ -1,10 +1,6 @@
+import { coverPath } from '#lib/data/artwork';
 import { PlaybackController, type PlaybackAudio } from '#lib/player/controller';
-import {
-	RemoteQueue,
-	type QueueContext,
-	type QueueOperation,
-	type QueueSnapshot
-} from '#lib/player/remote-queue';
+import { RemoteQueue, type QueueContext, type SnapshotChange } from '#lib/player/remote-queue';
 import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
 
 const CHECKPOINT_INTERVAL_MS = 15_000;
@@ -18,6 +14,7 @@ function contextFor(tracks: readonly CatalogTrack[]): QueueContext {
 }
 
 export class RemotePlaybackController extends PlaybackController {
+	override readonly supportsQueue = true;
 	private readonly remote: RemoteQueue;
 	private readonly checkpointTimer: ReturnType<typeof setInterval>;
 	private entryIds: readonly string[] = [];
@@ -30,19 +27,16 @@ export class RemotePlaybackController extends PlaybackController {
 
 	constructor(audio: PlaybackAudio, fetcher: typeof fetch, deviceId?: string) {
 		super(audio, fetcher);
-		this.remote = new RemoteQueue(
+		this.remote = new RemoteQueue({
 			fetcher,
-			(snapshot, restore, restart, operation) =>
-				this.applySnapshot(snapshot, restore, restart, operation),
-			() => this.update({ error: 'playback' }),
-			{
-				deviceId,
-				onDevices: (devices) => {
-					this.onlineDevices = devices;
-					this.update({ devices });
-				}
+			onSnapshot: (change) => this.applySnapshot(change),
+			onError: () => this.update({ error: 'playback' }),
+			deviceId,
+			onDevices: (devices) => {
+				this.onlineDevices = devices;
+				this.update({ devices });
 			}
-		);
+		});
 		this.update({ thisDeviceId: this.remote.deviceId });
 		this.checkpointTimer = setInterval(() => this.checkpoint(), CHECKPOINT_INTERVAL_MS);
 	}
@@ -51,12 +45,8 @@ export class RemotePlaybackController extends PlaybackController {
 		return this.remote.snapshot?.state.activeDeviceId === this.remote.deviceId;
 	}
 
-	private applySnapshot(
-		snapshot: QueueSnapshot,
-		restore: boolean,
-		restart: boolean,
-		operation?: QueueOperation
-	): void {
+	private applySnapshot(change: SnapshotChange): void {
+		const { snapshot, isRestore, isRestart, operation } = change;
 		const tracksById = new Map(snapshot.tracks.map((track) => [track.id, track]));
 		const tracks: CatalogTrack[] = [];
 		const entryIds: string[] = [];
@@ -73,7 +63,7 @@ export class RemotePlaybackController extends PlaybackController {
 				title: track.title,
 				artist: track.artist,
 				durationSeconds: Number(track.durationSeconds),
-				coverSrc: `/api/tracks/${encodeURIComponent(track.id)}/cover?size=medium`
+				coverSrc: coverPath({ kind: 'tracks', id: track.id, size: 'medium' })
 			});
 		}
 
@@ -91,11 +81,11 @@ export class RemotePlaybackController extends PlaybackController {
 		this.currentEntryId = currentEntryId;
 
 		if (
-			restore ||
+			isRestore ||
 			!isOwner ||
 			entryChanged ||
 			index < 0 ||
-			restart ||
+			isRestart ||
 			gainedOwnership ||
 			(positionChanged && this.state.isLoading)
 		) {
@@ -118,7 +108,7 @@ export class RemotePlaybackController extends PlaybackController {
 			super.seek(position);
 		}
 
-		if (restore || !isOwner || index < 0 || !snapshot.state.isPlaying) {
+		if (isRestore || !isOwner || index < 0 || !snapshot.state.isPlaying) {
 			if (this.state.isPlaying || this.state.isLoading) {
 				super.pause();
 			}
@@ -131,10 +121,9 @@ export class RemotePlaybackController extends PlaybackController {
 			}
 
 			// A reloaded owner restores paused: correct the session so other clients do not show playback.
-			if (restore && isOwner && currentEntryId !== null && snapshot.state.isPlaying === true) {
-				void this.remote.command({
-					type: 'Checkpoint',
-					expectedEntryId: currentEntryId,
+			if (isRestore && isOwner && currentEntryId !== null && snapshot.state.isPlaying === true) {
+				void this.sendCheckpoint({
+					entryId: currentEntryId,
 					positionSeconds: position,
 					isPlaying: false
 				});
@@ -145,7 +134,7 @@ export class RemotePlaybackController extends PlaybackController {
 
 		if (
 			entryChanged ||
-			restart ||
+			isRestart ||
 			gainedOwnership ||
 			(!this.state.isPlaying && !this.state.isLoading)
 		) {
@@ -239,9 +228,8 @@ export class RemotePlaybackController extends PlaybackController {
 
 		if (this.ownsPlayback) {
 			super.pause();
-			void this.remote.command({
-				type: 'Checkpoint',
-				expectedEntryId: entryId,
+			void this.sendCheckpoint({
+				entryId,
 				positionSeconds: this.state.positionSeconds,
 				isPlaying: false
 			});
@@ -308,9 +296,8 @@ export class RemotePlaybackController extends PlaybackController {
 		}
 
 		// Autoplay was refused: tell the other clients that nothing is actually playing.
-		void this.remote.command({
-			type: 'Checkpoint',
-			expectedEntryId: entryId,
+		void this.sendCheckpoint({
+			entryId,
 			positionSeconds: this.state.positionSeconds,
 			isPlaying: false
 		});
@@ -333,16 +320,26 @@ export class RemotePlaybackController extends PlaybackController {
 		}
 
 		this.checkpointPending = true;
-		void this.remote
-			.command({
-				type: 'Checkpoint',
-				expectedEntryId: this.currentEntryId,
-				positionSeconds: this.state.positionSeconds,
-				isPlaying: true
-			})
-			.finally(() => {
-				this.checkpointPending = false;
-			});
+		void this.sendCheckpoint({
+			entryId: this.currentEntryId,
+			positionSeconds: this.state.positionSeconds,
+			isPlaying: true
+		}).finally(() => {
+			this.checkpointPending = false;
+		});
+	}
+
+	private sendCheckpoint(options: {
+		entryId: string;
+		positionSeconds: number;
+		isPlaying: boolean;
+	}): Promise<boolean> {
+		return this.remote.command({
+			type: 'Checkpoint',
+			expectedEntryId: options.entryId,
+			positionSeconds: options.positionSeconds,
+			isPlaying: options.isPlaying
+		});
 	}
 
 	override async dispose(): Promise<boolean> {

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-
 	import Icon from '@iconify/svelte';
 	import monitorIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
 	import searchIcon from '@iconify-icons/material-symbols/search';
@@ -9,9 +8,12 @@
 	import ProfileMenu from '#lib/components/layout/ProfileMenu.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import type { NotificationCenter } from '#lib/notifications/center.svelte.ts';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { debounce } from '#lib/utils/debounce';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
-	const SEARCH_DEBOUNCE_MS = 400;
+	// Leaving the current page for the search page waits longer than filtering in place.
+	const SEARCH_NAVIGATION_DEBOUNCE_MS = 400;
+	const SEARCH_ACTION = '/search';
 
 	type Props = {
 		greeting: string;
@@ -20,16 +22,12 @@
 		initials: string;
 		profileHref: string;
 		isAuthenticated: boolean;
-		searchAction: string;
 		searchQuery?: string;
 		notifications: NotificationCenter;
 		notificationsHref: string;
 		searchLabel?: string;
 		searchPlaceholder?: string;
-		pendingActions?: boolean;
-		profilePending?: boolean;
 		showNotifications?: boolean;
-		searchPending?: boolean;
 		showActions?: boolean;
 		showSearchOnMobile?: boolean;
 		showSearch?: boolean;
@@ -44,41 +42,32 @@
 		initials,
 		profileHref,
 		isAuthenticated,
-		searchAction,
 		searchQuery = $bindable(''),
 		notifications,
 		notificationsHref,
 		searchLabel = 'Search the catalog',
 		searchPlaceholder = 'What do you want to listen to',
-		pendingActions = false,
-		profilePending = pendingActions,
 		showNotifications = true,
-		searchPending = pendingActions,
 		showActions = true,
 		showSearchOnMobile = false,
 		showSearch = true,
 		variant = 'default',
 		onSearch
 	}: Props = $props();
-	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+	const searchLater = debounce((query: string) => onSearch?.(query), SEARCH_NAVIGATION_DEBOUNCE_MS);
 
 	function scheduleSearch(inputValue = searchQuery) {
-		if (!onSearch || searchPending) {
+		if (!onSearch) {
 			return;
 		}
 
-		clearTimeout(searchTimeout);
+		searchLater.cancel();
 		const query = inputValue.trim();
 		if (!query) {
-			searchTimeout = undefined;
-
 			return;
 		}
 
-		searchTimeout = setTimeout(() => {
-			searchTimeout = undefined;
-			onSearch(query);
-		}, SEARCH_DEBOUNCE_MS);
+		searchLater(query);
 	}
 
 	function handleSearchInput(event: Event) {
@@ -86,13 +75,13 @@
 	}
 
 	function submitSearch(event: SubmitEvent) {
-		if (onSearch && !searchPending) {
+		if (onSearch) {
 			event.preventDefault();
 			scheduleSearch();
 		}
 	}
 
-	onDestroy(() => clearTimeout(searchTimeout));
+	onDestroy(() => searchLater.cancel());
 </script>
 
 <header data-variant={variant}>
@@ -121,7 +110,7 @@
 		<form
 			class:mobile-search-only={!showActions}
 			method="GET"
-			action={searchAction}
+			action={SEARCH_ACTION}
 			onsubmit={submitSearch}
 		>
 			<SearchField
@@ -131,7 +120,6 @@
 				placeholder={searchPlaceholder}
 				bind:value={searchQuery}
 				oninput={handleSearchInput}
-				disabled={searchPending}
 			/>
 		</form>
 	{/if}
@@ -140,7 +128,7 @@
 		{#if showNotifications}
 			<NotificationsMenu center={notifications} href={notificationsHref} />
 		{/if}
-		<ProfileMenu {displayName} {initials} {profileHref} {profilePending} {isAuthenticated} />
+		<ProfileMenu {displayName} {initials} {profileHref} {isAuthenticated} />
 	{/if}
 </header>
 
@@ -288,11 +276,6 @@
 			font-size: var(--musify-font-size-extra-small);
 			font-weight: var(--musify-font-weight-medium);
 			text-decoration: none;
-		}
-
-		.admin-avatar:focus-visible {
-			outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-			outline-offset: var(--musify-focus-ring-offset);
 		}
 	}
 </style>

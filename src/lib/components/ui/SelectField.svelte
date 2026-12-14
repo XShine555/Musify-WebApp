@@ -53,8 +53,4 @@
 	select[data-tone='secondary'] {
 		color: var(--musify-color-text-secondary);
 	}
-	select:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
-	}
 </style>

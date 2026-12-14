@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { createTypedApiClient } from '#lib/server/api-client';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
 import { parseSearchPage } from '#lib/data/search';
+import { isCatalogTrack } from '#lib/data/tracks';
+
+const TRACK_PAGE_OPTIONS = { itemsKey: 'tracks', isItem: isCatalogTrack };
 
 describe('Catalog search', () => {
 	it('adapts wrapped tracks and sends the exact query and page with private credentials', async () => {
@@ -35,7 +38,13 @@ describe('Catalog search', () => {
 		expect(request?.cache).toBe('no-store');
 		expect(new URL(request?.url ?? '').searchParams.get('name')).toBe('indie & soul');
 		expect(new URL(request?.url ?? '').searchParams.get('pageSize')).toBe('24');
-		expect(parseSearchPage(result)).toEqual(result);
+		expect(parseSearchPage(result, TRACK_PAGE_OPTIONS)).toEqual({
+			query: result.query,
+			pageNumber: result.pageNumber,
+			totalItemCount: result.totalItemCount,
+			hasNextPage: result.hasNextPage,
+			items: result.tracks
+		});
 	});
 
 	it.each(['0', '-1', '1.5', 'Infinity', '2147483648', ''])('rejects invalid page %s', (page) => {
@@ -84,13 +93,16 @@ describe('Catalog search', () => {
 
 	it('rejects unsafe durations in browser responses', () => {
 		expect(() =>
-			parseSearchPage({
-				query: 'song',
-				pageNumber: 1,
-				totalItemCount: 1,
-				hasNextPage: false,
-				tracks: [{ id: 'one', title: 'Song', artist: 'Artist', durationSeconds: -1 }]
-			})
+			parseSearchPage(
+				{
+					query: 'song',
+					pageNumber: 1,
+					totalItemCount: 1,
+					hasNextPage: false,
+					tracks: [{ id: 'one', title: 'Song', artist: 'Artist', durationSeconds: -1 }]
+				},
+				TRACK_PAGE_OPTIONS
+			)
 		).toThrow();
 	});
 });

@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { createServer } from 'vite';
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));

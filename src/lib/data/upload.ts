@@ -1,8 +1,10 @@
-import type { components } from '#lib/api/schema.d.ts';
+import type { components } from '#lib/api/schema';
+import { isUuid } from '#lib/data/ids';
+import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 
 export type Genre = components['schemas']['Genre'];
 export type GenreOption = components['schemas']['AvailableGenreResponse'];
-export type UploadReservation = Pick<
+type UploadReservation = Pick<
 	components['schemas']['TrackUploadUrlsResponse'],
 	| 'audioIntentId'
 	| 'pictureIntentId'
@@ -126,17 +128,34 @@ const PICTURE_TYPES: Record<string, string> = {
 	png: 'image/png',
 	webp: 'image/webp'
 };
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function isUploadIntentId(value: unknown): value is string {
-	return typeof value === 'string' && UUID_PATTERN.test(value);
+/** Accepts only an http(s) storage URL with no credentials or fragment. */
+export function isSafeUploadUrl(value: unknown): value is string {
+	if (typeof value !== 'string') {
+		return false;
+	}
+
+	try {
+		const url = new URL(value);
+
+		return (
+			['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && !url.hash
+		);
+	} catch {
+		return false;
+	}
 }
 
-export function fileExtension(name: string) {
+function fileExtension(name: string) {
 	return name.slice(name.lastIndexOf('.') + 1).toLowerCase();
 }
 
-export function describeUploadFile(file: Pick<File, 'name' | 'size'>, kind: 'audio' | 'picture') {
+export type UploadFileDescription = { extension: string; contentType: string; sizeBytes: number };
+
+export function describeUploadFile(
+	file: Pick<File, 'name' | 'size'>,
+	kind: 'audio' | 'picture'
+): UploadFileDescription {
 	const extension = fileExtension(file.name);
 	const types = kind === 'audio' ? AUDIO_TYPES : PICTURE_TYPES;
 	const contentType = Object.hasOwn(types, extension) ? types[extension] : undefined;
@@ -179,9 +198,9 @@ export function validateUploadMetadata(
 	title: string,
 	tags: readonly Genre[],
 	options: readonly GenreOption[]
-) {
-	if (!title.trim() || title.trim().length > 200) {
-		throw new Error('A title of up to 200 characters is required.');
+): void {
+	if (!title.trim() || title.trim().length > MAX_TITLE_LENGTH_CHARACTERS) {
+		throw new Error(`A title of up to ${MAX_TITLE_LENGTH_CHARACTERS} characters is required.`);
 	}
 
 	validateUploadGenres(tags, options);
@@ -201,7 +220,10 @@ export function canAddGenre(
 	);
 }
 
-export function validateUploadGenres(tags: readonly Genre[], options: readonly GenreOption[]) {
+export function validateUploadGenres(
+	tags: readonly Genre[],
+	options: readonly GenreOption[]
+): void {
 	if (
 		!tags.length ||
 		new Set(tags).size !== tags.length ||
@@ -229,8 +251,8 @@ export function parseUploadReservation(value: unknown): UploadReservation {
 	const reservation = value as Partial<UploadReservation>;
 
 	if (
-		!isUploadIntentId(reservation.audioIntentId) ||
-		!isUploadIntentId(reservation.pictureIntentId) ||
+		!isUuid(reservation.audioIntentId) ||
+		!isUuid(reservation.pictureIntentId) ||
 		!Object.values(AUDIO_TYPES).includes(String(reservation.audioContentType)) ||
 		!Object.values(PICTURE_TYPES).includes(String(reservation.pictureContentType))
 	) {
@@ -242,15 +264,11 @@ export function parseUploadReservation(value: unknown): UploadReservation {
 		throw new Error('Invalid upload expiration.');
 	}
 
-	for (const value of [reservation.audioUploadUrl, reservation.pictureUploadUrl]) {
-		if (typeof value !== 'string') {
-			throw new Error('Invalid storage upload URL.');
-		}
-
-		const url = new URL(value);
-		if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.hash) {
-			throw new Error('Invalid storage upload URL.');
-		}
+	if (
+		!isSafeUploadUrl(reservation.audioUploadUrl) ||
+		!isSafeUploadUrl(reservation.pictureUploadUrl)
+	) {
+		throw new Error('Invalid storage upload URL.');
 	}
 
 	return {

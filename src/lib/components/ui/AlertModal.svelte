@@ -2,10 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 
 	import Button from '#lib/components/ui/Button.svelte';
-	import { restoreFocus } from '#lib/utils/restore-focus.ts';
-
-	const FOCUSABLE_SELECTOR =
-		'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
+	import { focusDialog, trapTabFocus } from '#lib/utils/dialog-focus';
 
 	type Props = {
 		title: string;
@@ -52,45 +49,20 @@
 			return;
 		}
 
-		if (event.key !== 'Tab' || !modalElement) {
-			return;
-		}
-
 		// Keep focus inside this modal, also when it opens above another dialog.
-		const focusable = [...modalElement.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
-		const first = focusable[0];
-		const last = focusable[focusable.length - 1];
-		if (!first || !last) {
-			event.preventDefault();
-
-			return;
-		}
-
-		const isInside = modalElement.contains(document.activeElement);
-		if (event.shiftKey && (!isInside || document.activeElement === first)) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && (!isInside || document.activeElement === last)) {
-			event.preventDefault();
-			first.focus();
+		if (event.key === 'Tab' && modalElement) {
+			trapTabFocus(event, modalElement, { isStrict: true });
 		}
 	}
 
-	onMount(() => {
-		const previouslyFocused = document.activeElement;
-		modalElement?.querySelector<HTMLElement>('textarea, input, button:not([disabled])')?.focus();
-
-		return () => {
-			restoreFocus(previouslyFocused);
-		};
-	});
+	onMount(() => focusDialog(modalElement, 'textarea, input, button:not([disabled])'));
 </script>
 
 <!-- Capture runs before a dialog underneath, so Escape closes only this modal. -->
 <svelte:window onkeydowncapture={handleKeydown} />
 
 <div
-	class="backdrop"
+	class="backdrop musify-modal-backdrop"
 	role="presentation"
 	onclick={(event) => {
 		if (event.target === event.currentTarget) {
@@ -136,16 +108,9 @@
 </div>
 
 <style>
+	/* Layout and fade come from the shared `.musify-modal-backdrop` class in global.css. */
 	.backdrop {
-		position: fixed;
-		z-index: 20001;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		padding: var(--musify-spacing-medium);
-		background: var(--musify-modal-backdrop);
-		backdrop-filter: var(--musify-modal-backdrop-filter);
-		animation: var(--musify-motion-fade-in);
+		--musify-modal-backdrop-z-index: var(--musify-z-index-alert);
 	}
 
 	.modal {
@@ -166,7 +131,6 @@
 		background: var(--musify-color-bg-surface);
 		box-shadow: var(--musify-elevation-floating);
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 
 	.icon {
@@ -178,9 +142,6 @@
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-status-error-background);
 		color: var(--musify-color-status-error);
-	}
-
-	.icon {
 		font-size: var(--musify-font-size-heading-small);
 		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-metric);
@@ -222,6 +183,6 @@
 
 	.actions :global(button:disabled) {
 		cursor: not-allowed;
-		opacity: 0.6;
+		opacity: var(--musify-disabled-opacity);
 	}
 </style>

@@ -81,8 +81,14 @@
 	button[data-variant='collection-play'],
 	button[data-variant='collection-action'] {
 		border-radius: var(--musify-radius-fully-rounded);
-		/* Keep the exported artwork's optical center within its circular controls. */
-		padding: 9px var(--musify-spacing-extra-small) 7px;
+		/* Keep the exported artwork's optical center within its circular controls: the glyph sits
+		   lower in its artboard, so the top padding exceeds the bottom one. */
+		--musify-icon-button-optical-padding-top: 9px;
+		--musify-icon-button-optical-padding-bottom: 7px;
+		--musify-icon-button-optical-padding-inline: var(--musify-spacing-extra-small);
+		padding: var(--musify-icon-button-optical-padding-top)
+			var(--musify-icon-button-optical-padding-inline)
+			var(--musify-icon-button-optical-padding-bottom);
 		width: var(--musify-icon-button-width, var(--musify-icon-button-size-collection));
 		height: var(--musify-icon-button-height, var(--musify-icon-button-size-collection));
 		background: var(--musify-control-background, var(--musify-color-bg-surface));
@@ -90,7 +96,9 @@
 	button[data-variant='collection-play'] {
 		width: var(--musify-icon-button-width, var(--musify-icon-button-size-collection-play));
 		height: var(--musify-icon-button-height, var(--musify-icon-button-size-collection-play));
-		padding: 13px var(--musify-spacing-small) 11px;
+		--musify-icon-button-optical-padding-top: 13px;
+		--musify-icon-button-optical-padding-bottom: 11px;
+		--musify-icon-button-optical-padding-inline: var(--musify-spacing-small);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 	}
@@ -113,10 +121,10 @@
 	button[data-variant='playlist-shuffle'] {
 		background: var(--musify-color-bg-raised);
 	}
-	button[data-tone='accent']:not([data-variant='play']):not([data-variant='playlist-play']) {
+	button[data-tone='accent']:not([data-variant='play'], [data-variant='playlist-play']) {
 		color: var(--musify-color-icon-accent);
 	}
-	button[aria-pressed='true']:not([data-variant='play']):not([data-variant='playlist-play']) {
+	button[aria-pressed='true']:not([data-variant='play'], [data-variant='playlist-play']) {
 		color: var(--musify-color-icon-accent);
 	}
 
@@ -135,9 +143,6 @@
 
 	button[data-presentation='player-transport'][data-variant='play'] :global(svg) {
 		transform: none;
-	}
-	button[data-presentation='player-transport'][data-variant='play']::before {
-		content: none;
 	}
 	button[data-presentation='player-target'] {
 		--musify-icon-button-width: var(--musify-icon-button-size-inline);

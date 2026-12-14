@@ -3,21 +3,21 @@
 	import pauseRoundedIcon from '@iconify-icons/material-symbols/pause-rounded';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import UserResults from '#lib/components/search/UserResults.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-
-	import type { AlbumCard } from '#lib/data/albums';
+	import type { AlbumSummary } from '#lib/data/albums';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { CatalogTrack } from '#lib/types/music';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Results = {
 		tracks: CatalogTrack[];
 		trackCount: number;
-		albums: AlbumCard[];
+		albums: AlbumSummary[];
 		albumCount: number;
 		playlists: PlaylistSummary[];
 		playlistCount: number;
@@ -52,20 +52,25 @@
 	}
 </script>
 
-<div class="overview">
+<div
+	class="overview"
+	class:musify-skeleton={isPlaceholder(results.topResult?.id ?? '')}
+	inert={isPlaceholder(results.topResult?.id ?? '')}
+>
 	{#if results.topResult}<section>
 			<h3>Top result</h3>
 			<div class="top-result">
-				<span class="cover" aria-hidden="true">
+				<span class="cover" data-bone="shape" aria-hidden="true">
 					<CoverImage src={results.topResult.coverSrc} />
 				</span>
 				<div class="top-details">
-					<span class="type">SONG</span>
-					<h4>{results.topResult.title}</h4>
-					<p>{results.topResult.artist}</p>
+					<span class="type" data-bone="text">SONG</span>
+					<h4 data-bone="text">{results.topResult.title}</h4>
+					<p data-bone="text">{results.topResult.artist}</p>
 				</div>
 				<button
 					class="play-control"
+					data-bone="shape"
 					type="button"
 					aria-label={(isTopResultPlaying ? 'Pause ' : 'Play ') + results.topResult.title}
 					disabled={playbackUnavailable}
@@ -81,7 +86,7 @@
 				<div class="section-heading">
 					<div class="heading-copy">
 						<h3>Songs</h3>
-						<p class="result-count">
+						<p class="result-count" data-bone="text">
 							{formatResultCount(results.trackCount + (results.topResult ? 1 : 0), 'song')}
 						</p>
 					</div>
@@ -98,7 +103,9 @@
 				<div class="section-heading">
 					<div class="heading-copy">
 						<h3>Albums</h3>
-						<p class="result-count">{formatResultCount(results.albumCount, 'album')}</p>
+						<p class="result-count" data-bone="text">
+							{formatResultCount(results.albumCount, 'album')}
+						</p>
 					</div>
 					{#if results.albumCount > results.albums.length}<a
 							class="see-all"
@@ -113,7 +120,9 @@
 				<div class="section-heading">
 					<div class="heading-copy">
 						<h3>Playlists</h3>
-						<p class="result-count">{formatResultCount(results.playlistCount, 'playlist')}</p>
+						<p class="result-count" data-bone="text">
+							{formatResultCount(results.playlistCount, 'playlist')}
+						</p>
 					</div>
 					{#if results.playlistCount > results.playlists.length}<a
 							class="see-all"
@@ -128,7 +137,9 @@
 				<div class="section-heading">
 					<div class="heading-copy">
 						<h3>Users</h3>
-						<p class="result-count">{formatResultCount(results.userCount, 'user')}</p>
+						<p class="result-count" data-bone="text">
+							{formatResultCount(results.userCount, 'user')}
+						</p>
 					</div>
 					{#if results.userCount > results.users.length}<a
 							class="see-all"

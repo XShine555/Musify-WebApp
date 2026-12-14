@@ -1,34 +1,29 @@
 import { error } from '@sveltejs/kit';
-import type { RequestHandler } from '#route-types/api/listens/[id]/progress';
 
+import type { RequestHandler } from '#route-types/api/listens/[id]/progress';
+import { isRecord } from '#lib/data/guards';
 import { createApiClient } from '#lib/server/api';
+import {
+	noContent,
+	readJsonBody,
+	requireSameOrigin,
+	requireUser,
+	toUpstreamStatus
+} from '#lib/server/endpoint';
 
 export const PUT: RequestHandler = async ({ locals, params, request, url, fetch }) => {
-	if (!locals.user) {
-		error(401, 'Inicia sesión para registrar la escucha.');
-	}
+	requireUser(locals, 'Sign in to record the listen.');
+	requireSameOrigin({ request, url });
 
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'El origen de la petición no es válido.');
-	}
-
-	let body: unknown;
-
-	try {
-		body = await request.json();
-	} catch {
-		error(400, 'La petición no es válida.');
-	}
+	const body = await readJsonBody(request, 'The request is not valid.');
 
 	if (
-		typeof body !== 'object' ||
-		body === null ||
-		!('playedSeconds' in body) ||
+		!isRecord(body) ||
 		typeof body.playedSeconds !== 'number' ||
 		!Number.isFinite(body.playedSeconds) ||
 		body.playedSeconds < 0
 	) {
-		error(400, 'El tiempo de escucha no es válido.');
+		error(400, 'The listen time is not valid.');
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
@@ -39,9 +34,8 @@ export const PUT: RequestHandler = async ({ locals, params, request, url, fetch 
 	});
 
 	if (!result.response.ok) {
-		const status = result.response.status;
-		error(status >= 400 && status <= 599 ? status : 502, 'No se pudo registrar la escucha.');
+		error(toUpstreamStatus(result.response.status), 'The listen could not be recorded.');
 	}
 
-	return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
+	return noContent();
 };

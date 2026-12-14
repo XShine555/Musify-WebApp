@@ -21,7 +21,6 @@
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-label);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);

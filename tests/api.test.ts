@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+
 import { createTypedApiClient } from '#lib/server/api-client';
 
 it('isolates tokens between users and serializes filters', async () => {

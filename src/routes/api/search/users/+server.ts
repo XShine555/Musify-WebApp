@@ -1,9 +1,8 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '#route-types/api/search/users';
-
 import { createApiClient } from '#lib/server/api';
-import { loadUserSearchPage } from '#lib/server/user-search';
+import { privateJson } from '#lib/server/endpoint';
 import { readSearchParameters } from '#lib/server/search';
+import { loadUserSearchPage } from '#lib/server/user-search';
 
 export const GET: RequestHandler = async ({ locals, url, fetch, request }) => {
 	const { query, pageNumber } = readSearchParameters(url);
@@ -14,5 +13,5 @@ export const GET: RequestHandler = async ({ locals, url, fetch, request }) => {
 		signal: request.signal
 	});
 
-	return json(userSearch, { headers: { 'Cache-Control': 'private, no-store' } });
+	return privateJson(userSearch);
 };

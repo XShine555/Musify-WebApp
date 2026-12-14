@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { formatCollectionDuration } from '#lib/data/tracks';
 
 	type Props = {
 		title: string;
@@ -18,6 +19,8 @@
 		durationSeconds: number;
 		visibility: string;
 		actions?: Snippet;
+		/** The songs are still loading, so their count and duration are unknown. */
+		isPending?: boolean;
 	};
 	let {
 		title,
@@ -33,30 +36,29 @@
 		countUnitPlural = 'songs',
 		durationSeconds,
 		visibility,
-		actions
+		actions,
+		isPending = false
 	}: Props = $props();
 </script>
 
-<header>
-	<div class="cover">
+<header class:musify-skeleton={isPending} inert={isPending}>
+	<div class="cover" data-bone="shape">
 		<CoverImage src={coverSrc} type={coverType} />
 	</div>
 	<div class="info">
 		<p class="category">{categoryLabel}</p>
-		<h1>
+		<h1 data-bone="text">
 			{#if titleContent}{@render titleContent()}{:else}{title}{/if}
 		</h1>
 		{#if showDescription && descriptionContent}
-			<div class="description">{@render descriptionContent()}</div>
+			<div class="description" data-bone="text">{@render descriptionContent()}</div>
 		{:else if showDescription && description?.trim()}
-			<p class="description">{description}</p>
+			<p class="description" data-bone="text">{description}</p>
 		{/if}
 		<div class="metadata">
-			<span>{count} {count === 1 ? countUnit : countUnitPlural}</span><span
-				>{Math.floor(durationSeconds / 60)} min {Math.floor(durationSeconds % 60)
-					.toString()
-					.padStart(2, '0')} s</span
-			><span>{visibility}</span>
+			<span data-bone="text">{count} {count === 1 ? countUnit : countUnitPlural}</span><span
+				data-bone="text">{formatCollectionDuration(durationSeconds)}</span
+			><span data-bone="text">{visibility}</span>
 		</div>
 	</div>
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}

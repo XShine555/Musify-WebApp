@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { describeDevice } from '#lib/data/device-name';
-import { isPlaybackDeviceId, parsePlaybackDevices } from '#lib/data/playback';
+import { isUuid } from '#lib/data/ids';
+import { parsePlaybackDevices } from '#lib/data/playback';
 import { DEVICE_ID_STORAGE_KEY, resolveDeviceId } from '#lib/player/device-identity';
 
 const DEVICE_ID = '11111111-1111-4111-8111-111111111111';
@@ -101,7 +103,7 @@ describe('Device identity', () => {
 		const first = resolveDeviceId(null);
 		const second = resolveDeviceId(null);
 
-		expect(isPlaybackDeviceId(first)).toBe(true);
+		expect(isUuid(first)).toBe(true);
 		expect(first).not.toBe(second);
 	});
 });

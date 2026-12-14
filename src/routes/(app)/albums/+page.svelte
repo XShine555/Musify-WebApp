@@ -1,17 +1,26 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte';
 	import { page } from '$app/state';
 	import addRoundedIcon from '@iconify-icons/material-symbols/add-rounded';
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
+
+	import { PLACEHOLDER_ALBUMS } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
+	const content = new Streamed(() => data.content);
+	const albums = $derived(content.value?.albums ?? (content.isPending ? PLACEHOLDER_ALBUMS : []));
+	const playlists = $derived(content.value?.playlists ?? []);
 	const createHref = $derived(themeHref('/albums/create', resolveTheme(page.url)));
 </script>
 
@@ -23,34 +32,41 @@
 		compactDescription="Create albums and organize your music."
 	/>
 	<div class="album-content">
-		{#if data.albums.length === 0}
+		{#if content.isPending}
+			<LoadingStatus label="Loading your albums" />
+		{/if}
+		{#if content.errorMessage}
+			<LoadError message={content.errorMessage} />
+		{:else if albums.length === 0}
 			<div class="mobile-empty">
 				<EmptyState
 					title="No albums yet"
 					description="Create an album for your music."
 					icon={plusIcon}
 					actionLabel="Create album"
-					actionHref={createHref}
+					onAction={() => void goto(resolveHref(createHref))}
 					centered
 					badgeTone="raised"
 				/>
 			</div>
 		{/if}
-		<div class="desktop-gallery">
-			<AlbumGallery
-				albums={data.albums}
-				playlists={data.playlists}
-				isIllustrative={data.isIllustrative}
-				enableContextMenu
-				{createHref}
-			/>
-		</div>
-		{#if data.albums.length > 0}
+		{#if !content.errorMessage}
+			<div class="desktop-gallery">
+				<AlbumGallery
+					{albums}
+					{playlists}
+					isIllustrative={data.isIllustrative}
+					enableContextMenu
+					{createHref}
+				/>
+			</div>
+		{/if}
+		{#if albums.length > 0}
 			<section class="mobile-gallery" aria-label="Albums">
-				{#each data.albums as album (album.id)}
+				{#each albums as album (album.id)}
 					<AlbumCard
 						{album}
-						playlists={data.playlists}
+						{playlists}
 						isIllustrative={data.isIllustrative}
 						enableContextMenu={false}
 						mobile
@@ -135,6 +151,11 @@
 			--musify-empty-state-min-height: 0;
 			--musify-empty-state-padding: var(--musify-spacing-compact);
 			--musify-empty-state-gap: var(--musify-spacing-medium);
+			--musify-empty-state-radius: var(--musify-radius-large);
+			--musify-empty-state-background: var(
+				--musify-section-background,
+				var(--musify-color-bg-surface)
+			);
 			--musify-button-width: 100%;
 			display: block;
 			height: 100%;
@@ -146,10 +167,6 @@
 		}
 		.mobile-create {
 			display: grid;
-		}
-		.mobile-empty :global(.empty-state) {
-			border-radius: var(--musify-radius-large);
-			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
 	}
 </style>

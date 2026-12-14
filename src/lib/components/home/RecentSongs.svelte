@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
@@ -28,6 +29,8 @@
 			{#each tracks as track (track.id)}
 				<button
 					type="button"
+					class:musify-skeleton={isPlaceholder(track.id)}
+					inert={isPlaceholder(track.id)}
 					data-context-menu-kind="track"
 					data-track-id={track.id}
 					data-track-title={track.title}
@@ -56,7 +59,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 
 	header {

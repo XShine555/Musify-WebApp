@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
-
+	import {
+		computeSubmenuPosition,
+		MENU_VIEWPORT_GUTTER_PX
+	} from '#lib/utils/context-menu-position';
+	import { menuTransition } from '#lib/utils/menu-transition';
 	import type { Playlist } from '#lib/data/playlists';
 
 	type AnchorPosition = { left: number; top: number };
@@ -43,23 +46,15 @@
 		}
 
 		const parentBounds = parentElement.getBoundingClientRect();
-		const pickerStyles = getComputedStyle(element);
-		const menuGap = Number.parseFloat(pickerStyles.getPropertyValue('--musify-context-menu-gap'));
-		const viewportGutter = Number.parseFloat(
-			pickerStyles.getPropertyValue('--musify-menu-viewport-gutter')
-		);
-		const desiredLeft =
-			placement === 'right'
-				? anchorPosition.left + parentBounds.width + menuGap
-				: anchorPosition.left - menuGap - pickerBounds.width;
-		const maximumLeft = window.innerWidth - viewportGutter - pickerBounds.width;
-		const desiredTop = anchorPosition.top + pickerTop;
-		const maximumTop = window.innerHeight - viewportGutter - pickerBounds.height;
 
-		pickerPosition = {
-			left: Math.max(viewportGutter, Math.min(desiredLeft, maximumLeft)),
-			top: Math.max(viewportGutter, Math.min(desiredTop, maximumTop))
-		};
+		pickerPosition = computeSubmenuPosition({
+			viewport: { width: window.innerWidth, height: window.innerHeight },
+			anchor: anchorPosition,
+			menuWidth: parentBounds.width,
+			submenu: pickerBounds,
+			side: placement,
+			offsetTop: pickerTop
+		});
 	}
 
 	$effect(() => {
@@ -88,6 +83,7 @@
 	aria-label={ariaLabel}
 	style:left="{pickerPosition.left}px"
 	style:top="{pickerPosition.top}px"
+	style:--musify-menu-viewport-gutter="{MENU_VIEWPORT_GUTTER_PX}px"
 	bind:this={pickerElement}
 	onpointerenter={onPointerEnter}
 	onpointerleave={onPointerLeave}
@@ -130,7 +126,6 @@
 		);
 		padding: var(--musify-spacing-extra-small);
 		overflow-y: auto;
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 		border: 0;
@@ -161,7 +156,7 @@
 	}
 	.playlist-row:disabled {
 		cursor: not-allowed;
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 	}
 	.name {
 		min-width: 0;

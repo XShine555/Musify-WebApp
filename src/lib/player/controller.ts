@@ -1,6 +1,6 @@
 import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
 import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
-
+import { clampVolume } from '#lib/player/audio-preferences';
 import { ListenTracker } from '#lib/player/listen-tracker';
 
 export type PlaybackAudio = Pick<
@@ -19,6 +19,8 @@ export type PlaybackAudio = Pick<
 	| 'removeEventListener'
 >;
 
+type PlaybackError = 'stream' | 'audio' | 'playback';
+
 export interface PlaybackState {
 	currentTrack: CatalogTrack | null;
 	queue: readonly CatalogTrack[];
@@ -32,7 +34,7 @@ export interface PlaybackState {
 	isMuted: boolean;
 	isRepeating: boolean;
 	isShuffling: boolean;
-	error: 'stream' | 'audio' | 'playback' | null;
+	error: PlaybackError | null;
 	devices: readonly PlaybackDevice[];
 	activeDeviceId: string | null;
 	thisDeviceId: string | null;
@@ -122,23 +124,28 @@ export abstract class PlaybackController {
 
 	protected tracksListening = true;
 
-	protected abstract onEnded(): void;
+	/** Whether the controller manages a queue the UI can show and edit. */
+	readonly supportsQueue: boolean = false;
+
+	protected onEnded(): void {}
 
 	// Called when the browser refuses to start audio that the session expected to be playing.
 	protected onPlaybackBlocked(): void {}
 
 	abstract playQueue(tracks: readonly CatalogTrack[], index?: number): Promise<void>;
-	abstract playNext(tracks: readonly CatalogTrack[]): void;
-	abstract addToQueue(tracks: readonly CatalogTrack[]): void;
-	abstract select(index: number): Promise<void>;
-	abstract next(): Promise<void>;
-	abstract previous(): Promise<void>;
-	abstract setRepeat(isRepeating: boolean): void;
-	abstract setShuffle(isShuffling: boolean): void;
-	abstract clearUpcoming(): void;
-	abstract removeEntry(entryId: string): void;
-	abstract moveEntry(entryId: string, beforeEntryId: string | null): void;
-	abstract transferPlayback(deviceId: string): Promise<void>;
+
+	// Queue and device operations do nothing until a controller supports them.
+	playNext(_tracks: readonly CatalogTrack[]): void {}
+	addToQueue(_tracks: readonly CatalogTrack[]): void {}
+	async select(_index: number): Promise<void> {}
+	async next(): Promise<void> {}
+	async previous(): Promise<void> {}
+	setRepeat(_isRepeating: boolean): void {}
+	setShuffle(_isShuffling: boolean): void {}
+	clearUpcoming(): void {}
+	removeEntry(_entryId: string): void {}
+	moveEntry(_entryId: string, _beforeEntryId: string | null): void {}
+	async transferPlayback(_deviceId: string): Promise<void> {}
 
 	subscribe(callback: (state: PlaybackState) => void): () => void {
 		this.subscribers.add(callback);
@@ -161,10 +168,7 @@ export abstract class PlaybackController {
 		positionSeconds: number
 	): void {
 		this.cancelPending();
-		this.audio.pause();
-		this.audio.removeAttribute('src');
-		this.audio.load();
-		this.listens.begin(null);
+		this.resetAudio();
 		const queue = Object.freeze(tracks.map((track) => Object.freeze({ ...track })));
 		this.update({
 			queue,
@@ -196,14 +200,11 @@ export abstract class PlaybackController {
 		}
 
 		this.cancelPending();
-		this.audio.pause();
-		this.audio.removeAttribute('src');
-		this.audio.load();
-		this.listens.begin(null);
+		this.resetAudio();
 		this.previewDurationSeconds = null;
 		this.request = new AbortController();
 		const generation = this.generation;
-		let failure: 'stream' | 'playback' = 'stream';
+		let failure: Extract<PlaybackError, 'stream' | 'playback'> = 'stream';
 		this.update({
 			currentIndex: index,
 			currentTrack: track,
@@ -230,10 +231,7 @@ export abstract class PlaybackController {
 				return;
 			}
 
-			const previewDurationSeconds = stream.previewDurationSeconds ?? null;
-
-			this.previewDurationSeconds =
-				previewDurationSeconds === null ? null : Number(previewDurationSeconds);
+			this.previewDurationSeconds = stream.previewDurationSeconds ?? null;
 			this.update({
 				durationSeconds: Math.min(track.durationSeconds, this.previewDurationSeconds ?? Infinity)
 			});
@@ -310,7 +308,7 @@ export abstract class PlaybackController {
 			return;
 		}
 
-		const normalizedVolume = Math.max(0, Math.min(volume, 1));
+		const normalizedVolume = clampVolume(volume);
 		this.audio.volume = normalizedVolume;
 		this.update({ volume: normalizedVolume });
 	}
@@ -328,19 +326,24 @@ export abstract class PlaybackController {
 
 	async dispose(): Promise<boolean> {
 		this.cancelPending();
-		this.audio.pause();
+		this.resetAudio();
 		this.isDisposed = true;
 
 		for (const [event, listener] of this.listeners) {
 			this.audio.removeEventListener(event, listener);
 		}
 
-		this.audio.removeAttribute('src');
-		this.audio.load();
 		this.subscribers.clear();
-		this.listens.begin(null);
 
 		return this.listens.flush();
+	}
+
+	/** Stops the audio element, drops its source and ends the current listen. */
+	private resetAudio(): void {
+		this.audio.pause();
+		this.audio.removeAttribute('src');
+		this.audio.load();
+		this.listens.begin(null);
 	}
 
 	private cancelPending(): void {

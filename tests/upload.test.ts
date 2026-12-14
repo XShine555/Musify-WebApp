@@ -13,7 +13,7 @@ import {
 	readReservationRequest,
 	reserveTrackUpload
 } from '#lib/server/upload';
-import { UploadController, type UploadDraft } from '#lib/upload/controller.ts';
+import { UploadController, type UploadDraft } from '#lib/upload/controller';
 
 const genres = [
 	{ genre: 'Indie' as const, incompatibleWith: [] },

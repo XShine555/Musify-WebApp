@@ -1,22 +1,30 @@
 <script lang="ts">
-	import { beforeNavigate, invalidate } from '$app/navigation';
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
 	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
 
+	import { PLACEHOLDER_PLAYLISTS } from '#lib/data/placeholders';
+	import { refreshData, Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import PlaylistEditor from '#lib/components/playlists/PlaylistEditor.svelte';
 	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
 	import type { PlaylistDraft } from '#lib/data/playlists';
-	import { savePlaylistDraft } from '#lib/playlists/save.ts';
+	import { savePlaylistDraft } from '#lib/playlists/save';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-
 	import type { PageProps } from '#route-types/(app)/library';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
+	const library = new Streamed(
+		() => data.playlists,
+		() => data.user?.sub ?? ''
+	);
+	const playlists = $derived(library.value ?? (library.isPending ? PLACEHOLDER_PLAYLISTS : []));
 	let editorOpen = $state(false);
 	let busy = $state(false);
 	const theme = $derived(resolveTheme(page.url));
@@ -30,7 +38,7 @@
 	async function createPlaylist(draft: PlaylistDraft, signal: AbortSignal) {
 		await savePlaylistDraft({ request: fetch, draft, signal, isIllustrative: data.isIllustrative });
 		editorOpen = false;
-		await invalidate('app:playlists');
+		await refreshData('app:playlists');
 	}
 </script>
 
@@ -39,7 +47,7 @@
 <div data-page-content class="library">
 	<PageHeader title="Your library" description="All your playlists in one place.">
 		{#snippet actions()}
-			{#if data.library.length > 0}
+			{#if playlists.length > 0}
 				<Button
 					label="Create playlist"
 					size="medium"
@@ -56,7 +64,12 @@
 		<a href={resolveHref(themeHref('/liked', theme))}>Favorites</a>
 		<a href={resolveHref(themeHref('/upload', theme))}>Upload music</a>
 	</nav>
-	{#if data.library.length === 0}
+	{#if library.isPending}
+		<LoadingStatus label="Loading your playlists" />
+	{/if}
+	{#if library.errorMessage}
+		<LoadError message={library.errorMessage} />
+	{:else if playlists.length === 0}
 		<div class="empty-area">
 			<EmptyState
 				title="Your library is empty"
@@ -66,12 +79,11 @@
 				onAction={() => {
 					editorOpen = true;
 				}}
-				actionSize="small"
 				badgeTone="raised"
 			/>
 		</div>
 	{:else}
-		<PlaylistGallery playlists={data.library} {theme} coverSize="small" />
+		<PlaylistGallery {playlists} {theme} coverSize="small" />
 		<button
 			class="mobile-create"
 			type="button"

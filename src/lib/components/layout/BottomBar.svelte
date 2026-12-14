@@ -1,19 +1,11 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import type { IconifyIcon } from '@iconify/svelte';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
-	type BottomLink = {
-		id: string;
-		label: string;
-		href: string;
-		icon: IconifyIcon;
-		active?: boolean;
-		unavailableReason?: string;
-	};
+	import { isLoginHref, type BottomNavigationLink } from '#lib/layout/navigation';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
-		links: readonly BottomLink[];
+		links: readonly BottomNavigationLink[];
 		navigationLabel?: string;
 	};
 
@@ -31,7 +23,7 @@
 			<a
 				class="item"
 				href={resolveHref(link.href)}
-				data-sveltekit-reload={link.href.startsWith('/auth/login') ? '' : undefined}
+				data-sveltekit-reload={isLoginHref(link.href) ? '' : undefined}
 				aria-current={link.active ? 'page' : undefined}
 			>
 				<Icon icon={link.icon} aria-hidden="true" />

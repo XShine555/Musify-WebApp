@@ -3,10 +3,15 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import { describePlaylistCover, validatePlaylistMetadata } from '#lib/data/playlists';
+	import {
+		MAX_DESCRIPTION_LENGTH_CHARACTERS,
+		MAX_PLAYLIST_NAME_LENGTH_CHARACTERS
+	} from '#lib/data/limits';
+	import { describeCollectionCover, validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
-	import { PlaylistSaveError } from '#lib/playlists/save.ts';
-	import { restoreFocus } from '#lib/utils/restore-focus.ts';
+	import { PlaylistSaveError } from '#lib/playlists/save';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
+	import { restoreFocus } from '#lib/utils/restore-focus';
 
 	type Props = {
 		original?: Playlist;
@@ -21,7 +26,6 @@
 	let description = $state(untrack(() => original?.description ?? ''));
 	let isPublic = $state(untrack(() => original?.visibility === 'Public'));
 	let cover = $state<File | null>(null);
-	let coverPreview = $state<string | undefined>();
 	let busy = $state(false);
 	let isUncertain = $state(false);
 	let saveErrorMessage = $state('');
@@ -29,8 +33,10 @@
 	let coverInput: HTMLInputElement;
 
 	const abortController = new AbortController();
+	const coverPreview = new ObjectUrlPreview();
+	const headingId = $props.id();
 	const heading = $derived(original ? 'Edit playlist' : 'Create playlist');
-	const coverSrc = $derived(coverPreview ?? original?.coverSrc);
+	const coverSrc = $derived(coverPreview.url ?? original?.coverSrc);
 
 	onMount(() => {
 		const trigger = document.activeElement;
@@ -38,6 +44,7 @@
 
 		return () => {
 			abortController.abort();
+			coverPreview.release();
 			dialog.close();
 			onBusy(false);
 
@@ -45,30 +52,18 @@
 		};
 	});
 
-	$effect(() => {
-		if (!cover) {
-			coverPreview = undefined;
-
-			return;
-		}
-
-		const objectUrl = URL.createObjectURL(cover);
-		coverPreview = objectUrl;
-
-		return () => URL.revokeObjectURL(objectUrl);
-	});
-
-	function chooseCover(event: Event) {
-		const selected = (event.currentTarget as HTMLInputElement).files?.[0];
+	function chooseCover() {
+		const selected = coverInput.files?.[0];
 		if (!selected) {
 			return;
 		}
 
 		try {
-			describePlaylistCover(selected);
+			describeCollectionCover(selected);
 			cover = selected;
+			coverPreview.show(selected);
 		} catch (failure) {
-			window.alert(failure instanceof Error ? failure.message : 'Invalid playlist cover.');
+			saveErrorMessage = failure instanceof Error ? failure.message : 'Invalid playlist cover.';
 		}
 
 		coverInput.value = '';
@@ -107,7 +102,7 @@
 
 <dialog
 	bind:this={dialog}
-	aria-labelledby="playlist-editor-heading"
+	aria-labelledby={headingId}
 	oncancel={(event) => {
 		if (busy) {
 			event.preventDefault();
@@ -123,7 +118,7 @@
 		}}
 	>
 		<header>
-			<h2 id="playlist-editor-heading">{heading}</h2>
+			<h2 id={headingId}>{heading}</h2>
 			<p>Add a cover and your playlist details.</p>
 		</header>
 
@@ -157,7 +152,7 @@
 					><span>PLAYLIST NAME</span><input
 						bind:value={name}
 						required
-						maxlength="50"
+						maxlength={MAX_PLAYLIST_NAME_LENGTH_CHARACTERS}
 						placeholder="Enter the playlist name…"
 						disabled={busy}
 					/></label
@@ -165,7 +160,7 @@
 				<label
 					><span>DESCRIPTION</span><textarea
 						bind:value={description}
-						maxlength="256"
+						maxlength={MAX_DESCRIPTION_LENGTH_CHARACTERS}
 						placeholder="Tell us about this playlist…"
 						disabled={busy}></textarea></label
 				>
@@ -225,10 +220,6 @@
 		--musify-playlist-editor-input-radius: 10px;
 		--musify-playlist-editor-input-height: 44px;
 		--musify-playlist-editor-description-height: 124px;
-		--musify-playlist-editor-switch-width: 44px;
-		--musify-playlist-editor-switch-height: 24px;
-		--musify-playlist-editor-switch-padding: 3px;
-		--musify-playlist-editor-switch-thumb-size: 18px;
 		--musify-playlist-editor-visibility-description-offset: 3px;
 
 		width: min(
@@ -364,16 +355,16 @@
 	}
 	.switch {
 		display: flex;
-		width: var(--musify-playlist-editor-switch-width);
-		height: var(--musify-playlist-editor-switch-height);
-		padding: var(--musify-playlist-editor-switch-padding);
+		width: var(--musify-switch-width);
+		height: var(--musify-switch-height);
+		padding: var(--musify-switch-padding);
 		border-radius: var(--musify-radius-medium);
 		flex-shrink: 0;
 		background: var(--musify-color-border-subtle);
 	}
 	.switch span {
-		width: var(--musify-playlist-editor-switch-thumb-size);
-		height: var(--musify-playlist-editor-switch-thumb-size);
+		width: var(--musify-switch-thumb-size);
+		height: var(--musify-switch-thumb-size);
 		border-radius: 50%;
 		background: var(--musify-color-text-primary);
 	}
@@ -474,9 +465,9 @@
 		.visibility {
 			display: grid;
 			flex: 0 0 auto;
-			grid-template-columns: var(--musify-playlist-editor-switch-width) minmax(0, 1fr);
+			grid-template-columns: var(--musify-switch-width) minmax(0, 1fr);
 			grid-template-rows:
-				var(--musify-playlist-editor-switch-height)
+				var(--musify-switch-height)
 				var(--musify-line-height-large);
 			align-items: center;
 			column-gap: var(--musify-spacing-small);

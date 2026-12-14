@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	import AdminResourceIcon from '#lib/components/admin/AdminResourceIcon.svelte';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 	import type { AdminResourceKind, AdminRowAction } from '#lib/types/admin';
 
 	type Props = {
@@ -22,15 +22,21 @@
 	<AdminResourceIcon {kind} {coverSrc} />
 	<div class="text">
 		{#if action?.kind === 'link'}
-			<a class="name" href={resolveHref(action.href)} aria-label={action.label}>{name}</a>
+			<a class="name" data-bone="text" href={resolveHref(action.href)} aria-label={action.label}
+				>{name}</a
+			>
 		{:else if action?.kind === 'button'}
-			<button class="name" type="button" aria-label={action.label} onclick={action.onActivate}
-				>{name}</button
+			<button
+				class="name"
+				data-bone="text"
+				type="button"
+				aria-label={action.label}
+				onclick={action.onActivate}>{name}</button
 			>
 		{:else}
-			<span class="name" title={name}>{name}</span>
+			<span class="name" data-bone="text" title={name}>{name}</span>
 		{/if}
-		<span class="meta">{@render meta()}</span>
+		<span class="meta" data-bone="text">{@render meta()}</span>
 	</div>
 	{#if trailing}
 		<div class="trailing">{@render trailing()}</div>

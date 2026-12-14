@@ -7,6 +7,7 @@
 		canListen?: boolean;
 		showActions?: boolean;
 		anonymousPreview?: boolean;
+		isPending?: boolean;
 	};
 
 	let {
@@ -14,16 +15,17 @@
 		onListen,
 		canListen = true,
 		showActions = true,
-		anonymousPreview = false
+		anonymousPreview = false,
+		isPending = false
 	}: Props = $props();
 </script>
 
 <section class="hero" aria-label="Your day, your rhythm">
 	<div class="introduction" class:no-actions={!showActions}>
-		<h2>{anonymousPreview ? 'Descubre tu próxima canción.' : 'Your day, your rhythm.'}</h2>
+		<h2>{anonymousPreview ? 'Discover your next song.' : 'Your day, your rhythm.'}</h2>
 		<p class="description">
 			{#if anonymousPreview}
-				Explora música nueva y encuentra algo que te encante.
+				Explore new music and find something you love.
 			{:else}
 				Songs to keep you company from your first coffee <br />to the city's last light.
 			{/if}
@@ -36,18 +38,18 @@
 		{/if}
 	</div>
 
-	<dl class="statistics" class:compact-hidden={!showActions}>
+	<dl class="statistics" class:compact-hidden={!showActions} class:musify-skeleton={isPending}>
 		<div>
 			<dt>New songs this week</dt>
-			<dd>{stats.newSongs}</dd>
+			<dd data-bone="text">{stats.newSongs}</dd>
 		</div>
 		<div>
 			<dt>Listening time this week</dt>
-			<dd>{stats.listeningTime}</dd>
+			<dd data-bone="text">{stats.listeningTime}</dd>
 		</div>
 		<div>
 			<dt>Listening streak</dt>
-			<dd>{stats.streak}</dd>
+			<dd data-bone="text">{stats.streak}</dd>
 		</div>
 	</dl>
 </section>
@@ -71,7 +73,6 @@
 		overflow: hidden;
 		background: var(--musify-card-background, var(--musify-color-bg-surface));
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 
 	.introduction {

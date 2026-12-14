@@ -1,19 +1,16 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import type { IconifyIcon } from '@iconify/svelte';
-	import { goto } from '$app/navigation';
 
 	import Button from '#lib/components/ui/Button.svelte';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
 
 	type Props = {
 		title: string;
 		description: string;
 		icon: IconifyIcon;
 		actionLabel?: string;
-		actionHref?: string;
 		onAction?: () => void;
-		actionSize?: 'default' | 'small' | 'medium' | 'large' | 'compact';
+		actionSize?: 'default' | 'medium' | 'large' | 'compact';
 		centered?: boolean;
 		contentSized?: boolean;
 		badgeTone?: 'surface' | 'raised' | 'on-raised';
@@ -24,7 +21,6 @@
 		description,
 		icon,
 		actionLabel,
-		actionHref,
 		onAction,
 		actionSize = 'default',
 		centered = false,
@@ -45,18 +41,9 @@
 	<h2>{title}</h2>
 	<p>{description}</p>
 	{#if actionLabel}
-		<Button
-			label={actionLabel}
-			size={actionSize}
-			style="--musify-button-min-height: var(--musify-empty-state-action-min-height); --musify-button-height: var(--musify-empty-state-action-height)"
-			onclick={() => {
-				if (onAction) {
-					onAction();
-				} else if (actionHref) {
-					void goto(resolveHref(actionHref));
-				}
-			}}
-		/>
+		<div class="action">
+			<Button label={actionLabel} size={actionSize} onclick={onAction} />
+		</div>
 	{/if}
 </section>
 
@@ -82,9 +69,9 @@
 			--musify-empty-state-padding-inline,
 			var(--musify-empty-state-padding, var(--musify-spacing-extra-extra-large))
 		);
-		border-radius: var(--musify-radius-extra-large);
+		border-radius: var(--musify-empty-state-radius, var(--musify-radius-extra-large));
+		background: var(--musify-empty-state-background, transparent);
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		text-align: center;
 	}
 	.empty-state.centered {
@@ -130,6 +117,12 @@
 	}
 	:global([data-theme='light']) .icon-badge.raised {
 		background: var(--musify-color-bg-on-raised);
+	}
+
+	.action {
+		display: contents;
+		--musify-button-min-height: var(--musify-empty-state-action-min-height);
+		--musify-button-height: var(--musify-empty-state-action-height);
 	}
 
 	h2,

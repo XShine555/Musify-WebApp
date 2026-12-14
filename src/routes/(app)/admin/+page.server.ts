@@ -1,6 +1,6 @@
 import type { PageServerLoad } from '#route-types/(app)/admin';
-
 import { loadAdminOverview, resolveAdminSource } from '#lib/server/admin';
+import { streamData } from '#lib/server/stream';
 import { createApiClient } from '#lib/server/api';
 
 export const load: PageServerLoad = async ({ locals, fetch }) => {
@@ -14,5 +14,5 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
 		return { overview: { totals, activity, storage } };
 	}
 
-	return { overview: await loadAdminOverview(source.api) };
+	return { overview: streamData(loadAdminOverview(source.api)) };
 };

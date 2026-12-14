@@ -1,19 +1,8 @@
+import { ADMIN_RESOURCE_ROUTE_SEGMENTS } from '#lib/data/admin';
 import type { AdminResourceKind } from '#lib/types/admin';
 
-/** The administration API route segment of each resource kind. */
-function toRouteKind(kind: AdminResourceKind): string {
-	switch (kind) {
-		case 'song':
-			return 'tracks';
-		case 'playlist':
-			return 'playlists';
-		case 'album':
-			return 'albums';
-	}
-}
-
 function toResourcePath(resource: { kind: AdminResourceKind; id: string }): string {
-	return `/api/admin/${toRouteKind(resource.kind)}/${encodeURIComponent(resource.id)}`;
+	return `/api/admin/${ADMIN_RESOURCE_ROUTE_SEGMENTS[resource.kind]}/${encodeURIComponent(resource.id)}`;
 }
 
 /** Saves an administrator's change and returns the changed item, checked with `isItem`. */

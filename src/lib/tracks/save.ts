@@ -1,10 +1,11 @@
 import { coverUrlsAtAllSizes } from '#lib/data/artwork';
-import { describeUploadFile, isUploadIntentId, validateUploadMetadata } from '#lib/data/upload';
+import { isUuid } from '#lib/data/ids';
+import { describeUploadFile, validateUploadMetadata } from '#lib/data/upload';
 import type { Genre, GenreOption } from '#lib/data/upload';
 import type { ManagedTrack } from '#lib/types/music';
 import { uploadToStorage } from '#lib/upload/storage';
 
-export class TrackSaveError extends Error {
+class TrackSaveError extends Error {
 	constructor(message: string) {
 		super(message);
 	}
@@ -43,7 +44,7 @@ function readReservation(value: unknown, contentType: string) {
 		expiresInSeconds?: unknown;
 	};
 	if (
-		!isUploadIntentId(reservation.intentId) ||
+		!isUuid(reservation.intentId) ||
 		typeof reservation.uploadUrl !== 'string' ||
 		reservation.contentType !== contentType ||
 		!Number.isFinite(Number(reservation.expiresInSeconds)) ||

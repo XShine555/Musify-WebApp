@@ -1,20 +1,20 @@
 import { error } from '@sveltejs/kit';
 
-import { toAlbumCard } from '#lib/data/albums';
+import { toAlbumSummary } from '#lib/data/albums';
 import { toCatalogTrack } from '#lib/data/tracks';
-import { describePlaylistCover } from '#lib/data/playlists';
-import { isUploadIntentId } from '#lib/data/upload';
-import { collectLibraryItems } from '#lib/server/library';
+import { describeCollectionCover } from '#lib/data/playlists';
+import { isUuid } from '#lib/data/ids';
+import { MAX_DESCRIPTION_LENGTH_CHARACTERS, MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
+import { parseCoverReservation, readCoverReservationRequest } from '#lib/server/cover-upload';
+import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
 import { loadUserMusic } from '#lib/server/music';
-import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
-
-type ApiClient = ReturnType<typeof createTypedApiClient>;
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
 export async function loadUserAlbums(api: ApiClient, userId: string, ownerName: string) {
 	const albums = await collectLibraryItems(async (pageNumber) =>
 		unwrapApiResponse(
 			await api.GET('/albums/users/{userId}', {
-				params: { path: { userId }, query: { pageNumber, pageSize: 100 } },
+				params: { path: { userId }, query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
 				cache: 'no-store'
 			})
 		)
@@ -24,64 +24,19 @@ export async function loadUserAlbums(api: ApiClient, userId: string, ownerName: 
 			throw new Error('Unexpected album owner.');
 		}
 
-		return albums.map((album) => toAlbumCard(album, ownerName));
+		return albums.map((album) => toAlbumSummary(album, ownerName));
 	} catch {
 		error(502, 'Musify returned invalid owned albums.');
 	}
 }
 
 export async function reserveAlbumCover(api: ApiClient, value: unknown) {
-	if (!value || typeof value !== 'object') {
-		error(400, 'Invalid album cover request.');
-	}
-
-	const body = value as { fileType: string; contentType: string; expectedSizeBytes: number };
-	try {
-		const description = describePlaylistCover({
-			name: 'cover.' + body.fileType,
-			size: body.expectedSizeBytes
-		});
-		if (description.contentType !== body.contentType) {
-			throw new Error('Invalid content type.');
-		}
-	} catch {
-		error(400, 'Choose a JPEG or PNG cover of up to 10 MB.');
-	}
-
+	const request = readCoverReservationRequest(value, { describeCover: describeCollectionCover });
 	const result = unwrapApiResponse(
-		await api.POST('/albums/upload-picture', {
-			body: {
-				fileType: body.fileType,
-				contentType: body.contentType,
-				expectedSizeBytes: body.expectedSizeBytes
-			},
-			cache: 'no-store'
-		})
+		await api.POST('/albums/upload-picture', { body: request, cache: 'no-store' })
 	);
-	try {
-		const url = new URL(result.uploadUrl);
-		if (
-			!isUploadIntentId(result.intentId) ||
-			result.contentType !== body.contentType ||
-			!Number.isFinite(Number(result.expiresInSeconds)) ||
-			Number(result.expiresInSeconds) <= 0 ||
-			!['http:', 'https:'].includes(url.protocol) ||
-			url.username ||
-			url.password ||
-			url.hash
-		) {
-			throw new Error('Invalid reservation.');
-		}
-	} catch {
-		error(502, 'Musify returned an invalid album cover reservation.');
-	}
 
-	return {
-		intentId: result.intentId,
-		uploadUrl: result.uploadUrl,
-		contentType: result.contentType,
-		expiresInSeconds: Number(result.expiresInSeconds)
-	};
+	return parseCoverReservation(result, request.contentType);
 }
 
 export async function createAlbumWithTracks(api: ApiClient, userId: string, value: unknown) {
@@ -98,12 +53,13 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 	if (
 		typeof request.title !== 'string' ||
 		!request.title.trim() ||
-		request.title.trim().length > 200 ||
+		request.title.trim().length > MAX_TITLE_LENGTH_CHARACTERS ||
 		(request.description !== null &&
-			(typeof request.description !== 'string' || request.description.length > 256)) ||
-		!isUploadIntentId(request.pictureIntentId) ||
+			(typeof request.description !== 'string' ||
+				request.description.length > MAX_DESCRIPTION_LENGTH_CHARACTERS)) ||
+		!isUuid(request.pictureIntentId) ||
 		!Array.isArray(request.trackIds) ||
-		!request.trackIds.every(isUploadIntentId) ||
+		!request.trackIds.every(isUuid) ||
 		new Set(request.trackIds).size !== request.trackIds.length
 	) {
 		error(400, 'Invalid album details or songs.');
@@ -129,7 +85,7 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 			cache: 'no-store'
 		})
 	);
-	if (!isUploadIntentId(response?.id) || response.ownerUserId !== userId) {
+	if (!isUuid(response?.id) || response.ownerUserId !== userId) {
 		error(502, 'Musify returned an invalid created album.');
 	}
 
@@ -153,7 +109,7 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 
 /** An album as any listener sees it: its details, owner and active songs. */
 export async function loadAlbumDetails(api: ApiClient, albumId: string) {
-	if (!isUploadIntentId(albumId)) {
+	if (!isUuid(albumId)) {
 		error(404, 'Album not found.');
 	}
 
@@ -162,7 +118,7 @@ export async function loadAlbumDetails(api: ApiClient, albumId: string) {
 		collectLibraryItems(async (pageNumber) =>
 			unwrapApiResponse(
 				await api.GET('/albums/{albumId}/tracks', {
-					params: { path: { albumId }, query: { pageNumber, pageSize: 100 } },
+					params: { path: { albumId }, query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
 					cache: 'no-store'
 				})
 			)
@@ -183,7 +139,7 @@ export async function loadAlbumDetails(api: ApiClient, albumId: string) {
 
 	try {
 		return {
-			album: toAlbumCard(album, typeof owner?.name === 'string' ? owner.name : ''),
+			album: toAlbumSummary(album, typeof owner?.name === 'string' ? owner.name : ''),
 			description: typeof album.description === 'string' ? album.description : null,
 			tracks: tracks.map(toCatalogTrack)
 		};

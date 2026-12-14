@@ -1,17 +1,20 @@
-import { changeTrack, changeTrackImage, createTrackApiClient } from '#lib/server/tracks';
-import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from '#route-types/api/tracks/[id]';
+import { error } from '@sveltejs/kit';
 
+import type { RequestHandler } from '#route-types/api/tracks/[id]';
 import { createApiClient } from '#lib/server/api';
+import {
+	noContent,
+	privateJson,
+	readJsonBody,
+	requireSameOrigin,
+	requireUser,
+	toUpstreamStatus
+} from '#lib/server/endpoint';
+import { changeTrack, changeTrackImage } from '#lib/server/tracks';
 
 export const DELETE: RequestHandler = async ({ locals, request, url, fetch, params }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to delete songs.');
-	}
-
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'Invalid request origin.');
-	}
+	requireUser(locals, 'Sign in to delete songs.');
+	requireSameOrigin({ request, url });
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const result = await api.DELETE('/tracks/{trackId}', {
@@ -21,51 +24,28 @@ export const DELETE: RequestHandler = async ({ locals, request, url, fetch, para
 	});
 
 	if (result.response.status !== 204) {
-		const status = result.response.status;
-		error(status >= 400 && status <= 599 ? status : 502, 'The song could not be deleted.');
+		error(toUpstreamStatus(result.response.status), 'The song could not be deleted.');
 	}
 
-	return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
+	return noContent();
 };
 
-async function readJsonBody(request: Request) {
-	try {
-		return (await request.json()) as unknown;
-	} catch {
-		error(400, 'Invalid song details.');
-	}
-}
-
 export const PUT: RequestHandler = async ({ locals, request, url, fetch, params }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to edit songs.');
-	}
+	requireUser(locals, 'Sign in to edit songs.');
+	requireSameOrigin({ request, url });
 
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'Invalid request origin.');
-	}
+	const body = await readJsonBody(request, 'Invalid song details.');
+	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 
-	const body = await readJsonBody(request);
-	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
-
-	return json(await changeTrack(api, params.id, body), {
-		headers: { 'Cache-Control': 'private, no-store' }
-	});
+	return privateJson(await changeTrack(api, params.id, body));
 };
 
 export const PATCH: RequestHandler = async ({ locals, request, url, fetch, params }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to edit songs.');
-	}
+	requireUser(locals, 'Sign in to edit songs.');
+	requireSameOrigin({ request, url });
 
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'Invalid request origin.');
-	}
+	const body = await readJsonBody(request, 'Invalid song details.');
+	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 
-	const body = await readJsonBody(request);
-	const api = createTrackApiClient({ fetch, accessToken: locals.accessToken });
-
-	return json(await changeTrackImage(api, params.id, body), {
-		headers: { 'Cache-Control': 'private, no-store' }
-	});
+	return privateJson(await changeTrackImage(api, params.id, body));
 };

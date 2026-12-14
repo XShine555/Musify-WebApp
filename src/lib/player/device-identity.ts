@@ -1,4 +1,4 @@
-import { isPlaybackDeviceId } from '#lib/data/playback';
+import { isUuid } from '#lib/data/ids';
 
 export const DEVICE_ID_STORAGE_KEY = 'musify:playback-device-id:v1';
 
@@ -21,7 +21,7 @@ export function resolveDeviceId(
 	try {
 		const storedId = storage?.getItem(DEVICE_ID_STORAGE_KEY);
 
-		if (isPlaybackDeviceId(storedId)) {
+		if (isUuid(storedId)) {
 			return storedId;
 		}
 	} catch {

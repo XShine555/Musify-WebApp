@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-
 	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import { themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		playlists: readonly (PlaylistSummary & { ownerLabel?: string })[];
@@ -19,6 +19,8 @@
 	{#each playlists as playlist (playlist.id)}
 		<a
 			class="card"
+			class:musify-skeleton={isPlaceholder(playlist.id)}
+			inert={isPlaceholder(playlist.id)}
 			data-context-menu-kind="playlist"
 			data-playlist-id={playlist.id}
 			data-playlist-name={playlist.name}
@@ -26,15 +28,15 @@
 			data-playlist-owned={!playlist.ownerLabel}
 			href={resolveHref(themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme))}
 		>
-			<span class="cover" aria-hidden="true">
+			<span class="cover" data-bone="shape" aria-hidden="true">
 				<CoverImage src={coverSrcAtSize(playlist.coverSrc, coverSize)} type="playlist" />
 			</span>
 			<span class="details">
-				<span class="title">{playlist.name}</span>
-				{#if playlist.ownerLabel}<span class="count"
+				<span class="title" data-bone="text">{playlist.name}</span>
+				{#if playlist.ownerLabel}<span class="count" data-bone="text"
 						>{ownerPrefix ? `By ${playlist.ownerLabel}` : playlist.ownerLabel}</span
 					>{/if}
-				<span class="count"
+				<span class="count" data-bone="text"
 					>{playlist.trackCount} {playlist.trackCount === 1 ? 'song' : 'songs'}</span
 				>
 			</span>

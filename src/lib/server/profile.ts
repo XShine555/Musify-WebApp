@@ -1,14 +1,15 @@
 import { error } from '@sveltejs/kit';
 
+import { isNonnegativeInteger } from '#lib/data/guards';
+import { isApiUserId } from '#lib/data/ids';
 import { loadUserAlbums } from '#lib/server/albums';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
+import { toUpstreamStatus } from '#lib/server/endpoint';
 import { loadUserMusic } from '#lib/server/music';
 import { loadPlaylistLibrary } from '#lib/server/playlists';
-import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
-
-export function validateUserId(userId: string) {
-	if (!/^[1-9]\d{0,18}$/.test(userId) || BigInt(userId) > 9223372036854775807n) {
+function validateUserId(userId: string) {
+	if (!isApiUserId(userId)) {
 		error(400, 'Invalid user ID.');
 	}
 }
@@ -23,19 +24,13 @@ export async function loadProfile(api: ApiClient, userId: string, viewerId: stri
 		typeof user.name !== 'string' ||
 		!user.name.trim() ||
 		typeof user.isFollowing !== 'boolean' ||
-		[user.followersCount, user.followingCount].some(
-			(count) =>
-				(typeof count !== 'number' && typeof count !== 'string') ||
-				!String(count).trim() ||
-				!Number.isSafeInteger(Number(count)) ||
-				Number(count) < 0
-		)
+		[user.followersCount, user.followingCount].some((count) => !isNonnegativeInteger(count))
 	) {
 		error(502, 'Musify returned an invalid profile.');
 	}
 
 	const [playlists, songs, albums] = await Promise.all([
-		loadPlaylistLibrary(api, userId, userId !== viewerId),
+		loadPlaylistLibrary(api, { userId, onlyPublic: userId !== viewerId }),
 		loadUserMusic(api, userId),
 		loadUserAlbums(api, userId, user.name)
 	]);
@@ -50,23 +45,20 @@ export async function loadProfile(api: ApiClient, userId: string, viewerId: stri
 
 export async function setFollowing(
 	api: ApiClient,
-	viewerId: string,
-	userId: string,
-	following: boolean
+	options: { viewerId: string; userId: string; following: boolean }
 ) {
+	const { viewerId, userId, following } = options;
+
 	validateUserId(userId);
 	if (viewerId === userId) {
 		error(400, 'You cannot follow yourself.');
 	}
 
-	const options = { params: { path: { id: userId } }, cache: 'no-store' as RequestCache };
+	const request = { params: { path: { id: userId } }, cache: 'no-store' as RequestCache };
 	const result = following
-		? await api.POST('/users/{id}/follow', options)
-		: await api.DELETE('/users/{id}/follow', options);
+		? await api.POST('/users/{id}/follow', request)
+		: await api.DELETE('/users/{id}/follow', request);
 	if (result.response.status !== 204) {
-		error(
-			result.response.status >= 400 ? result.response.status : 502,
-			'The follow operation failed.'
-		);
+		error(toUpstreamStatus(result.response.status), 'The follow operation failed.');
 	}
 }

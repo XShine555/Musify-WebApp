@@ -11,6 +11,7 @@
 
 	let { type }: Props = $props();
 	const icons = {
+		song: musicNoteIcon,
 		album: albumIcon,
 		playlist: queueMusicIcon,
 		favorite: favoriteIcon
@@ -19,11 +20,7 @@
 
 <span class="empty-cover" aria-hidden="true">
 	<span class="icon" class:favorite-icon={type === 'favorite'}>
-		{#if type === 'song'}
-			<Icon icon={musicNoteIcon} />
-		{:else}
-			<Icon icon={icons[type]} />
-		{/if}
+		<Icon icon={icons[type]} />
 	</span>
 </span>
 
@@ -43,21 +40,19 @@
 	}
 
 	.icon {
+		--musify-empty-cover-icon-share: 35%;
 		display: var(--musify-empty-cover-icon-display, block);
 		width: min(
 			var(--musify-empty-cover-icon-size-max, var(--musify-empty-cover-icon-size-max-default)),
-			35%
+			var(--musify-empty-cover-icon-share)
 		);
 		aspect-ratio: 1;
 		color: var(--musify-color-text-primary);
 	}
 
+	/* The heart artwork fills 5/14 of the cover, a little more than the other icons. */
 	.icon.favorite-icon {
-		width: min(
-			var(--musify-empty-cover-icon-size-max, var(--musify-empty-cover-icon-size-max-default)),
-			35.7142857%
-		);
-		color: var(--musify-color-text-primary);
+		--musify-empty-cover-icon-share: 35.7142857%;
 	}
 
 	.icon :global(svg) {

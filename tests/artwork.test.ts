@@ -8,7 +8,7 @@ describe('Artwork delivery', () => {
 		let requestedUrl = '';
 		let requestOptions: RequestInit | undefined;
 		const result = await proxyArtwork({
-			baseUrl: 'https://api.example/prefix/',
+			baseUrl: 'https://api.example/prefix',
 			accessToken: 'private-token',
 			kind: 'tracks',
 			id: 'track-one',

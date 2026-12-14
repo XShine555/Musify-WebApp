@@ -9,7 +9,7 @@
 		NOTIFICATIONS_CONTEXT,
 		type NotificationCenter
 	} from '#lib/notifications/center.svelte.ts';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	const center = getContext<NotificationCenter>(NOTIFICATIONS_CONTEXT);
 
@@ -137,13 +137,7 @@
 	}
 
 	.mark-all:disabled {
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 		cursor: not-allowed;
-	}
-
-	.back:focus-visible,
-	.mark-all:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

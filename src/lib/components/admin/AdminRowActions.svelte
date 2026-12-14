@@ -14,11 +14,12 @@
 </script>
 
 <div class="actions">
-	<button type="button" aria-label={`Edit ${name}`} onclick={onEdit}>
+	<button type="button" data-bone="shape" aria-label={`Edit ${name}`} onclick={onEdit}>
 		<Icon icon={editIcon} aria-hidden="true" />
 	</button>
 	<button
 		class="delete"
+		data-bone="shape"
 		type="button"
 		aria-label={`Delete ${name}`}
 		disabled={!onDelete}
@@ -66,10 +67,5 @@
 
 	button:disabled {
 		cursor: not-allowed;
-	}
-
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

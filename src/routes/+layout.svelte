@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import favicon from '#lib/assets/favicon.svg';
+
 	import type { LayoutProps } from '#route-types';
+	import favicon from '#lib/assets/favicon.svg';
 	import { createFaviconHref } from '#lib/theme/favicon';
 	import '#lib/theme/global.css';
 

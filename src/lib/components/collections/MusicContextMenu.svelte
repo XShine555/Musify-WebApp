@@ -11,14 +11,18 @@
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import PlaylistPicker from '#lib/components/playlists/PlaylistPicker.svelte';
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
-	import { navigateMenuItems } from '#lib/utils/menu-navigation.ts';
-
+	import { SubmenuCloseTimer, watchMenuDismissal } from '#lib/utils/context-menu-dismissal';
+	import {
+		computeContextMenuPosition,
+		CONTEXT_MENU_GAP_PX,
+		type SubmenuSide
+	} from '#lib/utils/context-menu-position';
+	import { menuTransition } from '#lib/utils/menu-transition';
+	import { navigateMenuItems } from '#lib/utils/menu-navigation';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
 	import type { CatalogTrack, MusicCollection } from '#lib/types/music';
-
 	import type { MusicContextMenuAction, MusicContextMenuItem } from '#lib/types/music-interaction';
 
 	type MixWithTracks = MusicCollection & { tracks: readonly CatalogTrack[] };
@@ -58,14 +62,14 @@
 	let contextMenuPosition = $state<{ left: number; top: number } | null>(null);
 	let contextMenuAnchor = $state<{ x: number; y: number } | null>(null);
 	let contextMenuItem = $state<MusicContextMenuItem | null>(null);
-	let contextMenuSubmenuSide = $state<'left' | 'right'>('right');
+	let contextMenuSubmenuSide = $state<SubmenuSide>('right');
 	let menuElement = $state<HTMLDivElement>();
 	let playlistPickerElement = $state<HTMLDivElement>();
 	let menuTrigger = $state<HTMLElement | null>(null);
 	let isPlaylistPickerOpen = $state(false);
 	let isPositioning = $state(false);
 	let playlistPickerTop = $state(0);
-	let pickerCloseTimer: ReturnType<typeof setTimeout> | null = null;
+	const pickerCloseTimer = new SubmenuCloseTimer();
 	const isContextTrackLiked = $derived.by(() => {
 		return (
 			contextMenuItem?.kind === 'track' &&
@@ -73,7 +77,7 @@
 		);
 	});
 
-	onDestroy(clearPickerCloseTimer);
+	onDestroy(() => pickerCloseTimer.cancel());
 
 	async function handleContextMenu(event: MouseEvent) {
 		if (!(event.target instanceof Element)) {
@@ -174,74 +178,33 @@
 	function updateContextMenuPosition() {
 		const menuBounds = menuElement?.getBoundingClientRect();
 		const anchor = contextMenuAnchor;
-		if (!menuElement || !menuBounds || !anchor) {
+		if (!menuBounds || !anchor) {
 			return;
 		}
 
-		const menuStyles = getComputedStyle(menuElement);
-		const menuGap = Number.parseFloat(menuStyles.getPropertyValue('--musify-context-menu-gap'));
-		const viewportGutter = Number.parseFloat(
-			menuStyles.getPropertyValue('--musify-menu-viewport-gutter')
-		);
 		const pickerBounds = isPlaylistPickerOpen
 			? playlistPickerElement?.getBoundingClientRect()
 			: undefined;
-		const desiredLeft = anchor.x + menuGap;
-		let left = Math.max(
-			viewportGutter,
-			Math.min(desiredLeft, window.innerWidth - menuBounds.width - viewportGutter)
-		);
-		const desiredTop = anchor.y + menuGap;
-		let top = Math.max(
-			viewportGutter,
-			Math.min(desiredTop, window.innerHeight - menuBounds.height - viewportGutter)
-		);
-
-		if (pickerBounds) {
-			const leftSpace = menuBounds.left - viewportGutter;
-			const rightSpace = window.innerWidth - viewportGutter - menuBounds.right;
-			const requiredPickerSpace = menuGap + pickerBounds.width;
-			const hasSpaceRight = rightSpace >= requiredPickerSpace;
-			const hasSpaceLeft = leftSpace >= requiredPickerSpace;
-			contextMenuSubmenuSide =
-				hasSpaceRight || (!hasSpaceLeft && rightSpace >= leftSpace) ? 'right' : 'left';
-
-			if (contextMenuSubmenuSide === 'right') {
-				const maximumLeft =
-					window.innerWidth - viewportGutter - menuBounds.width - requiredPickerSpace;
-				left =
-					maximumLeft >= viewportGutter
-						? Math.max(viewportGutter, Math.min(desiredLeft, maximumLeft))
-						: Math.max(
-								viewportGutter,
-								Math.min(desiredLeft, window.innerWidth - menuBounds.width - viewportGutter)
-							);
-			} else {
-				const desiredLeftOfAnchor = anchor.x - menuGap - menuBounds.width;
-				const minimumLeft = viewportGutter + requiredPickerSpace;
-				const maximumLeft = window.innerWidth - viewportGutter - menuBounds.width;
-				left =
-					minimumLeft <= maximumLeft
-						? Math.max(minimumLeft, Math.min(desiredLeftOfAnchor, maximumLeft))
-						: Math.max(viewportGutter, Math.min(desiredLeft, maximumLeft));
+		const result = computeContextMenuPosition({
+			viewport: { width: window.innerWidth, height: window.innerHeight },
+			menu: menuBounds,
+			submenu: pickerBounds ?? null,
+			desired: {
+				left: anchor.x + CONTEXT_MENU_GAP_PX,
+				leftWhenSubmenuOnLeft: anchor.x - CONTEXT_MENU_GAP_PX - menuBounds.width,
+				top: anchor.y + CONTEXT_MENU_GAP_PX
 			}
+		});
 
-			const pickerTopOffset = pickerBounds.top - menuBounds.top;
-			const contentTopOffset = Math.min(0, pickerTopOffset);
-			const contentBottomOffset = Math.max(
-				menuBounds.height,
-				pickerTopOffset + pickerBounds.height
-			);
-			const minimumTop = viewportGutter - contentTopOffset;
-			const maximumTop = window.innerHeight - viewportGutter - contentBottomOffset;
-			top = Math.max(minimumTop, Math.min(desiredTop, maximumTop));
+		if (result.submenuSide) {
+			contextMenuSubmenuSide = result.submenuSide;
 		}
 
-		contextMenuPosition = { left, top };
+		contextMenuPosition = { left: result.left, top: result.top };
 	}
 
-	function closeContextMenu(restoreFocus = false) {
-		clearPickerCloseTimer();
+	function closeContextMenu({ restoreFocus }: { restoreFocus: boolean }) {
+		pickerCloseTimer.cancel();
 		contextMenuPosition = null;
 		contextMenuAnchor = null;
 		contextMenuItem = null;
@@ -254,33 +217,26 @@
 		}
 	}
 
-	function clearPickerCloseTimer() {
-		if (pickerCloseTimer !== null) {
-			clearTimeout(pickerCloseTimer);
-			pickerCloseTimer = null;
-		}
-	}
-
 	function closePlaylistPicker() {
-		clearPickerCloseTimer();
+		pickerCloseTimer.cancel();
 		isPlaylistPickerOpen = false;
 	}
 
 	function schedulePlaylistPickerClose() {
-		clearPickerCloseTimer();
 		if (!isPlaylistPickerOpen) {
+			pickerCloseTimer.cancel();
+
 			return;
 		}
 
-		pickerCloseTimer = setTimeout(() => {
+		pickerCloseTimer.schedule(() => {
 			isPlaylistPickerOpen = false;
-			pickerCloseTimer = null;
-		}, 120);
+		});
 	}
 
 	function dispatchAction(action: MusicContextMenuAction) {
 		const item = contextMenuItem;
-		closeContextMenu(true);
+		closeContextMenu({ restoreFocus: true });
 
 		if (item) {
 			onAction(item, action);
@@ -288,7 +244,7 @@
 	}
 
 	async function openPlaylistPicker() {
-		clearPickerCloseTimer();
+		pickerCloseTimer.cancel();
 		if (playlists.length && pendingPlaylistId === null) {
 			const playlistTrigger = menuElement?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
 			playlistPickerTop = playlistTrigger?.offsetTop ?? 0;
@@ -307,7 +263,7 @@
 			return;
 		}
 
-		closeContextMenu(true);
+		closeContextMenu({ restoreFocus: true });
 		onAddTrack(playlistId, item.track);
 	}
 
@@ -317,7 +273,7 @@
 			return;
 		}
 
-		closeContextMenu(true);
+		closeContextMenu({ restoreFocus: true });
 		onDeletePlaylist({ id: item.id, name: item.name });
 	}
 
@@ -333,7 +289,7 @@
 			return;
 		}
 
-		closeContextMenu(true);
+		closeContextMenu({ restoreFocus: true });
 		onRemoveTrack(item.playlistId, item.track);
 	}
 
@@ -348,7 +304,7 @@
 				closePlaylistPicker();
 				menuElement.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
 			} else {
-				closeContextMenu(true);
+				closeContextMenu({ restoreFocus: true });
 			}
 
 			return;
@@ -377,39 +333,10 @@
 			return;
 		}
 
-		function closeOnPointerDown(event: PointerEvent) {
-			if (event.target instanceof Element && !event.target.closest('.global-context-menu')) {
-				closeContextMenu();
-			}
-		}
-
-		function closeWhenFocusLeaves(event: FocusEvent) {
-			if (event.target instanceof Node && !menuElement?.contains(event.target)) {
-				closeContextMenu();
-			}
-		}
-
-		function closeOnKeydown(event: KeyboardEvent) {
-			if (event.key === 'Escape' && !event.defaultPrevented) {
-				closeContextMenu(true);
-			}
-		}
-
-		function closeOnResize() {
-			closeContextMenu();
-		}
-
-		document.addEventListener('pointerdown', closeOnPointerDown);
-		document.addEventListener('focusin', closeWhenFocusLeaves);
-		document.addEventListener('keydown', closeOnKeydown);
-		window.addEventListener('resize', closeOnResize);
-
-		return () => {
-			document.removeEventListener('pointerdown', closeOnPointerDown);
-			document.removeEventListener('focusin', closeWhenFocusLeaves);
-			document.removeEventListener('keydown', closeOnKeydown);
-			window.removeEventListener('resize', closeOnResize);
-		};
+		return watchMenuDismissal({
+			menu: () => menuElement,
+			onDismiss: ({ restoreFocus }) => closeContextMenu({ restoreFocus })
+		});
 	});
 </script>
 
@@ -418,11 +345,11 @@
 {#if contextMenuPosition && contextMenuItem}
 	<div
 		bind:this={menuElement}
-		class="global-context-menu music-context-menu-positioner"
+		class="global-context-menu"
 		in:menuTransition={{ offsetY: 0 }}
 		out:menuTransition={{ offsetY: 0 }}
 		tabindex="-1"
-		onpointerenter={clearPickerCloseTimer}
+		onpointerenter={() => pickerCloseTimer.cancel()}
 		onpointerleave={schedulePlaylistPickerClose}
 		onkeydown={handleMenuKeydown}
 		data-theme={theme}
@@ -501,7 +428,7 @@
 				aria-expanded={isPlaylistPickerOpen}
 				disabled={playlists.length === 0 || pendingPlaylistId !== null}
 				onpointerenter={openPlaylistPicker}
-				onfocus={clearPickerCloseTimer}
+				onfocus={() => pickerCloseTimer.cancel()}
 				onclick={openPlaylistPicker}
 			>
 				<Icon class="menu-icon" icon={addToPlaylistIcon} aria-hidden="true" />
@@ -651,7 +578,7 @@
 				pickerTop={playlistPickerTop}
 				placement={contextMenuSubmenuSide}
 				bind:pickerElement={playlistPickerElement}
-				onPointerEnter={clearPickerCloseTimer}
+				onPointerEnter={() => pickerCloseTimer.cancel()}
 				onPointerLeave={schedulePlaylistPickerClose}
 				onSelect={addTrackToPlaylist}
 			/>
@@ -668,13 +595,12 @@
 		--musify-context-menu-submenu-icon-size: 14px;
 
 		position: fixed;
-		z-index: 10000;
+		z-index: var(--musify-z-index-context-menu);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		width: var(--musify-context-menu-width);
 		padding: var(--musify-spacing-extra-small);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background-color: var(--musify-color-bg-dropdown);
@@ -725,6 +651,6 @@
 	}
 	.menu-action:disabled {
 		cursor: not-allowed;
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 	}
 </style>

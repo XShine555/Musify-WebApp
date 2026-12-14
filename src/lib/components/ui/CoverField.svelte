@@ -71,12 +71,7 @@
 	}
 
 	.cover:disabled {
-		opacity: 0.6;
+		opacity: var(--musify-disabled-opacity);
 		cursor: not-allowed;
-	}
-
-	.cover:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

@@ -1,29 +1,26 @@
-import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from '#route-types/api/playlists/[id]/albums/[albumId]';
+import { error } from '@sveltejs/kit';
 
-import { isUploadIntentId } from '#lib/data/upload';
-import { createApiClient, unwrapApiResponse } from '#lib/server/api';
-import { collectLibraryItems } from '#lib/server/library';
+import type { RequestHandler } from '#route-types/api/playlists/[id]/albums/[albumId]';
+import { isUuid } from '#lib/data/ids';
+import { createApiClient } from '#lib/server/api';
+import { unwrapApiResponse } from '#lib/server/api-client';
+import { privateJson, requireSameOrigin, requireUser } from '#lib/server/endpoint';
+import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
 import { loadUserAlbums } from '#lib/server/albums';
 import { addPlaylistTracks, loadOwnedPlaylists } from '#lib/server/playlists';
 
 export const POST: RequestHandler = async ({ locals, params, fetch, request, url }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to manage playlists.');
-	}
+	const user = requireUser(locals, 'Sign in to manage playlists.');
+	requireSameOrigin({ request, url });
 
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'Invalid request origin.');
-	}
-
-	if (!isUploadIntentId(params.id) || !isUploadIntentId(params.albumId)) {
+	if (!isUuid(params.id) || !isUuid(params.albumId)) {
 		error(404, 'Playlist or album not found.');
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const [playlists, albums] = await Promise.all([
-		loadOwnedPlaylists(api, locals.user.sub),
-		loadUserAlbums(api, locals.user.sub, locals.user.name || locals.user.email)
+		loadOwnedPlaylists(api, { userId: user.sub }),
+		loadUserAlbums(api, user.sub, user.name || user.email)
 	]);
 	if (
 		!playlists.some((playlist) => playlist.id === params.id) ||
@@ -36,13 +33,16 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 	const albumTracks = await collectLibraryItems(async (pageNumber) =>
 		unwrapApiResponse(
 			await api.GET('/albums/{albumId}/tracks', {
-				params: { path: { albumId: params.albumId }, query: { pageNumber, pageSize: 100 } },
+				params: {
+					path: { albumId: params.albumId },
+					query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS }
+				},
 				cache: 'no-store',
 				signal: request.signal
 			})
 		)
 	);
-	if (!albumTracks.every((track) => isUploadIntentId(track?.id))) {
+	if (!albumTracks.every((track) => isUuid(track?.id))) {
 		error(502, 'Musify returned invalid album tracks.');
 	}
 
@@ -53,5 +53,5 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 		request.signal
 	);
 
-	return json({ addedCount }, { headers: { 'Cache-Control': 'private, no-store' } });
+	return privateJson({ addedCount });
 };

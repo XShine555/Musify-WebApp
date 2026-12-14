@@ -12,16 +12,4 @@ export class AnonymousPlaybackController extends PlaybackController {
 	}
 
 	override prepareQueue(): void {}
-	playNext(_tracks: readonly CatalogTrack[]): void {}
-	addToQueue(_tracks: readonly CatalogTrack[]): void {}
-	async select(_index: number): Promise<void> {}
-	async next(): Promise<void> {}
-	async previous(): Promise<void> {}
-	setRepeat(_isRepeating: boolean): void {}
-	setShuffle(_isShuffling: boolean): void {}
-	clearUpcoming(): void {}
-	removeEntry(_entryId: string): void {}
-	moveEntry(_entryId: string, _beforeEntryId: string | null): void {}
-	async transferPlayback(_deviceId: string): Promise<void> {}
-	protected onEnded(): void {}
 }

@@ -1,9 +1,10 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { error } from '@sveltejs/kit';
+
 import type { RequestHandler } from '#route-types/api/playback/events';
 import type { components } from '#lib/api/playback-schema';
 import { describeDevice } from '#lib/data/device-name';
-import { isPlaybackDeviceId } from '#lib/data/playback';
+import { isUuid } from '#lib/data/ids';
 import { getApiBaseUrl } from '#lib/server/config';
 
 type QueueSnapshot = components['schemas']['PlayBackSnapshotResponse'];
@@ -29,7 +30,7 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 
 	const deviceId = new URL(request.url).searchParams.get('deviceId');
 
-	if (!isPlaybackDeviceId(deviceId)) {
+	if (!isUuid(deviceId)) {
 		error(400, 'A valid device ID is required.');
 	}
 
@@ -76,10 +77,10 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 			latestRelayByDevice.delete(relayKey);
 		}
 
-		void stopConnection(unregisterDevice && isLatestRelay);
+		void stopConnection({ shouldUnregister: unregisterDevice && isLatestRelay });
 	}
 
-	async function stopConnection(shouldUnregister: boolean) {
+	async function stopConnection({ shouldUnregister }: { shouldUnregister: boolean }) {
 		if (shouldUnregister) {
 			await unregisterDevice();
 		}

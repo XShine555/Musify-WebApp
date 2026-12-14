@@ -1,7 +1,11 @@
 import { isAdminUser } from '#lib/data/admin';
+import type { AdminUserOption } from '#lib/types/admin';
 import { parseItemPage } from '#lib/utils/infinite-pages.svelte.ts';
 
-export async function searchAdminUserOptions(text: string, signal: AbortSignal) {
+export async function searchAdminUserOptions(
+	text: string,
+	signal: AbortSignal
+): Promise<AdminUserOption[]> {
 	const response = await fetch(`/api/admin/users?${new URLSearchParams({ q: text })}`, {
 		cache: 'no-store',
 		signal

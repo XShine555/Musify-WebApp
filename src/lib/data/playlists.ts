@@ -1,5 +1,11 @@
 import type { components } from '#lib/api/schema';
-import { describeUploadFile, isUploadIntentId } from '#lib/data/upload';
+import { coverPath } from '#lib/data/artwork';
+import { isUuid } from '#lib/data/ids';
+import {
+	MAX_DESCRIPTION_LENGTH_CHARACTERS,
+	MAX_PLAYLIST_NAME_LENGTH_CHARACTERS
+} from '#lib/data/limits';
+import { describeUploadFile, type UploadFileDescription } from '#lib/data/upload';
 
 type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
 export type Playlist = Pick<
@@ -23,7 +29,7 @@ export function parsePlaylist(value: unknown): Playlist {
 	const playlist = value as Partial<ApiPlaylist>;
 
 	if (
-		!isUploadIntentId(playlist.id) ||
+		!isUuid(playlist.id) ||
 		typeof playlist.name !== 'string' ||
 		!playlist.name.trim() ||
 		(playlist.description !== null && typeof playlist.description !== 'string') ||
@@ -31,7 +37,7 @@ export function parsePlaylist(value: unknown): Playlist {
 		typeof playlist.updatedAt !== 'string' ||
 		!Number.isFinite(Date.parse(playlist.updatedAt)) ||
 		!Array.isArray(playlist.coverTrackIds) ||
-		!playlist.coverTrackIds.every(isUploadIntentId)
+		!playlist.coverTrackIds.every(isUuid)
 	) {
 		throw new Error('Invalid playlist response.');
 	}
@@ -50,22 +56,31 @@ export function parsePlaylist(value: unknown): Playlist {
 		visibility: playlist.visibility as Playlist['visibility'],
 		updatedAt: playlist.updatedAt,
 		coverSrc: hasCover
-			? `/api/playlists/${encodeURIComponent(playlist.id)}/cover?size=medium&revision=${encodeURIComponent(playlist.updatedAt)}`
+			? coverPath({
+					kind: 'playlists',
+					id: playlist.id,
+					size: 'medium',
+					revision: playlist.updatedAt
+				})
 			: undefined
 	};
 }
 
-export function validatePlaylistMetadata(name: string, description: string | null) {
-	if (!name.trim() || name.trim().length > 50) {
-		throw new Error('A playlist name of up to 50 characters is required.');
+export function validatePlaylistMetadata(name: string, description: string | null): void {
+	if (!name.trim() || name.trim().length > MAX_PLAYLIST_NAME_LENGTH_CHARACTERS) {
+		throw new Error(
+			`A playlist name of up to ${MAX_PLAYLIST_NAME_LENGTH_CHARACTERS} characters is required.`
+		);
 	}
 
-	if (description !== null && description.length > 256) {
-		throw new Error('The description must not exceed 256 characters.');
+	if (description !== null && description.length > MAX_DESCRIPTION_LENGTH_CHARACTERS) {
+		throw new Error(
+			`The description must not exceed ${MAX_DESCRIPTION_LENGTH_CHARACTERS} characters.`
+		);
 	}
 }
 
-export function describePlaylistCover(file: Pick<File, 'name' | 'size'>) {
+export function describeCollectionCover(file: Pick<File, 'name' | 'size'>): UploadFileDescription {
 	const description = describeUploadFile(file, 'picture');
 
 	if (!['jpg', 'jpeg', 'png'].includes(description.extension) || file.size > MAX_COVER_SIZE_BYTES) {

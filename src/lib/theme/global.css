@@ -1,4 +1,11 @@
+@import './tokens.css';
+@import './component-tokens.css';
+@import './fonts.css';
+@import './content-panels.css';
+@import './data-tables.css';
+@import './motion.css';
 @import './scrollbars.css';
+@import './skeleton.css';
 
 .musify-visually-hidden {
 	position: absolute;
@@ -11,9 +18,18 @@
 	clip-path: inset(50%);
 }
 
-.music-context-menu-positioner {
-	--musify-context-menu-gap: 8px;
-	--musify-menu-viewport-gutter: 8px;
+/* Full-screen scrim that centers a modal box (AlertModal, EditDialog). The owner sets
+   --musify-modal-backdrop-z-index and may override padding or background for compact layouts. */
+.musify-modal-backdrop {
+	position: fixed;
+	z-index: var(--musify-modal-backdrop-z-index);
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: var(--musify-spacing-medium);
+	background: var(--musify-modal-backdrop);
+	backdrop-filter: var(--musify-modal-backdrop-filter);
+	animation: var(--musify-motion-fade-in);
 }
 
 :root[data-input-modality='pointer'] [data-app-shell] :focus {
@@ -30,4 +46,14 @@
 
 :where([data-app-shell]) :where(button, input, textarea, select) {
 	font-family: inherit;
+}
+
+/* Shared keyboard focus ring. Zero specificity, so any component rule that needs another color,
+   offset or an inset ring simply overrides it. */
+:where(
+	[data-app-shell]
+		:where(button, a, input, textarea, select, [role='switch'], [tabindex]):focus-visible
+) {
+	outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+	outline-offset: var(--musify-focus-ring-offset);
 }

@@ -3,7 +3,7 @@
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { canAddGenre, type Genre, type GenreOption } from '#lib/data/upload';
-	import { searchOptions } from '#lib/utils/search-options.ts';
+	import { searchOptions } from '#lib/utils/search-options';
 
 	type Props = {
 		label: string;

@@ -1,4 +1,4 @@
-import { isUploadIntentId } from '#lib/data/upload';
+import { isUuid } from '#lib/data/ids';
 
 export class PlaylistDeletionError extends Error {
 	constructor(
@@ -17,7 +17,7 @@ export async function deletePlaylist(options: {
 }) {
 	const { request, playlistId, signal, isIllustrative } = options;
 
-	if (isIllustrative || !isUploadIntentId(playlistId)) {
+	if (isIllustrative || !isUuid(playlistId)) {
 		throw new PlaylistDeletionError('This playlist cannot be deleted.', false);
 	}
 
@@ -51,7 +51,7 @@ export async function deletePlaylist(options: {
 		const collection = await request('/api/playlists', { cache: 'no-store', signal });
 		const playlistIds: unknown = collection.ok ? await collection.json() : null;
 
-		if (!Array.isArray(playlistIds) || !playlistIds.every(isUploadIntentId)) {
+		if (!Array.isArray(playlistIds) || !playlistIds.every(isUuid)) {
 			throw new Error('Invalid playlist collection response.');
 		}
 

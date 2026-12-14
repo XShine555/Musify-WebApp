@@ -1,18 +1,18 @@
-import type { components } from '#lib/api/schema.d.ts';
+import type { components } from '#lib/api/schema';
+import { coverPath } from '#lib/data/artwork';
 import type { CatalogTrack, MusicCollection } from '#lib/types/music';
-import {
-	formatTrackDuration,
-	requireMusicText as requireText,
-	requireNonnegativeMusicNumber as requireNonnegativeNumber,
-	toCatalogTrack
-} from '#lib/data/tracks';
+import { requireMusicText, requireNonnegativeMusicNumber } from '#lib/data/tracks';
 
 type ApiSchemas = components['schemas'];
 
-export function formatWeeklyListeningStats(stats: ApiSchemas['ListeningStatsResponse']) {
-	const newSongs = requireNonnegativeNumber(stats.tracksThisWeek, 'tracksThisWeek');
-	const seconds = requireNonnegativeNumber(stats.secondsThisWeek, 'secondsThisWeek');
-	const streakDays = requireNonnegativeNumber(stats.streakDays, 'streakDays');
+type WeeklyListeningSummary = { newSongs: string; listeningTime: string; streak: string };
+
+export function formatWeeklyListeningStats(
+	stats: ApiSchemas['ListeningStatsResponse']
+): WeeklyListeningSummary {
+	const newSongs = requireNonnegativeMusicNumber(stats.tracksThisWeek, 'tracksThisWeek');
+	const seconds = requireNonnegativeMusicNumber(stats.secondsThisWeek, 'secondsThisWeek');
+	const streakDays = requireNonnegativeMusicNumber(stats.streakDays, 'streakDays');
 
 	if (!Number.isInteger(newSongs) || !Number.isInteger(streakDays)) {
 		throw new Error('Musify returned a non-integer listening count.');
@@ -32,36 +32,42 @@ export function toMixCollection(mix: ApiSchemas['MixApplicationResponse']): Musi
 	const coverTrack = mix.items[0];
 
 	return {
-		id: requireText(mix.id, 'mix ID'),
-		title: requireText(mix.title, 'mix title'),
+		id: requireMusicText(mix.id, 'mix ID'),
+		title: requireMusicText(mix.title, 'mix title'),
 		subtitle: mix.subtitle ?? null,
 		coverSrc: coverTrack
-			? `/api/tracks/${encodeURIComponent(requireText(coverTrack.trackId, 'mix track ID'))}/cover?size=medium`
+			? coverPath({
+					kind: 'tracks',
+					id: requireMusicText(coverTrack.trackId, 'mix track ID'),
+					size: 'medium'
+				})
 			: undefined
 	};
 }
 
 export function toMixTracks(mix: ApiSchemas['MixApplicationResponse']): CatalogTrack[] {
 	return mix.items.map((track) => ({
-		id: requireText(track.trackId, 'mix track ID'),
-		title: requireText(track.title, 'mix track title'),
-		artist: requireText(track.artist ?? '', 'mix track artist', true),
-		durationSeconds: requireNonnegativeNumber(track.durationSeconds, 'mix track duration'),
-		coverSrc: `/api/tracks/${encodeURIComponent(track.trackId)}/cover?size=medium`
+		id: requireMusicText(track.trackId, 'mix track ID'),
+		title: requireMusicText(track.title, 'mix track title'),
+		artist: requireMusicText(track.artist ?? '', 'mix track artist', {
+			allowEmpty: true
+		}),
+		durationSeconds: requireNonnegativeMusicNumber(track.durationSeconds, 'mix track duration'),
+		coverSrc: coverPath({ kind: 'tracks', id: track.trackId, size: 'medium' })
 	}));
 }
 
 export function toPlaylistCollection(
 	playlist: ApiSchemas['PlayListApplicationResponse']
 ): MusicCollection {
-	const id = requireText(playlist.id, 'playlist ID');
+	const id = requireMusicText(playlist.id, 'playlist ID');
 	const trackCount = Number(playlist.trackCount);
 
 	return {
 		id,
-		title: requireText(playlist.name, 'playlist name'),
+		title: requireMusicText(playlist.name, 'playlist name'),
 		subtitle: 'Your playlist',
 		...(Number.isSafeInteger(trackCount) && trackCount >= 0 ? { trackCount } : {}),
-		coverSrc: `/api/playlists/${encodeURIComponent(id)}/cover?size=medium`
+		coverSrc: coverPath({ kind: 'playlists', id, size: 'medium' })
 	};
 }

@@ -1,9 +1,10 @@
 import { error, redirect } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
+
 import type { RequestHandler } from '#route-types/auth/callback';
 import { getAuthSettings } from '#lib/server/config';
 import { FLOW_COOKIES, getOidcConfig, toSessionUser } from '#lib/server/oidc';
-import { createSessionCodec, writeSessionCookie } from '#lib/server/session';
+import { getSessionCodec, writeSessionCookie } from '#lib/server/session';
 import { safeReturnTo } from '#lib/server/return-to';
 import type { Session } from '#lib/types/auth';
 
@@ -17,7 +18,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	}
 
 	if (!verifier || !state || !nonce) {
-		error(400, 'La solicitud de acceso ha caducado. Inicia sesión de nuevo.');
+		error(400, 'The sign-in request has expired. Sign in again.');
 	}
 
 	const config = await getOidcConfig();
@@ -30,12 +31,12 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 			idTokenExpected: true
 		});
 	} catch {
-		error(401, 'No se pudo verificar el acceso con Zitadel. Inicia sesión de nuevo.');
+		error(401, 'The sign-in could not be verified with Zitadel. Sign in again.');
 	}
 
 	const claims = tokens.claims();
 	if (!claims || !tokens.id_token) {
-		error(401, 'Zitadel no devolvió la identidad del usuario.');
+		error(401, 'Zitadel did not return the user identity.');
 	}
 
 	const session: Session = {
@@ -45,7 +46,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		idToken: tokens.id_token,
 		expiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 3600)
 	};
-	const codec = createSessionCodec(getAuthSettings().sessionSecret);
+	const codec = getSessionCodec(getAuthSettings().sessionSecret);
 	writeSessionCookie(cookies, await codec.encode(session), url);
 	redirect(303, returnTo);
 };

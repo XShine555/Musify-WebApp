@@ -19,6 +19,7 @@
 		tracks: readonly CatalogTrack[];
 		activeTrackId: string | null;
 		isIllustrative: boolean;
+		isPending?: boolean;
 		searchPlaceholder: string;
 		emptyState: { title: string; description: string };
 		onPlay: (tracks: readonly CatalogTrack[], index: number) => void;
@@ -33,6 +34,7 @@
 		tracks,
 		activeTrackId,
 		isIllustrative,
+		isPending = false,
 		searchPlaceholder,
 		emptyState,
 		onPlay
@@ -59,11 +61,18 @@
 		count={tracks.length}
 		{durationSeconds}
 		{visibility}
+		{isPending}
 	/>
-	<div class="collection-controls" class:empty-controls={!tracks.length}>
+	<div
+		class="collection-controls"
+		class:empty-controls={!tracks.length}
+		class:musify-skeleton={isPending}
+		inert={isPending}
+	>
 		{#if tracks.length}
 			<button
 				class="play-collection"
+				data-bone="shape"
 				type="button"
 				aria-label={`Play ${title}`}
 				disabled={isIllustrative}
@@ -71,14 +80,14 @@
 			>
 		{/if}
 		{#if tracks.length}
-			<div class="collection-search">
+			<div class="collection-search" data-bone="shape">
 				<SearchField
 					label={`Search songs in ${title}`}
 					placeholder={searchPlaceholder}
 					icon={searchIcon}
 					variant="table"
 					style="--musify-search-field-height: var(--musify-collection-search-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
-					inputStyle="--musify-search-field-font-size: var(--musify-font-size-small); --musify-search-field-line-height: var(--musify-line-height-large);"
+					textSize="small"
 					bind:value={query}
 				/>
 			</div>

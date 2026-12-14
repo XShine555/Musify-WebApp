@@ -2,36 +2,42 @@
 	import { page } from '$app/state';
 	import { getContext } from 'svelte';
 
+	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]/songs';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+
+	const createdSongs = new Streamed(() => data.createdSongs);
+	const tracks = $derived(
+		createdSongs.value?.tracks ?? (createdSongs.isPending ? PLACEHOLDER_TRACKS : [])
+	);
+	const creatorName = $derived(createdSongs.value?.creatorName.trim() ?? '');
 
 	function selectTrack(trackId: string) {
 		if (data.isIllustrative) {
 			return;
 		}
 
-		const index = data.createdSongs.tracks.findIndex((track) => track.id === trackId);
+		const index = tracks.findIndex((track) => track.id === trackId);
 		if (index < 0) {
 			return;
 		}
 
 		playback.library?.cancelPlaylist();
-		void playback.controller?.playQueue(data.createdSongs.tracks, index);
+		void playback.controller?.playQueue(tracks, index);
 	}
 </script>
 
 <svelte:head
-	><title
-		>{data.createdSongs.creatorName.trim()
-			? `Songs by ${data.createdSongs.creatorName.trim()}`
-			: 'Created songs'} - Musify</title
-	></svelte:head
+	><title>{creatorName ? `Songs by ${creatorName}` : 'Created songs'} - Musify</title></svelte:head
 >
 
 <div data-page-content class="created-songs">
@@ -42,14 +48,21 @@
 	>
 	<section aria-labelledby="songs-heading">
 		<h2 id="songs-heading">
-			{data.createdSongs.tracks.length}
-			{data.createdSongs.tracks.length === 1 ? 'song' : 'songs'}
+			{#if createdSongs.value}
+				{tracks.length}
+				{tracks.length === 1 ? 'song' : 'songs'}
+			{:else}
+				Songs
+			{/if}
 		</h2>
-		<SongResults
-			tracks={data.createdSongs.tracks}
-			playbackUnavailable={data.isIllustrative}
-			onSelect={selectTrack}
-		/>
+		{#if createdSongs.isPending}
+			<LoadingStatus label="Loading songs" />
+		{/if}
+		{#if createdSongs.errorMessage}
+			<LoadError message={createdSongs.errorMessage} />
+		{:else}
+			<SongResults {tracks} playbackUnavailable={data.isIllustrative} onSelect={selectTrack} />
+		{/if}
 	</section>
 </div>
 

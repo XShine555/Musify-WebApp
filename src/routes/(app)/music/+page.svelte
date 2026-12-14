@@ -6,6 +6,10 @@
 	import addIcon from '@iconify-icons/material-symbols/add';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
+	import { createPlaceholderPage, isPlaceholder, PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
@@ -16,21 +20,18 @@
 	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import SongEditDialog from '#lib/components/music/SongEditDialog.svelte';
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
-
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { isManagedTrack } from '#lib/data/music';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-
 	import type { ManagedTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/music';
-
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
-	import { searchOptions } from '#lib/utils/search-options.ts';
-	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top.ts';
-	import { showSearchParams } from '#lib/utils/search-params.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
+	import { searchOptions } from '#lib/utils/search-options';
+	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top';
+	import { showSearchParams } from '#lib/utils/search-params';
 	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 
 	let { data }: PageProps = $props();
@@ -40,8 +41,17 @@
 		submit: (text) => showFilteredPage({ q: text })
 	});
 
+	const music = new Streamed(() => data.music);
+	// Filtering keeps the offered genres on screen.
+	const genres = new Streamed(
+		() => data.genres,
+		() => page.url.pathname
+	);
+	const availableGenres = $derived(genres.value ?? []);
+
 	const list = new InfinitePages({
-		readFirstPage: () => data.music,
+		readFirstPage: () =>
+			music.value ?? createPlaceholderPage(music.errorMessage ? [] : PLACEHOLDER_TRACKS),
 		fetchPage: (pageNumber, signal) =>
 			fetchItemPage({
 				url: page.url,
@@ -61,12 +71,12 @@
 	const hasActiveFilters = $derived(
 		Boolean(data.filters.search || data.filters.genre || data.filters.audioStatus)
 	);
-	const hasTracks = $derived(list.totalItemCount > 0 || hasActiveFilters);
+	const hasTracks = $derived(!music.value || list.totalItemCount > 0 || hasActiveFilters);
 	let genreSearch = $state('');
 	const genreOptions = $derived([
 		{ value: '', label: 'All genres' },
 		...searchOptions(
-			data.genres.map((option) => ({
+			availableGenres.map((option) => ({
 				value: option.genre,
 				label: genreDisplayName(option.genre)
 			})),
@@ -89,12 +99,14 @@
 		void showSearchParams(page.url, changes, options);
 	}
 
-	const handleMusicScroll = createReachedTopScrollHandler({
+	const musicScroll = createReachedTopScrollHandler({
 		contentSelector: '.library',
 		onChange: (hasReachedTop) => {
 			isTableAtTop = hasReachedTop;
 		}
 	});
+
+	$effect(() => () => musicScroll.cancel());
 
 	function openUpload() {
 		void goto(resolveHref(themeHref('/upload', resolveTheme(page.url))));
@@ -123,7 +135,7 @@
 <svelte:head><title>Music - Musify</title></svelte:head>
 
 <div data-page-content class="music" class:has-tracks={hasTracks}>
-	<div class="music-scroll" class:table-at-top={isTableAtTop} onscroll={handleMusicScroll}>
+	<div class="music-scroll" class:table-at-top={isTableAtTop} onscroll={musicScroll.handleScroll}>
 		<PageHeader
 			title={hasTracks ? 'Uploaded songs' : 'Music'}
 			description={hasTracks
@@ -173,33 +185,44 @@
 					</div>
 				</div>
 			{/if}
-			{#if hasTracks}
+			{#if music.isPending}
+				<LoadingStatus label="Loading your songs" />
+			{/if}
+			{#if music.errorMessage}
+				<LoadError message={music.errorMessage} />
+			{:else if hasTracks}
 				<div class="desktop-table">
 					<ManagedSongTable
-						tracks={list.items}
+						tracks={list.isLoading
+							? [...list.items, ...PLACEHOLDER_TRACKS.slice(0, 2)]
+							: list.items}
 						playbackUnavailable={data.isIllustrative}
 						onPlay={playTrack}
 						onEdit={(track) => (editedTrack = track)}
 					/>
 				</div>
 				<div class="mobile-songs">
-					{#each list.items as track (track.id)}
+					{#each list.isLoading ? [...list.items, ...PLACEHOLDER_TRACKS.slice(0, 2)] : list.items as track (track.id)}
 						<div
 							class="mobile-song-row"
+							class:musify-skeleton={isPlaceholder(track.id)}
+							inert={isPlaceholder(track.id)}
 							role="button"
 							tabindex="0"
 							aria-label={`Edit ${track.title}`}
 							onclick={() => (editedTrack = track)}
 							onkeydown={(event) => handleMobileTrackKeydown(event, track)}
 						>
-							<span class="mobile-cover"
+							<span class="mobile-cover" data-bone="shape"
 								><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
 							>
 							<span class="mobile-details">
-								<span class="mobile-title">{track.title}</span>
-								<span class="mobile-artist">{track.artist}</span>
+								<span class="mobile-title" data-bone="text">{track.title}</span>
+								<span class="mobile-artist" data-bone="text">{track.artist}</span>
 							</span>
-							<span class="mobile-duration">{formatTrackDuration(track.durationSeconds)}</span>
+							<span class="mobile-duration" data-bone="text"
+								>{formatTrackDuration(track.durationSeconds)}</span
+							>
 						</div>
 					{/each}
 				</div>
@@ -235,7 +258,7 @@
 {#if editedTrack}
 	<SongEditDialog
 		track={editedTrack}
-		availableGenres={data.genres}
+		{availableGenres}
 		ownerUserId={editedTrack.ownerUserId}
 		canManageCoauthors={data.isIllustrative || editedTrack.ownerUserId === data.user?.sub}
 		isIllustrative={data.isIllustrative}

@@ -1,17 +1,15 @@
 import { error } from '@sveltejs/kit';
 
 import type { components } from '#lib/api/schema';
+import { isUuid } from '#lib/data/ids';
 import {
 	describeUploadFile,
-	isUploadIntentId,
 	parseGenreOptions,
 	parseUploadReservation,
 	validateUploadMetadata
 } from '#lib/data/upload';
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
 type ReservationRequest = components['schemas']['RequestTrackUploadUrlsRequest'];
 type CreationRequest = components['schemas']['CreateTrackRequest'];
 
@@ -102,8 +100,8 @@ export async function createUploadedTrack(api: ApiClient, value: unknown) {
 		!Array.isArray(request.tags) ||
 		!request.tags.every((tag) => typeof tag === 'string') ||
 		typeof request.isExplicit !== 'boolean' ||
-		!isUploadIntentId(request.audioIntentId) ||
-		!isUploadIntentId(request.pictureIntentId)
+		!isUuid(request.audioIntentId) ||
+		!isUuid(request.pictureIntentId)
 	) {
 		error(400, 'Invalid track creation request.');
 	}
@@ -124,7 +122,7 @@ export async function createUploadedTrack(api: ApiClient, value: unknown) {
 	};
 	const track = unwrapApiResponse(await api.POST('/tracks', { body, cache: 'no-store' }));
 
-	if (!isUploadIntentId(track?.id) || typeof track.title !== 'string') {
+	if (!isUuid(track?.id) || typeof track.title !== 'string') {
 		error(502, 'Musify returned an invalid created track.');
 	}
 

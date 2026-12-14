@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-
 	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
 	import type { PlaybackTrack } from '#lib/types/music';
 
@@ -14,12 +13,12 @@
 </script>
 
 <span class="identity" class:compact={density === 'compact'}>
-	<span class="cover" aria-hidden="true"
+	<span class="cover" data-bone="shape" aria-hidden="true"
 		><CoverImage src={coverSrcAtSize(track.coverSrc, coverSize)} /></span
 	>
 	<span class="details">
-		<span class="title">{track.title}</span>
-		<span class="artist">{track.artist}</span>
+		<span class="title" data-bone="text">{track.title}</span>
+		<span class="artist" data-bone="text">{track.artist}</span>
 	</span>
 </span>
 

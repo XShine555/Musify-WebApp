@@ -37,3 +37,8 @@ export function isSignedOutDemo({ url, cookies }: DemoSessionRequest): boolean {
 
 	return parseDemoSession(cookies.get(DEMO_SESSION_COOKIE)) === 'signed-out';
 }
+
+/** True for the development demo without a session, which shows illustrative fixtures. */
+export function isIllustrativeRequest(locals: Pick<App.Locals, 'user'>): boolean {
+	return isDemoMode() && !locals.user;
+}

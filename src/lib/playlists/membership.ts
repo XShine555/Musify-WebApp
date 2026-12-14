@@ -1,4 +1,4 @@
-import { isUploadIntentId } from '#lib/data/upload';
+import { isUuid } from '#lib/data/ids';
 
 export class PlaylistRemovalError extends Error {
 	constructor(
@@ -18,7 +18,7 @@ export async function removePlaylistSong(options: {
 }) {
 	const { request, playlistId, trackId, signal, isIllustrative } = options;
 
-	if (isIllustrative || !isUploadIntentId(playlistId) || !isUploadIntentId(trackId)) {
+	if (isIllustrative || !isUuid(playlistId) || !isUuid(trackId)) {
 		throw new PlaylistRemovalError('This playlist cannot be changed.', false);
 	}
 
@@ -52,7 +52,7 @@ export async function removePlaylistSong(options: {
 
 		if (
 			!Array.isArray(tracks) ||
-			!tracks.every((track) => track && typeof track === 'object' && isUploadIntentId(track.id))
+			!tracks.every((track) => track && typeof track === 'object' && isUuid(track.id))
 		) {
 			throw new Error('Invalid playlist membership response.');
 		}
@@ -71,4 +71,41 @@ export async function removePlaylistSong(options: {
 		'The song is still in the playlist. It has not been removed.',
 		false
 	);
+}
+
+export async function addPlaylistTracks(options: {
+	request: typeof fetch;
+	playlistId: string;
+	trackIds: readonly string[];
+	signal: AbortSignal;
+}) {
+	const { request, playlistId, trackIds, signal } = options;
+	const response = await request(`/api/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ trackIds }),
+		cache: 'no-store',
+		signal
+	});
+
+	if (!response.ok) {
+		throw new Error('The song could not be added to the playlist.');
+	}
+}
+
+export async function addPlaylistAlbum(options: {
+	request: typeof fetch;
+	playlistId: string;
+	albumId: string;
+	signal: AbortSignal;
+}) {
+	const { request, playlistId, albumId, signal } = options;
+	const response = await request(
+		`/api/playlists/${encodeURIComponent(playlistId)}/albums/${encodeURIComponent(albumId)}`,
+		{ method: 'POST', cache: 'no-store', signal }
+	);
+
+	if (!response.ok) {
+		throw new Error('The album could not be added to the playlist.');
+	}
 }

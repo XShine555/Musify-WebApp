@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import * as oidc from 'openid-client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthorizationUrl } from '#lib/server/authorization';
+vi.mock('#lib/server/config', () => ({ getAuthSettings: () => ({}) }));
+
+const { createAuthorizationUrl } = await import('#lib/server/oidc');
 
 const configuration = new oidc.Configuration(
 	{

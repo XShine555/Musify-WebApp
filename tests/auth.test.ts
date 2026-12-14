@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
+
 import type { Session } from '#lib/types/auth';
 import { safeReturnTo } from '#lib/server/return-to';
 import {

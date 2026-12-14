@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-
 	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 
 	type Props = {
@@ -10,13 +8,17 @@
 	};
 
 	let { src, loading = 'lazy', type = 'song' }: Props = $props();
-	let hasFailed = $state(false);
+	// Remembering which source failed makes a new `src` start fresh without resetting state.
+	let failedSrc = $state<string>();
 	let imageElement = $state<HTMLImageElement>();
+	const hasFailed = $derived(failedSrc === src);
 
+	// Catches an image that already failed before `onerror` was attached, such as a cached error.
 	$effect(() => {
-		src;
-		const currentImage = untrack(() => imageElement);
-		hasFailed = Boolean(currentImage?.complete && currentImage.naturalWidth === 0);
+		const currentSrc = src;
+		if (imageElement?.complete && imageElement.naturalWidth === 0) {
+			failedSrc = currentSrc;
+		}
 	});
 </script>
 
@@ -30,7 +32,7 @@
 		decoding="async"
 		alt=""
 		onerror={() => {
-			hasFailed = true;
+			failedSrc = src;
 		}}
 	/>
 {/if}

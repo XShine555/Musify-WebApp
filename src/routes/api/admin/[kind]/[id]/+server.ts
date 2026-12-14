@@ -1,33 +1,22 @@
-import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from '#route-types/api/admin/[kind]/[id]';
-
+import { resolveAdminSource } from '#lib/server/admin';
 import {
 	changeAdminAlbum,
 	changeAdminPlaylist,
 	changeAdminSong,
-	readAdminResource,
-	resolveAdminSource
-} from '#lib/server/admin';
+	readAdminResource
+} from '#lib/server/admin-mutations';
 import { createApiClient } from '#lib/server/api';
-
-async function readJsonBody(request: Request): Promise<unknown> {
-	try {
-		return await request.json();
-	} catch {
-		error(400, 'Invalid administration request.');
-	}
-}
+import { privateJson, readJsonBody, requireSameOrigin } from '#lib/server/endpoint';
 
 export const PUT: RequestHandler = async ({ locals, request, url, fetch, params }) => {
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'Invalid request origin.');
-	}
+	requireSameOrigin({ request, url });
 
 	const resource = readAdminResource(params);
 	const source = resolveAdminSource(locals, () =>
 		createApiClient({ fetch, accessToken: locals.accessToken })
 	);
-	const body = await readJsonBody(request);
+	const body = await readJsonBody(request, 'Invalid administration request.');
 	let changed;
 
 	switch (resource.kind) {
@@ -42,5 +31,5 @@ export const PUT: RequestHandler = async ({ locals, request, url, fetch, params 
 			break;
 	}
 
-	return json(changed, { headers: { 'Cache-Control': 'private, no-store' } });
+	return privateJson(changed);
 };

@@ -1,6 +1,6 @@
-import { describePlaylistCover } from '#lib/data/playlists';
-import { isUploadIntentId } from '#lib/data/upload';
-import { uploadToStorage } from '#lib/upload/storage.ts';
+import { describeCollectionCover } from '#lib/data/playlists';
+import { isUuid } from '#lib/data/ids';
+import { uploadToStorage } from '#lib/upload/storage';
 
 export class AlbumSaveError extends Error {
 	constructor(
@@ -16,7 +16,7 @@ export async function saveAlbum(
 	draft: { title: string; description: string; cover: File; trackIds: string[] },
 	signal: AbortSignal
 ) {
-	const description = describePlaylistCover(draft.cover);
+	const description = describeCollectionCover(draft.cover);
 	const reservationResponse = await request('/api/albums/upload-picture', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -34,7 +34,7 @@ export async function saveAlbum(
 	const reservation = await reservationResponse.json();
 	const url = new URL(reservation.uploadUrl);
 	if (
-		!isUploadIntentId(reservation.intentId) ||
+		!isUuid(reservation.intentId) ||
 		reservation.contentType !== description.contentType ||
 		!Number.isFinite(reservation.expiresInSeconds) ||
 		reservation.expiresInSeconds <= 0 ||
@@ -88,9 +88,9 @@ export async function saveAlbum(
 	try {
 		const result = await response.json();
 		if (
-			!isUploadIntentId(result.albumId) ||
+			!isUuid(result.albumId) ||
 			!Array.isArray(result.failedTrackIds) ||
-			!result.failedTrackIds.every(isUploadIntentId)
+			!result.failedTrackIds.every(isUuid)
 		) {
 			throw new Error('Invalid creation response.');
 		}

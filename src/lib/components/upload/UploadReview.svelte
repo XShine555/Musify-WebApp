@@ -8,7 +8,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import UploadEditDialog from '#lib/components/upload/UploadEditDialog.svelte';
 	import UploadSongRow from '#lib/components/upload/UploadSongRow.svelte';
-	import { isDraftReady, type UploadDraft } from '#lib/upload/controller.ts';
+	import { isDraftReady, type UploadDraft } from '#lib/upload/controller';
 	import type { GenreOption } from '#lib/data/upload';
 
 	type Props = {
@@ -307,10 +307,6 @@
 	.mobile-review {
 		display: none;
 	}
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
-	}
 	@container upload-table (max-width: 1100px) {
 		.status-column {
 			width: max(16%, 136px);
@@ -334,7 +330,7 @@
 		.batch-review {
 			position: fixed;
 			inset: 0;
-			z-index: 100;
+			z-index: var(--musify-z-index-page-overlay);
 			display: block;
 			overflow: auto;
 			background: var(--musify-color-bg-base);

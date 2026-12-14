@@ -13,6 +13,7 @@ maintain the independent Musify WebApp.
 - [Docker](docker.md): running the application in a container.
 - [Pending work](pending-work.md): backend gaps, missing designs and verification gates.
 - [Playback queue](playback-queue.md): queue, devices and anonymous listening.
+- [Design references](design-references/icons/README.md): original Figma icon and brand exports, kept for verification only (not app assets; see also [brand](design-references/brand/README.md)).
 
 See the [WebApp README](../README.md) for the quick start and
 [AGENTS.md](../AGENTS.md) for repository rules.

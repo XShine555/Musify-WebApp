@@ -3,6 +3,7 @@
 	import addIcon from '@iconify-icons/material-symbols/add';
 	import closeIcon from '@iconify-icons/ant-design/close-outlined';
 
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { CatalogTrack } from '#lib/types/music';
 
@@ -22,19 +23,25 @@
 	aria-label={action === 'Add' ? 'Available songs' : 'Added songs'}
 >
 	{#each tracks as track (track.id)}
-		<div role="listitem">
+		<div
+			role="listitem"
+			class:musify-skeleton={isPlaceholder(track.id)}
+			inert={isPlaceholder(track.id)}
+		>
 			<button
 				type="button"
 				{disabled}
 				aria-label={`${action} ${track.title} ${action === 'Add' ? 'to' : 'from'} album`}
 				onclick={() => onSelect(track.id)}
 			>
-				<span class="cover" aria-hidden="true"><CoverImage src={track.coverSrc} /></span>
+				<span class="cover" data-bone="shape" aria-hidden="true"
+					><CoverImage src={track.coverSrc} /></span
+				>
 				<span class="details">
-					<span class="title">{track.title}</span>
-					<span class="artist">{track.artist}</span>
+					<span class="title" data-bone="text">{track.title}</span>
+					<span class="artist" data-bone="text">{track.artist}</span>
 				</span>
-				<span class="row-action" aria-hidden="true">
+				<span class="row-action" data-bone="shape" aria-hidden="true">
 					{#if action === 'Add'}
 						<Icon icon={addIcon} />
 					{:else}

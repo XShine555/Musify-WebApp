@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
+	import { PLACEHOLDER_ADMIN_ALBUMS } from '#lib/data/placeholders';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
-	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
+	import { AdminDeletion } from '#lib/admin/admin-deletion.svelte.ts';
+	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
+	import { saveAdminChange } from '#lib/admin/changes';
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
@@ -18,14 +23,11 @@
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import { formatSongCount, isAdminAlbum, toAdminCoverSrc } from '#lib/data/admin';
+	import { formatSongCount, isAdminAlbum, describeAdminCover } from '#lib/data/admin';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import type { AdminAlbum, AdminUserOption } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
-	import { showSearchParams } from '#lib/utils/search-params.ts';
-	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/admin/albums';
 
@@ -38,11 +40,6 @@
 
 	let { data }: PageProps = $props();
 
-	// Illustrative ids never reach the API, so the preview keeps the placeholders.
-	function describeCover(id: string) {
-		return data.isIllustrative ? undefined : toAdminCoverSrc('album', id);
-	}
-
 	// Opens the album as any other listener would see it.
 	function describeOpenAction(item: AdminAlbum) {
 		return {
@@ -52,21 +49,12 @@
 		};
 	}
 
-	const search = new UrlSearchText({
+	const list = new AdminList({
 		readSearch: () => data.query.search,
-		submit: (text) => showPage({ q: text }, { replace: true })
-	});
-
-	const list = new InfinitePages({
 		readFirstPage: () => data.albums,
-		fetchPage: (pageNumber, signal) =>
-			fetchItemPage({
-				url: page.url,
-				endpoint: '/api/admin/albums',
-				pageNumber,
-				signal,
-				isItem: isAdminAlbum
-			}),
+		placeholderItems: PLACEHOLDER_ADMIN_ALBUMS,
+		endpoint: '/api/admin/albums',
+		isItem: isAdminAlbum,
 		readKey: (album) => album.id
 	});
 
@@ -76,12 +64,12 @@
 	let editedDescription = $state('');
 	let changeReason = $state('');
 	let editedTrackIds = $state<string[] | null>(null);
+	// The chosen file only previews: the admin contracts have no cover field, so it is never
+	// saved. The object URL is released when the editor closes and when the page is destroyed.
 	const coverPreview = new ObjectUrlPreview();
 	const saveAction = new AdminAction();
 
-	let deletedAlbum = $state<AdminAlbum | null>(null);
-	let deletionReason = $state('');
-	const deleteAction = new AdminAction();
+	const deletion = new AdminDeletion<AdminAlbum>({ kind: 'album', readId: (album) => album.id });
 
 	function openEditor(album: AdminAlbum) {
 		coverPreview.release();
@@ -91,10 +79,6 @@
 		editedDescription = album.description;
 		editedTrackIds = null;
 		changeReason = '';
-	}
-
-	function showPage(changes: Record<string, string>, options = { replace: false }) {
-		void showSearchParams(page.url, changes, options);
 	}
 
 	function closeEditor() {
@@ -128,39 +112,18 @@
 				isItem: isAdminAlbum
 			});
 
-			list.replaceItem(changed);
+			list.pages.replaceItem(changed);
 			closeEditor();
 		});
 	}
 
 	// Illustrative albums have no API id, so they cannot be deleted.
 	function describeDeleteAction(album: AdminAlbum) {
-		return data.isIllustrative ? null : () => openDeletion(album);
-	}
-
-	function openDeletion(album: AdminAlbum) {
-		deletedAlbum = album;
-		deletionReason = '';
-	}
-
-	function closeDeletion() {
-		deletedAlbum = null;
+		return data.isIllustrative ? null : () => deletion.open(album);
 	}
 
 	function deleteAlbum() {
-		const album = deletedAlbum;
-
-		if (!album) {
-			return;
-		}
-
-		const reason = deletionReason.trim();
-
-		void deleteAction.run(async () => {
-			await deleteAdminResource({ resource: { kind: 'album', id: album.id }, reason });
-			list.removeItem(album.id);
-			closeDeletion();
-		});
+		deletion.confirm({ onDeleted: (album) => list.pages.removeItem(album.id) });
 	}
 </script>
 
@@ -170,7 +133,11 @@
 	{#if columnId === 'album'}
 		<AdminPrimaryCell
 			kind="album"
-			coverSrc={describeCover(album.id)}
+			coverSrc={describeAdminCover({
+				kind: 'album',
+				id: album.id,
+				isIllustrative: data.isIllustrative
+			})}
 			name={album.title}
 			action={describeOpenAction(album)}
 		/>
@@ -190,7 +157,11 @@
 {#snippet compactRow(album: AdminAlbum)}
 	<AdminCompactRow
 		kind="album"
-		coverSrc={describeCover(album.id)}
+		coverSrc={describeAdminCover({
+			kind: 'album',
+			id: album.id,
+			isIllustrative: data.isIllustrative
+		})}
 		name={album.title}
 		action={describeOpenAction(album)}
 	>
@@ -217,24 +188,35 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search albums" placeholder="Search albums" bind:value={search.text} />
+		<AdminSearchField
+			label="Search albums"
+			placeholder="Search albums"
+			bind:value={list.search.text}
+		/>
 	</AdminFilterBar>
 
-	<AdminDataTable
-		label="Albums"
-		columns={COLUMNS}
-		rows={list.items}
-		rowId={(album) => album.id}
-		{cell}
-		{compactRow}
-		emptyMessage="No albums match this search."
-	/>
+	{#if list.firstPage.isPending}
+		<LoadingStatus label="Loading albums" />
+	{/if}
+	{#if list.firstPage.errorMessage}
+		<LoadError message={list.firstPage.errorMessage} />
+	{:else}
+		<AdminDataTable
+			label="Albums"
+			columns={COLUMNS}
+			rows={list.rows}
+			rowId={(album) => album.id}
+			{cell}
+			{compactRow}
+			emptyMessage="No albums match this search."
+		/>
+	{/if}
 	<InfiniteScrollTrigger
-		hasMore={list.hasMore}
-		isLoading={list.isLoading}
-		hasError={list.hasError}
-		onLoadMore={() => void list.loadMore()}
-		onRetry={() => void list.retry()}
+		hasMore={list.pages.hasMore}
+		isLoading={list.pages.isLoading}
+		hasError={list.pages.hasError}
+		onLoadMore={() => void list.pages.loadMore()}
+		onRetry={() => void list.pages.retry()}
 	/>
 </AdminPage>
 
@@ -251,7 +233,15 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ?? coverSrcAtSize(describeCover(editedAlbum.id), 'medium')}
+			src={coverPreview.url ??
+				coverSrcAtSize(
+					describeAdminCover({
+						kind: 'album',
+						id: editedAlbum.id,
+						isIllustrative: data.isIllustrative
+					}),
+					'medium'
+				)}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
@@ -277,14 +267,14 @@
 	</AdminEditDialog>
 {/if}
 
-{#if deletedAlbum}
+{#if deletion.target}
 	<AdminDeleteConfirmation
-		name={deletedAlbum.title}
+		name={deletion.target.title}
 		kind="album"
-		isDeleting={deleteAction.isBusy}
-		bind:reason={deletionReason}
+		isDeleting={deletion.action.isBusy}
+		bind:reason={deletion.reason}
 		onConfirm={deleteAlbum}
-		onClose={closeDeletion}
+		onClose={() => deletion.close()}
 	/>
 {/if}
 
@@ -296,10 +286,10 @@
 	/>
 {/if}
 
-{#if deleteAction.hasFailed}
+{#if deletion.action.hasFailed}
 	<AdminFailureModal
-		isRetrying={deleteAction.isBusy}
-		onDismiss={() => deleteAction.dismissFailure()}
-		onRetry={() => void deleteAction.retry()}
+		isRetrying={deletion.action.isBusy}
+		onDismiss={() => deletion.action.dismissFailure()}
+		onRetry={() => void deletion.action.retry()}
 	/>
 {/if}

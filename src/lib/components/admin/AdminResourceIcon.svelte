@@ -3,7 +3,6 @@
 	import personIcon from '@iconify-icons/material-symbols/person-outline-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import EmptyCover from '#lib/components/ui/EmptyCover.svelte';
 	import type { AdminResourceKind } from '#lib/types/admin';
 
 	type Props = {
@@ -15,13 +14,11 @@
 	let { kind, coverSrc }: Props = $props();
 </script>
 
-<span class="tile" class:round={kind === 'user'} aria-hidden="true">
+<span class="tile" data-bone="shape" class:round={kind === 'user'} aria-hidden="true">
 	{#if kind === 'user'}
 		<span class="user-icon"><Icon icon={personIcon} /></span>
-	{:else if coverSrc}
-		<CoverImage src={coverSrc} type={kind} />
 	{:else}
-		<EmptyCover type={kind} />
+		<CoverImage src={coverSrc} type={kind} />
 	{/if}
 </span>
 

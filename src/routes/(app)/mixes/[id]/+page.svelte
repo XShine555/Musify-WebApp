@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { page } from '$app/state';
 
+	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import CollectionDetail from '#lib/components/collections/CollectionDetail.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/mixes/[id]';
 
 	let { data }: PageProps = $props();
+
+	const mix = new Streamed(() => data.mix);
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 
@@ -30,21 +34,32 @@
 	}
 </script>
 
-<svelte:head><title>{data.mix.title} - Musify</title></svelte:head>
+<svelte:head><title>{mix.value ? `${mix.value.title} - Musify` : 'Musify'}</title></svelte:head>
 
-<CollectionDetail
-	title={data.mix.title}
-	subtitle={data.mix.subtitle}
-	coverSrc={'coverSrc' in data.mix ? data.mix.coverSrc : undefined}
-	categoryLabel="MIX"
-	visibility="For you"
-	tracks={data.mix.tracks}
-	{activeTrackId}
-	isIllustrative={data.isIllustrative}
-	searchPlaceholder="Search this mix"
-	emptyState={{
-		title: 'No songs in this mix',
-		description: 'Songs for this mix will appear here.'
-	}}
-	onPlay={playTracks}
-/>
+{#if mix.errorMessage}
+	<div data-page-content>
+		<LoadError message={mix.errorMessage} />
+	</div>
+{:else}
+	{@const loaded = mix.value}
+	{#if mix.isPending}
+		<LoadingStatus label="Loading songs" />
+	{/if}
+	<CollectionDetail
+		title={loaded?.title ?? 'Mix title'}
+		subtitle={loaded ? loaded.subtitle : 'A short description'}
+		coverSrc={loaded && 'coverSrc' in loaded ? loaded.coverSrc : undefined}
+		categoryLabel="MIX"
+		visibility="For you"
+		tracks={loaded?.tracks ?? PLACEHOLDER_TRACKS}
+		{activeTrackId}
+		isIllustrative={data.isIllustrative}
+		isPending={mix.isPending}
+		searchPlaceholder="Search this mix"
+		emptyState={{
+			title: 'No songs in this mix',
+			description: 'Songs for this mix will appear here.'
+		}}
+		onPlay={playTracks}
+	/>
+{/if}

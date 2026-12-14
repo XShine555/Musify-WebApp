@@ -2,7 +2,8 @@
 	import Icon from '@iconify/svelte';
 	import type { IconifyIcon } from '@iconify/svelte';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = Omit<HTMLAnchorAttributes, 'children' | 'href' | 'aria-current'> & {
 		label: string;
@@ -43,14 +44,14 @@
 	title={collapsed ? label : undefined}
 	aria-current={state === 'default' ? undefined : 'page'}
 >
-	<span class="tile" class:cover={!icon}>
+	<span class="tile" class:cover={!icon} data-bone="shape">
 		{#if icon}
 			<Icon {icon} aria-hidden="true" />
 		{:else if coverSrc}
 			<img src={coverSrc} alt="" loading="lazy" />
 		{/if}
 	</span>
-	<span class="label">{label}</span>
+	<span class="label" data-bone="text">{label}</span>
 </a>
 
 <style>
@@ -66,7 +67,6 @@
 		padding-inline: var(--musify-spacing-extra-small);
 		border-radius: var(--musify-radius-small);
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		line-height: normal;
 		letter-spacing: var(--musify-letter-spacing-normal);
 		text-decoration: none;

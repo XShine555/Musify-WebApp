@@ -5,8 +5,11 @@ import { createAlbumWithTracks, loadUserAlbums } from '#lib/server/albums';
 import { loadProfile, setFollowing } from '#lib/server/profile';
 import { loadDiscoverySearch } from '#lib/server/discovery-search';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
-import { saveAlbum } from '#lib/albums/save.ts';
+import { saveAlbum } from '#lib/albums/save';
 import { parseSearchPage } from '#lib/data/search';
+import { isCatalogTrack } from '#lib/data/tracks';
+
+const TRACK_PAGE_OPTIONS = { itemsKey: 'tracks', isItem: isCatalogTrack };
 
 const ownerId = '9007199254740993';
 const albumId = '11111111-1111-4111-8111-111111111111';
@@ -65,12 +68,15 @@ describe('Discovery and album creation', () => {
 			pageNumber: 1
 		});
 		expect(results.tracks.map((item) => item.playbackAvailable)).toEqual([true, false]);
-		expect(parseSearchPage(results).tracks[1].playbackAvailable).toBe(false);
+		expect(parseSearchPage(results, TRACK_PAGE_OPTIONS).items[1].playbackAvailable).toBe(false);
 		expect(() =>
-			parseSearchPage({
-				...results,
-				tracks: [{ ...results.tracks[1], playbackAvailable: 'false' }]
-			})
+			parseSearchPage(
+				{
+					...results,
+					tracks: [{ ...results.tracks[1], playbackAvailable: 'false' }]
+				},
+				TRACK_PAGE_OPTIONS
+			)
 		).toThrow('Invalid search page response.');
 	});
 
@@ -194,10 +200,12 @@ describe('Discovery and album creation', () => {
 
 			return new Response(null, { status: 204 });
 		});
-		await setFollowing(api, '42', ownerId, true);
-		await setFollowing(api, '42', ownerId, false);
+		await setFollowing(api, { viewerId: '42', userId: ownerId, following: true });
+		await setFollowing(api, { viewerId: '42', userId: ownerId, following: false });
 		expect(methods).toEqual(['POST', 'DELETE']);
-		await expect(setFollowing(api, ownerId, ownerId, true)).rejects.toMatchObject({ status: 400 });
+		await expect(
+			setFollowing(api, { viewerId: ownerId, userId: ownerId, following: true })
+		).rejects.toMatchObject({ status: 400 });
 		expect(methods).toHaveLength(2);
 	});
 

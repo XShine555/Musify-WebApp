@@ -1,13 +1,10 @@
 import { error } from '@sveltejs/kit';
 
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
 const RECENT_TRACK_LIMIT = 10;
 const MIX_LIMIT = 6;
 const PLAYLIST_LIMIT = 3;
-
-type ApiClient = ReturnType<typeof createTypedApiClient>;
 
 export async function loadHomeData(options: { api: ApiClient; userId: string }) {
 	const { api, userId } = options;

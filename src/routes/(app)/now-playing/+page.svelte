@@ -2,7 +2,6 @@
 	import Icon from '@iconify/svelte';
 	import { getContext } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import pauseRoundedIcon from '@iconify-icons/material-symbols/pause-rounded';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
@@ -12,13 +11,14 @@
 	import skipPreviousIcon from '@iconify-icons/material-symbols/skip-previous-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import { coverSrcAtSize } from '#lib/data/artwork';
+	import { coverPath, coverSrcAtSize } from '#lib/data/artwork';
+	import { formatTrackDuration } from '#lib/data/tracks';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	// Playing a long playlist queues every song: rows are drawn in batches as the page scrolls.
 	const VISIBLE_QUEUE_BATCH_SIZE = 30;
@@ -40,25 +40,16 @@
 			return coverSrcAtSize(currentTrack.coverSrc, 'large');
 		}
 
-		return `/api/tracks/${encodeURIComponent(currentTrack.id)}/cover?size=large`;
+		return coverPath({ kind: 'tracks', id: currentTrack.id, size: 'large' });
 	});
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
 	const visibleUpcomingTracks = $derived(upcomingTracks.slice(0, visibleQueueCount));
 	const durationSeconds = $derived(snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0);
-	const isLiked = $derived(
-		Boolean(currentTrack && playback.librarySnapshot?.likedTrackIds?.includes(currentTrack.id))
-	);
 	let positionSeconds = $derived(
 		snapshot ? playback.positionSeconds : (initialPlayback?.positionSeconds ?? 0)
 	);
-
-	function formatTime(seconds: number): string {
-		const wholeSeconds = Math.max(0, Math.floor(seconds));
-
-		return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`;
-	}
 
 	function goBack() {
 		if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -100,12 +91,6 @@
 			playback.controller?.seek(seconds);
 		}
 	}
-
-	function toggleLike() {
-		if (currentTrack && !data.isIllustrative) {
-			void playback.library?.toggleLike(currentTrack.id);
-		}
-	}
 </script>
 
 <svelte:head>
@@ -136,7 +121,7 @@
 	{#if currentTrack}
 		<section class="mobile-controls" aria-label="Playback controls">
 			<div class="song-progress">
-				<span>{formatTime(positionSeconds)}</span>
+				<span>{formatTrackDuration(positionSeconds)}</span>
 				<div class="progress-range">
 					<RangeSlider
 						label="Playback position"
@@ -147,7 +132,7 @@
 						oninput={(event) => seek(event.currentTarget.valueAsNumber)}
 					/>
 				</div>
-				<span>{formatTime(durationSeconds)}</span>
+				<span>{formatTrackDuration(durationSeconds)}</span>
 			</div>
 			<div class="mobile-buttons">
 				<IconButton
@@ -295,11 +280,6 @@
 
 	.back-navigation button:hover {
 		background: var(--musify-color-bg-surface);
-	}
-
-	.back-navigation button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	.back-navigation :global(svg) {

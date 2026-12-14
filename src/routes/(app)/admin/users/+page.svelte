@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
+	import { PLACEHOLDER_ADMIN_USERS } from '#lib/data/placeholders';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
+	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
@@ -12,9 +16,6 @@
 	import { describeUserRole, isAdminUser } from '#lib/data/admin';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { AdminRowAction, AdminUser } from '#lib/types/admin';
-	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
-	import { showSearchParams } from '#lib/utils/search-params.ts';
-	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/admin/users';
 
 	const COLUMNS = [
@@ -25,21 +26,12 @@
 
 	let { data }: PageProps = $props();
 
-	const search = new UrlSearchText({
+	const list = new AdminList({
 		readSearch: () => data.query.search,
-		submit: (text) => showPage({ q: text }, { replace: true })
-	});
-
-	const list = new InfinitePages({
 		readFirstPage: () => data.users,
-		fetchPage: (pageNumber, signal) =>
-			fetchItemPage({
-				url: page.url,
-				endpoint: '/api/admin/users',
-				pageNumber,
-				signal,
-				isItem: isAdminUser
-			}),
+		placeholderItems: PLACEHOLDER_ADMIN_USERS,
+		endpoint: '/api/admin/users',
+		isItem: isAdminUser,
 		readKey: (user) => user.id
 	});
 
@@ -49,10 +41,6 @@
 			label: `Open ${user.name}'s profile`,
 			href: themeHref(`/user/${encodeURIComponent(user.id)}`, resolveTheme(page.url))
 		};
-	}
-
-	function showPage(changes: Record<string, string>, options = { replace: false }) {
-		void showSearchParams(page.url, changes, options);
 	}
 </script>
 
@@ -87,24 +75,35 @@
 	/>
 
 	<AdminFilterBar>
-		<AdminSearchField label="Search users" placeholder="Search users" bind:value={search.text} />
+		<AdminSearchField
+			label="Search users"
+			placeholder="Search users"
+			bind:value={list.search.text}
+		/>
 	</AdminFilterBar>
 
-	<AdminDataTable
-		label="Users"
-		columns={COLUMNS}
-		rows={list.items}
-		rowId={(user) => user.id}
-		{cell}
-		{compactRow}
-		emptyMessage="No users match this search."
-	/>
+	{#if list.firstPage.isPending}
+		<LoadingStatus label="Loading users" />
+	{/if}
+	{#if list.firstPage.errorMessage}
+		<LoadError message={list.firstPage.errorMessage} />
+	{:else}
+		<AdminDataTable
+			label="Users"
+			columns={COLUMNS}
+			rows={list.rows}
+			rowId={(user) => user.id}
+			{cell}
+			{compactRow}
+			emptyMessage="No users match this search."
+		/>
+	{/if}
 	<InfiniteScrollTrigger
-		hasMore={list.hasMore}
-		isLoading={list.isLoading}
-		hasError={list.hasError}
-		onLoadMore={() => void list.loadMore()}
-		onRetry={() => void list.retry()}
+		hasMore={list.pages.hasMore}
+		isLoading={list.pages.isLoading}
+		hasError={list.pages.hasError}
+		onLoadMore={() => void list.pages.loadMore()}
+		onRetry={() => void list.pages.retry()}
 	/>
 </AdminPage>
 

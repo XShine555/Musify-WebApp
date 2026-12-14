@@ -1,16 +1,16 @@
 import { error, isHttpError } from '@sveltejs/kit';
 
 import type { components } from '#lib/api/schema';
-import { toManagedTrack } from '#lib/data/music';
+import { isApiUserId } from '#lib/data/ids';
+import { AUDIO_STATUSES, toManagedTrack } from '#lib/data/music';
 import { isGenre, type Genre } from '#lib/data/upload';
-import { collectLibraryItems } from '#lib/server/library';
+import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
 import { createMusicLayoutFixture } from '#lib/server/music-layout-fixture';
 import { readPageNumber, readSearchText, sliceItemPage, toItemPage } from '#lib/server/pagination';
-import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import type { ManagedTrack } from '#lib/types/music';
 import type { ItemPage } from '#lib/types/pagination';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
 type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
 
 const MUSIC_PAGE_SIZE = 25;
@@ -19,7 +19,7 @@ export async function loadUserMusic(api: ApiClient, userId: string) {
 	const tracks = await collectLibraryItems(async (pageNumber): Promise<TrackPage> =>
 		unwrapApiResponse(
 			await api.GET('/tracks/users/{userId}', {
-				params: { path: { userId }, query: { pageNumber, pageSize: 100 } },
+				params: { path: { userId }, query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
 				cache: 'no-store'
 			})
 		)
@@ -37,19 +37,12 @@ export async function loadUserMusic(api: ApiClient, userId: string) {
 	}
 }
 
-export type UserMusicFilters = {
+type UserMusicFilters = {
 	search: string;
 	genre: Genre | null;
 	audioStatus: ManagedTrack['audioStatus'] | null;
 	pageNumber: number;
 };
-
-const AUDIO_STATUSES: readonly ManagedTrack['audioStatus'][] = [
-	'Pending',
-	'Processing',
-	'Completed',
-	'Failed'
-];
 
 export function readUserMusicFilters(url: URL): UserMusicFilters {
 	const genre = url.searchParams.get('genre');
@@ -119,7 +112,7 @@ export function pageUserMusicFixture(filters: UserMusicFilters): ItemPage<Manage
 }
 
 export async function loadCreatedSongs(api: ApiClient, userId: string) {
-	if (!/^[1-9]\d{0,18}$/.test(userId) || BigInt(userId) > 9223372036854775807n) {
+	if (!isApiUserId(userId)) {
 		error(400, 'Invalid creator ID.');
 	}
 

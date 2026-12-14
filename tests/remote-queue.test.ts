@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { RemoteQueue, type QueueSnapshot } from '#lib/player/remote-queue';
 
 class TestEvents {
@@ -37,8 +38,8 @@ describe('Server queue synchronization', () => {
 	it('advances the command version after a compact checkpoint response', async () => {
 		vi.stubGlobal('EventSource', TestEvents);
 		const requests: { path: string; version: number }[] = [];
-		const queue = new RemoteQueue(
-			async (input, init) => {
+		const queue = new RemoteQueue({
+			fetcher: async (input, init) => {
 				if (!init?.body) {
 					return Response.json(snapshot(4));
 				}
@@ -52,9 +53,9 @@ describe('Server queue synchronization', () => {
 
 				return Response.json(snapshot(6));
 			},
-			async () => {},
-			vi.fn()
-		);
+			onSnapshot: async () => {},
+			onError: vi.fn()
+		});
 
 		try {
 			expect(
@@ -81,13 +82,13 @@ describe('Server queue synchronization', () => {
 		initial.state.context = { type: 'Playlist', id: '11111111-1111-4111-8111-111111111111' };
 		const applied: QueueSnapshot[] = [];
 		const errors = vi.fn();
-		const queue = new RemoteQueue(
-			async () => Response.json(initial),
-			async (value) => {
+		const queue = new RemoteQueue({
+			fetcher: async () => Response.json(initial),
+			onSnapshot: async ({ snapshot: value }) => {
 				applied.push(value);
 			},
-			errors
-		);
+			onError: errors
+		});
 
 		await vi.waitFor(() => expect(queue.snapshot?.state.context).toEqual(initial.state.context));
 		const updated = snapshot(2);
@@ -104,8 +105,8 @@ describe('Server queue synchronization', () => {
 		vi.stubGlobal('EventSource', TestEvents);
 		const requests: string[] = [];
 		const applied: number[] = [];
-		const queue = new RemoteQueue(
-			async (_input, init) => {
+		const queue = new RemoteQueue({
+			fetcher: async (_input, init) => {
 				if (!init?.body) {
 					return Response.json(snapshot(4));
 				}
@@ -117,11 +118,11 @@ describe('Server queue synchronization', () => {
 
 				return Response.json(snapshot(5));
 			},
-			async (value) => {
+			onSnapshot: async ({ snapshot: value }) => {
 				applied.push(Number(value.version));
 			},
-			vi.fn()
-		);
+			onError: vi.fn()
+		});
 		expect(await queue.command({ type: 'Clear' })).toBe(true);
 		expect(requests).toHaveLength(2);
 		expect(requests[0]).toBe(requests[1]);
@@ -136,8 +137,8 @@ describe('Server queue synchronization', () => {
 		let reads = 0;
 		let mutations = 0;
 		const errors = vi.fn();
-		const queue = new RemoteQueue(
-			async (_input, init) => {
+		const queue = new RemoteQueue({
+			fetcher: async (_input, init) => {
 				if (!init?.body) {
 					const current = snapshot(++reads === 1 ? 2 : 7);
 					current.state.currentEntryId = reads === 1 ? 'old-entry' : 'new-entry';
@@ -149,9 +150,9 @@ describe('Server queue synchronization', () => {
 
 				return new Response(null, { status: 409 });
 			},
-			async () => {},
-			errors
-		);
+			onSnapshot: async () => {},
+			onError: errors
+		});
 		expect(await queue.command({ type: 'Next', expectedEntryId: 'old-entry' })).toBe(false);
 		expect(mutations).toBe(1);
 		expect(queue.snapshot?.version).toBe(7);
@@ -164,8 +165,8 @@ describe('Server queue synchronization', () => {
 		let version = 1;
 		const applied: number[] = [];
 		const expectedVersions: number[] = [];
-		const queue = new RemoteQueue(
-			async (_input, init) => {
+		const queue = new RemoteQueue({
+			fetcher: async (_input, init) => {
 				if (init?.body) {
 					expectedVersions.push(JSON.parse(String(init.body)).expectedVersion);
 					version++;
@@ -173,11 +174,11 @@ describe('Server queue synchronization', () => {
 
 				return Response.json(snapshot(version));
 			},
-			async (value) => {
+			onSnapshot: async ({ snapshot: value }) => {
 				applied.push(Number(value.version));
 			},
-			vi.fn()
-		);
+			onError: vi.fn()
+		});
 		await Promise.all([
 			queue.command({ type: 'Clear' }),
 			queue.command({ type: 'Settings', changes: [{ type: 'Shuffle', shuffle: true }] })
@@ -196,15 +197,13 @@ describe('Server queue synchronization', () => {
 		const deviceId = '11111111-1111-4111-8111-111111111111';
 		const onDevices = vi.fn();
 		const errors = vi.fn();
-		const queue = new RemoteQueue(
-			async () => Response.json(snapshot(1)),
-			async () => {},
-			errors,
-			{
-				deviceId,
-				onDevices
-			}
-		);
+		const queue = new RemoteQueue({
+			fetcher: async () => Response.json(snapshot(1)),
+			onSnapshot: async () => {},
+			onError: errors,
+			deviceId,
+			onDevices
+		});
 
 		await vi.waitFor(() => expect(TestEvents.latest.url).toContain(deviceId));
 		expect(queue.deviceId).toBe(deviceId);
@@ -237,8 +236,8 @@ describe('Server queue synchronization', () => {
 			return Response.json(snapshot(commandDevices.length + 1));
 		};
 
-		const first = new RemoteQueue(fetcher, async () => {}, vi.fn());
-		const second = new RemoteQueue(fetcher, async () => {}, vi.fn());
+		const first = new RemoteQueue({ fetcher, onSnapshot: async () => {}, onError: vi.fn() });
+		const second = new RemoteQueue({ fetcher, onSnapshot: async () => {}, onError: vi.fn() });
 
 		await first.command({ type: 'Clear' });
 		await first.command({ type: 'Clear' });

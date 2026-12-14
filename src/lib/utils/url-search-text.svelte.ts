@@ -1,4 +1,7 @@
-const SEARCH_DELAY_MS = 300;
+import { debounce } from '#lib/utils/debounce';
+
+// Filtering the page in place can follow the typing closely.
+const PAGE_FILTER_DEBOUNCE_MS = 300;
 
 /**
  * Search field text kept in the URL. Typing submits after a short pause, and searches that
@@ -19,6 +22,11 @@ export class UrlSearchText {
 			}
 		});
 
+		const submitLater = debounce((search: string) => {
+			this.#requestedSearch = search;
+			options.submit(search);
+		}, PAGE_FILTER_DEBOUNCE_MS);
+
 		$effect(() => {
 			const search = this.text.trim();
 
@@ -26,12 +34,9 @@ export class UrlSearchText {
 				return;
 			}
 
-			const timer = setTimeout(() => {
-				this.#requestedSearch = search;
-				options.submit(search);
-			}, SEARCH_DELAY_MS);
+			submitLater(search);
 
-			return () => clearTimeout(timer);
+			return () => submitLater.cancel();
 		});
 	}
 }

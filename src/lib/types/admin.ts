@@ -80,7 +80,7 @@ export type AdminActivityEntry = {
 
 export type AdminStorageCategoryId = 'audio' | 'images' | 'metadata';
 
-export type AdminStorageCategory = {
+type AdminStorageCategory = {
 	id: AdminStorageCategoryId;
 	label: string;
 	compactLabel: string;
@@ -93,7 +93,7 @@ export type AdminStorage = {
 	categories: AdminStorageCategory[];
 };
 
-export type AdminCatalogTotals = {
+type AdminCatalogTotals = {
 	songs: number;
 	playlists: number;
 	albums: number;

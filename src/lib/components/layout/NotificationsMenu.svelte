@@ -7,8 +7,8 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { formatUnreadBadge } from '#lib/data/notifications';
 	import type { NotificationCenter } from '#lib/notifications/center.svelte.ts';
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { menuTransition } from '#lib/utils/menu-transition';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		center: NotificationCenter;
@@ -210,14 +210,8 @@
 	}
 
 	.mark-all:disabled {
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 		cursor: not-allowed;
-	}
-
-	.compact:focus-visible,
-	.mark-all:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	/* Narrow headers open the full-screen page instead of the popover. */

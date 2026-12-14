@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { searchOptions } from '#lib/utils/search-options.ts';
+import { searchOptions } from '#lib/utils/search-options';
 
 describe('dropdown option search', () => {
 	const options = [

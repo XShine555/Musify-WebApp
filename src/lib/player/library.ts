@@ -1,3 +1,4 @@
+import { isCatalogTrack } from '#lib/data/tracks';
 import type { CatalogTrack } from '#lib/types/music';
 
 export type LibraryState = {
@@ -164,23 +165,4 @@ export class LibraryController {
 		this.favoritesRequest.abort();
 		this.listeners.clear();
 	}
-}
-
-function isCatalogTrack(value: unknown): value is CatalogTrack {
-	return (
-		typeof value === 'object' &&
-		value !== null &&
-		'id' in value &&
-		typeof value.id === 'string' &&
-		Boolean(value.id.trim()) &&
-		'title' in value &&
-		typeof value.title === 'string' &&
-		'artist' in value &&
-		typeof value.artist === 'string' &&
-		'durationSeconds' in value &&
-		typeof value.durationSeconds === 'number' &&
-		Number.isFinite(value.durationSeconds) &&
-		value.durationSeconds >= 0 &&
-		(!('coverSrc' in value) || typeof value.coverSrc === 'string')
-	);
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { invalidate } from '$app/navigation';
 
+	import { refreshData } from '#lib/utils/streamed.svelte.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoauthorField from '#lib/components/music/CoauthorField.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
@@ -10,8 +10,14 @@
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
+	import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 	import { isGenre, type Genre, type GenreOption } from '#lib/data/upload';
-	import { diffCoauthors, syncTrackCoauthors } from '#lib/tracks/coauthors';
+	import {
+		diffCoauthors,
+		loadTrackCoauthors,
+		searchCoauthorCandidates,
+		syncTrackCoauthors
+	} from '#lib/tracks/coauthors';
 	import { saveTrackDraft } from '#lib/tracks/save';
 	import type { ManagedTrack, TrackCoauthor } from '#lib/types/music';
 
@@ -23,8 +29,6 @@
 		isIllustrative: boolean;
 		onClose: () => void;
 	};
-
-	const TITLE_MAX_LENGTH = 200;
 
 	let { track, availableGenres, ownerUserId, canManageCoauthors, isIllustrative, onClose }: Props =
 		$props();
@@ -70,7 +74,7 @@
 
 		isSaving = true;
 		failure = '';
-		const signal = new AbortController().signal;
+		const signal = coauthorRequest.signal;
 		try {
 			await saveTrackDraft({
 				request: fetch,
@@ -91,7 +95,7 @@
 				});
 			}
 
-			await invalidate('app:music');
+			await refreshData('app:music');
 			onClose();
 		} catch (error) {
 			failure = error instanceof Error ? error.message : 'The song could not be saved.';
@@ -108,15 +112,7 @@
 		}
 
 		try {
-			const response = await fetch(`/api/tracks/${encodeURIComponent(track.id)}/coauthors`, {
-				cache: 'no-store',
-				signal: coauthorRequest.signal
-			});
-			if (!response.ok) {
-				throw new Error(`The coauthors could not be loaded (${response.status}).`);
-			}
-
-			const members = (await response.json()) as TrackCoauthor[];
+			const members = await loadTrackCoauthors(track.id, coauthorRequest.signal);
 			savedCoauthors = members;
 			coauthors = members;
 		} catch (error) {
@@ -146,7 +142,7 @@
 	/>
 	<TextField
 		label="Title"
-		maxLength={TITLE_MAX_LENGTH}
+		maxLength={MAX_TITLE_LENGTH_CHARACTERS}
 		isRequired
 		isDisabled={isSaving}
 		bind:value={title}
@@ -157,6 +153,7 @@
 		{ownerUserId}
 		isDisabled={isSaving || isLoadingCoauthors || !canManageCoauthors}
 		searchUnavailableReason={describeCoauthorSearchUnavailable()}
+		searchUsers={searchCoauthorCandidates}
 		onChange={(next) => (coauthors = next)}
 	/>
 	<GenreField

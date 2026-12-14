@@ -1,19 +1,13 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import type { IconifyIcon } from '@iconify/svelte';
 	import panelCloseIcon from '@iconify-icons/material-symbols/left-panel-close-rounded';
 	import panelOpenIcon from '@iconify-icons/material-symbols/left-panel-open-rounded';
 
+	import { PLACEHOLDER_PLAYLISTS } from '#lib/data/placeholders';
 	import NavigationItem from '#lib/components/layout/NavigationItem.svelte';
 	import type { PlaylistSummary } from '#lib/data/playlists';
+	import type { NavigationLink } from '#lib/layout/navigation';
 	import { themeHref } from '#lib/theme/navigation';
-
-	type NavigationLink = {
-		id: string;
-		label: string;
-		href: string;
-		icon: IconifyIcon;
-	};
 
 	type Props = {
 		title: string;
@@ -23,6 +17,7 @@
 		/** Listed below the links, after a divider. */
 		secondaryLinks?: readonly NavigationLink[];
 		playlists?: readonly PlaylistSummary[];
+		playlistsPending?: boolean;
 		/** Pinned to the bottom of the panel. */
 		footerLink?: NavigationLink;
 		theme: 'dark' | 'light';
@@ -38,6 +33,7 @@
 		links,
 		secondaryLinks = [],
 		playlists = [],
+		playlistsPending = false,
 		footerLink,
 		theme,
 		activePlaylistId,
@@ -77,16 +73,22 @@
 			{@render item(link)}
 		{/each}
 
-		{#if secondaryLinks.length || playlists.length}
+		{#if secondaryLinks.length || playlists.length || playlistsPending}
 			<hr />
 		{/if}
 		{#each secondaryLinks as link (link.id)}
 			{@render item(link)}
 		{/each}
 
-		{#if playlists.length}
-			<div class="playlist-list" role="group" aria-label="Your playlists">
-				{#each playlists as playlist (playlist.id)}
+		{#if playlists.length || playlistsPending}
+			<div
+				class="playlist-list"
+				class:musify-skeleton={playlistsPending}
+				inert={playlistsPending}
+				role="group"
+				aria-label="Your playlists"
+			>
+				{#each playlistsPending ? PLACEHOLDER_PLAYLISTS.slice(0, 3) : playlists as playlist (playlist.id)}
 					<NavigationItem
 						label={playlist.name}
 						href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
@@ -184,11 +186,6 @@
 
 	button:hover {
 		background: var(--musify-color-bg-hover);
-	}
-
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	button :global(svg) {

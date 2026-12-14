@@ -4,7 +4,11 @@
 	--musify-motion-duration-fast: 120ms;
 	--musify-motion-duration-base: 200ms;
 	--musify-motion-duration-slow: 320ms;
+	/* Matches the menu enter animation in utils/menu-transition.ts. */
+	--musify-motion-duration-menu: 160ms;
 	--musify-motion-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	/* Ease-out cubic, used by the dropdown chevron. */
+	--musify-motion-ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
 	--musify-motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
 	--musify-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 	/* Symmetric, so a panel feels the same opening as closing. */

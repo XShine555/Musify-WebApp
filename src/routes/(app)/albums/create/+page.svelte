@@ -6,21 +6,30 @@
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
+	import { onDestroy } from 'svelte';
 
+	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import AlbumSongTable from '#lib/components/albums/AlbumSongTable.svelte';
 	import AlbumTrackSelection from '#lib/components/albums/AlbumTrackSelection.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-
-	import { describePlaylistCover } from '#lib/data/playlists';
-	import { AlbumSaveError, saveAlbum } from '#lib/albums/save.ts';
+	import { describeCollectionCover } from '#lib/data/playlists';
+	import { AlbumSaveError, saveAlbum } from '#lib/albums/save';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-
 	import type { PageProps } from '#route-types/(app)/albums/create';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
+
+	const lifetime = new AbortController();
+
+	onDestroy(() => {
+		lifetime.abort();
+	});
 
 	let title = $state('');
 	let description = $state('');
@@ -40,14 +49,16 @@
 	const albumsHref = $derived(themeHref('/albums', theme));
 	const uploadHref = $derived(themeHref('/upload', theme));
 
+	const uploaded = new Streamed(() => data.tracks);
+	const tracks = $derived(uploaded.value ?? (uploaded.isPending ? PLACEHOLDER_TRACKS : []));
 	const available = $derived(
-		data.tracks.filter(
+		tracks.filter(
 			(track) =>
 				!addedIds.includes(track.id) &&
 				(track.title + ' ' + track.artist).toLowerCase().includes(query.toLowerCase())
 		)
 	);
-	const added = $derived(addedIds.flatMap((id) => data.tracks.filter((track) => track.id === id)));
+	const added = $derived(addedIds.flatMap((id) => tracks.filter((track) => track.id === id)));
 
 	$effect(() => {
 		const preview = cover ? URL.createObjectURL(cover) : '';
@@ -67,7 +78,7 @@
 		}
 
 		try {
-			describePlaylistCover(selected);
+			describeCollectionCover(selected);
 			cover = selected;
 			message = '';
 		} catch (failure) {
@@ -77,7 +88,7 @@
 
 	function chooseSongs() {
 		if (data.isIllustrative && !mobileSelectionInitialized) {
-			addedIds = data.tracks.slice(0, 2).map((track) => track.id);
+			addedIds = tracks.slice(0, 2).map((track) => track.id);
 		}
 
 		mobileSelectionInitialized = true;
@@ -96,7 +107,7 @@
 			const result = await saveAlbum(
 				fetch,
 				{ title, description, cover, trackIds: addedIds },
-				new AbortController().signal
+				lifetime.signal
 			);
 			isLocked = true;
 			if (result.failedTrackIds.length) {
@@ -119,6 +130,10 @@
 </script>
 
 <svelte:head><title>Create album - Musify</title></svelte:head>
+
+{#if uploaded.isPending}
+	<LoadingStatus label="Loading your songs" />
+{/if}
 <div data-page-content class="create-page">
 	<PageHeader
 		title="Create album"
@@ -189,7 +204,9 @@
 						/></label
 					>
 				</div>
-				{#if data.tracks.length > 0}
+				{#if uploaded.errorMessage}
+					<LoadError message={uploaded.errorMessage} />
+				{:else if tracks.length > 0}
 					<AlbumSongTable
 						tracks={available}
 						action="Add"
@@ -205,7 +222,7 @@
 							description="Upload songs to create an album."
 							icon={uploadIcon}
 							actionLabel="Upload songs"
-							actionHref={uploadHref}
+							onAction={() => void goto(resolveHref(uploadHref))}
 							actionSize="large"
 							centered
 							badgeTone="raised"
@@ -228,7 +245,7 @@
 	</form>
 </div>
 
-{#if data.tracks.length === 0}
+{#if uploaded.value && tracks.length === 0}
 	<div class="mobile-creation no-songs">
 		<header class="mobile-nav">
 			<a class="back-link" href={resolveHref(albumsHref)} aria-label="Back to albums">
@@ -243,7 +260,7 @@
 				description="Upload songs to create an album."
 				icon={uploadIcon}
 				actionLabel="Upload songs"
-				actionHref={uploadHref}
+				onAction={() => void goto(resolveHref(uploadHref))}
 				actionSize="large"
 				centered
 				badgeTone="raised"
@@ -308,13 +325,17 @@
 				</div>
 				<button type="button" class="mobile-submit" onclick={chooseSongs}>Choose songs</button>
 			{:else}
-				<AlbumTrackSelection
-					tracks={data.tracks}
-					selectedIds={addedIds}
-					bind:query
-					disabled={isSaving || isLocked}
-					onSelectionChange={(ids) => (addedIds = ids)}
-				/>
+				{#if uploaded.errorMessage}
+					<LoadError message={uploaded.errorMessage} />
+				{:else}
+					<AlbumTrackSelection
+						{tracks}
+						selectedIds={addedIds}
+						bind:query
+						disabled={isSaving || isLocked}
+						onSelectionChange={(ids) => (addedIds = ids)}
+					/>
+				{/if}
 				{#if message}<p role="status">{message}</p>{/if}
 				<button
 					type="submit"
@@ -629,14 +650,10 @@
 		.create-page {
 			display: none;
 		}
-		/* The page content is its own stacking context, so the fullscreen flow cannot cover the player. */
-		:global(.shell:has(.mobile-creation) .player) {
-			display: none;
-		}
 		.mobile-creation {
 			position: fixed;
 			inset: 0;
-			z-index: 90;
+			z-index: var(--musify-z-index-fullscreen-flow);
 			display: flex;
 			flex-direction: column;
 			overflow: auto;
@@ -847,7 +864,7 @@
 			line-height: var(--musify-line-height-large);
 		}
 		.mobile-submit:disabled {
-			opacity: 0.6;
+			opacity: var(--musify-disabled-opacity);
 		}
 		.create-page {
 			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);

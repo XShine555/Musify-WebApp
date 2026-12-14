@@ -1,4 +1,4 @@
-export type QueueDrop = {
+type QueueDrop = {
 	entryId: string;
 	overEntryId: string;
 	isAfter: boolean;

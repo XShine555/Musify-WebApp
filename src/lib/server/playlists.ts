@@ -1,18 +1,22 @@
 import { error } from '@sveltejs/kit';
 
 import {
-	describePlaylistCover,
+	describeCollectionCover,
 	parsePlaylist,
 	validatePlaylistMetadata
 } from '#lib/data/playlists';
 import type { Playlist, PlaylistSummary } from '#lib/data/playlists';
-import { isUploadIntentId } from '#lib/data/upload';
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
-import { collectLibraryItems, loadPlaylistTracks } from '#lib/server/library';
+import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
+import { isUuid } from '#lib/data/ids';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
+import { parseCoverReservation, readCoverReservationRequest } from '#lib/server/cover-upload';
+import { toUpstreamStatus } from '#lib/server/endpoint';
+import {
+	COLLECT_PAGE_SIZE_ITEMS,
+	collectLibraryItems,
+	loadPlaylistTracks
+} from '#lib/server/library';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
-const PAGE_SIZE = 100;
 const COUNT_CONCURRENCY = 5;
 
 function readPlaylist(value: unknown) {
@@ -23,13 +27,21 @@ function readPlaylist(value: unknown) {
 	}
 }
 
-export async function loadOwnedPlaylists(api: ApiClient, userId: string, onlyPublic = false) {
+export async function loadOwnedPlaylists(
+	api: ApiClient,
+	options: { userId: string; onlyPublic?: boolean }
+) {
+	const { userId, onlyPublic = false } = options;
 	const items = await collectLibraryItems(async (pageNumber) =>
 		unwrapApiResponse(
 			await api.GET('/playlists/users/{userId}', {
 				params: {
 					path: { userId },
-					query: { pageNumber, pageSize: PAGE_SIZE, ...(onlyPublic ? { onlyPublic: true } : {}) }
+					query: {
+						pageNumber,
+						pageSize: COLLECT_PAGE_SIZE_ITEMS,
+						...(onlyPublic ? { onlyPublic: true } : {})
+					}
 				},
 				cache: 'no-store'
 			})
@@ -48,10 +60,9 @@ export async function loadOwnedPlaylists(api: ApiClient, userId: string, onlyPub
 
 export async function loadPlaylistLibrary(
 	api: ApiClient,
-	userId: string,
-	onlyPublic = false
+	options: { userId: string; onlyPublic?: boolean }
 ): Promise<PlaylistSummary[]> {
-	const playlists = await loadOwnedPlaylists(api, userId, onlyPublic);
+	const playlists = await loadOwnedPlaylists(api, options);
 	const summaries: PlaylistSummary[] = [];
 
 	for (let index = 0; index < playlists.length; index += COUNT_CONCURRENCY) {
@@ -63,18 +74,12 @@ export async function loadPlaylistLibrary(
 						cache: 'no-store'
 					})
 				);
-				const trackCount = Number(page?.totalItemCount);
 
-				if (
-					(typeof page?.totalItemCount !== 'number' && typeof page?.totalItemCount !== 'string') ||
-					!String(page.totalItemCount).trim() ||
-					!Number.isSafeInteger(trackCount) ||
-					trackCount < 0
-				) {
+				if (!isNonnegativeInteger(page?.totalItemCount)) {
 					error(502, 'Musify returned an invalid playlist song count.');
 				}
 
-				return { ...playlist, trackCount };
+				return { ...playlist, trackCount: parseCount(page.totalItemCount) };
 			})
 		);
 		summaries.push(...batch);
@@ -88,13 +93,13 @@ export async function loadPlaylistDetails(
 	userId: string | null,
 	playlistId: string
 ) {
-	if (!isUploadIntentId(playlistId)) {
+	if (!isUuid(playlistId)) {
 		error(404, 'Playlist not found.');
 	}
 
 	const [response, ownedPlaylists, tracks] = await Promise.all([
 		api.GET('/playlists/{id}', { params: { path: { id: playlistId } }, cache: 'no-store' }),
-		userId ? loadOwnedPlaylists(api, userId) : Promise.resolve([]),
+		userId ? loadOwnedPlaylists(api, { userId }) : Promise.resolve([]),
 		loadPlaylistTracks(api, playlistId)
 	]);
 	const playlist = readPlaylist(unwrapApiResponse(response));
@@ -137,7 +142,7 @@ function readDetails(value: unknown) {
 function readImageIntentId(value: unknown) {
 	const request = value && typeof value === 'object' ? (value as { imageIntentId?: unknown }) : {};
 
-	if (!isUploadIntentId(request.imageIntentId)) {
+	if (!isUuid(request.imageIntentId)) {
 		error(400, 'Invalid playlist cover.');
 	}
 
@@ -148,7 +153,7 @@ function readMetadata(value: unknown) {
 	const details = readDetails(value);
 	const request = value as { pictureIntentId?: unknown };
 
-	if (request.pictureIntentId !== null && !isUploadIntentId(request.pictureIntentId)) {
+	if (request.pictureIntentId !== null && !isUuid(request.pictureIntentId)) {
 		error(400, 'Invalid playlist details.');
 	}
 
@@ -167,7 +172,7 @@ export async function changePlaylist(
 	playlistId: string,
 	value: unknown
 ) {
-	if (!isUploadIntentId(playlistId)) {
+	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
@@ -192,7 +197,7 @@ export async function changePlaylistImage(
 	playlistId: string,
 	value: unknown
 ) {
-	if (!isUploadIntentId(playlistId)) {
+	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
@@ -226,7 +231,7 @@ export async function deletePlaylist(
 	playlistId: string,
 	signal?: AbortSignal
 ) {
-	if (!isUploadIntentId(playlistId)) {
+	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
@@ -238,8 +243,7 @@ export async function deletePlaylist(
 	});
 
 	if (result.response.status !== 204) {
-		const status = result.response.status;
-		error(status >= 400 && status <= 599 ? status : 502, 'The playlist could not be deleted.');
+		error(toUpstreamStatus(result.response.status), 'The playlist could not be deleted.');
 	}
 }
 
@@ -264,10 +268,7 @@ export async function addPlaylistTracks(
 		if (status === 201) {
 			addedCount += 1;
 		} else if (status !== 409) {
-			error(
-				status >= 400 && status <= 599 ? status : 502,
-				'The song could not be added to the playlist.'
-			);
+			error(toUpstreamStatus(status), 'The song could not be added to the playlist.');
 		}
 	}
 
@@ -275,11 +276,11 @@ export async function addPlaylistTracks(
 }
 
 async function requireOwnedPlaylist(api: ApiClient, userId: string, playlistId: string) {
-	if (!isUploadIntentId(playlistId)) {
+	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
-	const ownedPlaylists = await loadOwnedPlaylists(api, userId);
+	const ownedPlaylists = await loadOwnedPlaylists(api, { userId });
 	const playlist = ownedPlaylists.find((item) => item.id === playlistId);
 
 	if (!playlist) {
@@ -296,7 +297,7 @@ export async function removePlaylistTrack(
 	trackId: string,
 	signal?: AbortSignal
 ) {
-	if (!isUploadIntentId(trackId)) {
+	if (!isUuid(trackId)) {
 		error(400, 'Invalid track ID.');
 	}
 
@@ -308,76 +309,15 @@ export async function removePlaylistTrack(
 	});
 
 	if (result.response.status !== 204) {
-		const status = result.response.status;
-		error(status >= 400 && status <= 599 ? status : 502, 'The song could not be removed.');
+		error(toUpstreamStatus(result.response.status), 'The song could not be removed.');
 	}
 }
 
 export async function reservePlaylistCover(api: ApiClient, value: unknown) {
-	if (!value || typeof value !== 'object') {
-		error(400, 'Invalid cover upload request.');
-	}
-
-	const request = value as {
-		fileType?: unknown;
-		contentType?: unknown;
-		expectedSizeBytes?: unknown;
-	};
-	if (
-		typeof request.fileType !== 'string' ||
-		typeof request.contentType !== 'string' ||
-		typeof request.expectedSizeBytes !== 'number'
-	) {
-		error(400, 'Invalid cover upload description.');
-	}
-
-	try {
-		const description = describePlaylistCover({
-			name: `cover.${request.fileType}`,
-			size: request.expectedSizeBytes
-		});
-		if (
-			description.extension !== request.fileType ||
-			description.contentType !== request.contentType
-		) {
-			throw new Error('Invalid cover format.');
-		}
-	} catch {
-		error(400, 'Invalid cover upload description.');
-	}
-
+	const request = readCoverReservationRequest(value, { describeCover: describeCollectionCover });
 	const result = unwrapApiResponse(
-		await api.POST('/playlists/upload-picture', {
-			body: {
-				fileType: request.fileType,
-				contentType: request.contentType,
-				expectedSizeBytes: request.expectedSizeBytes
-			},
-			cache: 'no-store'
-		})
+		await api.POST('/playlists/upload-picture', { body: request, cache: 'no-store' })
 	);
-	if (
-		!isUploadIntentId(result?.intentId) ||
-		!['image/jpeg', 'image/png'].includes(result.contentType) ||
-		!Number.isFinite(Number(result.expiresInSeconds)) ||
-		Number(result.expiresInSeconds) <= 0
-	) {
-		error(502, 'Musify returned an invalid playlist cover reservation.');
-	}
 
-	try {
-		const url = new URL(result.uploadUrl);
-		if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
-			throw new Error('Invalid storage URL.');
-		}
-	} catch {
-		error(502, 'Musify returned an invalid playlist storage URL.');
-	}
-
-	return {
-		intentId: result.intentId,
-		contentType: result.contentType,
-		uploadUrl: result.uploadUrl,
-		expiresInSeconds: Number(result.expiresInSeconds)
-	};
+	return parseCoverReservation(result, request.contentType);
 }

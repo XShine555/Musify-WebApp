@@ -2,7 +2,7 @@ export const PLAYLIST_MUTATION_CONTEXT = Symbol('playlist-mutations');
 
 type Operation = 'delete' | 'remove';
 type MutationStatus = 'pending' | 'uncertain';
-export type PlaylistMutationState = Record<Operation, Record<string, MutationStatus>>;
+type PlaylistMutationState = Record<Operation, Record<string, MutationStatus>>;
 
 export function createPlaylistMutationState(): PlaylistMutationState {
 	return { delete: {}, remove: {} };

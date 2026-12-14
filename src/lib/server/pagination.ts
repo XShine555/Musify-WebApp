@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 
+import { isNonnegativeInteger, isRecord } from '#lib/data/guards';
 import type { ItemPage } from '#lib/types/pagination';
 
 const MAX_API_PAGE_NUMBER = 2147483647;
@@ -11,24 +12,64 @@ type ApiPage<Item> = {
 	totalItemCount: number | string;
 };
 
+export function isApiPageNumber(value: number): boolean {
+	return Number.isSafeInteger(value) && value >= 1 && value <= MAX_API_PAGE_NUMBER;
+}
+
 export function readPageNumber(url: URL): number {
 	const pageValue = url.searchParams.get('page') ?? '1';
 	const pageNumber = Number(pageValue);
 
-	if (
-		!/^\d+$/.test(pageValue) ||
-		!Number.isSafeInteger(pageNumber) ||
-		pageNumber < 1 ||
-		pageNumber > MAX_API_PAGE_NUMBER
-	) {
+	if (!/^\d+$/.test(pageValue) || !isApiPageNumber(pageNumber)) {
 		error(400, 'Invalid page number.');
 	}
 
 	return pageNumber;
 }
 
-export function readSearchText(url: URL): string {
-	return (url.searchParams.get('q') ?? '').trim();
+/** Reads the first of the given search parameters that is present, trimmed. */
+export function readSearchText(
+	url: URL,
+	options: { parameterNames?: readonly string[] } = {}
+): string {
+	const { parameterNames = ['q'] } = options;
+	const value = parameterNames
+		.map((name) => url.searchParams.get(name))
+		.find((candidate) => candidate !== null);
+
+	return (value ?? '').trim();
+}
+
+type SearchPage = {
+	items: unknown[];
+	totalItemCount: number;
+	hasNextPage: boolean;
+};
+
+/** Checks the pagination of a search response against the page that was requested. */
+export function readSearchPage(
+	result: unknown,
+	options: { pageNumber: number; message: string }
+): SearchPage {
+	if (
+		!isRecord(result) ||
+		!Array.isArray(result.items) ||
+		!isNonnegativeInteger(result.pageNumber) ||
+		Number(result.pageNumber) !== options.pageNumber ||
+		!isNonnegativeInteger(result.totalItemCount) ||
+		Number(result.totalItemCount) < result.items.length ||
+		typeof result.hasNextPage !== 'boolean' ||
+		typeof result.hasPreviousPage !== 'boolean' ||
+		(result.hasNextPage && !result.items.length)
+	) {
+		error(502, options.message);
+	}
+
+	return {
+		items: result.items,
+		totalItemCount: Number(result.totalItemCount),
+		hasNextPage: result.hasNextPage
+	};
 }
 
 export function toItemPage<Item, Result>(

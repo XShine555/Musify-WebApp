@@ -1,8 +1,17 @@
-import { error, json } from '@sveltejs/kit';
-import type { RequestHandler } from '#route-types/api/playback/queue';
+import { error } from '@sveltejs/kit';
 import createClient from 'openapi-fetch';
-import type { paths } from '#lib/api/playback-schema';
+
+import type { RequestHandler } from '#route-types/api/playback/queue';
+import type { components, paths } from '#lib/api/playback-schema';
+import { isRecord } from '#lib/data/guards';
 import { getApiBaseUrl } from '#lib/server/config';
+import {
+	noContent,
+	privateJson,
+	readJsonBody,
+	requireSameOrigin,
+	requireUser
+} from '#lib/server/endpoint';
 
 function createApiClient(options: { fetch: typeof fetch; accessToken?: string | null }) {
 	return createClient<paths>({
@@ -13,40 +22,35 @@ function createApiClient(options: { fetch: typeof fetch; accessToken?: string | 
 }
 
 export const GET: RequestHandler = async ({ locals, fetch }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to use the playback queue.');
-	}
+	requireUser(locals, 'Sign in to use the playback queue.');
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const result = await api.GET('/playback/queue', { cache: 'no-store' });
 
-	return json(result.data ?? result.error, {
-		status: result.response.status,
-		headers: { 'Cache-Control': 'private, no-store' }
-	});
+	return privateJson(result.data ?? result.error, { status: result.response.status });
 };
 
 export const POST: RequestHandler = async ({ locals, fetch, request, url }) => {
-	if (!locals.user) {
-		error(401, 'Sign in to use the playback queue.');
+	requireUser(locals, 'Sign in to use the playback queue.');
+	requireSameOrigin({ request, url });
+
+	const payload = await readJsonBody(request, 'Invalid playback command.');
+
+	if (!isRecord(payload)) {
+		error(400, 'Invalid playback command.');
 	}
 
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'The request origin is invalid.');
-	}
-
+	// The API validates the command; only the transport shape is checked here.
+	const body = payload as components['schemas']['PlayBackCommandRequest'];
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const body = await request.json();
 	const path = url.searchParams.has('checkpoint')
 		? '/playback/queue/checkpoint'
 		: '/playback/queue/commands';
 	const result = await api.POST(path, { body });
+
 	if (result.response.status === 204) {
-		return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
+		return noContent();
 	}
 
-	return json(result.data ?? result.error, {
-		status: result.response.status,
-		headers: { 'Cache-Control': 'private, no-store' }
-	});
+	return privateJson(result.data ?? result.error, { status: result.response.status });
 };

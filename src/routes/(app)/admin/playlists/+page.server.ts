@@ -1,6 +1,6 @@
 import type { PageServerLoad } from '#route-types/(app)/admin/playlists';
-
 import { loadAdminPlaylists, readAdminListQuery, resolveAdminSource } from '#lib/server/admin';
+import { streamData } from '#lib/server/stream';
 import { createApiClient } from '#lib/server/api';
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
@@ -10,5 +10,5 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 		createApiClient({ fetch, accessToken: locals.accessToken })
 	);
 
-	return { query, playlists: await loadAdminPlaylists(source, query) };
+	return { query, playlists: streamData(loadAdminPlaylists(source, query)) };
 };

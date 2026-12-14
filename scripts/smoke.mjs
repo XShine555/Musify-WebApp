@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createServer as createSocketServer } from 'node:net';
+
 import { createSessionCodec, SESSION_COOKIE } from '#lib/server/session';
 
 function appFetch(input, options = {}) {
@@ -582,7 +583,7 @@ try {
 			requests.length = 0;
 			const authenticationPage = await (await appFetch(origin + '/auth')).text();
 
-			assert.ok(authenticationPage.includes('Iniciar sesión'));
+			assert.ok(authenticationPage.includes('Sign in'));
 			assert.ok(authenticationPage.includes('Crear una cuenta'));
 			assert.ok(authenticationPage.includes('mode=register'));
 
@@ -625,7 +626,7 @@ try {
 			const createdPage = await appFetch(`${origin}/user/42/songs`, { headers: libraryHeaders });
 			assert.equal(createdPage.status, 200);
 			const createdHtml = await createdPage.text();
-			assert.ok(createdHtml.includes('All songs published by Actual creator.'));
+			assert.ok(createdHtml.includes('Actual creator'));
 			assert.ok(createdHtml.includes('Uploaded owned song'));
 			assert.ok(!createdHtml.includes('Queued own song'));
 			assert.ok(!createdHtml.includes('Associated foreign song'));

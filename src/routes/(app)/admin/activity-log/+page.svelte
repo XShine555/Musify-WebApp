@@ -1,41 +1,27 @@
 <script lang="ts">
-	import { page } from '$app/state';
-
+	import { PLACEHOLDER_ACTIVITY } from '#lib/data/placeholders';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
+	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
 	import AdminActivityTable from '#lib/components/admin/AdminActivityTable.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
-	import { showSearchParams } from '#lib/utils/search-params.ts';
-	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 	import { isAdminActivityEntry } from '#lib/data/admin';
 	import type { PageProps } from '#route-types/(app)/admin/activity-log';
 
 	let { data }: PageProps = $props();
 
-	const search = new UrlSearchText({
+	const list = new AdminList({
 		readSearch: () => data.query.search,
-		submit: (text) => showPage({ q: text }, { replace: true })
-	});
-
-	const list = new InfinitePages({
 		readFirstPage: () => data.activity,
-		fetchPage: (pageNumber, signal) =>
-			fetchItemPage({
-				url: page.url,
-				endpoint: '/api/admin/activity',
-				pageNumber,
-				signal,
-				isItem: isAdminActivityEntry
-			}),
+		placeholderItems: PLACEHOLDER_ACTIVITY,
+		endpoint: '/api/admin/activity',
+		isItem: isAdminActivityEntry,
 		readKey: (entry) => entry.id
 	});
-
-	function showPage(changes: Record<string, string>, options = { replace: false }) {
-		void showSearchParams(page.url, changes, options);
-	}
 </script>
 
 <svelte:head><title>Activity log - Administration - Musify</title></svelte:head>
@@ -51,20 +37,27 @@
 		<AdminSearchField
 			label="Search activity"
 			placeholder="Search activity"
-			bind:value={search.text}
+			bind:value={list.search.text}
 		/>
 	</AdminFilterBar>
 
-	<AdminActivityTable
-		entries={list.items}
-		showReason
-		emptyMessage="No activity matches this search."
-	/>
+	{#if list.firstPage.isPending}
+		<LoadingStatus label="Loading activity" />
+	{/if}
+	{#if list.firstPage.errorMessage}
+		<LoadError message={list.firstPage.errorMessage} />
+	{:else}
+		<AdminActivityTable
+			entries={list.rows}
+			showReason
+			emptyMessage="No activity matches this search."
+		/>
+	{/if}
 	<InfiniteScrollTrigger
-		hasMore={list.hasMore}
-		isLoading={list.isLoading}
-		hasError={list.hasError}
-		onLoadMore={() => void list.loadMore()}
-		onRetry={() => void list.retry()}
+		hasMore={list.pages.hasMore}
+		isLoading={list.pages.isLoading}
+		hasError={list.pages.hasError}
+		onLoadMore={() => void list.pages.loadMore()}
+		onRetry={() => void list.pages.retry()}
 	/>
 </AdminPage>

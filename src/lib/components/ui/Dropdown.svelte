@@ -6,7 +6,7 @@
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import { menuTransition } from '#lib/utils/menu-transition.ts';
+	import { menuTransition } from '#lib/utils/menu-transition';
 
 	type DropdownOption = {
 		value: string;
@@ -53,13 +53,12 @@
 	let popoverElement = $state<HTMLDivElement>();
 	let searchElement = $state<HTMLDivElement>();
 	let activeOptionIndex = $state(-1);
-	let selectMenuOpen = $state(false);
+	let isOpen = $state(false);
 	const menuId = $props.id();
 	const isMultiple = $derived(selectedValues !== undefined);
 	const selectedOptionIndex = $derived(options.findIndex((option) => isSelected(option)));
 	const selectedOption = $derived(options[selectedOptionIndex]);
 	const displayValue = $derived(displayLabel ?? selectedOption?.label ?? options[0]?.label ?? '');
-	const isOpen = $derived(selectMenuOpen);
 
 	const VIEWPORT_MARGIN_PX = 8;
 	const MENU_OFFSET_PX = 8;
@@ -120,12 +119,12 @@
 		menuElement?.querySelector<HTMLButtonElement>(`[data-option-index="${index}"]`)?.focus();
 	}
 
-	function openMenu(focusSelectedOption: boolean) {
+	function openMenu({ focusSelectedOption }: { focusSelectedOption: boolean }) {
 		if (disabled || options.length === 0) {
 			return;
 		}
 
-		selectMenuOpen = true;
+		isOpen = true;
 		activeOptionIndex = findEnabledOption(selectedOptionIndex >= 0 ? selectedOptionIndex : 0, 1);
 		if (search) {
 			void tick().then(() => searchElement?.querySelector('input')?.focus());
@@ -148,7 +147,7 @@
 
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			closeMenu(true);
+			closeMenu({ restoreTriggerFocus: true });
 
 			return;
 		}
@@ -159,8 +158,8 @@
 		}
 	}
 
-	function closeMenu(restoreTriggerFocus = false) {
-		selectMenuOpen = false;
+	function closeMenu({ restoreTriggerFocus }: { restoreTriggerFocus: boolean }) {
+		isOpen = false;
 		activeOptionIndex = -1;
 		if (restoreTriggerFocus) {
 			void tick().then(() => triggerElement?.focus());
@@ -169,9 +168,9 @@
 
 	function toggleMenu(event: MouseEvent) {
 		if (isOpen) {
-			closeMenu();
+			closeMenu({ restoreTriggerFocus: false });
 		} else {
-			openMenu(event.detail === 0);
+			openMenu({ focusSelectedOption: event.detail === 0 });
 		}
 	}
 
@@ -185,7 +184,7 @@
 	function handleTriggerKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape' && isOpen) {
 			event.preventDefault();
-			closeMenu(true);
+			closeMenu({ restoreTriggerFocus: true });
 
 			return;
 		}
@@ -193,7 +192,7 @@
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			if (!isOpen) {
-				openMenu(true);
+				openMenu({ focusSelectedOption: true });
 
 				return;
 			}
@@ -205,7 +204,7 @@
 	function handleOptionKeydown(event: KeyboardEvent, index: number) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			closeMenu(true);
+			closeMenu({ restoreTriggerFocus: true });
 
 			return;
 		}
@@ -240,7 +239,7 @@
 		}
 
 		if (!isMultiple) {
-			closeMenu(true);
+			closeMenu({ restoreTriggerFocus: true });
 		}
 	}
 
@@ -251,7 +250,7 @@
 
 		function closeWhenOutside(event: PointerEvent | FocusEvent) {
 			if (event.target instanceof Node && !rootElement?.contains(event.target)) {
-				closeMenu();
+				closeMenu({ restoreTriggerFocus: false });
 			}
 		}
 
@@ -299,8 +298,6 @@
 >
 	<button
 		class="trigger"
-		class:is-open={isOpen}
-		class:inline-trigger={trigger}
 		type="button"
 		aria-label={trigger ? label : `${label}: ${displayValue}`}
 		aria-haspopup="listbox"
@@ -381,7 +378,6 @@
 		z-index: 0;
 		width: 100%;
 		min-width: 0;
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 	.dropdown.is-open {
 		z-index: 2;
@@ -408,9 +404,13 @@
 		box-shadow: none;
 		cursor: pointer;
 	}
+	.trigger:focus-visible {
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset);
+	}
 	.trigger:disabled {
 		cursor: not-allowed;
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 	}
 	.value {
 		min-width: 0;
@@ -425,7 +425,7 @@
 		height: var(--musify-icon-size-default);
 		place-items: center;
 		color: var(--musify-color-icon-secondary);
-		transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
+		transition: transform var(--musify-motion-duration-menu) var(--musify-motion-ease-out-cubic);
 	}
 	.trigger :global(svg) {
 		display: block;
@@ -433,7 +433,7 @@
 		width: var(--musify-icon-size-default);
 		height: var(--musify-icon-size-default);
 	}
-	.trigger.is-open .chevron {
+	.dropdown.is-open .chevron {
 		transform: rotate(180deg);
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -517,11 +517,8 @@
 		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
 	}
+	/* The music variant's transparent option rule outranks the plain selected rule above. */
 	.dropdown[data-variant='music'] .option.selected {
-		background: var(--musify-color-bg-raised);
-	}
-	.dropdown[data-variant='music'] .option.selected:hover,
-	.dropdown[data-variant='music'] .option.selected:focus-visible {
 		background: var(--musify-color-bg-raised);
 	}
 	.option-label {
@@ -532,7 +529,7 @@
 	}
 	.option:disabled {
 		cursor: not-allowed;
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 	}
 
 	.dropdown[data-variant='music'] .trigger {
@@ -547,7 +544,7 @@
 		width: auto;
 		flex: 0 0 auto;
 	}
-	.trigger.inline-trigger {
+	.dropdown.inline-trigger .trigger {
 		justify-content: center;
 		width: auto;
 		height: var(--musify-dropdown-inline-trigger-height);
@@ -555,9 +552,5 @@
 		background: transparent;
 		color: var(--musify-dropdown-inline-trigger-color, var(--musify-color-text-secondary));
 		white-space: nowrap;
-	}
-	.trigger.inline-trigger:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

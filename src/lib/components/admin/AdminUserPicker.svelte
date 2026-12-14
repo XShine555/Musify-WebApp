@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { searchAdminUserOptions } from '#lib/admin/users.ts';
+	import { searchAdminUserOptions } from '#lib/admin/users';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import type { AdminUserOption } from '#lib/types/admin';
 

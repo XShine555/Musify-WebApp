@@ -1,8 +1,9 @@
 import { error } from '@sveltejs/kit';
-import type { PageServerLoad } from '#route-types/(app)/search';
 
+import type { PageServerLoad } from '#route-types/(app)/search';
 import { createApiClient } from '#lib/server/api';
-import { isDemoMode } from '#lib/server/config';
+import { streamData } from '#lib/server/stream';
+import { isIllustrativeRequest } from '#lib/server/demo-session';
 import { createSearchLayoutFixture } from '#lib/server/search-layout-fixture';
 import { createSearchOverviewFixture } from '#lib/server/discovery-layout-fixture';
 import { loadDiscoverySearch } from '#lib/server/discovery-search';
@@ -16,86 +17,74 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 		error(400, 'This search category is not implemented.');
 	}
 
-	if (isDemoMode() && !locals.user) {
+	const { query, genre } = parameters;
+
+	if (isIllustrativeRequest(locals)) {
 		const search = { ...createSearchLayoutFixture(parameters.query), genre: parameters.genre };
 		const overview = createSearchOverviewFixture(search.tracks);
 		if (category === 'users') {
 			return {
 				category,
-				search,
-				overview,
-				userSearch: {
-					query: parameters.query,
-					pageNumber: 1,
-					totalItemCount: overview.userCount,
-					// Keeps the infinite-scroll sentinel so the illustrative page can show its loading state.
-					hasNextPage: true,
-					users: overview.users
+				query,
+				genre,
+				results: {
+					search,
+					overview,
+					userSearch: {
+						query: parameters.query,
+						pageNumber: 1,
+						totalItemCount: overview.userCount,
+						// Keeps the infinite-scroll sentinel so the illustrative page can show its loading state.
+						hasNextPage: true,
+						users: overview.users
+					}
 				}
 			};
 		}
 
-		return {
-			category,
-			search,
-			overview,
-			userSearch: null
-		};
+		return { category, query, genre, results: { search, overview, userSearch: null } };
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	if (category === 'users') {
-		const [overview, userSearch] = await Promise.all([
-			loadDiscoverySearch(api, parameters.query),
-			loadUserSearchPage({
-				api,
-				query: parameters.query,
-				pageNumber: parameters.pageNumber
-			})
-		]);
-
-		return {
-			category,
-			search: {
-				query: parameters.query,
-				genre: parameters.genre,
+	const loadResults = async () => {
+		if (category === 'users') {
+			const [overview, userSearch] = await Promise.all([
+				loadDiscoverySearch(api, query),
+				loadUserSearchPage({ api, query, pageNumber: parameters.pageNumber })
+			]);
+			const search = {
+				query,
+				genre,
 				pageNumber: 1,
 				totalItemCount: 0,
 				hasNextPage: false,
 				tracks: []
-			},
-			overview,
-			userSearch
-		};
-	}
+			};
 
-	if (category === 'all') {
-		const overview = await loadDiscoverySearch(api, parameters.query);
+			return { search, overview, userSearch };
+		}
 
-		return {
-			category,
-			overview,
-			userSearch: null,
-			search: {
-				query: parameters.query,
+		if (category === 'all') {
+			const overview = await loadDiscoverySearch(api, query);
+			const search = {
+				query,
 				genre: undefined,
 				pageNumber: 1,
 				hasNextPage: false,
 				totalItemCount: overview.trackCount,
 				tracks: overview.tracks
-			}
-		};
-	}
+			};
 
-	const [search, overview] = await Promise.all([
-		loadSearchPage({ api, ...parameters }),
-		loadDiscoverySearch(api, parameters.query)
-	]);
+			return { search, overview, userSearch: null };
+		}
 
-	return {
-		category,
-		search,
-		overview,
-		userSearch: null
+		const [search, overview] = await Promise.all([
+			loadSearchPage({ api, ...parameters }),
+			loadDiscoverySearch(api, query)
+		]);
+
+		return { search, overview, userSearch: null };
 	};
+
+	return { category, query, genre, results: streamData(loadResults()) };
 };

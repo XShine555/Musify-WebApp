@@ -5,6 +5,7 @@ import {
 	filterAdminAlbums,
 	filterAdminPlaylists,
 	filterAdminSongs,
+	describeAdminCover,
 	filterAdminUsers,
 	formatActivityDate,
 	formatStorageSize,
@@ -24,29 +25,30 @@ const configuration = vi.hoisted(() => ({ isDemoMode: true }));
 vi.mock('#lib/server/config', () => ({ isDemoMode: () => configuration.isDemoMode }));
 
 const {
+	loadAdminOverview,
+	loadAdminCollectionSongs,
+	loadAdminActivity,
+	loadAdminPlaylists,
+	loadAdminSongs,
+	loadAdminUserOption,
+	loadAdminUsers,
+	readAdminSongQuery,
+	resolveAdminSource
+} = await import('#lib/server/admin');
+const {
 	changeAdminAlbum,
 	changeAdminPlaylist,
 	changeAdminSong,
 	deleteAdminResource,
-	isAdminPreviewAvailable,
-	loadAdminOverview,
-	loadAdminCollectionSongs,
-	loadAdminPlaylistPage,
-	loadAdminSongPage,
-	loadAdminActivityPage,
-	loadAdminUserOption,
-	loadAdminUserPage,
-	loadAdminUsers,
-	readAdminResource,
-	readAdminSongQuery,
-	resolveAdminSource
-} = await import('#lib/server/admin');
+	readAdminResource
+} = await import('#lib/server/admin-mutations');
+const { isIllustrativeRequest } = await import('#lib/server/demo-session');
 
 describe('admin catalog filters', () => {
 	const catalog = createAdminLayoutFixture();
 
 	it('combines the owner, genre, status and text filters on songs', () => {
-		const noFilters = { query: '', owners: [], genre: '', status: '' } as const;
+		const noFilters = { query: '', owners: [], genre: null, status: null } as const;
 		const everything = filterAdminSongs(catalog.songs, noFilters);
 		const byOwner = filterAdminSongs(catalog.songs, { ...noFilters, owners: ['María Soler'] });
 		const byOwners = filterAdminSongs(catalog.songs, {
@@ -126,6 +128,7 @@ describe('admin activity dates', () => {
 
 	it('returns an empty label for an invalid timestamp', () => {
 		expect(formatActivityDate('not a date')).toBe('');
+		expect(formatActivityDate('2026-01-02T03:04:05+02:00')).toBe('Jan 2, 2026, 01:04');
 	});
 });
 
@@ -142,7 +145,7 @@ describe('admin catalog access', () => {
 	it('serves the illustrative catalog only in demo mode without a session', async () => {
 		const source = resolveAdminSource({ user: null, isAdministrator: false }, createApi);
 
-		expect(isAdminPreviewAvailable({ user: null })).toBe(true);
+		expect(isIllustrativeRequest({ user: null })).toBe(true);
 		expect(source.kind === 'preview' && source.catalog.songs.length).toBeGreaterThan(0);
 		expect(createApi).not.toHaveBeenCalled();
 	});
@@ -151,7 +154,10 @@ describe('admin catalog access', () => {
 		configuration.isDemoMode = false;
 
 		expect(() =>
-			resolveAdminSource({ user: { sub: '1' }, isAdministrator: false }, createApi)
+			resolveAdminSource(
+				{ user: { sub: '1', name: 'User', email: '', picture: '' }, isAdministrator: false },
+				createApi
+			)
 		).toThrow(expect.objectContaining({ status: 404 }));
 		expect(createApi).not.toHaveBeenCalled();
 	});
@@ -284,19 +290,19 @@ describe('admin catalog access', () => {
 
 		const [overview, songPage, playlistPage, playlistSongs, userPage] = await Promise.all([
 			loadAdminOverview(source.api),
-			loadAdminSongPage(source.api, {
+			loadAdminSongs(source, {
 				search: '',
 				ownerUserIds: [],
 				genre: null,
 				status: null,
 				pageNumber: 1
 			}),
-			loadAdminPlaylistPage(source.api, { search: '', pageNumber: 1 }),
+			loadAdminPlaylists(source, { search: '', pageNumber: 1 }),
 			loadAdminCollectionSongs(source, {
 				kind: 'playlist',
 				id: '0b9f5e1c-6a4d-4c1e-9f0a-3d2b7c8e9a10'
 			}),
-			loadAdminUserPage(source.api, { search: '', pageNumber: 1 })
+			loadAdminUsers(source, { search: '', pageNumber: 1 })
 		]);
 
 		expect(overview.totals).toEqual({ songs: 1, playlists: 1, albums: 0 });
@@ -344,7 +350,7 @@ describe('admin catalog access', () => {
 			)
 		);
 
-		const songPage = await loadAdminSongPage(api, query);
+		const songPage = await loadAdminSongs({ kind: 'api', api }, query);
 
 		expect(requests).toHaveLength(1);
 		expect(requests[0]?.searchParams.getAll('ownerUserId')).toEqual(['7', '9']);
@@ -432,7 +438,10 @@ describe('admin users and activity', () => {
 			pageOf([entry, { ...entry, id: 'activity-2', resourceKind: 'Unknown' }])
 		);
 
-		const activityPage = await loadAdminActivityPage(api, { search: 'song', pageNumber: 1 });
+		const activityPage = await loadAdminActivity(
+			{ kind: 'api', api },
+			{ search: 'song', pageNumber: 1 }
+		);
 
 		expect(requests[0]?.searchParams.get('search')).toBe('song');
 		expect(activityPage.items.map((item) => item.id)).toEqual(['activity-1']);
@@ -443,13 +452,16 @@ describe('admin users and activity', () => {
 		const { api, requests } = createRecordingApi(pageOf([]));
 
 		await expect(
-			loadAdminSongPage(api, {
-				search: '',
-				ownerUserIds: ['illustrative-admin-user-1'],
-				genre: null,
-				status: null,
-				pageNumber: 1
-			})
+			loadAdminSongs(
+				{ kind: 'api', api },
+				{
+					search: '',
+					ownerUserIds: ['illustrative-admin-user-1'],
+					genre: null,
+					status: null,
+					pageNumber: 1
+				}
+			)
 		).rejects.toMatchObject({ status: 400 });
 		expect(requests).toEqual([]);
 	});
@@ -522,7 +534,10 @@ describe('admin collection songs', () => {
 			}
 		});
 
-		const playlistPage = await loadAdminPlaylistPage(api, { search: 'mix', pageNumber: 2 });
+		const playlistPage = await loadAdminPlaylists(
+			{ kind: 'api', api },
+			{ search: 'mix', pageNumber: 2 }
+		);
 
 		expect(requests.map((url) => `${url.pathname}${url.search}`)).toEqual([
 			'/admin/playlists?pageNumber=2&pageSize=25&search=mix'
@@ -583,6 +598,15 @@ describe('admin playback', () => {
 			coverSrc: '/api/tracks/track%201/cover?size=medium',
 			durationSeconds: song.durationSeconds
 		});
+	});
+});
+
+describe('describeAdminCover', () => {
+	it('keeps illustrative ids away from the artwork route', () => {
+		expect(describeAdminCover({ kind: 'song', id: 'x', isIllustrative: true })).toBeUndefined();
+		expect(describeAdminCover({ kind: 'song', id: 'id 1', isIllustrative: false })).toBe(
+			toAdminCoverSrc('song', 'id 1')
+		);
 	});
 });
 

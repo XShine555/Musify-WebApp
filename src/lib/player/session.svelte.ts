@@ -1,3 +1,4 @@
+import { readAudioPreferences, saveAudioPreferences } from '#lib/player/audio-preferences';
 import type { PlaybackController, PlaybackState } from '#lib/player/controller';
 import { LibraryController, type LibraryState } from '#lib/player/library';
 import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
@@ -5,47 +6,6 @@ import { AnonymousPlaybackController } from '#lib/player/anonymous-playback-cont
 import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
 
 export const PLAYBACK_CONTEXT = Symbol('playback');
-
-type AudioPreferences = { volume: number; isMuted: boolean };
-
-const AUDIO_PREFERENCES_STORAGE_KEY = 'musify:playback-audio-preferences:v1';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function normalizeVolume(volume: number): number {
-	return Number.isFinite(volume) ? Math.max(0, Math.min(volume, 1)) : 1;
-}
-
-function readAudioPreferences(fallbackVolume: number): AudioPreferences {
-	const fallbackPreferences = { volume: normalizeVolume(fallbackVolume), isMuted: false };
-
-	try {
-		const storedPreferences = window.localStorage.getItem(AUDIO_PREFERENCES_STORAGE_KEY);
-		if (!storedPreferences) {
-			return fallbackPreferences;
-		}
-
-		const parsedPreferences: unknown = JSON.parse(storedPreferences);
-		if (!isRecord(parsedPreferences)) {
-			return fallbackPreferences;
-		}
-
-		return {
-			volume:
-				typeof parsedPreferences.volume === 'number' && Number.isFinite(parsedPreferences.volume)
-					? normalizeVolume(parsedPreferences.volume)
-					: fallbackPreferences.volume,
-			isMuted:
-				typeof parsedPreferences.isMuted === 'boolean'
-					? parsedPreferences.isMuted
-					: fallbackPreferences.isMuted
-		};
-	} catch {
-		return fallbackPreferences;
-	}
-}
 
 // Position changes several times per second during playback. Publishing it apart keeps every
 // other snapshot reader (queues, track lists, buttons) from re-running on each audio tick.
@@ -59,16 +19,8 @@ function differsBeyondPosition(previous: PlaybackState | null, next: PlaybackSta
 	);
 }
 
-function saveAudioPreferences(preferences: AudioPreferences): void {
-	try {
-		window.localStorage.setItem(
-			AUDIO_PREFERENCES_STORAGE_KEY,
-			JSON.stringify({ volume: normalizeVolume(preferences.volume), isMuted: preferences.isMuted })
-		);
-	} catch {
-		// Playback remains available when browser storage is unavailable.
-	}
-}
+/** `remote` follows the signed-in queue, `anonymous` plays one track, `illustrative` only displays. */
+export type PlaybackMode = 'illustrative' | 'anonymous' | 'remote';
 
 export class PlaybackSession {
 	/** Everything except the live position, which is published as `positionSeconds`. */
@@ -79,17 +31,18 @@ export class PlaybackSession {
 	library: LibraryController | null = null;
 	librarySnapshot = $state.raw<LibraryState | null>(null);
 
-	mount(isIllustrative = false, fallbackVolume = 1, isAuthenticated = true): () => void {
+	mount(options: { mode: PlaybackMode; fallbackVolume: number }): () => void {
+		const { mode, fallbackVolume } = options;
+
 		this.isQueueOpen = false;
 		const audio = new Audio();
-		const remoteController =
-			!isIllustrative && isAuthenticated ? new RemotePlaybackController(audio, fetch) : null;
+		const remoteController = mode === 'remote' ? new RemotePlaybackController(audio, fetch) : null;
 		const controller =
 			remoteController ??
-			(isIllustrative
+			(mode === 'illustrative'
 				? new PreviewPlaybackController(audio, fetch)
 				: new AnonymousPlaybackController(audio, fetch));
-		const initialAudioPreferences = readAudioPreferences(fallbackVolume);
+		const initialAudioPreferences = readAudioPreferences({ fallbackVolume });
 		controller.setVolume(initialAudioPreferences.volume);
 		controller.setMuted(initialAudioPreferences.isMuted);
 		let lastSavedAudioPreferences = initialAudioPreferences;
@@ -111,7 +64,7 @@ export class PlaybackSession {
 			this.librarySnapshot = state;
 		});
 
-		if (!isIllustrative && isAuthenticated) {
+		if (mode === 'remote') {
 			void library.refreshFavorites();
 		}
 

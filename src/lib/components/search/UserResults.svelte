@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import { themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let {
 		users,
@@ -11,9 +12,14 @@
 
 <div class="users">
 	{#each users as user (user.id)}<a
+			class:musify-skeleton={isPlaceholder(user.id)}
+			inert={isPlaceholder(user.id)}
 			href={resolveHref(themeHref(`/user/${encodeURIComponent(user.id)}`, theme))}
-			><span class="avatar" aria-hidden="true"></span><span class="details"
-				><span class="name">{user.name}</span><span class="subtitle">{user.subtitle}</span></span
+			><span class="avatar" data-bone="shape" aria-hidden="true"></span><span class="details"
+				><span class="name" data-bone="text">{user.name}</span><span
+					class="subtitle"
+					data-bone="text">{user.subtitle}</span
+				></span
 			></a
 		>{/each}
 </div>

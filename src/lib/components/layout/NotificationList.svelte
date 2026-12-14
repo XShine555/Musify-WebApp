@@ -3,7 +3,7 @@
 	import notificationsOutlineRoundedIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
 
 	import Button from '#lib/components/ui/Button.svelte';
-	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 	import { describeNotification, describeNotificationMeta } from '#lib/data/notifications';
 	import type { NotificationCenter } from '#lib/notifications/center.svelte.ts';
 
@@ -34,7 +34,18 @@
 {/if}
 
 {#if isLoading}
-	<div class="state loading"><LoadingIndicator /></div>
+	<LoadingStatus label="Loading notifications" />
+	<ul class="musify-skeleton" aria-hidden="true">
+		{#each [0, 1, 2] as placeholder (placeholder)}
+			<li>
+				<span class="avatar" data-bone="shape"></span>
+				<div class="content">
+					<span class="text" data-bone="text">Someone invited you to a playlist</span>
+					<span class="meta" data-bone="text">A few minutes ago</span>
+				</div>
+			</li>
+		{/each}
+	</ul>
 {:else if isEmpty}
 	<div class="state">
 		<Icon icon={notificationsOutlineRoundedIcon} aria-hidden="true" />
@@ -179,7 +190,7 @@
 	}
 
 	.actions :global(button:disabled) {
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 		cursor: not-allowed;
 	}
 
@@ -207,10 +218,6 @@
 		height: var(--musify-notification-state-icon-size);
 	}
 
-	.loading :global(.loading) {
-		background: transparent;
-	}
-
 	p {
 		margin: 0;
 	}
@@ -231,11 +238,5 @@
 		font-size: var(--musify-font-size-label);
 		font-weight: var(--musify-font-weight-medium);
 		cursor: pointer;
-	}
-
-	button.message:focus-visible,
-	.load-more:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

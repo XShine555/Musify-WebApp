@@ -3,20 +3,22 @@
 
 	type Props = {
 		summary: StorageSummary;
+		isPending?: boolean;
 	};
 
-	let { summary }: Props = $props();
+	let { summary, isPending = false }: Props = $props();
 </script>
 
-<section aria-label="Storage usage">
+<section aria-label="Storage usage" class:musify-skeleton={isPending} inert={isPending}>
 	<div class="capacity">
-		<p class="capacity-label">
+		<p class="capacity-label" data-bone="text">
 			{summary.usedLabel} used of {summary.capacityLabel}<span class="free"
 				>, {summary.freeLabel} free</span
 			>
 		</p>
 		<div
 			class="bar"
+			data-bone="shape"
 			role="img"
 			aria-label={`${summary.usedLabel} used of ${summary.capacityLabel}`}
 		>
@@ -31,10 +33,10 @@
 		<ul class="compact-legend">
 			{#each summary.segments as segment (segment.id)}
 				<li data-category={segment.id}>
-					<span class="name"
+					<span class="name" data-bone="text"
 						><span class="dot" aria-hidden="true"></span>{segment.compactLabel}</span
 					>
-					<span class="size">{segment.sizeLabel}</span>
+					<span class="size" data-bone="text">{segment.sizeLabel}</span>
 				</li>
 			{/each}
 		</ul>
@@ -43,11 +45,11 @@
 	<ul class="cards">
 		{#each summary.segments as segment (segment.id)}
 			<li data-category={segment.id}>
-				<span class="name">
+				<span class="name" data-bone="text">
 					<span class="dot" aria-hidden="true"></span>
 					{segment.label}{#if segment.detail}, {segment.detail}{/if}
 				</span>
-				<span class="size">{segment.sizeLabel}</span>
+				<span class="size" data-bone="text">{segment.sizeLabel}</span>
 			</li>
 		{/each}
 	</ul>

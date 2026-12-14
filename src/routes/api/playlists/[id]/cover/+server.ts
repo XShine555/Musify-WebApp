@@ -1,5 +1,4 @@
 import type { RequestHandler } from '#route-types/api/playlists/[id]/cover';
-
 import { proxyArtwork } from '#lib/server/artwork';
 import { getApiBaseUrl } from '#lib/server/config';
 

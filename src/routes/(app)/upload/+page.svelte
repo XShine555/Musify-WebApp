@@ -4,24 +4,28 @@
 	import { page } from '$app/state';
 	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
 
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import UploadReview from '#lib/components/upload/UploadReview.svelte';
-	import { isDraftReady, UploadController, type UploadDraft } from '#lib/upload/controller.ts';
-	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/types/layout';
+	import { isDraftReady, UploadController, type UploadDraft } from '#lib/upload/controller';
+	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/layout/route-heading';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-
 	import type { PageProps } from '#route-types/(app)/upload';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
-	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
+	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top';
 
 	let { data }: PageProps = $props();
 	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
+	const genres = new Streamed(() => data.genres);
+	const availableGenres = $derived(genres.value ?? []);
 	let drafts = $state.raw<readonly UploadDraft[]>([]);
 	let isUploading = $state(false);
 	let isReviewAtTop = $state(false);
-	let controller: UploadController | null = null;
+	let controller = $state.raw<UploadController | null>(null);
+	let addFilesErrorMessage = $state('');
 	let fileInput: HTMLInputElement;
 	const canUpload = $derived(!data.isIllustrative && !isUploading && drafts.some(isDraftReady));
 
@@ -34,7 +38,7 @@
 	});
 
 	onMount(() => {
-		const upload = new UploadController(fetch, data.upload.genres, data.isIllustrative);
+		const upload = new UploadController(fetch, [], data.isIllustrative);
 		controller = upload;
 		const unsubscribe = upload.subscribe((state) => {
 			drafts = state.drafts;
@@ -48,24 +52,32 @@
 		};
 	});
 
+	$effect(() => {
+		controller?.setGenres(availableGenres);
+	});
+
 	beforeNavigate((navigation) => {
 		if (isUploading) {
 			navigation.cancel();
 		}
 	});
 
-	const handleContentScroll = createReachedTopScrollHandler({
+	const contentScroll = createReachedTopScrollHandler({
 		contentSelector: '.review',
 		onChange: (hasReachedTop) => {
 			isReviewAtTop = hasReachedTop;
 		}
 	});
 
+	$effect(() => () => contentScroll.cancel());
+
 	function addFiles(files: File[]) {
+		addFilesErrorMessage = '';
+
 		try {
 			controller?.addFiles(files);
 		} catch (failure) {
-			window.alert(failure instanceof Error ? failure.message : 'Invalid audio file.');
+			addFilesErrorMessage = failure instanceof Error ? failure.message : 'Invalid audio file.';
 		}
 
 		fileInput.value = '';
@@ -94,7 +106,7 @@
 		class:empty-state-page={!drafts.length}
 		class:has-files={drafts.length > 0}
 		class:review-at-top={isReviewAtTop}
-		onscroll={handleContentScroll}
+		onscroll={contentScroll.handleScroll}
 	>
 		<PageHeader
 			title="Upload songs"
@@ -113,6 +125,10 @@
 							disabled={isUploading}
 							onclick={() => fileInput.click()}
 						/>
+
+						{#if genres.errorMessage}
+							<LoadError message={genres.errorMessage} />
+						{/if}
 						<Button
 							label="Upload all"
 							size="medium"
@@ -133,6 +149,9 @@
 			aria-label="Choose songs"
 			onchange={(event) => addFiles(Array.from(event.currentTarget.files ?? []))}
 		/>
+		{#if addFilesErrorMessage}
+			<p class="add-files-error" role="alert">{addFilesErrorMessage}</p>
+		{/if}
 		{#if !drafts.length}
 			<section class="review-empty" aria-label="Files to upload">
 				<div class="empty-area">
@@ -164,7 +183,7 @@
 			<div class="review">
 				<UploadReview
 					{drafts}
-					genres={data.upload.genres}
+					genres={availableGenres}
 					author={data.user?.name ?? ''}
 					busy={isUploading}
 					{canUpload}
@@ -216,6 +235,12 @@
 	/* In the batch editor the secondary action uses the secondary text colour, as in the design. */
 	.header-action :global(button[data-variant='secondary']) {
 		color: var(--musify-color-text-secondary);
+	}
+	.add-files-error {
+		margin: 0;
+		color: var(--musify-color-status-error);
+		font-size: var(--musify-font-size-label);
+		line-height: var(--musify-line-height-heading-small);
 	}
 	.review {
 		display: flex;

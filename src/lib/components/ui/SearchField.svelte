@@ -9,7 +9,8 @@
 		value?: string;
 		variant?: 'default' | 'table' | 'music';
 		style?: string;
-		inputStyle?: string;
+		/** `small` sets the input text to the body-small size used beside collection controls. */
+		textSize?: 'default' | 'small';
 	};
 
 	let {
@@ -18,14 +19,14 @@
 		value = $bindable(''),
 		variant = 'default',
 		style,
-		inputStyle,
+		textSize = 'default',
 		...attributes
 	}: Props = $props();
 </script>
 
-<label data-variant={variant} {style}>
+<label data-variant={variant} data-text-size={textSize} {style}>
 	<span class="icon"><Icon {icon} aria-hidden="true" /></span>
-	<input {...attributes} type="search" aria-label={label} style={inputStyle} bind:value />
+	<input {...attributes} type="search" aria-label={label} bind:value />
 </label>
 
 <style>
@@ -65,7 +66,6 @@
 		border: 0;
 		background: transparent;
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-weight: var(--musify-font-weight-regular);
 		font-size: var(--musify-search-field-font-size, var(--musify-font-size-small));
 		line-height: var(--musify-search-field-line-height, var(--musify-line-height-large));
@@ -110,6 +110,11 @@
 	label[data-variant='music'] {
 		height: var(--musify-search-field-height, var(--musify-search-field-height-compact));
 		border-radius: var(--musify-search-field-border-radius, var(--musify-radius-small));
+	}
+
+	label[data-text-size='small'] input {
+		--musify-search-field-font-size: var(--musify-font-size-small);
+		--musify-search-field-line-height: var(--musify-line-height-large);
 	}
 
 	label[data-variant='music'] input {

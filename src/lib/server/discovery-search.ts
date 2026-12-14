@@ -1,23 +1,32 @@
 import { error } from '@sveltejs/kit';
 
-import { toAlbumCard } from '#lib/data/albums';
+import { toAlbumSummary } from '#lib/data/albums';
+import { isApiUserId } from '#lib/data/ids';
 import { loadSearchPage } from '#lib/server/search';
-import { unwrapApiResponse, type createTypedApiClient } from '#lib/server/api-client';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
+const PREVIEW_PAGE_SIZE_ITEMS = 3;
 
 export async function loadDiscoverySearch(api: ApiClient, query: string) {
 	const [songs, albums, users] = await Promise.all([
 		loadSearchPage({ api, query, pageNumber: 1 }),
 		api
 			.GET('/albums', {
-				params: { query: { title: query || undefined, pageNumber: 1, pageSize: 3 } },
+				params: {
+					query: { title: query || undefined, pageNumber: 1, pageSize: PREVIEW_PAGE_SIZE_ITEMS }
+				},
 				cache: 'no-store'
 			})
 			.then(unwrapApiResponse),
 		api
 			.GET('/users', {
-				params: { query: { usernameSearch: query || undefined, pageNumber: 1, pageSize: 3 } },
+				params: {
+					query: {
+						usernameSearch: query || undefined,
+						pageNumber: 1,
+						pageSize: PREVIEW_PAGE_SIZE_ITEMS
+					}
+				},
 				cache: 'no-store'
 			})
 			.then(unwrapApiResponse)
@@ -27,12 +36,7 @@ export async function loadDiscoverySearch(api: ApiClient, query: string) {
 			!Array.isArray(albums?.items) ||
 			!Array.isArray(users?.items) ||
 			users.items.some(
-				(user) =>
-					typeof user?.id !== 'string' ||
-					!/^[1-9]\d{0,18}$/.test(user.id) ||
-					BigInt(user.id) > 9223372036854775807n ||
-					typeof user.name !== 'string' ||
-					!user.name.trim()
+				(user) => !isApiUserId(user?.id) || typeof user.name !== 'string' || !user.name.trim()
 			)
 		) {
 			throw new Error('Invalid search results.');
@@ -43,7 +47,7 @@ export async function loadDiscoverySearch(api: ApiClient, query: string) {
 		return {
 			tracks: songs.tracks.slice(1, 9),
 			trackCount: Math.max(0, songs.totalItemCount - (topResult ? 1 : 0)),
-			albums: albums.items.map((item) => toAlbumCard(item.album)),
+			albums: albums.items.map((item) => toAlbumSummary(item.album)),
 			albumCount: Number(albums.totalItemCount ?? albums.items.length),
 			playlists: [],
 			playlistCount: 0,

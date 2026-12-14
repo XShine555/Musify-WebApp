@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
+	import { PLACEHOLDER_ADMIN_PLAYLISTS } from '#lib/data/placeholders';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
-	import { deleteAdminResource, saveAdminChange } from '#lib/admin/changes.ts';
+	import { AdminDeletion } from '#lib/admin/admin-deletion.svelte.ts';
+	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
+	import { saveAdminChange } from '#lib/admin/changes';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
@@ -24,15 +29,12 @@
 	import {
 		describePlaylistVisibility,
 		formatSongCount,
-		isAdminPlaylist,
-		toAdminCoverSrc
+		describeAdminCover,
+		isAdminPlaylist
 	} from '#lib/data/admin';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import type { AdminPlaylist, AdminUserOption } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import { fetchItemPage, InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
-	import { showSearchParams } from '#lib/utils/search-params.ts';
-	import { UrlSearchText } from '#lib/utils/url-search-text.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/admin/playlists';
 
@@ -46,11 +48,6 @@
 
 	let { data }: PageProps = $props();
 
-	// Illustrative ids never reach the API, so the preview keeps the placeholders.
-	function describeCover(id: string) {
-		return data.isIllustrative ? undefined : toAdminCoverSrc('playlist', id);
-	}
-
 	// Opens the playlist as any other listener would see it.
 	function describeOpenAction(item: AdminPlaylist) {
 		return {
@@ -60,21 +57,12 @@
 		};
 	}
 
-	const search = new UrlSearchText({
+	const list = new AdminList({
 		readSearch: () => data.query.search,
-		submit: (text) => showPage({ q: text }, { replace: true })
-	});
-
-	const list = new InfinitePages({
 		readFirstPage: () => data.playlists,
-		fetchPage: (pageNumber, signal) =>
-			fetchItemPage({
-				url: page.url,
-				endpoint: '/api/admin/playlists',
-				pageNumber,
-				signal,
-				isItem: isAdminPlaylist
-			}),
+		placeholderItems: PLACEHOLDER_ADMIN_PLAYLISTS,
+		endpoint: '/api/admin/playlists',
+		isItem: isAdminPlaylist,
 		readKey: (playlist) => playlist.id
 	});
 
@@ -83,6 +71,8 @@
 	let editedDescription = $state('');
 	let isEditedPublic = $state(true);
 	let editedOwner = $state<AdminUserOption | null>(null);
+	// The chosen file only previews: the admin contracts have no cover field, so it is never
+	// saved. The object URL is released when the editor closes and when the page is destroyed.
 	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 	let editedTrackIds = $state<string[] | null>(null);
@@ -100,9 +90,10 @@
 	);
 	const saveAction = new AdminAction();
 
-	let deletedPlaylist = $state<AdminPlaylist | null>(null);
-	let deletionReason = $state('');
-	const deleteAction = new AdminAction();
+	const deletion = new AdminDeletion<AdminPlaylist>({
+		kind: 'playlist',
+		readId: (playlist) => playlist.id
+	});
 
 	function openEditor(playlist: AdminPlaylist) {
 		coverPreview.release();
@@ -114,10 +105,6 @@
 		editedTrackIds = null;
 		removedCoAuthorIds = [];
 		changeReason = '';
-	}
-
-	function showPage(changes: Record<string, string>, options = { replace: false }) {
-		void showSearchParams(page.url, changes, options);
 	}
 
 	function closeEditor() {
@@ -151,39 +138,18 @@
 				isItem: isAdminPlaylist
 			});
 
-			list.replaceItem(changed);
+			list.pages.replaceItem(changed);
 			closeEditor();
 		});
 	}
 
 	// Illustrative playlists have no API id, so they cannot be deleted.
 	function describeDeleteAction(playlist: AdminPlaylist) {
-		return data.isIllustrative ? null : () => openDeletion(playlist);
-	}
-
-	function openDeletion(playlist: AdminPlaylist) {
-		deletedPlaylist = playlist;
-		deletionReason = '';
-	}
-
-	function closeDeletion() {
-		deletedPlaylist = null;
+		return data.isIllustrative ? null : () => deletion.open(playlist);
 	}
 
 	function deletePlaylist() {
-		const playlist = deletedPlaylist;
-
-		if (!playlist) {
-			return;
-		}
-
-		const reason = deletionReason.trim();
-
-		void deleteAction.run(async () => {
-			await deleteAdminResource({ resource: { kind: 'playlist', id: playlist.id }, reason });
-			list.removeItem(playlist.id);
-			closeDeletion();
-		});
+		deletion.confirm({ onDeleted: (playlist) => list.pages.removeItem(playlist.id) });
 	}
 </script>
 
@@ -193,7 +159,11 @@
 	{#if columnId === 'playlist'}
 		<AdminPrimaryCell
 			kind="playlist"
-			coverSrc={describeCover(playlist.id)}
+			coverSrc={describeAdminCover({
+				kind: 'playlist',
+				id: playlist.id,
+				isIllustrative: data.isIllustrative
+			})}
 			name={playlist.name}
 			action={describeOpenAction(playlist)}
 		/>
@@ -215,7 +185,11 @@
 {#snippet compactRow(playlist: AdminPlaylist)}
 	<AdminCompactRow
 		kind="playlist"
-		coverSrc={describeCover(playlist.id)}
+		coverSrc={describeAdminCover({
+			kind: 'playlist',
+			id: playlist.id,
+			isIllustrative: data.isIllustrative
+		})}
 		name={playlist.name}
 		action={describeOpenAction(playlist)}
 	>
@@ -246,25 +220,32 @@
 		<AdminSearchField
 			label="Search playlists"
 			placeholder="Search playlists"
-			bind:value={search.text}
+			bind:value={list.search.text}
 		/>
 	</AdminFilterBar>
 
-	<AdminDataTable
-		label="Playlists"
-		columns={COLUMNS}
-		rows={list.items}
-		rowId={(playlist) => playlist.id}
-		{cell}
-		{compactRow}
-		emptyMessage="No playlists match this search."
-	/>
+	{#if list.firstPage.isPending}
+		<LoadingStatus label="Loading playlists" />
+	{/if}
+	{#if list.firstPage.errorMessage}
+		<LoadError message={list.firstPage.errorMessage} />
+	{:else}
+		<AdminDataTable
+			label="Playlists"
+			columns={COLUMNS}
+			rows={list.rows}
+			rowId={(playlist) => playlist.id}
+			{cell}
+			{compactRow}
+			emptyMessage="No playlists match this search."
+		/>
+	{/if}
 	<InfiniteScrollTrigger
-		hasMore={list.hasMore}
-		isLoading={list.isLoading}
-		hasError={list.hasError}
-		onLoadMore={() => void list.loadMore()}
-		onRetry={() => void list.retry()}
+		hasMore={list.pages.hasMore}
+		isLoading={list.pages.isLoading}
+		hasError={list.pages.hasError}
+		onLoadMore={() => void list.pages.loadMore()}
+		onRetry={() => void list.pages.retry()}
 	/>
 </AdminPage>
 
@@ -281,7 +262,15 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ?? coverSrcAtSize(describeCover(editedPlaylist.id), 'medium')}
+			src={coverPreview.url ??
+				coverSrcAtSize(
+					describeAdminCover({
+						kind: 'playlist',
+						id: editedPlaylist.id,
+						isIllustrative: data.isIllustrative
+					}),
+					'medium'
+				)}
 			accept="image/jpeg,image/png,image/webp"
 			onSelect={(file) => coverPreview.show(file)}
 		/>
@@ -322,14 +311,14 @@
 	</AdminEditDialog>
 {/if}
 
-{#if deletedPlaylist}
+{#if deletion.target}
 	<AdminDeleteConfirmation
-		name={deletedPlaylist.name}
+		name={deletion.target.name}
 		kind="playlist"
-		isDeleting={deleteAction.isBusy}
-		bind:reason={deletionReason}
+		isDeleting={deletion.action.isBusy}
+		bind:reason={deletion.reason}
 		onConfirm={deletePlaylist}
-		onClose={closeDeletion}
+		onClose={() => deletion.close()}
 	/>
 {/if}
 
@@ -341,10 +330,10 @@
 	/>
 {/if}
 
-{#if deleteAction.hasFailed}
+{#if deletion.action.hasFailed}
 	<AdminFailureModal
-		isRetrying={deleteAction.isBusy}
-		onDismiss={() => deleteAction.dismissFailure()}
-		onRetry={() => void deleteAction.retry()}
+		isRetrying={deletion.action.isBusy}
+		onDismiss={() => deletion.action.dismissFailure()}
+		onRetry={() => void deletion.action.retry()}
 	/>
 {/if}

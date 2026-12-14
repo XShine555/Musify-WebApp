@@ -1,31 +1,27 @@
 import { error } from '@sveltejs/kit';
 
+import { isRecord } from '#lib/data/guards';
+import { isUuid } from '#lib/data/ids';
 import { parseNotificationPage, parseUnreadCount } from '#lib/data/notifications';
 import type {
 	InvitationDecision,
 	NotificationPage,
 	NotificationResourceKind
 } from '#lib/data/notifications';
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
+import { toUpstreamStatus } from '#lib/server/endpoint';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
-
-export type InvitationTarget = {
+type InvitationTarget = {
 	resourceKind: Exclude<NotificationResourceKind, 'Unknown'>;
 	resourceId: string;
 	decision: InvitationDecision;
 };
 
 const PAGE_SIZE = 10;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function requireSuccess(response: Response) {
 	if (!response.ok) {
-		error(
-			response.status >= 400 && response.status <= 599 ? response.status : 502,
-			'The notification request failed.'
-		);
+		error(toUpstreamStatus(response.status), 'The notification request failed.');
 	}
 }
 
@@ -38,7 +34,7 @@ function parseOrFail<T>(parse: (value: unknown) => T, value: unknown): T {
 }
 
 export function readNotificationId(value: string): string {
-	if (!UUID_PATTERN.test(value)) {
+	if (!isUuid(value)) {
 		error(400, 'Invalid notification.');
 	}
 
@@ -46,14 +42,13 @@ export function readNotificationId(value: string): string {
 }
 
 export function readInvitationTarget(value: unknown): InvitationTarget {
-	const body = (value ?? {}) as Record<string, unknown>;
+	const body: Record<string, unknown> = isRecord(value) ? value : {};
 	const { resourceKind, resourceId, decision } = body;
 
 	if (
 		(resourceKind !== 'Track' && resourceKind !== 'PlayList') ||
 		(decision !== 'accept' && decision !== 'reject') ||
-		typeof resourceId !== 'string' ||
-		!UUID_PATTERN.test(resourceId)
+		!isUuid(resourceId)
 	) {
 		error(400, 'Invalid invitation.');
 	}

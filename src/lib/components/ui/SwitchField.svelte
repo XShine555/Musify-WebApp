@@ -7,15 +7,21 @@
 	};
 
 	let { label, description = '', checked = $bindable(false), isDisabled = false }: Props = $props();
+	const fieldId = $props.id();
+	const switchId = `${fieldId}-switch`;
+	const labelId = `${fieldId}-label`;
+	const descriptionId = `${fieldId}-description`;
 </script>
 
 <div class="field">
 	<button
+		id={switchId}
 		class="switch"
 		class:on={checked}
 		type="button"
 		role="switch"
-		aria-label={label}
+		aria-labelledby={labelId}
+		aria-describedby={description ? descriptionId : undefined}
 		aria-checked={checked}
 		disabled={isDisabled}
 		onclick={() => {
@@ -23,19 +29,15 @@
 		}}><span></span></button
 	>
 	<div class="text">
-		<p class="label">{label}</p>
+		<label class="label" id={labelId} for={switchId}>{label}</label>
 		{#if description}
-			<p class="description">{description}</p>
+			<p class="description" id={descriptionId}>{description}</p>
 		{/if}
 	</div>
 </div>
 
 <style>
 	.field {
-		--musify-switch-field-width: 44px;
-		--musify-switch-field-height: 24px;
-		--musify-switch-field-padding: 3px;
-		--musify-switch-field-thumb-size: 18px;
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
@@ -45,9 +47,9 @@
 	.switch {
 		display: flex;
 		flex-shrink: 0;
-		width: var(--musify-switch-field-width);
-		height: var(--musify-switch-field-height);
-		padding: var(--musify-switch-field-padding);
+		width: var(--musify-switch-width);
+		height: var(--musify-switch-height);
+		padding: var(--musify-switch-padding);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-border-subtle);
@@ -55,8 +57,8 @@
 	}
 
 	.switch span {
-		width: var(--musify-switch-field-thumb-size);
-		height: var(--musify-switch-field-thumb-size);
+		width: var(--musify-switch-thumb-size);
+		height: var(--musify-switch-thumb-size);
 		border-radius: 50%;
 		background: var(--musify-color-text-primary);
 	}
@@ -69,8 +71,8 @@
 		background: var(--musify-color-bg-base);
 		transform: translateX(
 			calc(
-				var(--musify-switch-field-width) - 2 * var(--musify-switch-field-padding) -
-					var(--musify-switch-field-thumb-size)
+				var(--musify-switch-width) - 2 * var(--musify-switch-padding) -
+					var(--musify-switch-thumb-size)
 			)
 		);
 	}
@@ -89,13 +91,8 @@
 	}
 
 	.switch:disabled {
-		opacity: 0.6;
+		opacity: var(--musify-disabled-opacity);
 		cursor: not-allowed;
-	}
-
-	.switch:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	.text {
@@ -104,7 +101,8 @@
 		min-width: 0;
 	}
 
-	p {
+	p,
+	.label {
 		margin: 0;
 	}
 

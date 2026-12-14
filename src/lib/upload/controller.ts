@@ -1,3 +1,4 @@
+import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 import {
 	describeUploadFile,
 	parseUploadReservation,
@@ -5,7 +6,7 @@ import {
 	validateUploadMetadata
 } from '#lib/data/upload';
 import type { Genre, GenreOption } from '#lib/data/upload';
-import { uploadToStorage } from '#lib/upload/storage.ts';
+import { uploadToStorage } from '#lib/upload/storage';
 
 export type UploadDraft = {
 	id: string;
@@ -72,6 +73,11 @@ export class UploadController {
 		private isIllustrative = false
 	) {}
 
+	/** The offered genres arrive after the page. */
+	setGenres(genres: readonly GenreOption[]) {
+		this.genres = genres;
+	}
+
 	subscribe(listener: (state: UploadState) => void) {
 		this.listeners.add(listener);
 		listener(this.state);
@@ -122,8 +128,8 @@ export class UploadController {
 			return;
 		}
 
-		if (changes.title.trim().length > 200) {
-			throw new Error('The title must not exceed 200 characters.');
+		if (changes.title.trim().length > MAX_TITLE_LENGTH_CHARACTERS) {
+			throw new Error(`The title must not exceed ${MAX_TITLE_LENGTH_CHARACTERS} characters.`);
 		}
 
 		if (changes.tags.length) {

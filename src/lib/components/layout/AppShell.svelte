@@ -2,15 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	import Brand from '#lib/components/layout/Brand.svelte';
-	import LoadingIndicator from '#lib/components/ui/LoadingIndicator.svelte';
 	import latinFontHref from '#lib/assets/fonts/dm-sans-variable-latin.woff2';
-
-	import '#lib/theme/tokens.css';
-	import '#lib/theme/component-tokens.css';
-	import '#lib/theme/fonts.css';
-	import '#lib/theme/content-panels.css';
-	import '#lib/theme/data-tables.css';
-	import '#lib/theme/motion.css';
 
 	type Props = {
 		theme?: 'dark' | 'light';
@@ -26,9 +18,10 @@
 		children: Snippet;
 		queue?: Snippet;
 		queueOpen?: boolean;
-		isLoading?: boolean;
 		/** Narrow screens give the page the whole viewport, without bars or player. */
 		compactFullScreen?: boolean;
+		/** A page that shows its own full-screen flow at compact width needs the player out of the way. */
+		hidePlayerAtCompact?: boolean;
 	};
 
 	let {
@@ -45,8 +38,8 @@
 		children,
 		queue,
 		queueOpen = true,
-		isLoading = false,
-		compactFullScreen = false
+		compactFullScreen = false,
+		hidePlayerAtCompact = false
 	}: Props = $props();
 </script>
 
@@ -61,6 +54,7 @@
 	class:home={isHome}
 	class:now-playing={nowPlaying}
 	class:compact-full-screen={compactFullScreen}
+	class:hide-player-at-compact={hidePlayerAtCompact}
 	class:sidebar-collapsed={sidebarCollapsed}
 	class:queue-fullscreen-open={Boolean(queue) && queueOpen}
 	data-theme={theme}
@@ -82,9 +76,6 @@
 				>
 					{@render children()}
 				</main>
-				{#if isLoading}
-					<div class="page-loading"><LoadingIndicator /></div>
-				{/if}
 				<div class="queue" class:is-open={Boolean(queue) && queueOpen} inert={!queue || !queueOpen}>
 					<div class="queue-content">
 						{#if queue}{@render queue()}{/if}
@@ -225,15 +216,6 @@
 		min-height: 0;
 		min-width: 0;
 	}
-	/* Centered over the page without blocking it, so navigation stays possible while loading. */
-	.page-loading {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		background: transparent;
-		pointer-events: none;
-	}
 	/* The column width animates, so the page resizes along with the panel instead of jumping. */
 	.queue {
 		flex: 0 0 0px;
@@ -288,7 +270,7 @@
 		.queue {
 			display: none;
 		}
-		:global(.shell.queue-fullscreen-open .workspace > :not(.content-area)),
+		.shell.queue-fullscreen-open .top-bar,
 		.shell.queue-fullscreen-open main,
 		.shell.queue-fullscreen-open .player,
 		.shell.queue-fullscreen-open .bottom-bar {
@@ -403,6 +385,10 @@
 			grid-template-rows: minmax(0, 1fr);
 		}
 		.shell.now-playing .player {
+			display: none;
+		}
+		/* A page-owned full-screen flow sits in the page stacking context and could not cover the player. */
+		.shell.hide-player-at-compact .player {
 			display: none;
 		}
 		.shell.now-playing main {

@@ -1,6 +1,6 @@
-import { describePlaylistCover, validatePlaylistMetadata } from '#lib/data/playlists';
+import { describeCollectionCover, validatePlaylistMetadata } from '#lib/data/playlists';
 import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
-import { isUploadIntentId } from '#lib/data/upload';
+import { isUuid } from '#lib/data/ids';
 import { coverUrlsAtAllSizes } from '#lib/data/artwork';
 import { uploadToStorage } from '#lib/upload/storage';
 
@@ -73,7 +73,7 @@ export async function savePlaylistDraft(options: {
 	let pictureIntentId: string | null = null;
 
 	if (draft.cover) {
-		const cover = describePlaylistCover(draft.cover);
+		const cover = describeCollectionCover(draft.cover);
 		const startedAt = Date.now();
 		const value = await requestJson(
 			request,
@@ -97,7 +97,7 @@ export async function savePlaylistDraft(options: {
 			expiresInSeconds?: unknown;
 		};
 		if (
-			!isUploadIntentId(reservation.intentId) ||
+			!isUuid(reservation.intentId) ||
 			typeof reservation.uploadUrl !== 'string' ||
 			reservation.contentType !== cover.contentType ||
 			!Number.isFinite(Number(reservation.expiresInSeconds)) ||
@@ -150,7 +150,7 @@ export async function savePlaylistDraft(options: {
 			!value ||
 			typeof value !== 'object' ||
 			!('id' in value) ||
-			!isUploadIntentId(value.id) ||
+			!isUuid(value.id) ||
 			(original && value.id !== original.id)
 		) {
 			throw new PlaylistSaveError(

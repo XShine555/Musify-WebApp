@@ -1,9 +1,11 @@
 import { error } from '@sveltejs/kit';
 
+import { isArtworkSize, type CoverKind } from '#lib/data/artwork';
+
 // Matches the API's own cover lifetime. Covers keep one URL per item, so the edit flows reload
 // the cached copies after changing a picture.
 const COVER_MAX_AGE_SECONDS = 300;
-const ALLOWED_SIZES = new Set(['small', 'medium', 'large']);
+const DEFAULT_ARTWORK_SIZE = 'medium';
 const ALLOWED_CONTENT_TYPES = new Set([
 	'image/webp',
 	'image/png',
@@ -16,18 +18,18 @@ export async function proxyArtwork(options: {
 	baseUrl: string;
 	fetch: typeof fetch;
 	accessToken: string | null;
-	kind: 'tracks' | 'playlists' | 'albums';
+	kind: CoverKind;
 	id: string;
 	size: string | null;
 }): Promise<Response> {
 	const { baseUrl, fetch, accessToken, kind, id, size } = options;
 
 	if (!id.trim() || id === '.' || id === '..') {
-		error(400, 'La portada solicitada no es válida.');
+		error(400, 'The requested cover is not valid.');
 	}
 
-	const safeSize = size && ALLOWED_SIZES.has(size) ? size : 'medium';
-	const artworkUrl = `${baseUrl.replace(/\/+$/, '')}/${kind}/${encodeURIComponent(id)}/cover?size=${safeSize}`;
+	const safeSize = isArtworkSize(size) ? size : DEFAULT_ARTWORK_SIZE;
+	const artworkUrl = `${baseUrl}/${kind}/${encodeURIComponent(id)}/cover?size=${safeSize}`;
 	let upstream: Response;
 
 	try {
@@ -37,7 +39,7 @@ export async function proxyArtwork(options: {
 			redirect: 'error'
 		});
 	} catch {
-		error(502, 'No se pudo obtener la portada.');
+		error(502, 'The cover could not be retrieved.');
 	}
 
 	if (!upstream.ok) {
@@ -50,7 +52,7 @@ export async function proxyArtwork(options: {
 	const contentType = upstream.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
 
 	if (!contentType || !ALLOWED_CONTENT_TYPES.has(contentType)) {
-		error(502, 'El formato de la portada no es válido.');
+		error(502, 'The cover format is not valid.');
 	}
 
 	return new Response(upstream.body, {

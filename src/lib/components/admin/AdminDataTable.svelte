@@ -1,6 +1,8 @@
 <script lang="ts" generics="Row">
 	import type { Snippet } from 'svelte';
 
+	import { isPlaceholder } from '#lib/data/placeholders';
+
 	type Column = {
 		id: string;
 		label: string;
@@ -63,9 +65,16 @@
 		</thead>
 		<tbody>
 			{#each rows as row (rowId(row))}
-				<tr>
-					{#each columns as column (column.id)}
-						<td data-column={column.id}>{@render cell(row, column.id)}</td>
+				<tr class:musify-skeleton={isPlaceholder(rowId(row))} inert={isPlaceholder(rowId(row))}>
+					{#each columns as column, columnIndex (column.id)}
+						<td data-column={column.id}>
+							<!-- The first and the action columns mark their own parts. -->
+							{#if isPlaceholder(rowId(row)) && columnIndex > 0 && column.id !== 'action'}
+								<span data-bone="text">{@render cell(row, column.id)}</span>
+							{:else}
+								{@render cell(row, column.id)}
+							{/if}
+						</td>
 					{/each}
 				</tr>
 			{/each}
@@ -74,7 +83,9 @@
 
 	<ul class="compact-list" aria-label={label}>
 		{#each rows as row (rowId(row))}
-			<li>{@render compactRow(row)}</li>
+			<li class:musify-skeleton={isPlaceholder(rowId(row))} inert={isPlaceholder(rowId(row))}>
+				{@render compactRow(row)}
+			</li>
 		{/each}
 	</ul>
 

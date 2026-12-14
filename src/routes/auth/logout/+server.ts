@@ -1,14 +1,14 @@
-import { error, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
+
 import type { RequestHandler } from '#route-types/auth/logout';
 import { getAuthSettings, isAuthConfigured } from '#lib/server/config';
+import { requireSameOrigin } from '#lib/server/endpoint';
 import { getOidcConfig } from '#lib/server/oidc';
-import { clearSessionCookie, createSessionCodec, readSessionCookie } from '#lib/server/session';
+import { clearSessionCookie, getSessionCodec, readSessionCookie } from '#lib/server/session';
 
 export const POST: RequestHandler = async ({ url, cookies, request }) => {
-	if (request.headers.get('origin') !== url.origin) {
-		error(403, 'Origen de la solicitud inválido.');
-	}
+	requireSameOrigin({ request, url });
 
 	const token = readSessionCookie(cookies);
 	clearSessionCookie(cookies);
@@ -17,7 +17,7 @@ export const POST: RequestHandler = async ({ url, cookies, request }) => {
 	}
 
 	const settings = getAuthSettings();
-	const session = await createSessionCodec(settings.sessionSecret).decode(token);
+	const session = await getSessionCodec(settings.sessionSecret).decode(token);
 	if (!session) {
 		redirect(303, '/');
 	}

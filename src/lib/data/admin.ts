@@ -1,5 +1,8 @@
 import type { components } from '#lib/api/schema';
+import { coverPath, type CoverKind } from '#lib/data/artwork';
+import { isRecord } from '#lib/data/guards';
 import { toCatalogTrack } from '#lib/data/tracks';
+import type { Genre } from '#lib/data/upload';
 import type { CatalogTrack } from '#lib/types/music';
 import type {
 	AdminActivityEntry,
@@ -21,16 +24,30 @@ const BYTES_PER_KILOBYTE = 1000;
 const STORAGE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
 const PERCENT_SCALE = 100;
 const ACTIVITY_DATE_LOCALE = 'en-US';
+const ACTIVITY_DAY_FORMATTER = new Intl.DateTimeFormat(ACTIVITY_DATE_LOCALE, {
+	timeZone: 'UTC',
+	month: 'short',
+	day: 'numeric',
+	year: 'numeric'
+});
+const ACTIVITY_TIME_FORMATTER = new Intl.DateTimeFormat(ACTIVITY_DATE_LOCALE, {
+	timeZone: 'UTC',
+	hour: '2-digit',
+	minute: '2-digit',
+	hour12: false
+});
 
-export type AdminSongFilters = {
+type AdminSongFilters = {
 	query: string;
 	/** Owner names; an empty list keeps every owner. */
 	owners: readonly string[];
-	genre: string;
-	status: AdminPublicationStatus | '';
+	/** `null` keeps every genre. */
+	genre: Genre | null;
+	/** `null` keeps every status. */
+	status: AdminPublicationStatus | null;
 };
 
-export type StorageSegment = {
+type StorageSegment = {
 	id: AdminStorageCategoryId;
 	label: string;
 	compactLabel: string;
@@ -62,8 +79,8 @@ export function filterAdminSongs(
 	return songs.filter(
 		(song) =>
 			(!filters.owners.length || filters.owners.includes(song.owner)) &&
-			(!filters.genre || song.genres.includes(filters.genre)) &&
-			(!filters.status || song.status === filters.status) &&
+			(filters.genre === null || song.genres.includes(filters.genre)) &&
+			(filters.status === null || song.status === filters.status) &&
 			matchesQuery(filters.query, [song.title, song.owner, ...song.genres, ...song.contributors])
 	);
 }
@@ -167,20 +184,7 @@ export function formatActivityDate(occurredAtUtc: string): string {
 		return '';
 	}
 
-	const day = date.toLocaleDateString(ACTIVITY_DATE_LOCALE, {
-		timeZone: 'UTC',
-		month: 'short',
-		day: 'numeric',
-		year: 'numeric'
-	});
-	const time = date.toLocaleTimeString(ACTIVITY_DATE_LOCALE, {
-		timeZone: 'UTC',
-		hour: '2-digit',
-		minute: '2-digit',
-		hour12: false
-	});
-
-	return `${day}, ${time}`;
+	return `${ACTIVITY_DAY_FORMATTER.format(date)}, ${ACTIVITY_TIME_FORMATTER.format(date)}`;
 }
 
 /** Catalog songs that are not yet part of a playlist or album, shaped as collection entries. */
@@ -428,10 +432,6 @@ export function toAdminStorage(usage: StorageUsageResponse): AdminStorage {
 	};
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null;
-}
-
 function hasStrings(value: Record<string, unknown>, keys: readonly string[]): boolean {
 	return keys.every((key) => typeof value[key] === 'string');
 }
@@ -521,16 +521,36 @@ export function toAdminPlaybackTrack(song: AdminSong): CatalogTrack {
 	});
 }
 
+/** The API route segment of each administered resource, shared by the BFF routes and their cover. */
+export const ADMIN_RESOURCE_ROUTE_SEGMENTS = {
+	song: 'tracks',
+	playlist: 'playlists',
+	album: 'albums'
+} as const satisfies Record<AdminResourceKind, CoverKind>;
+
+const ADMIN_RESOURCE_KINDS = [
+	'song',
+	'playlist',
+	'album'
+] as const satisfies readonly AdminResourceKind[];
+
+/** The resource kind a route segment names, or null when it is not an administered resource. */
+export function readAdminResourceKind(segment: string): AdminResourceKind | null {
+	return (
+		ADMIN_RESOURCE_KINDS.find((kind) => ADMIN_RESOURCE_ROUTE_SEGMENTS[kind] === segment) ?? null
+	);
+}
+
+/** The cover of a listed item; illustrative ids never reach the API, so the preview keeps placeholders. */
+export function describeAdminCover(options: {
+	kind: AdminResourceKind;
+	id: string;
+	isIllustrative: boolean;
+}): string | undefined {
+	return options.isIllustrative ? undefined : toAdminCoverSrc(options.kind, options.id);
+}
+
 /** The app's artwork route for a song, playlist or album shown in an administration list. */
 export function toAdminCoverSrc(kind: AdminResourceKind, id: string): string {
-	const encodedId = encodeURIComponent(id);
-
-	switch (kind) {
-		case 'song':
-			return `/api/tracks/${encodedId}/cover?size=small`;
-		case 'playlist':
-			return `/api/playlists/${encodedId}/cover?size=small`;
-		case 'album':
-			return `/api/albums/${encodedId}/cover?size=small`;
-	}
+	return coverPath({ kind: ADMIN_RESOURCE_ROUTE_SEGMENTS[kind], id, size: 'small' });
 }

@@ -2,6 +2,7 @@
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
@@ -28,11 +29,15 @@
 	</label>
 	<div class="mobile-track-list">
 		{#each visibleTracks as track (track.id)}
-			<label class="mobile-track">
-				<span class="mobile-track-cover"></span>
+			<label
+				class="mobile-track"
+				class:musify-skeleton={isPlaceholder(track.id)}
+				inert={isPlaceholder(track.id)}
+			>
+				<span class="mobile-track-cover" data-bone="shape"></span>
 				<span class="mobile-track-details">
-					<span class="mobile-track-title">{track.title}</span>
-					<span class="mobile-track-artist">{track.artist}</span>
+					<span class="mobile-track-title" data-bone="text">{track.title}</span>
+					<span class="mobile-track-artist" data-bone="text">{track.artist}</span>
 				</span>
 				<input
 					type="checkbox"
@@ -155,9 +160,5 @@
 		border-width: 0 2px 2px 0;
 		content: '';
 		transform: rotate(45deg);
-	}
-	.mobile-track input:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

@@ -3,14 +3,13 @@
 	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
 	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
 
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
-
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { describeProcessingStatus } from '#lib/data/music';
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
-
 	import type { ManagedTrack } from '#lib/types/music';
 
 	type Props = {
@@ -70,17 +69,21 @@
 </script>
 
 {#snippet artwork(track: ManagedTrack)}
-	<span class="cover"><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span>
+	<span class="cover" data-bone="shape"
+		><CoverImage src={coverSrcAtSize(track.coverSrc, 'small')} /></span
+	>
 {/snippet}
 {#snippet rowActions(track: ManagedTrack)}
 	<button
 		class="icon-action"
+		data-bone="shape"
 		type="button"
 		aria-label={`Edit ${track.title}`}
 		onclick={() => onEdit(track)}><Icon class="row-action-icon" icon={editIcon} /></button
 	>
 	<button
 		class="icon-action delete-action"
+		data-bone="shape"
 		type="button"
 		aria-label={`Delete ${track.title}`}
 		disabled
@@ -111,6 +114,8 @@
 		<tbody>
 			{#each tracks as track (track.id)}
 				<tr
+					class:musify-skeleton={isPlaceholder(track.id)}
+					inert={isPlaceholder(track.id)}
 					tabindex={canPlay(track) ? 0 : undefined}
 					aria-disabled={!canPlay(track)}
 					data-context-menu-kind="track"
@@ -126,26 +131,34 @@
 					<td>
 						<span class="song">
 							{@render artwork(track)}
-							<span class="song-title" title={track.title}>{track.title}</span>
+							<span class="song-title" data-bone="text" title={track.title}>{track.title}</span>
 						</span>
 					</td>
 					<td class="coauthors">
-						<span class="plain-metadata" title={describeCoauthors(track)}
+						<span class="plain-metadata" data-bone="text" title={describeCoauthors(track)}
 							>{describeCoauthors(track)}</span
 						>
 					</td>
 					<td class="genres">
-						<span class="plain-metadata">{track.genres.map(genreDisplayName).join(', ')}</span>
+						<span class="plain-metadata" data-bone="text"
+							>{track.genres.map(genreDisplayName).join(', ')}</span
+						>
 					</td>
 					<td
-						><StatusBadge
-							label={describeProcessingStatus(track.audioStatus)}
-							tone={STATUS_TONES[track.audioStatus]}
-							variant="plain"
-						/></td
+						><span data-bone="text"
+							><StatusBadge
+								label={describeProcessingStatus(track.audioStatus)}
+								tone={STATUS_TONES[track.audioStatus]}
+								variant="plain"
+							/></span
+						></td
 					>
-					<td><time datetime={track.createdAt}>{formatAddedDate(track.createdAt)}</time></td>
-					<td>{formatTrackDuration(track.durationSeconds)}</td>
+					<td
+						><time data-bone="text" datetime={track.createdAt}
+							>{formatAddedDate(track.createdAt)}</time
+						></td
+					>
+					<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
 					<td>
 						<div class="actions">{@render rowActions(track)}</div>
 					</td>
@@ -249,9 +262,5 @@
 	}
 	button:disabled {
 		cursor: default;
-	}
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

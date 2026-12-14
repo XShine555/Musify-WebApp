@@ -1,13 +1,12 @@
 import { error } from '@sveltejs/kit';
 
-import type { components } from '#lib/api/schema.d.ts';
+import type { components } from '#lib/api/schema';
 import { toCatalogTrack } from '#lib/data/tracks';
-import type { createTypedApiClient } from '#lib/server/api-client';
-import { unwrapApiResponse } from '#lib/server/api-client';
+import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
-type ApiClient = ReturnType<typeof createTypedApiClient>;
 type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
-const PAGE_SIZE = 100;
+/** Page size used when a whole collection is read page by page. */
+export const COLLECT_PAGE_SIZE_ITEMS = 100;
 const MAX_PAGE_COUNT = 1000;
 
 export async function collectLibraryItems<Item>(
@@ -43,7 +42,7 @@ async function collectLikedTracks(api: ApiClient, signal?: AbortSignal) {
 	return collectLibraryItems(async (pageNumber): Promise<TrackPage> =>
 		unwrapApiResponse(
 			await api.GET('/likes', {
-				params: { query: { pageNumber, pageSize: PAGE_SIZE } },
+				params: { query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
 				cache: 'no-store',
 				signal
 			})
@@ -77,7 +76,7 @@ export async function loadPlaylistTracks(api: ApiClient, playlistId: string, sig
 	const tracks = await collectLibraryItems(async (pageNumber): Promise<TrackPage> =>
 		unwrapApiResponse(
 			await api.GET('/playlists/{playlistId}/tracks', {
-				params: { path: { playlistId }, query: { pageNumber, pageSize: PAGE_SIZE } },
+				params: { path: { playlistId }, query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
 				cache: 'no-store',
 				signal
 			})

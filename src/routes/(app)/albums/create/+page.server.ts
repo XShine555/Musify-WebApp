@@ -1,10 +1,11 @@
 import type { PageServerLoad } from '#route-types/(app)/albums/create';
-import { createApiClient, requireUser } from '#lib/server/api';
-import { isDemoMode } from '#lib/server/config';
+import { createApiClient, requireSignedInUser } from '#lib/server/api';
+import { streamData } from '#lib/server/stream';
+import { isIllustrativeRequest } from '#lib/server/demo-session';
 import { loadUserMusic } from '#lib/server/music';
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
-	if (isDemoMode() && !locals.user) {
+	if (isIllustrativeRequest(locals)) {
 		return {
 			tracks: [
 				['Hello', 243],
@@ -24,11 +25,11 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 		};
 	}
 
-	const user = requireUser(locals, url);
-	const tracks = await loadUserMusic(
+	const user = requireSignedInUser(locals, url);
+	const tracks = loadUserMusic(
 		createApiClient({ fetch, accessToken: locals.accessToken }),
 		user.sub
-	);
+	).then((uploaded) => uploaded.filter((track) => track.audioStatus === 'Completed'));
 
-	return { tracks: tracks.filter((track) => track.audioStatus === 'Completed') };
+	return { tracks: streamData(tracks) };
 };

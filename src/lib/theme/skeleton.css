@@ -1,0 +1,62 @@
+/*
+ * Loading state: `.musify-skeleton` marks content drawn with placeholder data and `data-bone`
+ * the parts of a component that show data. The component keeps its own layout.
+ */
+.musify-skeleton {
+	cursor: default;
+	pointer-events: none;
+}
+
+.musify-skeleton [data-bone] {
+	border-color: transparent !important;
+	/* Translucent, so it shows on every surface in both themes. */
+	background-color: color-mix(
+		in srgb,
+		var(--musify-color-text-secondary) 14%,
+		transparent
+	) !important;
+	box-shadow: none !important;
+	color: transparent !important;
+	user-select: none;
+}
+
+.musify-skeleton [data-bone] > * {
+	visibility: hidden;
+}
+
+/* A line of text becomes a bar slimmer than its line box, so nothing moves when it loads. */
+.musify-skeleton [data-bone='text'] {
+	width: fit-content !important;
+	max-width: 100%;
+	clip-path: inset(18% 0 round var(--musify-radius-fully-rounded));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.musify-skeleton [data-bone] {
+		background-image: linear-gradient(
+			100deg,
+			transparent 35%,
+			color-mix(in srgb, var(--musify-color-text-secondary) 14%, transparent) 50%,
+			transparent 65%
+		) !important;
+		/* Anchored to the viewport, so one highlight sweeps across all the shapes together. */
+		background-attachment: fixed !important;
+		background-size: 200vw 100% !important;
+		animation: skeleton-shimmer 1.6s linear infinite;
+	}
+}
+
+@keyframes skeleton-shimmer {
+	from {
+		background-position-x: -200vw;
+	}
+
+	to {
+		background-position-x: 0;
+	}
+}
+
+/* The element's own radius wins; this only rounds bare wrappers. */
+:where(.musify-skeleton [data-bone='shape']) {
+	border-radius: 8px;
+}

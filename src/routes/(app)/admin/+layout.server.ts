@@ -1,5 +1,4 @@
 import type { LayoutServerLoad } from '#route-types/(app)/admin';
-
 import { resolveAdminSource } from '#lib/server/admin';
 import { createApiClient } from '#lib/server/api';
 

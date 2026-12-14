@@ -1,15 +1,15 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
-	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import closeRoundedIcon from '@iconify-icons/material-symbols/close-rounded';
 
+	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import { resolveQueueMove, type QueueMove } from '#lib/data/queue';
 	import type { PlaybackTrack } from '#lib/types/music';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		currentTrack: PlaybackTrack;
@@ -528,7 +528,6 @@
 			margin-top: var(--musify-queue-mobile-now-playing-label-margin-top);
 			margin-bottom: var(--musify-queue-mobile-label-margin-bottom);
 			color: var(--musify-color-text-secondary);
-			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-extra-small);
 			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-queue-mobile-label-line-height);
@@ -561,7 +560,6 @@
 			flex-direction: column;
 			gap: var(--musify-spacing-extra-extra-small);
 			min-width: 0;
-			font-family: var(--musify-font-family-dm-sans), sans-serif;
 		}
 
 		.mobile-current-details h3,
@@ -597,7 +595,6 @@
 
 		.mobile-up-next h4 {
 			color: var(--musify-color-text-primary);
-			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-heading-small);
 			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-line-height-heading-medium);
@@ -608,7 +605,6 @@
 			border: 0;
 			background: transparent;
 			color: var(--musify-color-accent-primary);
-			font-family: var(--musify-font-family-dm-sans), sans-serif;
 			font-size: var(--musify-font-size-small);
 			font-weight: var(--musify-font-weight-regular);
 			line-height: var(--musify-queue-secondary-line-height);

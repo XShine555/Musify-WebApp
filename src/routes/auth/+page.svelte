@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from '#route-types/auth';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
 </script>
@@ -13,12 +13,12 @@
 	<h1>Acceso a Musify</h1>
 
 	{#if data.configured}
-		<p>Continúa con tu cuenta de Zitadel.</p>
+		<p>Continue with your Zitadel account.</p>
 		<a
 			href={resolveHref(`/auth/login?returnTo=${encodeURIComponent(data.returnTo)}`)}
 			data-sveltekit-reload
 		>
-			Iniciar sesión
+			Sign in
 		</a>
 		<p>
 			<a
@@ -31,7 +31,7 @@
 			</a>
 		</p>
 	{:else}
-		<p>El acceso y el registro todavía no están disponibles.</p>
+		<p>Sign-in and registration are not available yet.</p>
 	{/if}
 
 	<p><a href={resolveHref('/')}>Volver al inicio</a></p>

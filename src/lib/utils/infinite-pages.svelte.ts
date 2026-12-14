@@ -1,11 +1,12 @@
-import { SvelteSet, SvelteURL } from 'svelte/reactivity';
+import type { HasNextItemPage, ItemPage } from '#lib/types/pagination';
 
-import type { ItemPage } from '#lib/types/pagination';
+/** A page that reports its size, or one that only reports whether another page follows. */
+type AnyItemPage<Item> = ItemPage<Item> | HasNextItemPage<Item>;
 
 type InfinitePagesOptions<Item> = {
 	/** The first page from `load`; when it changes (new filters), the list starts again. */
-	readFirstPage: () => ItemPage<Item>;
-	fetchPage: (pageNumber: number, signal: AbortSignal) => Promise<ItemPage<Item>>;
+	readFirstPage: () => AnyItemPage<Item>;
+	fetchPage: (pageNumber: number, signal: AbortSignal) => Promise<AnyItemPage<Item>>;
 	readKey: (item: Item) => string;
 };
 
@@ -42,7 +43,7 @@ export class InfinitePages<Item> {
 		$effect(() => () => this.#request?.abort());
 	}
 
-	#showFirstPage(firstPage: ItemPage<Item>): void {
+	#showFirstPage(firstPage: AnyItemPage<Item>): void {
 		this.items = firstPage.items;
 		this.#lastPageNumber = firstPage.pageNumber;
 		this.hasMore = hasPageAfter(firstPage);
@@ -70,7 +71,7 @@ export class InfinitePages<Item> {
 			}
 
 			// Items created since the first page shift later pages; skip ones already shown.
-			const shownKeys = new SvelteSet(this.items.map(this.#options.readKey));
+			const shownKeys = new Set(this.items.map(this.#options.readKey));
 
 			this.items = [
 				...this.items,
@@ -93,8 +94,6 @@ export class InfinitePages<Item> {
 	}
 
 	retry(): Promise<void> {
-		this.hasError = false;
-
 		return this.loadMore();
 	}
 
@@ -115,7 +114,11 @@ export class InfinitePages<Item> {
 	}
 }
 
-function hasPageAfter(page: ItemPage<unknown>): boolean {
+function hasPageAfter(page: AnyItemPage<unknown>): boolean {
+	if ('hasNextPage' in page) {
+		return page.hasNextPage;
+	}
+
 	return page.pageNumber * page.pageSize < page.totalItemCount;
 }
 
@@ -162,7 +165,7 @@ export async function fetchItemPage<Item>(options: {
 	signal: AbortSignal;
 	isItem: (item: unknown) => item is Item;
 }): Promise<ItemPage<Item>> {
-	const parameters = new SvelteURL(options.url.href).searchParams;
+	const parameters = new URL(options.url.href).searchParams;
 
 	parameters.set('page', String(options.pageNumber));
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import type { MusicCollection } from '#lib/types/music';
@@ -31,6 +32,8 @@
 			{#each collections as collection (collection.id)}
 				<button
 					type="button"
+					class:musify-skeleton={isPlaceholder(collection.id)}
+					inert={isPlaceholder(collection.id)}
 					data-context-menu-kind={variant === 'playlists' ? 'playlist' : 'mix'}
 					data-playlist-id={variant === 'playlists' ? collection.id : undefined}
 					data-playlist-name={variant === 'playlists' ? collection.title : undefined}
@@ -42,11 +45,11 @@
 					onclick={() => onSelect(collection.id)}
 					aria-label={collection.title}
 				>
-					<span class="cover" aria-hidden="true">
+					<span class="cover" data-bone="shape" aria-hidden="true">
 						<CoverImage src={coverSrcAtSize(collection.coverSrc, 'medium')} type="playlist" />
 					</span>
-					<span class="title">{collection.title}</span>
-					<span class="subtitle">{collection.subtitle ?? ''}</span>
+					<span class="title" data-bone="text">{collection.title}</span>
+					<span class="subtitle" data-bone="text">{collection.subtitle ?? ''}</span>
 				</button>
 			{/each}
 		</div>
@@ -64,7 +67,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 
 	.shelf[data-variant='playlists'] {

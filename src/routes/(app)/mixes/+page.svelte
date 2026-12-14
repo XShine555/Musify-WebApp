@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
+
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	const theme = $derived(resolveTheme(page.url));
 </script>

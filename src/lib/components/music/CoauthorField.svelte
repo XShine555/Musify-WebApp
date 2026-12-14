@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import ChipRemoveButton from '#lib/components/ui/ChipRemoveButton.svelte';
-	import type { CoauthorStatus, TrackCoauthor } from '#lib/types/music';
 
-	type UserResult = { id: string; name: string };
+	import ChipRemoveButton from '#lib/components/ui/ChipRemoveButton.svelte';
+	import type { CoauthorCandidate } from '#lib/tracks/coauthors';
+	import type { CoauthorStatus, TrackCoauthor } from '#lib/types/music';
 
 	type Props = {
 		label: string;
@@ -11,6 +11,7 @@
 		ownerUserId: string | null;
 		isDisabled?: boolean;
 		searchUnavailableReason?: string;
+		searchUsers: (text: string, signal: AbortSignal) => Promise<CoauthorCandidate[]>;
 		onChange: (coauthors: TrackCoauthor[]) => void;
 	};
 
@@ -27,11 +28,12 @@
 		ownerUserId,
 		isDisabled = false,
 		searchUnavailableReason = '',
+		searchUsers,
 		onChange
 	}: Props = $props();
 
 	let query = $state('');
-	let results = $state<UserResult[]>([]);
+	let results = $state<CoauthorCandidate[]>([]);
 	let searchState = $state<'idle' | 'loading' | 'error'>('idle');
 	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 	let searchRequest: AbortController | null = null;
@@ -47,34 +49,14 @@
 			.slice(0, MAX_RESULTS)
 	);
 
-	function readUsers(value: unknown): UserResult[] {
-		const users = value && typeof value === 'object' ? (value as { users?: unknown }).users : null;
-		if (!Array.isArray(users)) {
-			throw new Error('Invalid user search response.');
-		}
-
-		return users.filter(
-			(user): user is UserResult =>
-				typeof user?.id === 'string' && typeof user.name === 'string' && user.name.trim() !== ''
-		);
-	}
-
-	async function searchUsers(text: string) {
+	async function runSearch(text: string) {
 		searchRequest?.abort();
 		const request = new AbortController();
 		searchRequest = request;
 		searchState = 'loading';
 
 		try {
-			const response = await fetch(`/api/search/users?query=${encodeURIComponent(text)}`, {
-				signal: request.signal,
-				cache: 'no-store'
-			});
-			if (!response.ok) {
-				throw new Error(`User search failed (${response.status}).`);
-			}
-
-			results = readUsers(await response.json());
+			results = await searchUsers(text, request.signal);
 			searchState = 'idle';
 		} catch (failure) {
 			if (!request.signal.aborted) {
@@ -96,10 +78,10 @@
 			return;
 		}
 
-		searchTimer = setTimeout(() => void searchUsers(text), SEARCH_DELAY_MS);
+		searchTimer = setTimeout(() => void runSearch(text), SEARCH_DELAY_MS);
 	}
 
-	function addCoauthor(user: UserResult) {
+	function addCoauthor(user: CoauthorCandidate) {
 		onChange([...coauthors, { userId: user.id, name: user.name, status: 'Pending' }]);
 		query = '';
 		results = [];
@@ -243,7 +225,6 @@
 		border: 0;
 		background: transparent;
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
 		outline: none;

@@ -151,7 +151,7 @@ describe('Playlist services', () => {
 			}
 		});
 
-		const results = await loadPlaylistLibrary(api, subject);
+		const results = await loadPlaylistLibrary(api, { userId: subject });
 		expect(results.map((item) => item.trackCount)).toEqual([17, 17]);
 		expect(JSON.stringify(results)).not.toContain('private-bucket-key');
 		expect(

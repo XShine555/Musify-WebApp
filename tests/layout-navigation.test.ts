@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveAppRouteMetadata, resolveProfilePresentation } from '#lib/layout/navigation.ts';
+import {
+	loginHref,
+	resolveAdminBottomLinks,
+	resolveAdminLinks,
+	resolveAdministrationLink,
+	resolveAppLinks,
+	resolveAppRouteMetadata,
+	resolveBottomLinks,
+	resolveProfilePresentation
+} from '#lib/layout/navigation';
 
 function resolveRoute(
 	pathname: string,
@@ -167,5 +176,67 @@ describe('application route metadata', () => {
 			initials: '?'
 		});
 		expect(resolveProfilePresentation(null, false).greeting).toBe('Discover your music');
+	});
+});
+
+describe('navigation links', () => {
+	const ids = (links: readonly { id: string }[]) => links.map((link) => link.id);
+
+	it('offers signed-out visitors only the pages that need no account', () => {
+		const route = resolveRoute('/', { hasUser: false, userId: null });
+
+		expect(ids(resolveAppLinks(route))).toEqual(['home']);
+		expect(ids(resolveBottomLinks({ route, isAdministrator: true }))).toEqual(['home']);
+		expect(resolveAdministrationLink({ route, isAdministrator: true })).toBeUndefined();
+	});
+
+	it('offers signed-in users their library pages and themed hrefs', () => {
+		const route = resolveRoute('/library');
+
+		expect(resolveAppLinks(route).map((link) => [link.id, link.href])).toEqual([
+			['home', '/?theme=light'],
+			['favorites', '/liked?theme=light'],
+			['music', '/music?theme=light'],
+			['albums', '/albums?theme=light'],
+			['library', '/library?theme=light']
+		]);
+		expect(ids(resolveBottomLinks({ route, isAdministrator: false }))).toEqual([
+			'home',
+			'playlists'
+		]);
+		expect(resolveAdministrationLink({ route, isAdministrator: false })).toBeUndefined();
+	});
+
+	it('adds the administration entries for administrators', () => {
+		const route = resolveRoute('/admin/songs');
+
+		expect(resolveAdministrationLink({ route, isAdministrator: true })?.href).toBe(
+			'/admin?theme=light'
+		);
+		expect(ids(resolveBottomLinks({ route, isAdministrator: true }))).toEqual([
+			'home',
+			'playlists',
+			'more'
+		]);
+		expect(ids(resolveAdminLinks(route))).toEqual([
+			'admin-overview',
+			'admin-songs',
+			'admin-playlists',
+			'admin-albums',
+			'admin-users',
+			'admin-activity-log'
+		]);
+		expect(
+			resolveAdminBottomLinks(route).map((link) => [link.id, link.active, link.unavailableReason])
+		).toEqual([
+			['admin-overview', false, undefined],
+			['admin-songs', true, undefined],
+			['admin-playlists', false, undefined],
+			['admin-more', undefined, 'The administration More menu is not designed yet.']
+		]);
+	});
+
+	it('encodes the return path in the login link', () => {
+		expect(loginHref('/search?query=a b')).toBe('/auth/login?returnTo=%2Fsearch%3Fquery%3Da%20b');
 	});
 });

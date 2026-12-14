@@ -5,14 +5,26 @@ import type { PlaybackDevice } from '#lib/types/music';
 
 export type QueueSnapshot = components['schemas']['PlayBackSnapshotResponse'];
 export type QueueContext = components['schemas']['PlayBackContextDto'];
-export type QueueStart = components['schemas']['PlayBackStartRequest'];
 export type QueueOperation = components['schemas']['PlayBackOperationRequest'];
 type Command = components['schemas']['PlayBackCommandRequest'];
 
-export interface RemoteQueueOptions {
+/** A snapshot to apply, with why it arrived. */
+export type SnapshotChange = {
+	snapshot: QueueSnapshot;
+	/** The snapshot restores the session after a page load. */
+	isRestore: boolean;
+	/** The operation made the current entry start over. */
+	isRestart: boolean;
+	operation?: QueueOperation;
+};
+
+type RemoteQueueOptions = {
+	fetcher: typeof fetch;
+	onSnapshot: (change: SnapshotChange) => void | Promise<void>;
+	onError: () => void;
 	deviceId?: string;
 	onDevices?: (devices: PlaybackDevice[]) => void;
-}
+};
 
 export class RemoteQueue {
 	readonly deviceId: string;
@@ -21,25 +33,19 @@ export class RemoteQueue {
 	private events: EventSource | null = null;
 	private disposed = false;
 	private readonly ready: Promise<void>;
+	private readonly fetcher: typeof fetch;
+	private readonly onError: () => void;
 
-	constructor(
-		private fetcher: typeof fetch,
-		private apply: (
-			snapshot: QueueSnapshot,
-			restore: boolean,
-			restart: boolean,
-			operation?: QueueOperation
-		) => void | Promise<void>,
-		private onError: () => void,
-		private options: RemoteQueueOptions = {}
-	) {
+	constructor(private readonly options: RemoteQueueOptions) {
+		this.fetcher = options.fetcher;
+		this.onError = options.onError;
 		this.deviceId = options.deviceId ?? resolveDeviceId();
 		this.ready = this.restore();
 	}
 
 	private async restore(): Promise<void> {
 		try {
-			await this.reload(true);
+			await this.reload({ isRestore: true });
 		} catch {
 			this.onError();
 		}
@@ -70,7 +76,7 @@ export class RemoteQueue {
 				const snapshot: QueueSnapshot = JSON.parse(event.data);
 
 				this.pending = this.pending
-					.then(() => this.receive(snapshot, false, false))
+					.then(() => this.receive({ snapshot, isRestore: false, isRestart: false }))
 					.catch(this.onError);
 			} catch {
 				this.onError();
@@ -78,22 +84,23 @@ export class RemoteQueue {
 		};
 	}
 
-	private async reload(restore: boolean): Promise<void> {
+	private async reload(options: { isRestore: boolean }): Promise<void> {
 		const response = await this.fetcher('/api/playback/queue', { cache: 'no-store' });
 
 		if (!response.ok) {
 			throw new Error('Could not load the playback queue.');
 		}
 
-		await this.receive(await response.json(), restore, false);
+		await this.receive({
+			snapshot: await response.json(),
+			isRestore: options.isRestore,
+			isRestart: false
+		});
 	}
 
-	private async receive(
-		snapshot: QueueSnapshot,
-		restore: boolean,
-		restart: boolean,
-		operation?: QueueOperation
-	): Promise<void> {
+	private async receive(change: SnapshotChange): Promise<void> {
+		const { snapshot } = change;
+
 		if (
 			this.disposed ||
 			(this.snapshot && Number(snapshot.version) <= Number(this.snapshot.version))
@@ -102,7 +109,7 @@ export class RemoteQueue {
 		}
 
 		this.snapshot = snapshot;
-		await this.apply(snapshot, restore, restart, operation);
+		await this.options.onSnapshot(change);
 	}
 
 	command(operation: QueueOperation): Promise<boolean> {
@@ -119,7 +126,10 @@ export class RemoteQueue {
 		return pendingOperation;
 	}
 
-	private async executeCommand(operation: QueueOperation, retryControl = true): Promise<boolean> {
+	private async executeCommand(
+		operation: QueueOperation,
+		options: { canRetryControl: boolean } = { canRetryControl: true }
+	): Promise<boolean> {
 		await this.ready;
 
 		if (this.disposed) {
@@ -142,7 +152,7 @@ export class RemoteQueue {
 		if (!response.ok) {
 			if (response.status === 409) {
 				const previous = this.snapshot;
-				await this.reload(false);
+				await this.reload({ isRestore: false });
 				const onlyProgressChanged =
 					previous &&
 					this.snapshot &&
@@ -150,8 +160,8 @@ export class RemoteQueue {
 				const canRetry =
 					['SetPlaying', 'Seek', 'Settings'].includes(operation.type) ||
 					(onlyProgressChanged && operation.type !== 'Checkpoint' && operation.type !== 'Ended');
-				if (retryControl && canRetry) {
-					return this.executeCommand(operation, false);
+				if (options.canRetryControl && canRetry) {
+					return this.executeCommand(operation, { canRetryControl: false });
 				}
 			}
 
@@ -164,10 +174,15 @@ export class RemoteQueue {
 			return true;
 		}
 
-		const restart = ['Start', 'Select', 'Next', 'Previous', 'Ended'].some(
+		const isRestart = ['Start', 'Select', 'Next', 'Previous', 'Ended'].some(
 			(type) => type === operation.type
 		);
-		await this.receive(await response.json(), false, restart, operation);
+		await this.receive({
+			snapshot: await response.json(),
+			isRestore: false,
+			isRestart,
+			operation
+		});
 
 		return true;
 	}

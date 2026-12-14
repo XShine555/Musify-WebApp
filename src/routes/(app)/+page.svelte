@@ -4,14 +4,23 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 
+	import {
+		PLACEHOLDER_COLLECTIONS,
+		PLACEHOLDER_PLAYLISTS,
+		PLACEHOLDER_TRACKS
+	} from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import HomeHero from '#lib/components/home/HomeHero.svelte';
 	import RecentSongs from '#lib/components/home/RecentSongs.svelte';
 	import CollectionShelf from '#lib/components/home/CollectionShelf.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import { loginHref } from '#lib/layout/navigation';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
 	const isNoLoginPreview = $derived(
@@ -19,24 +28,38 @@
 	);
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const theme = $derived(resolveTheme(page.url));
+	const home = new Streamed(() => data.home);
+	const recentTracks = $derived(
+		home.value?.recentTracks ?? (home.isPending ? PLACEHOLDER_TRACKS.slice(0, 6) : [])
+	);
+	const mixes = $derived(
+		home.value?.mixes ??
+			(home.isPending ? PLACEHOLDER_COLLECTIONS.map((mix) => ({ ...mix, tracks: [] })) : [])
+	);
+	const playlists = $derived(
+		home.value?.playlists ??
+			(home.isPending
+				? PLACEHOLDER_PLAYLISTS.map(({ id, name }) => ({ id, title: name, subtitle: '12 songs' }))
+				: [])
+	);
 	const hasHomeContent = $derived(
-		data.home.recentTracks.length > 0 ||
-			data.home.mixes.length > 0 ||
-			data.home.playlists.length > 0
+		recentTracks.length > 0 || mixes.length > 0 || playlists.length > 0
 	);
 	const homeStats = $derived(
-		hasHomeContent ? data.home.stats : { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' }
+		home.value && hasHomeContent
+			? home.value.stats
+			: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' }
 	);
 
 	function selectTrack(trackId: string) {
 		playback.library?.cancelPlaylist();
-		const index = data.home.recentTracks.findIndex((track) => track.id === trackId);
+		const index = recentTracks.findIndex((track) => track.id === trackId);
 
 		if (index >= 0) {
 			if (data.isIllustrative) {
-				playback.controller?.prepareQueue(data.home.recentTracks, index);
+				playback.controller?.prepareQueue(recentTracks, index);
 			} else {
-				void playback.controller?.playQueue(data.home.recentTracks, index);
+				void playback.controller?.playQueue(recentTracks, index);
 			}
 		}
 	}
@@ -47,9 +70,9 @@
 			return;
 		}
 
-		const tracks = data.home.recentTracks.length
-			? data.home.recentTracks
-			: (data.home.mixes.find((mix) => mix.tracks.length)?.tracks ?? []);
+		const tracks = recentTracks.length
+			? recentTracks
+			: (mixes.find((mix) => mix.tracks.length)?.tracks ?? []);
 		void playback.controller?.playQueue(tracks);
 	}
 </script>
@@ -58,21 +81,26 @@
 
 <div data-page-content class="page-content">
 	<div class="discovery">
-		<div class="hero-section" class:empty={!hasHomeContent}>
+		<div class="hero-section" class:empty={!hasHomeContent && !home.isPending}>
 			<HomeHero
 				stats={homeStats}
 				anonymousPreview={isNoLoginPreview}
-				showActions={hasHomeContent}
+				showActions={hasHomeContent || home.isPending}
+				isPending={home.isPending}
 				onListen={listenNow}
 				canListen={!data.isIllustrative &&
-					(data.home.recentTracks.length > 0 ||
-						data.home.mixes.some((mix) => mix.tracks.length > 0))}
+					(recentTracks.length > 0 || mixes.some((mix) => mix.tracks.length > 0))}
 			/>
 		</div>
+		{#if home.errorMessage}
+			<LoadError message={home.errorMessage} />
+		{:else if home.isPending}
+			<LoadingStatus label="Loading your music" />
+		{/if}
 		{#if hasHomeContent}
-			<RecentSongs tracks={data.home.recentTracks} onSelect={selectTrack} />
+			<RecentSongs tracks={recentTracks} onSelect={selectTrack} />
 			<CollectionShelf
-				collections={data.home.mixes}
+				collections={mixes}
 				variant="mixes"
 				onSelect={(mixId) => {
 					void goto(resolveHref(themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme)));
@@ -80,7 +108,7 @@
 			/>
 
 			<CollectionShelf
-				collections={data.home.playlists}
+				collections={playlists}
 				variant="playlists"
 				onSelect={(playlistId) => {
 					void goto(resolveHref(themeHref(`/playlists/${encodeURIComponent(playlistId)}`, theme)));
@@ -91,10 +119,10 @@
 				<div class="home-no-login">
 					<EmptyState
 						title="No podemos guardar tus gustos"
-						description="No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
+						description="You are not signed in. Sign in to save your tastes and get personalized recommendations."
 						icon={searchIcon}
-						actionLabel="Iniciar sesión"
-						onAction={() => window.location.assign('/auth/login?returnTo=%2F')}
+						actionLabel="Sign in"
+						onAction={() => window.location.assign(resolveHref(loginHref('/')))}
 						badgeTone="raised"
 					/>
 				</div>

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { dev } from '$app/env';
-import type { PageServerLoad } from '#route-types/(app)';
 
+import type { PageServerLoad } from '#route-types/(app)';
 import {
 	formatWeeklyListeningStats,
 	toMixCollection,
@@ -10,10 +10,23 @@ import {
 } from '#lib/data/home';
 import { toCatalogTrack } from '#lib/data/tracks';
 import { createApiClient } from '#lib/server/api';
+import { streamData } from '#lib/server/stream';
 import { loadHomeData } from '#lib/server/home';
 import { isDemoMode } from '#lib/server/config';
-import { isSignedOutDemo } from '#lib/server/demo-session';
+import { isIllustrativeRequest, isSignedOutDemo } from '#lib/server/demo-session';
 import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
+
+// What Home shows when there is nothing to list: a signed-out visitor or a preview of the empty state.
+function createEmptyHome() {
+	return {
+		stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
+		recentTracks: [],
+		mixes: [],
+		playlists: [],
+		featured: null,
+		initialPlayback: null
+	};
+}
 
 export const load: PageServerLoad = async ({ locals, url, cookies, fetch }) => {
 	const isNoLoginPreview =
@@ -21,69 +34,40 @@ export const load: PageServerLoad = async ({ locals, url, cookies, fetch }) => {
 		(!locals.user && isSignedOutDemo({ url, cookies }));
 
 	if (dev && isNoLoginPreview) {
-		const home = createHomeLayoutFixture();
-
-		return {
-			home: {
-				...home,
-				stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
-				recentTracks: [],
-				mixes: [],
-				playlists: [],
-				featured: null,
-				initialPlayback: null
-			}
-		};
+		return { home: createEmptyHome() };
 	}
 
 	if (dev && url.searchParams.get('homeState') === 'empty') {
-		return {
-			home: {
-				...createHomeLayoutFixture(),
-				stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
-				recentTracks: [],
-				mixes: [],
-				playlists: [],
-				featured: null,
-				initialPlayback: null
-			}
-		};
+		return { home: createEmptyHome() };
 	}
 
-	if (isDemoMode() && !locals.user) {
+	if (isIllustrativeRequest(locals)) {
 		return { home: createHomeLayoutFixture() };
 	}
 
 	if (!locals.user) {
-		return {
-			home: {
-				featured: null,
-				initialPlayback: null,
-				stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
-				recentTracks: [],
-				mixes: [],
-				playlists: []
-			}
-		};
+		return { home: createEmptyHome() };
 	}
 
 	const user = locals.user;
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const home = await loadHomeData({ api, userId: user.sub });
+	const toHomeContent = async () => {
+		const home = await loadHomeData({ api, userId: user.sub });
 
-	try {
-		return {
-			home: {
+		try {
+			return {
 				featured: isDemoMode() ? createHomeLayoutFixture().featured : null,
 				initialPlayback: null,
 				stats: formatWeeklyListeningStats(home.listeningStats),
 				recentTracks: home.recentTracks.map(toCatalogTrack),
 				mixes: home.mixes.map((mix) => ({ ...toMixCollection(mix), tracks: toMixTracks(mix) })),
 				playlists: home.playlists.map(toPlaylistCollection)
-			}
-		};
-	} catch (cause) {
-		const detail = dev && cause instanceof Error ? ` ${cause.message}` : '';
-		error(502, `Los datos de Home no son válidos.${detail}`);
-	}
+			};
+		} catch (cause) {
+			const detail = dev && cause instanceof Error ? ` ${cause.message}` : '';
+			error(502, `The Home data is not valid.${detail}`);
+		}
+	};
+
+	return { home: streamData(toHomeContent()) };
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { theme }: { theme: 'dark' | 'light' } = $props();
 </script>

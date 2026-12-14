@@ -1,6 +1,4 @@
 <script lang="ts">
-	import DevicePicker from '#lib/components/player/DevicePicker.svelte';
-	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import queueMusicIcon from '@iconify-icons/material-symbols/queue-music';
 	import volumeOffRoundedIcon from '@iconify-icons/material-symbols/volume-off-rounded';
 	import volumeDownRoundedIcon from '@iconify-icons/material-symbols/volume-down-rounded';
@@ -12,11 +10,14 @@
 	import skipNextIcon from '@iconify-icons/material-symbols/skip-next-rounded';
 	import skipPreviousIcon from '@iconify-icons/material-symbols/skip-previous-rounded';
 
+	import DevicePicker from '#lib/components/player/DevicePicker.svelte';
+	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
+	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { PlaybackDevice, PlaybackTrack } from '#lib/types/music';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Actions = {
 		onPlay: () => void;
@@ -44,7 +45,6 @@
 		isMuted?: boolean;
 		isRepeating?: boolean;
 		isShuffling?: boolean;
-		pendingActions?: boolean;
 		likePending?: boolean;
 		playbackUnavailable?: boolean;
 		queueUnavailable?: boolean;
@@ -67,8 +67,7 @@
 		isMuted = false,
 		isRepeating = false,
 		isShuffling = false,
-		pendingActions = false,
-		likePending = pendingActions,
+		likePending = false,
 		playbackUnavailable = false,
 		queueUnavailable = false,
 		isQueueOpen = false,
@@ -99,14 +98,6 @@
 		if (isMuted && nextVolume > 0) {
 			actions.onMute();
 		}
-	}
-
-	function formatTime(seconds: number): string {
-		const wholeSeconds = Math.max(0, Math.floor(seconds));
-		const minutes = Math.floor(wholeSeconds / 60);
-		const remainingSeconds = String(wholeSeconds % 60).padStart(2, '0');
-
-		return `${minutes}:${remainingSeconds}`;
 	}
 </script>
 
@@ -186,9 +177,9 @@
 		</div>
 		<div
 			class="progress"
-			style:--time-width={`${Math.max(4, formatTime(durationSeconds).length)}ch`}
+			style:--time-width={`${Math.max(4, formatTrackDuration(durationSeconds).length)}ch`}
 		>
-			<span>{formatTime(positionSeconds)}</span>
+			<span>{formatTrackDuration(positionSeconds)}</span>
 			<div class="progress-range">
 				<RangeSlider
 					label="Playback position"
@@ -199,7 +190,7 @@
 					oninput={(event) => actions.onSeek(event.currentTarget.valueAsNumber)}
 				/>
 			</div>
-			<span>{formatTime(durationSeconds)}</span>
+			<span>{formatTrackDuration(durationSeconds)}</span>
 		</div>
 	</div>
 
@@ -368,9 +359,11 @@
 		transform-origin: center;
 	}
 	.current-track :global(button.like-button svg path) {
+		/* Factor matched to the Figma heart vector; its source artwork size was not recorded. */
 		transform: scale(1.1);
 	}
 	.buttons :global(.shuffle-control svg path) {
+		/* Factor matched to the Figma shuffle vector; its source artwork size was not recorded. */
 		transform: scale(1.25);
 	}
 	.buttons :global(.skip-control svg path) {

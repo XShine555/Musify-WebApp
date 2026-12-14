@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
+	import { PLACEHOLDER_ACTIVITY, PLACEHOLDER_STORAGE } from '#lib/data/placeholders';
+	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import AdminActivityTable from '#lib/components/admin/AdminActivityTable.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminStorageUsage from '#lib/components/admin/AdminStorageUsage.svelte';
 	import { summarizeStorage } from '#lib/data/admin';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 	import type { PageProps } from '#route-types/(app)/admin';
 
 	const RECENT_ACTIVITY_LIMIT = 3;
@@ -16,18 +20,27 @@
 
 	const theme = $derived(resolveTheme(page.url));
 	const activityHref = $derived(resolveHref(themeHref('/admin/activity-log', theme)));
+	const overview = new Streamed(() => data.overview);
 	const totals = $derived([
-		{ id: 'songs', label: 'Songs', value: data.overview.totals.songs },
-		{ id: 'playlists', label: 'Playlists', value: data.overview.totals.playlists },
-		{ id: 'albums', label: 'Albums', value: data.overview.totals.albums }
+		{ id: 'songs', label: 'Songs', value: overview.value?.totals.songs ?? 0 },
+		{ id: 'playlists', label: 'Playlists', value: overview.value?.totals.playlists ?? 0 },
+		{ id: 'albums', label: 'Albums', value: overview.value?.totals.albums ?? 0 }
 	]);
-	const recentActivity = $derived(data.overview.activity.slice(0, RECENT_ACTIVITY_LIMIT));
-	const storageSummary = $derived(summarizeStorage(data.overview.storage));
+	const recentActivity = $derived(
+		(overview.value?.activity ?? (overview.isPending ? PLACEHOLDER_ACTIVITY : [])).slice(
+			0,
+			RECENT_ACTIVITY_LIMIT
+		)
+	);
+	const storageSummary = $derived(summarizeStorage(overview.value?.storage ?? PLACEHOLDER_STORAGE));
 </script>
 
 <svelte:head><title>Overview - Administration - Musify</title></svelte:head>
 
 <AdminPage>
+	{#if overview.isPending}
+		<LoadingStatus label="Loading the overview" />
+	{/if}
 	<PageHeader
 		title="Overview"
 		description="Review the community catalog and recent admin changes."
@@ -38,14 +51,16 @@
 		<div class="section-heading">
 			<h2 id="storage-usage-heading">Storage usage</h2>
 		</div>
-		<AdminStorageUsage summary={storageSummary} />
+		{#if !overview.errorMessage}
+			<AdminStorageUsage summary={storageSummary} isPending={overview.isPending} />
+		{/if}
 	</section>
 
-	<ul class="totals" aria-label="Catalog totals">
+	<ul class="totals" aria-label="Catalog totals" class:musify-skeleton={overview.isPending}>
 		{#each totals as total (total.id)}
 			<li>
 				<span class="total-label">{total.label}</span>
-				<span class="total-value">{total.value.toLocaleString('en-US')}</span>
+				<span class="total-value" data-bone="text">{total.value.toLocaleString('en-US')}</span>
 			</li>
 		{/each}
 	</ul>
@@ -58,11 +73,15 @@
 				<span class="compact-label">View activity</span>
 			</a>
 		</div>
-		<AdminActivityTable
-			entries={recentActivity}
-			showReason={false}
-			emptyMessage="No catalog changes have been recorded yet."
-		/>
+		{#if overview.errorMessage}
+			<LoadError message={overview.errorMessage} />
+		{:else}
+			<AdminActivityTable
+				entries={recentActivity}
+				showReason={false}
+				emptyMessage="No catalog changes have been recorded yet."
+			/>
+		{/if}
 	</section>
 </AdminPage>
 
@@ -129,11 +148,6 @@
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		text-decoration: none;
-	}
-
-	a:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 
 	.compact-label {

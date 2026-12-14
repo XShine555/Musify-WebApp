@@ -4,16 +4,16 @@
 	import closeIcon from '@iconify-icons/material-symbols/close';
 	import searchIcon from '@iconify-icons/ant-design/search-outlined';
 
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import SelectField from '#lib/components/ui/SelectField.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-
 	import type { ArtworkSize } from '#lib/data/artwork';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
-	import { resolveHref } from '#lib/utils/resolve-href.ts';
+	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		tracks: readonly CatalogTrack[];
@@ -94,6 +94,8 @@
 			{#each visibleTracks as { track, index }, rowIndex (track.id)}
 				<button
 					class:active={track.id === activeTrackId}
+					class:musify-skeleton={isPlaceholder(track.id)}
+					inert={isPlaceholder(track.id)}
 					type="button"
 					data-context-menu-kind="track"
 					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
@@ -113,9 +115,11 @@
 						}
 					}}
 				>
-					<span class="mobile-number">{rowIndex + 1}</span>
+					<span class="mobile-number" data-bone="text">{rowIndex + 1}</span>
 					<TrackIdentity {track} density="compact" {coverSize} />
-					<span class="mobile-duration">{formatTrackDuration(track.durationSeconds)}</span>
+					<span class="mobile-duration" data-bone="text"
+						>{formatTrackDuration(track.durationSeconds)}</span
+					>
 				</button>
 			{/each}
 		</div>
@@ -172,6 +176,8 @@
 					{#each visibleTracks as { track, index }, rowIndex (track.id)}
 						<tr
 							class:active={track.id === activeTrackId}
+							class:musify-skeleton={isPlaceholder(track.id)}
+							inert={isPlaceholder(track.id)}
 							data-context-menu-kind="track"
 							data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
 							data-playlist-removable={collectionKind === 'playlist'
@@ -184,7 +190,7 @@
 							data-track-cover={track.coverSrc ?? ''}
 							data-playback-available={playbackAvailable && !playbackUnavailable}
 						>
-							<td>{rowIndex + 1}</td>
+							<td><span data-bone="text">{rowIndex + 1}</span></td>
 							<td class="title">
 								<button
 									class="song"
@@ -201,23 +207,26 @@
 								</button>
 							</td>
 							<td class="album">
-								{#each track.albums ?? [] as album, albumIndex (album.id)}
-									{albumIndex > 0 ? ', ' : ''}<a
-										class="album-link"
-										href={resolveHref(
-											themeHref(`/albums/${encodeURIComponent(album.id)}`, resolveTheme(page.url))
-										)}>{album.title}</a
-									>
-								{:else}
-									-
-								{/each}
+								<span data-bone="text">
+									{#each track.albums ?? [] as album, albumIndex (album.id)}
+										{albumIndex > 0 ? ', ' : ''}<a
+											class="album-link"
+											href={resolveHref(
+												themeHref(`/albums/${encodeURIComponent(album.id)}`, resolveTheme(page.url))
+											)}>{album.title}</a
+										>
+									{:else}
+										-
+									{/each}
+								</span>
 							</td>
 							<td class="added" aria-label="Added date unavailable"></td>
-							<td>{formatTrackDuration(track.durationSeconds)}</td>
+							<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
 							<td>
 								{#if showRemove}
 									<button
 										class="remove"
+										data-bone="shape"
 										type="button"
 										aria-label={`Remove ${track.title} from ${collectionKind}`}
 										disabled={removalPending}
@@ -374,10 +383,6 @@
 		color: var(--musify-color-accent-primary);
 		text-decoration: underline;
 	}
-	.album-link:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
-	}
 	.title {
 		padding-inline-start: var(--musify-spacing-small);
 	}
@@ -424,10 +429,6 @@
 	}
 	button[aria-disabled='true'] {
 		cursor: default;
-	}
-	button:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.remove :global(.remove-icon) {
 		width: var(--musify-song-table-remove-icon-size);

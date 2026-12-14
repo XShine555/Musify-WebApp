@@ -92,6 +92,6 @@
 		line-height: var(--musify-line-height-heading-small);
 		white-space: nowrap;
 		cursor: not-allowed;
-		opacity: 0.4;
+		opacity: var(--musify-disabled-opacity-low);
 	}
 </style>

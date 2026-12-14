@@ -1,7 +1,6 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '#route-types/api/search';
-
 import { createApiClient } from '#lib/server/api';
+import { privateJson } from '#lib/server/endpoint';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
 
 export const GET: RequestHandler = async ({ locals, url, fetch, request }) => {
@@ -11,5 +10,5 @@ export const GET: RequestHandler = async ({ locals, url, fetch, request }) => {
 		signal: request.signal
 	});
 
-	return json(search, { headers: { 'Cache-Control': 'private, no-store' } });
+	return privateJson(search);
 };

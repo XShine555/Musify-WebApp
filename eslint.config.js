@@ -9,6 +9,9 @@ const TYPED_FILES = ['src/**/*.ts', 'src/**/*.svelte', 'src/**/*.svelte.ts'];
 const UNTYPED_TS_FILES = ['**/*.ts'];
 const SCRIPT_FILES = ['**/*.js', '**/*.mjs', '**/*.cjs'];
 
+// Abstract no-op overrides keep their parameters, so `_`-prefixed arguments are allowed. Destructuring that drops fields through a rest sibling is allowed too.
+const UNUSED_VARS_RULE = ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }];
+
 // Every enabled rule is an error, including those that the recommended configs report as warnings.
 function raiseToError(ruleEntry) {
 	if (Array.isArray(ruleEntry)) {
@@ -43,7 +46,6 @@ export default defineConfig(
 		'.figwright/',
 		'build/',
 		'node_modules/',
-		'static/',
 		'static/',
 		'src/lib/api/schema.d.ts',
 		'src/lib/api/playback-schema.d.ts'
@@ -97,7 +99,8 @@ export default defineConfig(
 			'@typescript-eslint/no-explicit-any': 'error',
 			'@typescript-eslint/no-non-null-assertion': 'error',
 			'@typescript-eslint/consistent-type-imports': 'error',
-			'@typescript-eslint/switch-exhaustiveness-check': 'error'
+			'@typescript-eslint/switch-exhaustiveness-check': 'error',
+			'@typescript-eslint/no-unused-vars': UNUSED_VARS_RULE
 		}
 	},
 
@@ -107,7 +110,17 @@ export default defineConfig(
 		rules: {
 			'@typescript-eslint/no-explicit-any': 'error',
 			'@typescript-eslint/no-non-null-assertion': 'error',
-			'@typescript-eslint/consistent-type-imports': 'error'
+			'@typescript-eslint/consistent-type-imports': 'error',
+			'@typescript-eslint/no-unused-vars': UNUSED_VARS_RULE
+		}
+	},
+
+	{
+		// The rule cannot tell reactive state from a local Set, URL or URLSearchParams, and its
+		// reactive replacements only add overhead there. Reactive collections use $state.
+		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
+		rules: {
+			'svelte/prefer-svelte-reactivity': 'off'
 		}
 	},
 

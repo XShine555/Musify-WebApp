@@ -1,6 +1,6 @@
 const NO_MATCH_OPTION_VALUE = 'search-no-match';
 
-export type SearchableOption = {
+type SearchableOption = {
 	value: string;
 	label: string;
 	disabled?: boolean;

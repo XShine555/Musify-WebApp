@@ -1,12 +1,12 @@
 import type { PageServerLoad } from '#route-types/(app)/upload';
-
-import { createApiClient, requireUser } from '#lib/server/api';
-import { isDemoMode } from '#lib/server/config';
+import { createApiClient, requireSignedInUser } from '#lib/server/api';
+import { streamData } from '#lib/server/stream';
+import { isIllustrativeRequest } from '#lib/server/demo-session';
 import { loadUploadGenres } from '#lib/server/upload';
 import type { GenreOption } from '#lib/data/upload';
 
 export const load: PageServerLoad = async ({ locals, url, fetch }) => {
-	if (isDemoMode() && !locals.user) {
+	if (isIllustrativeRequest(locals)) {
 		const genres: GenreOption[] = [
 			{ genre: 'Indie', incompatibleWith: [] },
 			{ genre: 'Ambient', incompatibleWith: ['Rock'] },
@@ -17,11 +17,11 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 			{ genre: 'HipHop', incompatibleWith: [] }
 		];
 
-		return { upload: { genres } };
+		return { genres };
 	}
 
-	requireUser(locals, url);
+	requireSignedInUser(locals, url);
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 
-	return { upload: { genres: await loadUploadGenres(api) } };
+	return { genres: streamData(loadUploadGenres(api)) };
 };

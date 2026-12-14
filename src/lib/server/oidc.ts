@@ -4,11 +4,23 @@ import { error } from '@sveltejs/kit';
 import { getAuthSettings } from '#lib/server/config';
 import type { Session, SessionUser } from '#lib/types/auth';
 
+/** Access token lifetime assumed when the provider omits `expires_in`. */
+const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 3600;
+
 export const FLOW_COOKIES = {
 	state: 'musify_web_app_oidc_state',
 	verifier: 'musify_web_app_oidc_verifier',
 	nonce: 'musify_web_app_oidc_nonce',
 	returnTo: 'musify_web_app_oidc_return'
+};
+
+type AuthorizationOptions = {
+	redirectUri: string;
+	scope: string;
+	verifier: string;
+	state: string;
+	nonce: string;
+	isRegistration: boolean;
 };
 
 let discovery: Promise<oidc.Configuration> | undefined;
@@ -48,7 +60,7 @@ export function toSessionUser(
 	const text = (key: string) => (typeof claims[key] === 'string' ? claims[key] : undefined);
 	const sub = text('sub') ?? fallback?.sub;
 	if (!sub) {
-		error(401, 'Zitadel no devolvió un identificador de usuario válido.');
+		error(401, 'Zitadel did not return a valid user identifier.');
 	}
 
 	return {
@@ -93,9 +105,37 @@ async function requestRefreshedSession(
 			accessToken: tokens.access_token,
 			refreshToken: tokens.refresh_token ?? refreshToken,
 			idToken: tokens.id_token ?? session.idToken,
-			expiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 3600)
+			expiresAt:
+				Math.floor(Date.now() / 1000) + (tokens.expires_in ?? DEFAULT_ACCESS_TOKEN_TTL_SECONDS)
 		};
-	} catch {
+	} catch (error) {
+		console.warn(
+			`Refreshing the session of user ${session.user.sub} failed: ${error instanceof Error ? error.message : 'unknown error'}`
+		);
+
 		return null;
 	}
+}
+
+export async function createAuthorizationUrl(
+	configuration: oidc.Configuration,
+	options: AuthorizationOptions
+): Promise<URL> {
+	const { redirectUri, scope, verifier, state, nonce, isRegistration } = options;
+	const codeChallenge = await oidc.calculatePKCECodeChallenge(verifier);
+
+	const parameters: Record<string, string> = {
+		redirect_uri: redirectUri,
+		scope,
+		state,
+		nonce,
+		code_challenge: codeChallenge,
+		code_challenge_method: 'S256'
+	};
+
+	if (isRegistration) {
+		parameters.prompt = 'create';
+	}
+
+	return oidc.buildAuthorizationUrl(configuration, parameters);
 }

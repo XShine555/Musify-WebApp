@@ -1,5 +1,29 @@
-/* Application-owned contracts for shared control and shell dimensions. */
+/* Application-owned contracts for shared control and shell dimensions.
+ *
+ * Breakpoint scale. Media and container queries cannot read custom properties, so the numbers
+ * are repeated in each component. Widths are those of the `application` container (the shell)
+ * unless noted:
+ *   - max-width 600px:  compact (phone). Bottom bar, full-screen flows and mobile layouts.
+ *   - max-width 1024px: tablet and below (601-1024 is tablet). Collapsed bars and responsive layouts.
+ *   - min-width 1025px: desktop. The mirror of the 1024px query, used where desktop is the exception.
+ * One-off breakpoints, each tied to a single component (do not reuse them elsewhere):
+ *   - 767px (CollectionShelf): the shelf grid becomes two columns with compact card heights.
+ *   - 1100px and 800px (UploadReview, `upload-table` container): the review table narrows its
+ *     status column, then its authors, genres and actions columns, as the table itself shrinks.
+ *   - 900px (`song-data-table` container in data-tables.css): the song table reflows its columns
+ *     when its own scroll container is narrow, whatever the shell width is.
+ *   - 1440px (albums/create): the two-column creation grid trades its fixed metadata column for
+ *     a 1fr/2fr split below that width.
+ */
 :root {
+	/* Stacking order, lowest to highest. Dialogs and alerts sit above every menu. */
+	--musify-z-index-fullscreen-flow: 90;
+	--musify-z-index-page-overlay: 100;
+	--musify-z-index-dropdown: 1000;
+	--musify-z-index-context-menu: 10000;
+	--musify-z-index-dialog: 20000;
+	--musify-z-index-alert: 20001;
+
 	--musify-button-height-default: 40px;
 	--musify-button-height-large: 44px;
 	--musify-button-height-compact: 34px;
@@ -63,9 +87,20 @@
 	--musify-shell-queue-width: 285px;
 	--musify-shell-queue-border-radius: 19px;
 
+	/* CSS font weights for the Figma font styles (`--musify-font-style-*` in tokens.css). */
 	--musify-font-weight-regular: 400;
 	--musify-font-weight-medium: 500;
 	--musify-font-weight-semi-bold: 600;
+
+	/* Disabled controls fade to the default opacity; menu items and dropdowns fade further. */
+	--musify-disabled-opacity: 0.6;
+	--musify-disabled-opacity-low: 0.4;
+
+	/* Switch track and thumb, shared by SwitchField and the playlist editor visibility switch. */
+	--musify-switch-width: 44px;
+	--musify-switch-height: 24px;
+	--musify-switch-padding: 3px;
+	--musify-switch-thumb-size: 18px;
 
 	--musify-focus-ring-width: 2px;
 	--musify-focus-ring-offset: 2px;

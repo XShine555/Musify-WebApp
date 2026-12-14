@@ -4,7 +4,8 @@
 	type Props = Omit<HTMLButtonAttributes, 'children'> & {
 		label: string;
 		variant?: 'primary' | 'secondary';
-		size?: 'default' | 'small' | 'medium' | 'large' | 'compact';
+		/** `medium` only rounds the secondary variant like `compact`; every other size has its own metrics. */
+		size?: 'default' | 'medium' | 'large' | 'compact';
 		surface?: 'raised' | 'on-raised' | 'surface';
 		tone?: 'default' | 'danger';
 	};
@@ -31,6 +32,11 @@
 
 <style>
 	button {
+		/* Per-size metrics. Each size overrides these; the base rule below reads them once. */
+		--musify-button-size-min-height: var(--musify-button-height-default);
+		--musify-button-size-padding-block: var(--musify-spacing-compact);
+		--musify-button-size-padding-inline: var(--musify-spacing-medium);
+		--musify-button-size-font-size: var(--musify-font-size-label);
 		box-sizing: border-box;
 		display: inline-flex;
 		align-items: center;
@@ -39,16 +45,15 @@
 		flex: var(--musify-button-flex, 0 1 auto);
 		width: var(--musify-button-width, auto);
 		min-width: var(--musify-button-min-width, auto);
-		min-height: var(--musify-button-min-height, var(--musify-button-height-default));
+		min-height: var(--musify-button-min-height, var(--musify-button-size-min-height));
 		height: var(--musify-button-height, auto);
-		padding-block: var(--musify-button-padding-block, var(--musify-spacing-compact));
-		padding-inline: var(--musify-button-padding-inline, var(--musify-spacing-medium));
+		padding-block: var(--musify-button-padding-block, var(--musify-button-size-padding-block));
+		padding-inline: var(--musify-button-padding-inline, var(--musify-button-size-padding-inline));
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
-		font-size: var(--musify-button-font-size, var(--musify-font-size-label));
+		font-size: var(--musify-button-font-size, var(--musify-button-size-font-size));
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-heading-small);
 		letter-spacing: var(--musify-letter-spacing-normal);
@@ -59,10 +64,10 @@
 	}
 
 	button[data-size='large'] {
-		min-height: var(--musify-button-min-height, var(--musify-button-height-large));
-		padding-block: var(--musify-button-padding-block, var(--musify-spacing-small));
-		padding-inline: var(--musify-button-padding-inline, var(--musify-spacing-large));
-		font-size: var(--musify-button-font-size, var(--musify-font-size-navigation));
+		--musify-button-size-min-height: var(--musify-button-height-large);
+		--musify-button-size-padding-block: var(--musify-spacing-small);
+		--musify-button-size-padding-inline: var(--musify-spacing-large);
+		--musify-button-size-font-size: var(--musify-font-size-navigation);
 		line-height: var(--musify-line-height-large);
 	}
 
@@ -88,12 +93,10 @@
 	}
 
 	button[data-size='compact'] {
-		min-height: var(--musify-button-min-height, var(--musify-button-height-compact));
-		padding-block: var(--musify-button-padding-block, var(--musify-spacing-extra-small));
-		padding-inline: var(--musify-button-padding-inline, var(--musify-spacing-medium));
+		--musify-button-size-min-height: var(--musify-button-height-compact);
+		--musify-button-size-padding-block: var(--musify-spacing-extra-small);
 		border-radius: var(--musify-button-radius-secondary);
 		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-button-font-size, var(--musify-font-size-label));
 		line-height: var(--musify-line-height-heading-small);
 	}
 	@media (prefers-reduced-motion: no-preference) {

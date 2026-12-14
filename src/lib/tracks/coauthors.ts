@@ -1,12 +1,15 @@
+import { isTrackCoauthor } from '#lib/data/music';
 import type { TrackCoauthor } from '#lib/types/music';
 
-export class CoauthorSyncError extends Error {
+export type CoauthorCandidate = { id: string; name: string };
+
+class CoauthorSyncError extends Error {
 	constructor(message: string) {
 		super(message);
 	}
 }
 
-export type CoauthorChanges = {
+type CoauthorChanges = {
 	invitedUserIds: string[];
 	removedUserIds: string[];
 };
@@ -59,6 +62,53 @@ export async function loadTrackCoauthorIds(
 
 		return member.userId;
 	});
+}
+
+/** Accepted coauthors and pending invitations of a song, for its owner. */
+export async function loadTrackCoauthors(
+	trackId: string,
+	signal: AbortSignal
+): Promise<TrackCoauthor[]> {
+	const response = await fetch(`/api/tracks/${encodeURIComponent(trackId)}/coauthors`, {
+		cache: 'no-store',
+		signal
+	});
+
+	if (!response.ok) {
+		throw new CoauthorSyncError(`The coauthors could not be loaded (${response.status}).`);
+	}
+
+	const members: unknown = await response.json();
+	if (!Array.isArray(members) || !members.every(isTrackCoauthor)) {
+		throw new CoauthorSyncError('Musify returned invalid song coauthors.');
+	}
+
+	return members;
+}
+
+/** Users whose name matches the text, as possible coauthors. */
+export async function searchCoauthorCandidates(
+	text: string,
+	signal: AbortSignal
+): Promise<CoauthorCandidate[]> {
+	const response = await fetch(`/api/search/users?query=${encodeURIComponent(text)}`, {
+		signal,
+		cache: 'no-store'
+	});
+	if (!response.ok) {
+		throw new Error(`User search failed (${response.status}).`);
+	}
+
+	const body: unknown = await response.json();
+	const users = body && typeof body === 'object' && 'users' in body ? body.users : null;
+	if (!Array.isArray(users)) {
+		throw new Error('Invalid user search response.');
+	}
+
+	return users.filter(
+		(user): user is CoauthorCandidate =>
+			typeof user?.id === 'string' && typeof user.name === 'string' && user.name.trim() !== ''
+	);
 }
 
 export async function syncTrackCoauthors(options: {

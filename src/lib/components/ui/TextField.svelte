@@ -70,7 +70,6 @@
 		border-radius: var(--musify-radius-small);
 		background: var(--musify-color-bg-raised);
 		color: var(--musify-color-text-primary);
-		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 	}
@@ -86,7 +85,7 @@
 
 	input:disabled,
 	textarea:disabled {
-		opacity: 0.6;
+		opacity: var(--musify-disabled-opacity);
 		cursor: not-allowed;
 	}
 
@@ -94,11 +93,5 @@
 	textarea::placeholder {
 		color: var(--musify-color-text-secondary);
 		opacity: 1;
-	}
-
-	input:focus-visible,
-	textarea:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 </style>

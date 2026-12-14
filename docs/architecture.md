@@ -34,7 +34,7 @@ The app reuses the existing Zitadel application and API contracts. Its source, d
 - Keep a small single-use fragment inline. Extract for a distinct visual responsibility, substantial interaction logic or real reuse.
 - Reuse catalog components across Home, search and library instead of copying rows or cards.
 - A component is a file, not a directory. Prop types, short helpers and constants stay inside it unless another module needs them.
-- Typed props and callbacks: the component reports an action and its owner decides what to do.
+- Typed props and callbacks: the component reports an action and its owner decides what to do. `ui/LoadError` is the one exception: its retry defaults to reloading the page data with `invalidateAll`, and a caller may pass its own `onRetry`.
 - No wrapper that only forwards props. No barrel exports.
 - A page composes sections, a section composes controls. A control never imports a page or section.
 
@@ -65,10 +65,25 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - Icons come from Iconify as per-icon local data imports, never remote name strings and never a whole collection. Original brand artwork stays an asset.
 - No component catalog page, demo route, mobile layout or missing-state screen without a design or explicit authorization.
 
+## Shared modules
+
+- `#lib` imports omit `.ts` and keep `.svelte`, `.svelte.ts` and `.css` explicit. `package.json` `imports` is the single source of truth for the prefixes, and TypeScript, Vite and Vitest read it.
+- `data/ids.ts` (`isUuid`, `isApiUserId`) and `data/guards.ts` (`isRecord`, `isNonnegativeInteger`, `parseCount`) are the shared validators. Wire data is narrowed with them instead of cast. `data/limits.ts` holds the text limits shared by forms and validators.
+- `data/artwork.ts` owns `ARTWORK_SIZES` and `coverPath()`, the only place that builds `/api/{kind}/{id}/cover` URLs.
+- `server/cover-upload.ts` validates cover reservation requests and responses for tracks, albums and playlists.
+- `utils/` holds the generic helpers: `debounce.ts` (search inputs), `dialog-focus.ts` (initial focus and Tab trap shared by the modal shells), `context-menu-position.ts` and `context-menu-dismissal.ts` (geometry and dismissal of every context menu and its submenu), `route-case.ts` (case-insensitive routes for `reroute`; a test keeps its list in step with `src/routes`).
+- `layout/` holds shared shell state: `navigation.ts` (links and route metadata), `sidebar.ts` (the sidebar cookie) and `route-heading.ts` (the context a page uses to set its subtitle).
+- `collections/music-commands.svelte.ts` (`MusicCommands`) dispatches playback and context-menu actions for the layout. `playlists/deletion-flow.svelte.ts` and `removal-flow.svelte.ts` own the delete-playlist and remove-song flows, shared by the layout and `PlaylistView`, on top of `PlaylistMutationCoordinator`.
+- `admin/admin-list.svelte.ts` (URL search, streamed first page and infinite pages) and `admin/admin-deletion.svelte.ts` (target, reason and request state) back the administration list pages.
+- `player/audio-preferences.ts` stores volume and mute in `localStorage` and clamps the volume; `PlaybackSession` uses it.
+- Design tokens added for shared behavior: `--musify-z-index-*` (the stacking order of dropdowns, menus, dialogs and alerts), `--musify-disabled-opacity` and `--musify-disabled-opacity-low`, and `--musify-switch-*` (the switch track and thumb). Components use them instead of literals.
+- `docs/design-references/` keeps the original Figma icon and brand exports. They are not imported by the app; `src/lib/assets/` holds only the favicon fallback and the fonts.
+
 ## BFF endpoints
 
 - Authenticated endpoints forward the access token only to the API and return private, non-cacheable responses.
 - Mutations also require the application's origin.
+- `server/endpoint.ts` holds the shared endpoint steps: `requireUser`, `requireSameOrigin`, `readJsonBody`, `privateJson`, `noContent` and `toUpstreamStatus`. Each endpoint calls them explicitly, so a mutation without `requireSameOrigin` is visible in review.
 - Rebuild supported request fields; never forward arbitrary paths, user ids or storage details from the caller.
 - Subject ids are strings and are never converted to JavaScript numbers.
 - Server-side artwork endpoints stream validated raster images from the cover routes, so storage keys and tokens never appear in browser URLs.
@@ -119,6 +134,14 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - A public profile validates the subject id, uses only public collections and filters visibility again. Follow and unfollow require authentication and origin and refuse self-follow.
 - Fixtures exist only behind the development-only preview flag and never become real-service fallbacks. Missing metadata (artist, role, counts, ranking, album association, added date) stays blank.
 
+## Streamed page data
+
+- A `load` awaits only what decides the response (session, redirects, parameter validation) and returns API data unawaited through `streamData` (`lib/server/stream.ts`). Demo fixtures are returned ready.
+- A page reads it with `Streamed` (`lib/utils/streamed.svelte.ts`). A failure shows `LoadError`.
+- While data is on the way, a view renders its real markup with placeholder data (`lib/data/placeholders.ts`) instead of a separate skeleton, so sizes, columns and breakpoints match. `.musify-skeleton` marks the loading container or row and `data-bone` the parts that show data (`theme/skeleton.css`). A component that gains a data field marks it too. `LoadingStatus` announces the wait.
+- Reloading the same page keeps the current items until the new ones arrive. Use `refreshData` instead of `invalidate` when the code continues with the new data.
+- A missing playlist, album, mix or profile is reported inside the page: the status is already sent when the data fails.
+
 ## Layout
 
 - On desktop, `AppShell` owns the fixed panel, top bar, sidebar, player and independent queue. Each designed route marks its outer element `data-page-content`, which is the scroll owner (search's observer relies on it). Tables grow with their rows.
@@ -126,9 +149,10 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - The tablet threshold is 1024 px, supported by the two inspected sidebar variants. Smaller widths have no design.
 - Menus own their geometry, submenu state, dismissal and focus restoration. Playlist mutation locks are shared per layout instance, never module state.
 
-## Administration (illustrative)
+## Administration
 
 - `routes/(app)/admin/` renders the designed administration screens. Its `+layout.server.ts` calls `loadAdminCatalog` (`server/admin.ts`): in development demo mode without a session it returns the fixture; for a session with the administrator role it reads the `/admin/*` API endpoints and maps them with the pure functions in `data/admin.ts`; everyone else gets 404. Pages read `data.admin` and never import `server/`.
+- Administrators save through the BFF endpoints under `routes/api/admin/`. `lib/admin/changes.ts` sends `PUT` edits and `POST` deletions with a reason, and `server/admin-mutations.ts` (`changeAdmin*`, `deleteAdminResource`) validates them and calls `/admin/*`, removing co-authors first. The cover and the explicit flag are not saved because the admin contracts have none.
 - The administrator role comes from the `urn:zitadel:iam:org:project:roles` claim of the access token (`server/roles.ts`), read in `hooks.server.ts` into `locals.isAdministrator`. It only decides what the WebApp shows; the API authorizes every admin request on its own.
 - `components/admin/` holds the shared pieces: `AdminDataTable` (one table on desktop, cards at 1024 px or less), `AdminEditDialog` (built on the shared `ui/EditDialog`) and the filter and storage components. Filtering, formatting and the storage summary are pure functions in `data/admin.ts`.
 - While the admin area is available (an administrator session, or the demo preview), the sidebar always includes the admin group, the user bottom bar ends with More (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. Without it, the last user entry stays Profile.

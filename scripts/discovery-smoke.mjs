@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+
 import { createSessionCodec, SESSION_COOKIE } from '#lib/server/session';
 
 const albumId = '11111111-1111-4111-8111-111111111111';
@@ -15,7 +16,9 @@ const track = {
 	ownerUserId: '42',
 	duration: 120,
 	audioStatus: 'Completed',
-	tags: ['Indie']
+	tags: ['Indie'],
+	isExplicit: false,
+	coAuthors: []
 };
 const album = {
 	id: albumId,

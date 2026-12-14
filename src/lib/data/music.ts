@@ -1,3 +1,4 @@
+import { isRecord } from '#lib/data/guards';
 import type { components } from '#lib/api/schema';
 import type { CoauthorStatus, ManagedTrack, TrackCoauthor } from '#lib/types/music';
 import { toCatalogTrack } from '#lib/data/tracks';
@@ -6,6 +7,13 @@ type TrackResponse = components['schemas']['TrackResponse'];
 type CoauthorMembersResponse = components['schemas']['CoAuthorMembersResponse'];
 
 const COAUTHOR_STATUSES: readonly CoauthorStatus[] = ['Pending', 'Accepted'];
+
+export const AUDIO_STATUSES: readonly ManagedTrack['audioStatus'][] = [
+	'Pending',
+	'Processing',
+	'Completed',
+	'Failed'
+];
 
 function isNonEmptyString(value: unknown): value is string {
 	return typeof value === 'string' && value.trim().length > 0;
@@ -51,7 +59,7 @@ export function toTrackCoauthorMembers(response: CoauthorMembersResponse): Track
 export function toManagedTrack(track: TrackResponse): ManagedTrack {
 	if (
 		!isNonEmptyString(track.ownerUserId) ||
-		!['Pending', 'Processing', 'Completed', 'Failed'].includes(track.audioStatus) ||
+		!AUDIO_STATUSES.includes(track.audioStatus) ||
 		!Array.isArray(track.tags) ||
 		!track.tags.every((genre) => typeof genre === 'string' && genre.trim()) ||
 		typeof track.isExplicit !== 'boolean'
@@ -75,7 +83,7 @@ export function toManagedTrack(track: TrackResponse): ManagedTrack {
 	};
 }
 
-export function describeProcessingStatus(status: ManagedTrack['audioStatus']) {
+export function describeProcessingStatus(status: ManagedTrack['audioStatus']): string {
 	switch (status) {
 		case 'Pending':
 			return 'Queued';
@@ -88,24 +96,31 @@ export function describeProcessingStatus(status: ManagedTrack['audioStatus']) {
 	}
 }
 
-const AUDIO_STATUSES: readonly ManagedTrack['audioStatus'][] = [
-	'Pending',
-	'Processing',
-	'Completed',
-	'Failed'
-];
-
 function isOptionalString(value: unknown): boolean {
 	return value === undefined || typeof value === 'string';
 }
 
+/** Checks a coauthor sent by this app's music API routes. */
+export function isTrackCoauthor(value: unknown): value is TrackCoauthor {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'userId' in value &&
+		isNonEmptyString(value.userId) &&
+		'name' in value &&
+		isNonEmptyString(value.name) &&
+		'status' in value &&
+		isCoauthorStatus(value.status)
+	);
+}
+
 /** Checks a song sent by this app's music API route. */
 export function isManagedTrack(value: unknown): value is ManagedTrack {
-	if (typeof value !== 'object' || value === null) {
+	if (!isRecord(value)) {
 		return false;
 	}
 
-	const track: Record<string, unknown> = { ...value };
+	const track = value;
 
 	return (
 		isNonEmptyString(track.id) &&
@@ -118,17 +133,7 @@ export function isManagedTrack(value: unknown): value is ManagedTrack {
 		track.genres.every((genre) => typeof genre === 'string') &&
 		typeof track.isExplicit === 'boolean' &&
 		Array.isArray(track.coauthors) &&
-		track.coauthors.every(
-			(coauthor: unknown) =>
-				typeof coauthor === 'object' &&
-				coauthor !== null &&
-				'userId' in coauthor &&
-				isNonEmptyString(coauthor.userId) &&
-				'name' in coauthor &&
-				isNonEmptyString(coauthor.name) &&
-				'status' in coauthor &&
-				isCoauthorStatus(coauthor.status)
-		) &&
+		track.coauthors.every(isTrackCoauthor) &&
 		isOptionalString(track.coverSrc) &&
 		isOptionalString(track.createdAt) &&
 		isOptionalString(track.albumTitle) &&

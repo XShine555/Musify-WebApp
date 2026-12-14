@@ -1,6 +1,6 @@
 import { goto } from '$app/navigation';
 
-import { resolveHref } from '#lib/utils/resolve-href.ts';
+import { resolveHref } from '#lib/utils/resolve-href';
 
 /**
  * Navigates to the current page with each search parameter change applied, keeping scroll and

@@ -1,3 +1,4 @@
+import { isRecord } from '#lib/data/guards';
 import type { components } from '#lib/api/schema';
 
 export type AppNotification = components['schemas']['NotificationResponse'];
@@ -27,12 +28,12 @@ const NOTIFICATION_TYPES: readonly NotificationType[] = [
 ];
 const RESOURCE_KINDS: readonly NotificationResourceKind[] = ['Unknown', 'Track', 'PlayList'];
 
-export function isNotification(value: unknown): value is AppNotification {
-	if (typeof value !== 'object' || value === null) {
+function isNotification(value: unknown): value is AppNotification {
+	if (!isRecord(value)) {
 		return false;
 	}
 
-	const item = value as Record<string, unknown>;
+	const item = value;
 
 	return (
 		typeof item.id === 'string' &&
@@ -48,7 +49,7 @@ export function isNotification(value: unknown): value is AppNotification {
 }
 
 export function parseNotificationPage(value: unknown): NotificationPage {
-	const page = (value ?? {}) as Record<string, unknown>;
+	const page: Record<string, unknown> = isRecord(value) ? value : {};
 	const pageNumber = Number(page.pageNumber);
 
 	if (
@@ -65,7 +66,7 @@ export function parseNotificationPage(value: unknown): NotificationPage {
 }
 
 export function parseUnreadCount(value: unknown): number {
-	const count = Number((value as { count?: unknown } | null)?.count);
+	const count = Number(isRecord(value) ? value.count : undefined);
 
 	if (!Number.isSafeInteger(count) || count < 0) {
 		throw new Error('Invalid unread notification count.');
