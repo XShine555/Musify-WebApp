@@ -267,7 +267,10 @@ describe('admin catalog access', () => {
 				audioBytes: 500,
 				imageBytes: 80,
 				metadataBytes: 20,
-				measuredAt: '2026-11-02T10:00:00Z'
+				measuredAt: '2026-11-02T10:00:00Z',
+				audioFileCount: '3',
+				imageFileCount: 2,
+				metadataFileCount: null
 			}
 		};
 		const api = createTypedApiClient({
@@ -321,6 +324,7 @@ describe('admin catalog access', () => {
 		expect(userPage.items[0]?.role).toBe('administrator');
 		expect(overview.activity[0]).toMatchObject({ change: 'Song deleted', resourceKind: 'song' });
 		expect(overview.storage.categories.map((category) => category.bytes)).toEqual([500, 80, 20]);
+		expect(overview.storage.categories.map((category) => category.fileCount)).toEqual([3, 2, null]);
 	});
 
 	it('requests one filtered song page instead of the whole catalog', async () => {

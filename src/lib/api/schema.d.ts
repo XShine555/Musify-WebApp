@@ -953,7 +953,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Paginated Tracks, Optionally Filtered By Name And Genre. */
+        /** Get Paginated Tracks, Optionally Searched By Title, Author And Genre Words And Filtered By Genre. */
         get: operations["GetTracks"];
         put?: never;
         /** Create A New Track. */
@@ -2160,6 +2160,12 @@ export interface components {
             metadataBytes: number | string;
             /** Format: date-time */
             measuredAt: string;
+            /** Format: int64 */
+            audioFileCount: null | number | string;
+            /** Format: int64 */
+            imageFileCount: null | number | string;
+            /** Format: int64 */
+            metadataFileCount: null | number | string;
         };
         ToggleLikeRequest: {
             /** Format: uuid */

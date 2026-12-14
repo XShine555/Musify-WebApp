@@ -35,7 +35,7 @@ The backlog of capabilities that are blocked or unverified. Remove an entry when
 
 ## Genre search
 
-Browsing by genre left with the Explore page. To be replaced by the Spotify approach: typing "Pop" (or any genre) in the search field detects the genre and searches by it too. Today `/search` only filters by genre through the `?genre=` parameter.
+`GET /tracks?name=` now matches each typed word against the title, the authors and the genres, so typing "Pop" also finds Pop songs. Pending: deploy the API and try it from `/search` against real data.
 
 ## Real-service verification
 

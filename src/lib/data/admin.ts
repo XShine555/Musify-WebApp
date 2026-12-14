@@ -169,7 +169,9 @@ export function summarizeStorage(storage: AdminStorage): StorageSummary {
 			compactLabel: category.compactLabel,
 			sizeLabel: formatStorageSize(category.bytes),
 			detail:
-				category.fileCount === null ? '' : `${category.fileCount.toLocaleString('en-US')} files`,
+				category.fileCount === null
+					? ''
+					: `${category.fileCount.toLocaleString('en-US')} ${category.fileCount === 1 ? 'file' : 'files'}`,
 			percentOfCapacity:
 				storage.capacityBytes > 0
 					? Math.min((category.bytes / storage.capacityBytes) * PERCENT_SCALE, PERCENT_SCALE)
@@ -250,6 +252,11 @@ function toCount(value: number | string): number {
 	}
 
 	return count;
+}
+
+// Measurements taken before files were counted have no count.
+function toFileCount(value: number | string | null | undefined): number | null {
+	return value === null || value === undefined ? null : toCount(value);
 }
 
 // A song is only playable once its audio is processed and it is not being removed.
@@ -412,21 +419,21 @@ export function toAdminStorage(usage: StorageUsageResponse): AdminStorage {
 				label: 'Audio files',
 				compactLabel: 'Audio',
 				bytes: toCount(usage.audioBytes),
-				fileCount: null
+				fileCount: toFileCount(usage.audioFileCount)
 			},
 			{
 				id: 'images',
 				label: 'Images & covers',
 				compactLabel: 'Images',
 				bytes: toCount(usage.imageBytes),
-				fileCount: null
+				fileCount: toFileCount(usage.imageFileCount)
 			},
 			{
 				id: 'metadata',
 				label: 'Lyrics & metadata',
 				compactLabel: 'Lyrics',
 				bytes: toCount(usage.metadataBytes),
-				fileCount: null
+				fileCount: toFileCount(usage.metadataFileCount)
 			}
 		]
 	};
