@@ -247,6 +247,7 @@
 		--musify-player-details-min-width: 98px;
 		--musify-player-track-preferred-basis: 17.1875rem;
 		--musify-player-playback-preferred-basis: 24.75rem;
+		--musify-player-playback-max-width: 50rem;
 		--musify-player-playback-min-width: 216px;
 		--musify-player-device-preferred-width: 235px;
 		--musify-player-device-min-width: 124px;
@@ -344,7 +345,8 @@
 		flex-direction: column;
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
-		flex: 0 1 var(--musify-player-playback-preferred-basis);
+		flex: 1 1 var(--musify-player-playback-preferred-basis);
+		max-width: var(--musify-player-playback-max-width);
 		min-width: var(--musify-player-playback-min-width);
 	}
 
