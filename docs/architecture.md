@@ -71,12 +71,12 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - `data/ids.ts` (`isUuid`, `isApiUserId`) and `data/guards.ts` (`isRecord`, `isNonnegativeInteger`, `parseCount`) are the shared validators. Wire data is narrowed with them instead of cast. `data/limits.ts` holds the text limits shared by forms and validators.
 - `data/artwork.ts` owns `ARTWORK_SIZES` and `coverPath()`, the only place that builds `/api/{kind}/{id}/cover` URLs.
 - `server/cover-upload.ts` validates cover reservation requests and responses for tracks, albums and playlists.
-- `utils/` holds the generic helpers: `debounce.ts` (search inputs), `dialog-focus.ts` (initial focus and Tab trap shared by the modal shells), `context-menu-position.ts` and `context-menu-dismissal.ts` (geometry and dismissal of every context menu and its submenu), `route-case.ts` (case-insensitive routes for `reroute`; a test keeps its list in step with `src/routes`).
+- `utils/` holds the generic helpers: `debounce.ts` (search inputs), `context-menu-position.ts` and `context-menu-dismissal.ts` (geometry and dismissal of every context menu and its submenu), `route-case.ts` (case-insensitive routes for `reroute`; a test keeps its list in step with `src/routes`).
 - `layout/` holds shared shell state: `navigation.ts` (links and route metadata), `sidebar.ts` (the sidebar cookie) and `route-heading.ts` (the context a page uses to set its subtitle).
 - `collections/music-commands.svelte.ts` (`MusicCommands`) dispatches playback and context-menu actions for the layout. `playlists/deletion-flow.svelte.ts` and `removal-flow.svelte.ts` own the delete-playlist and remove-song flows, shared by the layout and `PlaylistView`, on top of `PlaylistMutationCoordinator`.
 - `admin/admin-list.svelte.ts` (URL search, streamed first page and infinite pages) and `admin/admin-deletion.svelte.ts` (target, reason and request state) back the administration list pages.
 - `player/audio-preferences.ts` stores volume and mute in `localStorage` and clamps the volume; `PlaybackSession` uses it.
-- Design tokens added for shared behavior: `--musify-z-index-*` (the stacking order of dropdowns, menus, dialogs and alerts), `--musify-disabled-opacity` and `--musify-disabled-opacity-low`, and `--musify-switch-*` (the switch track and thumb). Components use them instead of literals.
+- Design tokens added for shared behavior: `--musify-z-index-*` (the stacking order of dropdowns and menus; modals use the top layer), `--musify-disabled-opacity` and `--musify-disabled-opacity-low`, and `--musify-switch-*` (the switch track and thumb). Components use them instead of literals.
 - `docs/design-references/` keeps the original Figma icon and brand exports. They are not imported by the app; `src/lib/assets/` holds only the favicon fallback and the fonts.
 
 ## BFF endpoints
@@ -119,7 +119,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 ## Editing dialogs
 
-- `ui/EditDialog.svelte` is the shared shell: a centered modal over a blurred backdrop on desktop, full screen at 1024 px or less, with focus trapping, Escape and backdrop dismissal, and a Cancel action. While `isBusy` is set it refuses to close so a save result stays visible.
+- `ui/ModalFrame.svelte` is the one modal frame: a native `<dialog>` opened with `showModal()` (top layer, inert background, focus containment, nested modals stack naturally), a blurred backdrop, Escape and backdrop dismissal, initial focus and focus restore. While `isBusy` is set it refuses to close so a save result stays visible. `ui/EditDialog.svelte` (form shell, full screen at 1024 px or less, Cancel action), `ui/AlertModal.svelte` (confirmation) and `playlists/PlaylistEditor.svelte` build on it. `PlaylistEditor` keeps its own fields because its Figma layout (uppercase labels, 240 px cover, mobile switch grid) differs from `TextField`, `CoverField` and `SwitchField`.
 - `AdminEditDialog`, `music/SongEditDialog` and `upload/UploadEditDialog` build on it. Their fields are shared too: `ui/TextField`, `ui/SwitchField`, `ui/CoverField` and `catalog/GenreField`, which applies the genre compatibility rules from `canAddGenre()` in `data/upload.ts`.
 - `ui/Dropdown` renders its menu in the top layer (`popover`) and positions it against its trigger, opening upwards when there is no room below, so dialogs and scrolling panels never clip it.
 

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
 
 	import Button from '#lib/components/ui/Button.svelte';
-	import { focusDialog, trapTabFocus } from '#lib/utils/dialog-focus';
+	import ModalFrame from '#lib/components/ui/ModalFrame.svelte';
 
 	type Props = {
 		title: string;
@@ -16,120 +16,52 @@
 	};
 
 	let { title, isBusy = false, onClose, onSubmit, children, actions }: Props = $props();
-	let dialogElement = $state<HTMLDivElement>();
+	const EDIT_DIALOG_WIDTH = '560px';
 	const titleId = $props.id();
-
-	// A save in flight keeps the dialog open so its result or error stays visible.
-	function requestClose() {
-		if (!isBusy) {
-			onClose();
-		}
-	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		// A nested control, such as an open dropdown, already handled this key.
-		if (event.defaultPrevented) {
-			return;
-		}
-
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			requestClose();
-
-			return;
-		}
-
-		if (event.key === 'Tab' && dialogElement) {
-			trapTabFocus(event, dialogElement, { isStrict: false });
-		}
-	}
 
 	function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		onSubmit();
 	}
-
-	onMount(() => focusDialog(dialogElement, 'input, textarea, select'));
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div
-	class="backdrop musify-modal-backdrop"
-	role="presentation"
-	onclick={(event) => {
-		if (event.target === event.currentTarget) {
-			requestClose();
-		}
-	}}
+<ModalFrame
+	labelledBy={titleId}
+	initialFocusSelector="input:not([hidden]), textarea, select"
+	{isBusy}
+	isFullscreenOnCompact
+	width={EDIT_DIALOG_WIDTH}
+	onRequestClose={onClose}
 >
-	<div
-		class="dialog"
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby={titleId}
-		bind:this={dialogElement}
-	>
-		<header>
-			<button class="compact-cancel" type="button" disabled={isBusy} onclick={requestClose}
-				>Cancel</button
-			>
-			<h2 id={titleId}>{title}</h2>
-			<button
-				class="close"
-				type="button"
-				aria-label="Close"
-				disabled={isBusy}
-				onclick={requestClose}
-			>
-				<Icon icon={closeIcon} aria-hidden="true" />
-			</button>
-		</header>
+	<header>
+		<button class="compact-cancel" type="button" disabled={isBusy} onclick={onClose}>Cancel</button>
+		<h2 id={titleId}>{title}</h2>
+		<button class="close" type="button" aria-label="Close" disabled={isBusy} onclick={onClose}>
+			<Icon icon={closeIcon} aria-hidden="true" />
+		</button>
+	</header>
 
-		<form onsubmit={handleSubmit}>
-			<div class="body">
-				{@render children()}
-			</div>
+	<form onsubmit={handleSubmit}>
+		<div class="body">
+			{@render children()}
+		</div>
 
-			<footer>
-				<span class="cancel-action">
-					<Button
-						label="Cancel"
-						size="medium"
-						variant="secondary"
-						disabled={isBusy}
-						onclick={requestClose}
-					/>
-				</span>
-				{@render actions()}
-			</footer>
-		</form>
-	</div>
-</div>
+		<footer>
+			<span class="cancel-action">
+				<Button
+					label="Cancel"
+					size="medium"
+					variant="secondary"
+					disabled={isBusy}
+					onclick={onClose}
+				/>
+			</span>
+			{@render actions()}
+		</footer>
+	</form>
+</ModalFrame>
 
 <style>
-	/* Layout and fade come from the shared `.musify-modal-backdrop` class in global.css. */
-	.backdrop {
-		--musify-modal-backdrop-z-index: var(--musify-z-index-dialog);
-	}
-
-	.dialog {
-		--musify-edit-dialog-width: 560px;
-		animation: var(--musify-motion-modal-in);
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: var(--musify-spacing-medium);
-		width: var(--musify-edit-dialog-width);
-		max-width: 100%;
-		max-height: 100%;
-		padding: var(--musify-spacing-large);
-		overflow-y: auto;
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
-		color: var(--musify-color-text-primary);
-	}
-
 	header {
 		display: flex;
 		align-items: center;
@@ -207,20 +139,6 @@
 	}
 
 	@container application (max-width: 1024px) {
-		.backdrop {
-			padding: 0;
-			background: var(--musify-color-bg-base);
-			backdrop-filter: none;
-		}
-
-		.dialog {
-			width: 100%;
-			height: 100%;
-			padding: var(--musify-spacing-large);
-			border-radius: 0;
-			background: var(--musify-color-bg-base);
-		}
-
 		header {
 			display: grid;
 			grid-template-columns: 1fr auto 1fr;

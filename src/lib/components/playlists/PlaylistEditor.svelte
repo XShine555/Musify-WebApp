@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import ModalFrame from '#lib/components/ui/ModalFrame.svelte';
 	import {
 		MAX_DESCRIPTION_LENGTH_CHARACTERS,
 		MAX_PLAYLIST_NAME_LENGTH_CHARACTERS
@@ -11,7 +13,6 @@
 	import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
 	import { PlaylistSaveError } from '#lib/playlists/save';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
-	import { restoreFocus } from '#lib/utils/restore-focus';
 
 	type Props = {
 		original?: Playlist;
@@ -29,27 +30,23 @@
 	let busy = $state(false);
 	let isUncertain = $state(false);
 	let saveErrorMessage = $state('');
-	let dialog: HTMLDialogElement;
 	let coverInput: HTMLInputElement;
 
 	const abortController = new AbortController();
 	const coverPreview = new ObjectUrlPreview();
+	const DESKTOP_EDITOR_WIDTH = '840px';
+	const COMPACT_EDITOR_WIDTH = '480px';
+	const isCompactLayout = new MediaQuery('(max-width: 1024px), (max-height: 568px)');
 	const headingId = $props.id();
+	const editorWidth = $derived(
+		isCompactLayout.current ? COMPACT_EDITOR_WIDTH : DESKTOP_EDITOR_WIDTH
+	);
 	const heading = $derived(original ? 'Edit playlist' : 'Create playlist');
 	const coverSrc = $derived(coverPreview.url ?? original?.coverSrc);
 
-	onMount(() => {
-		const trigger = document.activeElement;
-		dialog.showModal();
-
-		return () => {
-			abortController.abort();
-			coverPreview.release();
-			dialog.close();
-			onBusy(false);
-
-			void tick().then(() => restoreFocus(trigger));
-		};
+	onMount(() => () => {
+		abortController.abort();
+		onBusy(false);
 	});
 
 	function chooseCover() {
@@ -100,18 +97,15 @@
 	}
 </script>
 
-<dialog
-	bind:this={dialog}
-	aria-labelledby={headingId}
-	oncancel={(event) => {
-		if (busy) {
-			event.preventDefault();
-		} else {
-			onClose();
-		}
-	}}
+<ModalFrame
+	labelledBy={headingId}
+	initialFocusSelector="input:not([hidden]), textarea"
+	isBusy={busy}
+	width={editorWidth}
+	onRequestClose={onClose}
 >
 	<form
+		class="editor"
 		onsubmit={saveChanges}
 		oninput={() => {
 			saveErrorMessage = '';
@@ -207,41 +201,19 @@
 			/>
 		</footer>
 	</form>
-</dialog>
+</ModalFrame>
 
 <style>
 	* {
 		box-sizing: border-box;
 	}
-	dialog {
-		--musify-playlist-editor-dialog-width: 840px;
+	.editor {
 		--musify-playlist-editor-cover-size: 240px;
 		--musify-playlist-editor-cover-radius: 14px;
 		--musify-playlist-editor-input-radius: 10px;
 		--musify-playlist-editor-input-height: 44px;
 		--musify-playlist-editor-description-height: 124px;
 		--musify-playlist-editor-visibility-description-offset: 3px;
-
-		width: min(
-			var(--musify-playlist-editor-dialog-width),
-			calc(100vw - var(--musify-spacing-extra-extra-large))
-		);
-		max-width: calc(100vw - var(--musify-spacing-extra-extra-large));
-		max-height: calc(100dvh - var(--musify-spacing-extra-extra-large));
-		padding: var(--musify-spacing-large);
-		border: 0;
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
-		color: var(--musify-color-text-primary);
-		font: inherit;
-	}
-	:global(dialog::backdrop) {
-		background: var(--musify-modal-backdrop);
-		backdrop-filter: var(--musify-modal-backdrop-filter);
-		animation: var(--musify-motion-fade-in);
-	}
-	:global(dialog[open]) {
-		animation: var(--musify-motion-modal-in);
 	}
 	h2,
 	p {
@@ -396,23 +368,11 @@
 	}
 
 	@media (max-width: 1024px), (max-height: 568px) {
-		dialog {
-			--musify-playlist-editor-mobile-dialog-width: 480px;
+		.editor {
 			--musify-playlist-editor-cover-size: 120px;
 			--musify-playlist-editor-cover-radius: var(--musify-radius-medium);
 			--musify-playlist-editor-input-height: 48px;
 			--musify-playlist-editor-description-height: 84px;
-
-			box-sizing: border-box;
-			display: flex;
-			flex-direction: column;
-			width: min(
-				var(--musify-playlist-editor-mobile-dialog-width),
-				calc(100vw - var(--musify-spacing-extra-large))
-			);
-			max-width: calc(100vw - var(--musify-spacing-extra-large));
-			max-height: calc(100dvh - var(--musify-spacing-extra-large));
-			padding: var(--musify-spacing-large);
 		}
 		form {
 			display: flex;

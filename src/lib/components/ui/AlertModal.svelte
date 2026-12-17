@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 
 	import Button from '#lib/components/ui/Button.svelte';
-	import { focusDialog, trapTabFocus } from '#lib/utils/dialog-focus';
+	import ModalFrame from '#lib/components/ui/ModalFrame.svelte';
 
 	type Props = {
 		title: string;
@@ -31,53 +31,21 @@
 		children
 	}: Props = $props();
 
-	let modalElement = $state<HTMLDivElement>();
+	const ALERT_MODAL_WIDTH = '400px';
 	const titleId = $props.id();
 	const descriptionId = `${titleId}-description`;
-
-	function requestDismiss() {
-		if (!isBusy) {
-			onDismiss();
-		}
-	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			requestDismiss();
-
-			return;
-		}
-
-		// Keep focus inside this modal, also when it opens above another dialog.
-		if (event.key === 'Tab' && modalElement) {
-			trapTabFocus(event, modalElement, { isStrict: true });
-		}
-	}
-
-	onMount(() => focusDialog(modalElement, 'textarea, input, button:not([disabled])'));
 </script>
 
-<!-- Capture runs before a dialog underneath, so Escape closes only this modal. -->
-<svelte:window onkeydowncapture={handleKeydown} />
-
-<div
-	class="backdrop musify-modal-backdrop"
-	role="presentation"
-	onclick={(event) => {
-		if (event.target === event.currentTarget) {
-			requestDismiss();
-		}
-	}}
+<ModalFrame
+	role="alertdialog"
+	labelledBy={titleId}
+	describedBy={descriptionId}
+	initialFocusSelector="textarea, input, button:not([disabled])"
+	{isBusy}
+	width={ALERT_MODAL_WIDTH}
+	onRequestClose={onDismiss}
 >
-	<div
-		class="modal"
-		role="alertdialog"
-		aria-modal="true"
-		aria-labelledby={titleId}
-		aria-describedby={descriptionId}
-		bind:this={modalElement}
-	>
+	<div class="modal">
 		<span class="icon" aria-hidden="true">!</span>
 		<h2 id={titleId}>{title}</h2>
 		<p id={descriptionId}>{description}</p>
@@ -94,7 +62,7 @@
 				size="medium"
 				variant="secondary"
 				disabled={isBusy}
-				onclick={requestDismiss}
+				onclick={onDismiss}
 			/>
 			<Button
 				label={confirmLabel}
@@ -105,32 +73,15 @@
 			/>
 		</div>
 	</div>
-</div>
+</ModalFrame>
 
 <style>
-	/* Layout and fade come from the shared `.musify-modal-backdrop` class in global.css. */
-	.backdrop {
-		--musify-modal-backdrop-z-index: var(--musify-z-index-alert);
-	}
-
 	.modal {
-		--musify-alert-modal-width: 400px;
 		--musify-alert-modal-icon-size: 48px;
-		animation: var(--musify-motion-modal-in);
-		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: var(--musify-spacing-medium);
-		width: var(--musify-alert-modal-width);
-		max-width: 100%;
-		max-height: 100%;
-		padding: var(--musify-spacing-large);
-		overflow-y: auto;
-		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-surface);
-		box-shadow: var(--musify-elevation-floating);
-		color: var(--musify-color-text-primary);
 	}
 
 	.icon {

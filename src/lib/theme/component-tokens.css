@@ -16,13 +16,11 @@
  *     a 1fr/2fr split below that width.
  */
 :root {
-	/* Stacking order, lowest to highest. Dialogs and alerts sit above every menu. */
+	/* Stacking order, lowest to highest. Modal dialogs use the top layer, so they need no z-index. */
 	--musify-z-index-fullscreen-flow: 90;
 	--musify-z-index-page-overlay: 100;
 	--musify-z-index-dropdown: 1000;
 	--musify-z-index-context-menu: 10000;
-	--musify-z-index-dialog: 20000;
-	--musify-z-index-alert: 20001;
 
 	--musify-button-height-default: 40px;
 	--musify-button-height-large: 44px;
