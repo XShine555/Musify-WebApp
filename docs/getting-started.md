@@ -11,6 +11,8 @@ npm run dev -- --demo # dev server with illustrative data, no session (see devel
 
 The app starts without credentials; `/auth` reports the missing Zitadel configuration. Reuse the existing OIDC client configuration through your local environment, keep credentials out of version control, and generate a dedicated session secret (see [authentication.md](authentication.md)).
 
+To run the whole stack (this app, the API, the identity provider and storage) in Docker, use the Deploy repository: `musify up` for this computer, `musify up lan` for other devices on the network, `musify up tunnel` for a Cloudflare tunnel. See its `docs/quick-start.md`.
+
 ## Commands
 
 ```sh
