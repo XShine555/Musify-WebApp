@@ -6,7 +6,7 @@ The app reuses the existing Web OIDC application in the Musify project: issuer, 
 
 - `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, and `ZITADEL_CLIENT_SECRET` for a confidential client (a public client uses `none` authentication).
 - Default scope: `openid profile email offline_access`. Refresh needs Zitadel to issue refresh tokens; without them the session ends when refresh becomes necessary.
-- `SESSION_SECRET`: at least 32 random characters, never committed. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+- `SESSION_SECRET`: at least 32 random characters, never committed. A shorter value stops the server at startup. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
 - HTTP issuers are allowed only in development. Production requires HTTPS.
 - Register the callback and post-logout destinations for each origin. Development: `http://localhost:5174/auth/callback` and `http://localhost:5174/`.
 
@@ -19,3 +19,5 @@ The app reuses the existing Web OIDC application in the Musify project: issuer, 
 - Tokens live encrypted in HttpOnly cookies named `musify_web_app_*`, which do not overwrite the previous client's `mf_*` cookies.
 - `hooks.server.ts` restores or refreshes the session and fills `locals.user` and `locals.accessToken`; the layout returns only the user.
 - Never return tokens from `load`, store them in `localStorage`, or import them into components.
+
+`src/env.ts` validates the settings when the server starts: URLs must be HTTP or HTTPS without credentials, `DEMO` and `AUTH_ALLOW_INSECURE_HTTP` must be `true` or `false`, and an empty value counts as unset. An invalid value stops the server with an `env_invalid` error naming the variable; unset values keep OIDC unconfigured, as before.

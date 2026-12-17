@@ -3,7 +3,7 @@ import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
 
 export function isDemoMode(): boolean {
-	return dev && env.DEMO === 'true';
+	return dev && env.DEMO;
 }
 
 export function isAuthConfigured(): boolean {
@@ -12,48 +12,35 @@ export function isAuthConfigured(): boolean {
 		env.ZITADEL_CLIENT_ID &&
 		env.AUTH_REDIRECT_URI &&
 		env.AUTH_POST_LOGOUT_URI &&
-		env.SESSION_SECRET &&
-		env.SESSION_SECRET.length >= 32
+		env.SESSION_SECRET
 	);
 }
 
-function requireHttpUrl(value: string | undefined, name: string): string {
+function requireSetting(value: string | undefined, name: string): string {
 	if (!value) {
-		error(503, `Falta configurar ${name} en el servidor.`);
+		error(503, `The ${name} setting is missing on the server.`);
 	}
 
-	try {
-		const url = new URL(value);
-		if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-			throw new Error();
-		}
-
-		return url.href;
-	} catch {
-		error(503, `The ${name} setting is not a valid HTTP URL.`);
-	}
+	return value;
 }
 
 export function getAuthSettings() {
-	const clientId = env.ZITADEL_CLIENT_ID;
-	const sessionSecret = env.SESSION_SECRET;
-
-	if (!isAuthConfigured() || !clientId || !sessionSecret) {
+	if (!isAuthConfigured()) {
 		error(503, 'The Zitadel connection is not configured yet.');
 	}
 
 	return {
-		issuer: requireHttpUrl(env.ZITADEL_ISSUER, 'ZITADEL_ISSUER'),
-		clientId,
-		clientSecret: env.ZITADEL_CLIENT_SECRET || undefined,
-		redirectUri: requireHttpUrl(env.AUTH_REDIRECT_URI, 'AUTH_REDIRECT_URI'),
-		postLogoutUri: requireHttpUrl(env.AUTH_POST_LOGOUT_URI, 'AUTH_POST_LOGOUT_URI'),
-		scope: env.OIDC_SCOPE || 'openid profile email offline_access',
-		allowInsecureHttp: dev || env.AUTH_ALLOW_INSECURE_HTTP === 'true',
-		sessionSecret
+		issuer: requireSetting(env.ZITADEL_ISSUER, 'ZITADEL_ISSUER'),
+		clientId: requireSetting(env.ZITADEL_CLIENT_ID, 'ZITADEL_CLIENT_ID'),
+		clientSecret: env.ZITADEL_CLIENT_SECRET,
+		redirectUri: requireSetting(env.AUTH_REDIRECT_URI, 'AUTH_REDIRECT_URI'),
+		postLogoutUri: requireSetting(env.AUTH_POST_LOGOUT_URI, 'AUTH_POST_LOGOUT_URI'),
+		scope: env.OIDC_SCOPE ?? 'openid profile email offline_access',
+		allowInsecureHttp: dev || env.AUTH_ALLOW_INSECURE_HTTP,
+		sessionSecret: requireSetting(env.SESSION_SECRET, 'SESSION_SECRET')
 	};
 }
 
 export function getApiBaseUrl(): string {
-	return requireHttpUrl(env.API_BASE_URL, 'API_BASE_URL').replace(/\/+$/, '');
+	return requireSetting(env.API_BASE_URL, 'API_BASE_URL').replace(/\/+$/, '');
 }
