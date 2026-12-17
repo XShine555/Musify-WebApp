@@ -15,7 +15,6 @@
 		pendingPlaylistId: string | null;
 		pickerTop: number;
 		placement: 'left' | 'right';
-		pickerElement?: HTMLDivElement;
 		onPointerEnter?: () => void;
 		onPointerLeave?: () => void;
 		onSelect: (playlistId: string) => void;
@@ -29,12 +28,12 @@
 		pendingPlaylistId,
 		pickerTop,
 		placement,
-		pickerElement = $bindable(),
 		onPointerEnter = () => {},
 		onPointerLeave = () => {},
 		onSelect
 	}: Props = $props();
 
+	let pickerElement = $state<HTMLDivElement>();
 	let pickerPosition = $state({ left: 0, top: 0 });
 
 	function updatePickerPosition() {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onDestroy, tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import playIcon from '@iconify-icons/ant-design/caret-right-outlined';
 	import deleteIcon from '@iconify-icons/ant-design/delete-outlined';
@@ -11,18 +10,9 @@
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import PlaylistPicker from '#lib/components/playlists/PlaylistPicker.svelte';
-	import {
-		CONTEXT_MENU_CLOSED_EVENT,
-		SubmenuCloseTimer,
-		watchMenuDismissal
-	} from '#lib/utils/context-menu-dismissal';
-	import {
-		computeContextMenuPosition,
-		CONTEXT_MENU_GAP_PX,
-		type SubmenuSide
-	} from '#lib/utils/context-menu-position';
-	import { menuTransition } from '#lib/utils/menu-transition';
-	import { navigateMenuItems } from '#lib/utils/menu-navigation';
+	import ContextMenuSurface from '#lib/components/ui/ContextMenuSurface.svelte';
+	import { CONTEXT_MENU_CLOSED_EVENT } from '#lib/utils/context-menu-dismissal';
+	import { CONTEXT_MENU_GAP_PX } from '#lib/utils/context-menu-position';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
@@ -63,25 +53,15 @@
 		onRemoveTrack
 	}: Props = $props();
 
-	let contextMenuPosition = $state<{ left: number; top: number } | null>(null);
 	let contextMenuAnchor = $state<{ x: number; y: number } | null>(null);
 	let contextMenuItem = $state<MusicContextMenuItem | null>(null);
-	let contextMenuSubmenuSide = $state<SubmenuSide>('right');
-	let menuElement = $state<HTMLDivElement>();
-	let playlistPickerElement = $state<HTMLDivElement>();
 	let menuTrigger = $state<HTMLElement | null>(null);
-	let isPlaylistPickerOpen = $state(false);
-	let isPositioning = $state(false);
-	let playlistPickerTop = $state(0);
-	const pickerCloseTimer = new SubmenuCloseTimer();
 	const isContextTrackLiked = $derived.by(() => {
 		return (
 			contextMenuItem?.kind === 'track' &&
 			playback.librarySnapshot?.likedTrackIds?.includes(contextMenuItem.track.id) === true
 		);
 	});
-
-	onDestroy(() => pickerCloseTimer.cancel());
 
 	async function handleContextMenu(event: MouseEvent) {
 		if (!(event.target instanceof Element)) {
@@ -164,56 +144,12 @@
 		}
 
 		event.preventDefault();
-		isPlaylistPickerOpen = false;
 		contextMenuAnchor = { x: anchorX, y: anchorY };
-		contextMenuPosition = { left: anchorX, top: anchorY };
-		isPositioning = true;
-		await tick();
-		updateContextMenuPosition();
-		isPositioning = false;
-		await tick();
-
-		const firstMenuItem = menuElement?.querySelector<HTMLButtonElement>(
-			'[role="menuitem"]:not(:disabled)'
-		);
-		(firstMenuItem ?? menuElement)?.focus();
-	}
-
-	function updateContextMenuPosition() {
-		const menuBounds = menuElement?.getBoundingClientRect();
-		const anchor = contextMenuAnchor;
-		if (!menuBounds || !anchor) {
-			return;
-		}
-
-		const pickerBounds = isPlaylistPickerOpen
-			? playlistPickerElement?.getBoundingClientRect()
-			: undefined;
-		const result = computeContextMenuPosition({
-			viewport: { width: window.innerWidth, height: window.innerHeight },
-			menu: menuBounds,
-			submenu: pickerBounds ?? null,
-			desired: {
-				left: anchor.x + CONTEXT_MENU_GAP_PX,
-				leftWhenSubmenuOnLeft: anchor.x - CONTEXT_MENU_GAP_PX - menuBounds.width,
-				top: anchor.y + CONTEXT_MENU_GAP_PX
-			}
-		});
-
-		if (result.submenuSide) {
-			contextMenuSubmenuSide = result.submenuSide;
-		}
-
-		contextMenuPosition = { left: result.left, top: result.top };
 	}
 
 	function closeContextMenu({ restoreFocus }: { restoreFocus: boolean }) {
-		pickerCloseTimer.cancel();
-		contextMenuPosition = null;
 		contextMenuAnchor = null;
 		contextMenuItem = null;
-		isPlaylistPickerOpen = false;
-		isPositioning = false;
 		const trigger = menuTrigger;
 		menuTrigger = null;
 		window.dispatchEvent(new Event(CONTEXT_MENU_CLOSED_EVENT));
@@ -222,43 +158,12 @@
 		}
 	}
 
-	function closePlaylistPicker() {
-		pickerCloseTimer.cancel();
-		isPlaylistPickerOpen = false;
-	}
-
-	function schedulePlaylistPickerClose() {
-		if (!isPlaylistPickerOpen) {
-			pickerCloseTimer.cancel();
-
-			return;
-		}
-
-		pickerCloseTimer.schedule(() => {
-			isPlaylistPickerOpen = false;
-		});
-	}
-
 	function dispatchAction(action: MusicContextMenuAction) {
 		const item = contextMenuItem;
 		closeContextMenu({ restoreFocus: true });
 
 		if (item) {
 			onAction(item, action);
-		}
-	}
-
-	async function openPlaylistPicker() {
-		pickerCloseTimer.cancel();
-		if (playlists.length && pendingPlaylistId === null) {
-			const playlistTrigger = menuElement?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
-			playlistPickerTop = playlistTrigger?.offsetTop ?? 0;
-			isPositioning = true;
-			isPlaylistPickerOpen = true;
-			await tick();
-			updateContextMenuPosition();
-			await tick();
-			isPositioning = false;
 		}
 	}
 
@@ -297,321 +202,254 @@
 		closeContextMenu({ restoreFocus: true });
 		onRemoveTrack(item.playlistId, item.track);
 	}
-
-	async function handleMenuKeydown(event: KeyboardEvent) {
-		if (!menuElement) {
-			return;
-		}
-
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			if (isPlaylistPickerOpen) {
-				closePlaylistPicker();
-				menuElement.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
-			} else {
-				closeContextMenu({ restoreFocus: true });
-			}
-
-			return;
-		}
-
-		if (navigateMenuItems(event, menuElement)) {
-			return;
-		}
-
-		if (
-			event.key === 'ArrowRight' &&
-			document.activeElement?.getAttribute('aria-haspopup') === 'menu'
-		) {
-			event.preventDefault();
-			await openPlaylistPicker();
-			playlistPickerElement?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-		} else if (event.key === 'ArrowLeft' && isPlaylistPickerOpen) {
-			event.preventDefault();
-			closePlaylistPicker();
-			menuElement.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
-		}
-	}
-
-	$effect(() => {
-		if (!contextMenuPosition) {
-			return;
-		}
-
-		return watchMenuDismissal({
-			menu: () => menuElement,
-			onDismiss: ({ restoreFocus }) => closeContextMenu({ restoreFocus })
-		});
-	});
 </script>
 
 <svelte:window oncontextmenu={handleContextMenu} />
 
-{#if contextMenuPosition && contextMenuItem}
-	<div
-		bind:this={menuElement}
-		class="global-context-menu"
-		in:menuTransition={{ offsetY: 0 }}
-		out:menuTransition={{ offsetY: 0 }}
-		tabindex="-1"
-		onpointerenter={() => pickerCloseTimer.cancel()}
-		onpointerleave={schedulePlaylistPickerClose}
-		onkeydown={handleMenuKeydown}
-		data-theme={theme}
-		role="menu"
-		aria-label={contextMenuItem.kind === 'track'
-			? `Actions for ${contextMenuItem.track.title}`
-			: `Actions for ${contextMenuItem.name}`}
-		style:left="{contextMenuPosition.left}px"
-		style:top="{contextMenuPosition.top}px"
-		style:visibility={isPositioning ? 'hidden' : 'visible'}
-	>
-		{#if contextMenuItem.kind === 'track'}
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || contextMenuItem.track.playbackAvailable === false}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('play')}
-			>
-				<Icon class="menu-icon" icon={playIcon} aria-hidden="true" />
-				<span>Play now</span>
-			</button>
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || contextMenuItem.track.playbackAvailable === false}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('play-next')}
-			>
-				<Icon class="menu-icon" icon={playNextIcon} aria-hidden="true" />
-				<span>Play next</span>
-			</button>
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || contextMenuItem.track.playbackAvailable === false}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('queue')}
-			>
-				<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
-				<span
-					>{contextMenuItem.kind === 'track' && contextMenuItem.queueEntryId
-						? 'Move to end'
-						: 'Add to queue'}</span
-				>
-			</button>
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || !playback.librarySnapshot?.likedTrackIds}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('favorite')}
-			>
-				<Icon class="menu-icon" icon={heartIcon} aria-hidden="true" />
-				<span
-					>{isFavorites || isContextTrackLiked ? 'Remove from favorites' : 'Add to favorites'}</span
-				>
-			</button>
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				aria-haspopup="menu"
-				aria-expanded={isPlaylistPickerOpen}
-				disabled={playlists.length === 0 || pendingPlaylistId !== null}
-				onpointerenter={openPlaylistPicker}
-				onfocus={() => pickerCloseTimer.cancel()}
-				onclick={openPlaylistPicker}
-			>
-				<Icon class="menu-icon" icon={addToPlaylistIcon} aria-hidden="true" />
-				<span>Add to playlist</span>
-				<Icon class="submenu-chevron" icon={rightIcon} aria-hidden="true" />
-			</button>
-			{#if contextMenuItem.queueEntryId}
-				<button
-					class="menu-action"
-					role="menuitem"
-					tabindex="-1"
-					type="button"
-					disabled={isIllustrative}
-					onclick={() => dispatchAction('remove-from-queue')}
-				>
-					<Icon class="menu-icon" icon={deleteIcon} aria-hidden="true" />
-					<span>Remove from queue</span>
-				</button>
-			{/if}
-			{#if contextMenuItem.playlistId}
-				<button
-					class="menu-action"
-					role="menuitem"
-					tabindex="-1"
-					type="button"
-					disabled={isIllustrative ||
-						!contextMenuItem.canRemoveFromPlaylist ||
-						pendingTrackId === contextMenuItem.track.id ||
-						playlistMutations.isLocked(
-							'remove',
-							contextMenuItem.playlistId,
-							contextMenuItem.track.id
-						)}
-					onclick={removeTrackFromPlaylist}
-				>
-					<Icon class="menu-icon" icon={deleteIcon} aria-hidden="true" />
-					<span>Remove from playlist</span>
-				</button>
-			{/if}
-		{:else if contextMenuItem.kind === 'playlist'}
-			{#if contextMenuItem.trackCount !== null && contextMenuItem.trackCount > 0}
-				<button
-					class="menu-action"
-					role="menuitem"
-					tabindex="-1"
-					type="button"
-					disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
-					onclick={() => dispatchAction('play')}
-				>
-					<Icon class="menu-icon" icon={playIcon} aria-hidden="true" />
-					<span>Play playlist</span>
-				</button>
-				<button
-					class="menu-action"
-					role="menuitem"
-					tabindex="-1"
-					type="button"
-					disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
-					onclick={() => dispatchAction('play-next')}
-				>
-					<Icon class="menu-icon" icon={playNextIcon} aria-hidden="true" />
-					<span>Play next</span>
-				</button>
-				<button
-					class="menu-action"
-					role="menuitem"
-					tabindex="-1"
-					type="button"
-					disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
-					onclick={() => dispatchAction('queue')}
-				>
-					<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
-					<span>Add to queue</span>
-				</button>
-			{/if}
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				onclick={() => dispatchAction('share')}
-			>
-				<Icon class="menu-icon" icon={shareIcon} aria-hidden="true" />
-				<span>Share playlist</span>
-			</button>
-			{#if contextMenuItem.isOwned}
-				<button
-					class="menu-action"
-					role="menuitem"
-					tabindex="-1"
-					type="button"
-					disabled={isIllustrative}
-					onclick={requestPlaylistDeletion}
-				>
-					<Icon class="menu-icon" icon={deleteIcon} aria-hidden="true" />
-					<span>Delete playlist</span>
-				</button>
-			{/if}
-		{:else}
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || contextMenuItem.tracks.length === 0}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('play')}
-			>
-				<Icon class="menu-icon" icon={playIcon} aria-hidden="true" />
-				<span>Play mix</span>
-			</button>
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || contextMenuItem.tracks.length === 0}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('play-next')}
-			>
-				<Icon class="menu-icon" icon={playNextIcon} aria-hidden="true" />
-				<span>Play next</span>
-			</button>
-			<button
-				class="menu-action"
-				role="menuitem"
-				tabindex="-1"
-				type="button"
-				disabled={isIllustrative || contextMenuItem.tracks.length === 0}
-				onpointerenter={closePlaylistPicker}
-				onfocus={closePlaylistPicker}
-				onclick={() => dispatchAction('queue')}
-			>
-				<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
-				<span>Add to queue</span>
-			</button>
-		{/if}
-		{#if contextMenuItem.kind === 'track' && isPlaylistPickerOpen}
-			<PlaylistPicker
-				{playlists}
-				ariaLabel="Add to playlist"
-				anchorPosition={contextMenuPosition}
-				{isIllustrative}
-				{pendingPlaylistId}
-				pickerTop={playlistPickerTop}
-				placement={contextMenuSubmenuSide}
-				bind:pickerElement={playlistPickerElement}
-				onPointerEnter={() => pickerCloseTimer.cancel()}
-				onPointerLeave={schedulePlaylistPickerClose}
-				onSelect={addTrackToPlaylist}
-			/>
-		{/if}
-	</div>
-{/if}
+{#key contextMenuAnchor}
+	{#if contextMenuAnchor && contextMenuItem}
+		{@const item = contextMenuItem}
+		<ContextMenuSurface
+			ariaLabel={item.kind === 'track'
+				? `Actions for ${item.track.title}`
+				: `Actions for ${item.name}`}
+			{theme}
+			appearance="compact"
+			anchor={contextMenuAnchor}
+			anchorOffsetPx={CONTEXT_MENU_GAP_PX}
+			canOpenSubmenu={playlists.length > 0 && pendingPlaylistId === null}
+			onClose={closeContextMenu}
+		>
+			{#snippet children(menu)}
+				{#if item.kind === 'track'}
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || item.track.playbackAvailable === false}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('play')}
+					>
+						<Icon class="menu-icon" icon={playIcon} aria-hidden="true" />
+						<span>Play now</span>
+					</button>
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || item.track.playbackAvailable === false}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('play-next')}
+					>
+						<Icon class="menu-icon" icon={playNextIcon} aria-hidden="true" />
+						<span>Play next</span>
+					</button>
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || item.track.playbackAvailable === false}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('queue')}
+					>
+						<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
+						<span
+							>{item.kind === 'track' && item.queueEntryId ? 'Move to end' : 'Add to queue'}</span
+						>
+					</button>
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || !playback.librarySnapshot?.likedTrackIds}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('favorite')}
+					>
+						<Icon class="menu-icon" icon={heartIcon} aria-hidden="true" />
+						<span
+							>{isFavorites || isContextTrackLiked
+								? 'Remove from favorites'
+								: 'Add to favorites'}</span
+						>
+					</button>
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						aria-haspopup="menu"
+						aria-expanded={menu.isSubmenuOpen}
+						disabled={playlists.length === 0 || pendingPlaylistId !== null}
+						onpointerenter={menu.openSubmenu}
+						onfocus={menu.cancelSubmenuClose}
+						onclick={menu.openSubmenu}
+					>
+						<Icon class="menu-icon" icon={addToPlaylistIcon} aria-hidden="true" />
+						<span>Add to playlist</span>
+						<Icon class="submenu-chevron" icon={rightIcon} aria-hidden="true" />
+					</button>
+					{#if item.queueEntryId}
+						<button
+							class="menu-action"
+							role="menuitem"
+							tabindex="-1"
+							type="button"
+							disabled={isIllustrative}
+							onclick={() => dispatchAction('remove-from-queue')}
+						>
+							<Icon class="menu-icon" icon={deleteIcon} aria-hidden="true" />
+							<span>Remove from queue</span>
+						</button>
+					{/if}
+					{#if item.playlistId}
+						<button
+							class="menu-action"
+							role="menuitem"
+							tabindex="-1"
+							type="button"
+							disabled={isIllustrative ||
+								!item.canRemoveFromPlaylist ||
+								pendingTrackId === item.track.id ||
+								playlistMutations.isLocked('remove', item.playlistId, item.track.id)}
+							onclick={removeTrackFromPlaylist}
+						>
+							<Icon class="menu-icon" icon={deleteIcon} aria-hidden="true" />
+							<span>Remove from playlist</span>
+						</button>
+					{/if}
+				{:else if item.kind === 'playlist'}
+					{#if item.trackCount !== null && item.trackCount > 0}
+						<button
+							class="menu-action"
+							role="menuitem"
+							tabindex="-1"
+							type="button"
+							disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
+							onclick={() => dispatchAction('play')}
+						>
+							<Icon class="menu-icon" icon={playIcon} aria-hidden="true" />
+							<span>Play playlist</span>
+						</button>
+						<button
+							class="menu-action"
+							role="menuitem"
+							tabindex="-1"
+							type="button"
+							disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
+							onclick={() => dispatchAction('play-next')}
+						>
+							<Icon class="menu-icon" icon={playNextIcon} aria-hidden="true" />
+							<span>Play next</span>
+						</button>
+						<button
+							class="menu-action"
+							role="menuitem"
+							tabindex="-1"
+							type="button"
+							disabled={isIllustrative || playback.librarySnapshot?.pendingPlaylistId !== null}
+							onclick={() => dispatchAction('queue')}
+						>
+							<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
+							<span>Add to queue</span>
+						</button>
+					{/if}
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						onclick={() => dispatchAction('share')}
+					>
+						<Icon class="menu-icon" icon={shareIcon} aria-hidden="true" />
+						<span>Share playlist</span>
+					</button>
+					{#if item.isOwned}
+						<button
+							class="menu-action"
+							role="menuitem"
+							tabindex="-1"
+							type="button"
+							disabled={isIllustrative}
+							onclick={requestPlaylistDeletion}
+						>
+							<Icon class="menu-icon" icon={deleteIcon} aria-hidden="true" />
+							<span>Delete playlist</span>
+						</button>
+					{/if}
+				{:else}
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || item.tracks.length === 0}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('play')}
+					>
+						<Icon class="menu-icon" icon={playIcon} aria-hidden="true" />
+						<span>Play mix</span>
+					</button>
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || item.tracks.length === 0}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('play-next')}
+					>
+						<Icon class="menu-icon" icon={playNextIcon} aria-hidden="true" />
+						<span>Play next</span>
+					</button>
+					<button
+						class="menu-action"
+						role="menuitem"
+						tabindex="-1"
+						type="button"
+						disabled={isIllustrative || item.tracks.length === 0}
+						onpointerenter={menu.closeSubmenu}
+						onfocus={menu.closeSubmenu}
+						onclick={() => dispatchAction('queue')}
+					>
+						<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
+						<span>Add to queue</span>
+					</button>
+				{/if}
+			{/snippet}
+
+			{#snippet submenu(placement)}
+				<PlaylistPicker
+					{playlists}
+					ariaLabel="Add to playlist"
+					anchorPosition={placement.anchorPosition}
+					{isIllustrative}
+					{pendingPlaylistId}
+					pickerTop={placement.topPx}
+					placement={placement.side}
+					onPointerEnter={placement.onPointerEnter}
+					onPointerLeave={placement.onPointerLeave}
+					onSelect={addTrackToPlaylist}
+				/>
+			{/snippet}
+		</ContextMenuSurface>
+	{/if}
+{/key}
 
 <span class="musify-visually-hidden" aria-live="polite">{message}</span>
 
 <style>
-	.global-context-menu {
-		--musify-context-menu-width: 240px;
+	.menu-action {
 		--musify-context-menu-icon-size: 18px;
 		--musify-context-menu-submenu-icon-size: 14px;
-
-		position: fixed;
-		z-index: var(--musify-z-index-context-menu);
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		width: var(--musify-context-menu-width);
-		padding: var(--musify-spacing-extra-small);
-		border: 0;
-		border-radius: var(--musify-radius-medium);
-		background-color: var(--musify-color-bg-dropdown);
-		box-shadow: none;
-	}
-	.menu-action {
 		box-sizing: border-box;
 		display: flex;
 		flex: 0 0 var(--musify-menu-item-height);
