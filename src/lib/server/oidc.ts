@@ -20,7 +20,6 @@ type AuthorizationOptions = {
 	verifier: string;
 	state: string;
 	nonce: string;
-	isRegistration: boolean;
 };
 
 let discovery: Promise<oidc.Configuration> | undefined;
@@ -121,7 +120,7 @@ export async function createAuthorizationUrl(
 	configuration: oidc.Configuration,
 	options: AuthorizationOptions
 ): Promise<URL> {
-	const { redirectUri, scope, verifier, state, nonce, isRegistration } = options;
+	const { redirectUri, scope, verifier, state, nonce } = options;
 	const codeChallenge = await oidc.calculatePKCECodeChallenge(verifier);
 
 	const parameters: Record<string, string> = {
@@ -132,10 +131,6 @@ export async function createAuthorizationUrl(
 		code_challenge: codeChallenge,
 		code_challenge_method: 'S256'
 	};
-
-	if (isRegistration) {
-		parameters.prompt = 'create';
-	}
 
 	return oidc.buildAuthorizationUrl(configuration, parameters);
 }

@@ -121,7 +121,7 @@ Apply to new and touched code only. Generated files (OpenAPI types, SvelteKit ro
   - Demo mode is development-only. Production auth and API checks stay intact.
   - Do not invent a featured designation or listening statistics.
 - Approved exceptions:
-  - Login/register without a design: basic native HTML, no custom styles, delegating to the Zitadel flow.
+  - Login without a design: basic native HTML, no custom styles, delegating to the Zitadel flow.
   - Playlist editing: reuse the creation form with prefilled metadata, the existing cover, and "Edit playlist" / "Save changes" labels. Illustrative mode may open it but never saves.
   - Scrollbars: hidden globally on every page and region (native scrolling kept). Rules live in `theme/scrollbars.css`, imported by `global.css`.
 - Derive structure and tokens from the actual Figma context. Keep reusable styles in shared sources.

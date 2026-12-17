@@ -222,15 +222,6 @@ try {
 		assert.equal(authorization.searchParams.get('code_challenge_method'), 'S256');
 		assert.ok(login.headers.get('set-cookie').includes('HttpOnly'));
 
-		const registration = await appFetch(`${origin}/auth/login?mode=register`, {
-			redirect: 'manual'
-		});
-		assert.equal(registration.status, 302);
-		assert.equal(
-			new URL(registration.headers.get('location')).searchParams.get('prompt'),
-			'create'
-		);
-
 		const logoutCodec = createSessionCodec(identitySettings.SESSION_SECRET);
 		const logoutCookie = await logoutCodec.encode({
 			user: { sub: '42', name: 'Tester', email: '', picture: '' },
@@ -584,8 +575,7 @@ try {
 			const authenticationPage = await (await appFetch(origin + '/auth')).text();
 
 			assert.ok(authenticationPage.includes('Sign in'));
-			assert.ok(authenticationPage.includes('Create an account'));
-			assert.ok(authenticationPage.includes('mode=register'));
+			assert.ok(!authenticationPage.includes('mode=register'));
 
 			const session = {
 				user: { sub: '42', name: 'Alex', email: '', picture: '' },

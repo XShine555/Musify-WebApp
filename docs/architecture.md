@@ -61,7 +61,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - Use generated SvelteKit and OpenAPI types at boundaries. Local prop types stay next to their component. Promote a type to `types/` only when it is a real shared contract.
 - No separate DTO, entity and view-model copies of the same structure.
 - Reusable Figma variables live in `theme/tokens.css` with explicit dark and light scopes. Shared sizing contracts live in `theme/component-tokens.css`. Component styles stay scoped in the component.
-- The approved login/register page stays native HTML with no custom styles: no global reset or theme styling may restyle it.
+- The approved login page stays native HTML with no custom styles: no global reset or theme styling may restyle it.
 - Icons come from Iconify as per-icon local data imports, never remote name strings and never a whole collection. Original brand artwork stays an asset.
 - No component catalog page, demo route, mobile layout or missing-state screen without a design or explicit authorization.
 

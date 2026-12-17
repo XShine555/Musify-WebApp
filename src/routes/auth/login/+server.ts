@@ -40,8 +40,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		scope: settings.scope,
 		verifier,
 		state,
-		nonce,
-		isRegistration: url.searchParams.get('mode') === 'register'
+		nonce
 	});
 
 	redirect(302, authorizationUrl.href, { external: [new URL(settings.issuer).origin] });

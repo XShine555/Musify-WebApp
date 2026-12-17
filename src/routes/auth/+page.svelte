@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign in and register - Musify</title>
+	<title>Sign in - Musify</title>
 </svelte:head>
 
 <main>
@@ -20,18 +20,8 @@
 		>
 			Sign in
 		</a>
-		<p>
-			<a
-				href={resolveHref(
-					`/auth/login?mode=register&returnTo=${encodeURIComponent(data.returnTo)}`
-				)}
-				data-sveltekit-reload
-			>
-				Create an account
-			</a>
-		</p>
 	{:else}
-		<p>Sign-in and registration are not available yet.</p>
+		<p>Sign-in is not available yet.</p>
 	{/if}
 
 	<p><a href={resolveHref('/')}>Back to home</a></p>

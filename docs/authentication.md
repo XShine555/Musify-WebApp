@@ -12,7 +12,7 @@ The app reuses the existing Web OIDC application in the Musify project: issuer, 
 
 ## Flow
 
-`/auth` to `/auth/login` to Zitadel to `/auth/callback`. Registration uses `/auth/login?mode=register` with `prompt=create`. The login page is basic native HTML, as approved. Logout is a same-origin `POST /auth/logout` from an HTML form.
+`/auth` to `/auth/login` to Zitadel to `/auth/callback`. The login page is basic native HTML, as approved. Logout is a same-origin `POST /auth/logout` from an HTML form.
 
 ## Sessions
 

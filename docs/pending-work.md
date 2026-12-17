@@ -41,7 +41,7 @@ The backlog of capabilities that are blocked or unverified. Remove an entry when
 
 | Area                        | Pending                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Zitadel                     | Real login, registration delegation, refresh and logout with the existing client                              |
+| Zitadel                     | Real login, refresh and logout with the existing client                                                       |
 | API and permissions         | Real catalog, favorites, library and playlist operations                                                      |
 | Audio gateway               | Real AAC delivery, seeking, ticket expiry and listening progress                                              |
 | Storage and processing      | Signed PUTs, CORS, signature headers, expiry, quotas and asynchronous processing                              |
