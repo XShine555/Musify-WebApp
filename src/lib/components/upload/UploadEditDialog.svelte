@@ -77,7 +77,7 @@
 </script>
 
 <EditDialog title="Edit song" isBusy={busy} {onClose} onSubmit={save}>
-	<p class="file">File {index + 1} of {count} · {draft.audio.name}</p>
+	<p class="file musify-truncate">File {index + 1} of {count} · {draft.audio.name}</p>
 	<CoverField
 		label="Cover"
 		src={coverSrc}
@@ -130,10 +130,7 @@
 	}
 
 	.file {
-		overflow: hidden;
 		color: var(--musify-color-text-secondary);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.failure {

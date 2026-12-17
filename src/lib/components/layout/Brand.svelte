@@ -48,9 +48,11 @@
 		color: var(--musify-color-icon-accent);
 	}
 
+	a {
+		--musify-focus-ring-offset-current: var(--musify-focus-ring-offset-artwork);
+	}
+
 	a:focus-visible {
 		border-radius: var(--musify-radius-small);
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset-artwork);
 	}
 </style>

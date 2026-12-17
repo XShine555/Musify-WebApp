@@ -351,7 +351,7 @@
 <style>
 	.create-page,
 	.mobile-creation {
-		--musify-album-create-desktop-padding-inline: 38px;
+		--musify-album-create-desktop-padding-inline: var(--musify-page-gutter-desktop);
 		--musify-album-create-input-border-radius: 10px;
 		--musify-album-create-text-input-height: 46px;
 		--musify-album-create-description-height: 88px;
@@ -359,7 +359,7 @@
 		--musify-album-create-mobile-nav-side-column-width: 56px;
 		--musify-album-create-mobile-action-width: 56px;
 		--musify-album-create-mobile-back-button-size: 48px;
-		--musify-album-create-mobile-input-height: 48px;
+		--musify-album-create-mobile-input-height: var(--musify-field-height-compact);
 		--musify-album-create-mobile-cover-size: 144px;
 		--musify-album-create-mobile-description-min-height: 160px;
 		--musify-album-create-mobile-submit-height: 48px;

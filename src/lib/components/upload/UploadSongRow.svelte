@@ -69,11 +69,12 @@
 >
 	<td class="cover-cell"><span class="cover"><CoverImage src={draft.coverSrc} /></span></td>
 	<td class="title-cell">
-		<span class="metadata" title={displayName}>{displayName}</span>
+		<span class="metadata musify-truncate" title={displayName}>{displayName}</span>
 	</td>
-	<td><span class="metadata" title={author}>{author}</span></td>
+	<td><span class="metadata musify-truncate" title={author}>{author}</span></td>
 	<td>
-		<span class="metadata" title={genreNames || undefined}>{genreNames || '-'}</span>
+		<span class="metadata musify-truncate" title={genreNames || undefined}>{genreNames || '-'}</span
+		>
 	</td>
 	<td class="status-cell"
 		><StatusBadge
@@ -122,11 +123,8 @@
 		text-align: center;
 	}
 	tr.editable {
+		--musify-focus-ring-offset-current: calc(var(--musify-focus-ring-width) * -1);
 		cursor: pointer;
-	}
-	tr.editable:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: calc(var(--musify-focus-ring-width) * -1);
 	}
 	button {
 		border: 0;
@@ -148,9 +146,6 @@
 	}
 	.metadata {
 		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.status-cell {
 		--musify-status-badge-plain-min-height: var(--musify-upload-review-status-min-height, 32px);

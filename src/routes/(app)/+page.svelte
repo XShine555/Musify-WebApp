@@ -127,8 +127,8 @@
 
 <style>
 	.page-content {
-		--musify-home-page-column-gap-desktop: 38px;
-		--musify-home-page-padding-inline-end-desktop: 38px;
+		--musify-home-page-column-gap-desktop: var(--musify-page-gutter-desktop);
+		--musify-home-page-padding-inline-end-desktop: var(--musify-page-gutter-desktop);
 		--musify-home-page-padding-inline-start-desktop: 22px;
 		--musify-home-page-padding-block-start-tablet: 26px;
 		--musify-home-page-padding-inline-tablet: var(--musify-page-gutter);

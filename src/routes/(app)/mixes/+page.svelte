@@ -17,7 +17,7 @@
 <style>
 	.mixes-fallback {
 		--musify-mixes-fallback-padding-block: 17px;
-		--musify-mixes-fallback-padding-inline: 38px;
+		--musify-mixes-fallback-padding-inline: var(--musify-page-gutter-desktop);
 		display: flex;
 		flex-direction: column;
 		gap: var(--musify-spacing-small);

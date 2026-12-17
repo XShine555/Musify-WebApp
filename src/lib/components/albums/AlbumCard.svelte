@@ -131,7 +131,7 @@
 			<CoverImage src={album.coverSrc} type="album" />
 		</span>
 		<span class="mobile-details">
-			<span class="mobile-title" data-bone="text">{album.title}</span>
+			<span class="mobile-title musify-truncate" data-bone="text">{album.title}</span>
 			<span class="mobile-count" data-bone="text"
 				>{album.trackCount} {album.trackCount === 1 ? 'song' : 'songs'}</span
 			>
@@ -265,12 +265,9 @@
 		gap: var(--musify-spacing-extra-extra-small);
 	}
 	.mobile-title {
-		overflow: hidden;
 		font-size: var(--musify-font-size-heading-small);
 		font-weight: var(--musify-font-weight-semi-bold);
 		line-height: var(--musify-line-height-metric);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.mobile-count {
 		color: var(--musify-color-text-secondary);
@@ -290,10 +287,9 @@
 			background: var(--musify-color-bg-hover);
 		}
 	}
-	.card:focus-visible,
-	.mobile-card:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-album-card-focus-ring-offset);
+	.card,
+	.mobile-card {
+		--musify-focus-ring-offset-current: var(--musify-album-card-focus-ring-offset);
 	}
 	.cover {
 		display: flex;

@@ -6,7 +6,12 @@
  *   - max-width 600px:  compact (phone). Bottom bar, full-screen flows and mobile layouts.
  *   - max-width 1024px: tablet and below (601-1024 is tablet). Collapsed bars and responsive layouts.
  *   - min-width 1025px: desktop. The mirror of the 1024px query, used where desktop is the exception.
+ * Narrower tablet band: 768px-1024px (library and profile galleries) and 601px-1024px.
  * One-off breakpoints, each tied to a single component (do not reuse them elsewhere):
+ *   - 1280px (TopBar, with min-width 1025px): the desktop top bar tightens its search width.
+ *   - 396px-1024px (SearchOverview): the overview switches to its two-column compact layout.
+ *   - 568px height (PlaylistEditor, a viewport media query): the editor uses its compact layout in
+ *     landscape phones.
  *   - 767px (CollectionShelf): the shelf grid becomes two columns with compact card heights.
  *   - 1100px and 800px (UploadReview, `upload-table` container): the review table narrows its
  *     status column, then its authors, genres and actions columns, as the table itself shrinks.
@@ -99,6 +104,12 @@
 	--musify-switch-height: 24px;
 	--musify-switch-padding: 3px;
 	--musify-switch-thumb-size: 18px;
+
+	/* Sizes repeated by several pages and components. */
+	--musify-page-gutter-desktop: 38px;
+	--musify-field-height-compact: 48px;
+	--musify-floating-action-size-compact: 56px;
+	--musify-icon-action-size: 32px;
 
 	--musify-focus-ring-width: 2px;
 	--musify-focus-ring-offset: 2px;

@@ -17,19 +17,22 @@
 <span class="primary">
 	<AdminResourceIcon {kind} {coverSrc} />
 	{#if action?.kind === 'link'}
-		<a class="name" data-bone="text" href={resolveHref(action.href)} aria-label={action.label}
-			>{name}</a
+		<a
+			class="name musify-truncate"
+			data-bone="text"
+			href={resolveHref(action.href)}
+			aria-label={action.label}>{name}</a
 		>
 	{:else if action?.kind === 'button'}
 		<button
-			class="name"
+			class="name musify-truncate"
 			data-bone="text"
 			type="button"
 			aria-label={action.label}
 			onclick={action.onActivate}>{name}</button
 		>
 	{:else}
-		<span class="name" data-bone="text" title={name}>{name}</span>
+		<span class="name musify-truncate" data-bone="text" title={name}>{name}</span>
 	{/if}
 </span>
 
@@ -42,13 +45,10 @@
 	}
 
 	.name {
-		overflow: hidden;
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-small);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	a.name,

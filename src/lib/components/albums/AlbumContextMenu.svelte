@@ -61,7 +61,7 @@
 			onfocus={menu.cancelSubmenuClose}
 			onclick={menu.openSubmenu}
 		>
-			<span class="playlist-label">Add album to a playlist</span>
+			<span class="playlist-label musify-truncate">Add album to a playlist</span>
 			<Icon icon={rightIcon} aria-hidden="true" />
 		</button>
 	{/snippet}
@@ -137,8 +137,5 @@
 	}
 	.playlist-label {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

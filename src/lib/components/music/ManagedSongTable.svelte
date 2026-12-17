@@ -132,16 +132,20 @@
 					<td>
 						<span class="song">
 							{@render artwork(track)}
-							<span class="song-title" data-bone="text" title={track.title}>{track.title}</span>
+							<span class="song-title musify-truncate" data-bone="text" title={track.title}
+								>{track.title}</span
+							>
 						</span>
 					</td>
 					<td class="coauthors">
-						<span class="plain-metadata" data-bone="text" title={describeCoauthors(track)}
-							>{describeCoauthors(track)}</span
+						<span
+							class="plain-metadata musify-truncate"
+							data-bone="text"
+							title={describeCoauthors(track)}>{describeCoauthors(track)}</span
 						>
 					</td>
 					<td class="genres">
-						<span class="plain-metadata" data-bone="text"
+						<span class="plain-metadata musify-truncate" data-bone="text"
 							>{track.genres.map(genreDisplayName).join(', ')}</span
 						>
 					</td>
@@ -175,7 +179,7 @@
 <style>
 	.managed-song-table {
 		--musify-managed-song-table-action-icon-size: 16px;
-		--musify-managed-song-table-action-button-size: 32px;
+		--musify-managed-song-table-action-button-size: var(--musify-icon-action-size);
 	}
 	th,
 	td {
@@ -212,19 +216,13 @@
 	}
 	.song-title {
 		display: block;
-		overflow: hidden;
 		color: var(--musify-color-text-primary);
 		font-size: var(--musify-font-size-small);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-large);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.plain-metadata {
 		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	time {
 		white-space: nowrap;

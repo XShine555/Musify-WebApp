@@ -237,7 +237,7 @@
 		--musify-favorites-mobile-empty-panel-height: 452px;
 		--musify-favorites-mobile-art-size: 112px;
 		--musify-favorites-mobile-art-icon-size: 40px;
-		--musify-favorites-mobile-search-height: 48px;
+		--musify-favorites-mobile-search-height: var(--musify-field-height-compact);
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;

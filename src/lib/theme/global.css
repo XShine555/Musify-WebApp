@@ -18,6 +18,13 @@
 	clip-path: inset(50%);
 }
 
+/* Single-line text that ends in an ellipsis. Add it next to the element's own class. */
+.musify-truncate {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 :root[data-input-modality='pointer'] [data-app-shell] :focus {
 	outline: none;
 }
@@ -34,12 +41,13 @@
 	font-family: inherit;
 }
 
-/* Shared keyboard focus ring. Zero specificity, so any component rule that needs another color,
-   offset or an inset ring simply overrides it. */
+/* Shared keyboard focus ring. Zero specificity, so a component rule that needs another color or
+   an inset ring simply overrides it. A component that only needs another offset sets
+   --musify-focus-ring-offset-current on the element instead of repeating the ring. */
 :where(
 	[data-app-shell]
 		:where(button, a, input, textarea, select, [role='switch'], [tabindex]):focus-visible
 ) {
 	outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-	outline-offset: var(--musify-focus-ring-offset);
+	outline-offset: var(--musify-focus-ring-offset-current, var(--musify-focus-ring-offset));
 }

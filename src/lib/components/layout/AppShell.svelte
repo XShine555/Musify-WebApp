@@ -208,7 +208,7 @@
 		overflow: auto;
 	}
 	.content-area {
-		--musify-page-gutter: 38px;
+		--musify-page-gutter: var(--musify-page-gutter-desktop);
 		--musify-page-top-inset: 17px;
 		position: relative;
 		display: flex;

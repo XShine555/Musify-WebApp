@@ -477,8 +477,6 @@
 	}
 	.menu-action:not(:disabled):focus-visible {
 		background: var(--musify-color-bg-raised);
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.menu-action :global(.menu-icon) {
 		flex: 0 0 var(--musify-context-menu-icon-size);

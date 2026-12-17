@@ -51,7 +51,7 @@
 			<img src={coverSrc} alt="" loading="lazy" />
 		{/if}
 	</span>
-	<span class="label" data-bone="text">{label}</span>
+	<span class="label musify-truncate" data-bone="text">{label}</span>
 </a>
 
 <style>
@@ -107,9 +107,6 @@
 	.label {
 		flex: 1;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 		font-size: var(--musify-font-size-small);
 		font-weight: var(--musify-font-weight-medium);
 		transition:
@@ -132,9 +129,8 @@
 		text-overflow: clip;
 	}
 
-	a:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: calc(-1 * var(--musify-focus-ring-width));
+	a {
+		--musify-focus-ring-offset-current: calc(-1 * var(--musify-focus-ring-width));
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -97,7 +97,7 @@
 			aria-busy={pendingPlaylistId === playlist.id}
 			onclick={() => onSelect(playlist.id)}
 		>
-			<span class="name">{playlist.name}</span>
+			<span class="name musify-truncate">{playlist.name}</span>
 		</button>
 	{/each}
 </div>
@@ -159,10 +159,7 @@
 	}
 	.name {
 		min-width: 0;
-		overflow: hidden;
 		font-weight: var(--musify-font-weight-regular);
 		letter-spacing: var(--musify-letter-spacing-normal);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

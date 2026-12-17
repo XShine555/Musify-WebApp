@@ -268,7 +268,7 @@
 
 <style>
 	.music {
-		--musify-music-page-padding-inline-desktop: 38px;
+		--musify-music-page-padding-inline-desktop: var(--musify-page-gutter-desktop);
 		--musify-music-page-padding-block-start-compact: var(--musify-spacing-medium);
 		--musify-music-page-padding-inline-compact: var(--musify-page-gutter);
 		--musify-music-page-padding-block-end-compact: var(--musify-spacing-large);
@@ -277,10 +277,10 @@
 		--musify-music-compact-edit-button-size: 36px;
 		--musify-music-compact-edit-icon-size: 18px;
 		--musify-music-compact-cover-size: var(--musify-data-table-compact-cover-size);
-		--musify-music-compact-upload-target-size: 56px;
+		--musify-music-compact-upload-target-size: var(--musify-floating-action-size-compact);
 		--musify-music-empty-library-min-height-compact: 504px;
 		--musify-music-empty-state-height-compact: 288px;
-		--musify-music-empty-action-height-compact: 48px;
+		--musify-music-empty-action-height-compact: var(--musify-field-height-compact);
 		--musify-scrollbar-top-inset: 0px;
 		box-sizing: border-box;
 		display: flex;

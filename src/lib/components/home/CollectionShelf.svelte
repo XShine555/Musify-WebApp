@@ -48,7 +48,7 @@
 					<span class="cover" data-bone="shape" aria-hidden="true">
 						<CoverImage src={coverSrcAtSize(collection.coverSrc, 'medium')} type="playlist" />
 					</span>
-					<span class="title" data-bone="text">{collection.title}</span>
+					<span class="title musify-truncate" data-bone="text">{collection.title}</span>
 					<span class="subtitle" data-bone="text">{collection.subtitle ?? ''}</span>
 				</button>
 			{/each}
@@ -157,9 +157,6 @@
 		font-size: var(--musify-font-size-navigation);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
 	}
 
 	.subtitle {

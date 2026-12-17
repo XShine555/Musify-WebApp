@@ -438,13 +438,13 @@
 		--musify-playlist-controls-height-desktop: var(--musify-collection-controls-height);
 		--musify-playlist-controls-height-mobile: 124px;
 		--musify-playlist-controls-height-mobile-empty: 64px;
-		--musify-playlist-control-height-mobile: 48px;
+		--musify-playlist-control-height-mobile: var(--musify-field-height-compact);
 		--musify-playlist-search-width-desktop: 420px;
 		--musify-playlist-search-height: var(--musify-collection-controls-height);
-		--musify-playlist-search-height-mobile: 48px;
+		--musify-playlist-search-height-mobile: var(--musify-field-height-compact);
 		--musify-playlist-empty-min-height-desktop: 320px;
 		--musify-playlist-empty-min-height-mobile: 400px;
-		--musify-playlist-empty-action-height-mobile: 48px;
+		--musify-playlist-empty-action-height-mobile: var(--musify-field-height-compact);
 		--musify-playlist-inline-editor-border-width: 1px;
 		--musify-playlist-inline-editor-padding-block: var(--musify-spacing-extra-extra-small);
 		--musify-playlist-inline-editor-padding-inline: var(--musify-spacing-extra-small);

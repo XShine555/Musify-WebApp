@@ -125,7 +125,7 @@
 		--musify-collection-controls-height-mobile-empty: 64px;
 		--musify-collection-search-width-desktop: 420px;
 		--musify-collection-search-height: var(--musify-collection-controls-height);
-		--musify-collection-search-height-mobile: 48px;
+		--musify-collection-search-height-mobile: var(--musify-field-height-compact);
 		--musify-collection-detail-empty-min-height-desktop: 320px;
 		--musify-collection-detail-empty-min-height-mobile: 400px;
 		--musify-scrollbar-top-inset: 0px;

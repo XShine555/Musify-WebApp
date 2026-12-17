@@ -371,7 +371,7 @@
 		.editor {
 			--musify-playlist-editor-cover-size: 120px;
 			--musify-playlist-editor-cover-radius: var(--musify-radius-medium);
-			--musify-playlist-editor-input-height: 48px;
+			--musify-playlist-editor-input-height: var(--musify-field-height-compact);
 			--musify-playlist-editor-description-height: 84px;
 		}
 		form {

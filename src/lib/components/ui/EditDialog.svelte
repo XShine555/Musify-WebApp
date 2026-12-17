@@ -119,8 +119,8 @@
 	}
 
 	.close {
-		width: 32px;
-		height: 32px;
+		width: var(--musify-icon-action-size);
+		height: var(--musify-icon-action-size);
 		border-radius: var(--musify-radius-fully-rounded);
 	}
 

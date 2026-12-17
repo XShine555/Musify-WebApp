@@ -38,8 +38,8 @@
 					><CoverImage src={track.coverSrc} /></span
 				>
 				<span class="details">
-					<span class="title" data-bone="text">{track.title}</span>
-					<span class="artist" data-bone="text">{track.artist}</span>
+					<span class="title musify-truncate" data-bone="text">{track.title}</span>
+					<span class="artist musify-truncate" data-bone="text">{track.artist}</span>
 				</span>
 				<span class="row-action" data-bone="shape" aria-hidden="true">
 					{#if action === 'Add'}
@@ -144,16 +144,10 @@
 		font-size: var(--musify-font-size-navigation);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.artist {
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-extra-small);
 		line-height: var(--musify-line-height-heading-small);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

@@ -115,7 +115,7 @@
 		--musify-library-mobile-empty-area-height: 372px;
 		--musify-library-mobile-shortcut-height: 48px;
 		--musify-library-empty-state-action-height: 48px;
-		--musify-library-mobile-create-button-size: 56px;
+		--musify-library-mobile-create-button-size: var(--musify-floating-action-size-compact);
 		--musify-library-create-icon-size: 24px;
 		--musify-library-tablet-shortcut-min-width: 150px;
 		--musify-library-tablet-empty-area-max-width: 900px;

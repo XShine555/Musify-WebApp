@@ -342,7 +342,7 @@
 	}
 	.collection-table {
 		--musify-song-table-mobile-number-width: 28px;
-		--musify-song-table-remove-button-size: 32px;
+		--musify-song-table-remove-button-size: var(--musify-icon-action-size);
 		--musify-song-table-remove-icon-size: 16px;
 		--musify-song-table-search-min-width: 240px;
 		--musify-song-table-sort-min-width: 140px;

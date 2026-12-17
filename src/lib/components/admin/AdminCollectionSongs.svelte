@@ -166,8 +166,8 @@
 				<li>
 					<span class="cover"><EmptyCover type="song" /></span>
 					<span class="text">
-						<span class="title" title={song.title}>{song.title}</span>
-						<span class="artist" title={song.artist}>{song.artist}</span>
+						<span class="title musify-truncate" title={song.title}>{song.title}</span>
+						<span class="artist musify-truncate" title={song.artist}>{song.artist}</span>
 					</span>
 					<span class="duration">{formatTrackDuration(song.durationSeconds)}</span>
 					<button
@@ -258,13 +258,6 @@
 		flex: 1;
 		flex-direction: column;
 		min-width: 0;
-	}
-
-	.title,
-	.artist {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.title {

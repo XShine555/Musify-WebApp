@@ -181,7 +181,7 @@
 	.profile-page {
 		--musify-section-background: var(--musify-color-bg-surface);
 		--musify-profile-page-padding-block-start-desktop: 17px;
-		--musify-profile-page-padding-inline-desktop: 38px;
+		--musify-profile-page-padding-inline-desktop: var(--musify-page-gutter-desktop);
 		--musify-profile-page-padding-block-end-desktop: 24px;
 		--musify-profile-header-min-height-desktop: 196px;
 		--musify-profile-identity-row-min-height-compact: 80px;

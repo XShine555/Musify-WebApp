@@ -17,8 +17,8 @@
 		><CoverImage src={coverSrcAtSize(track.coverSrc, coverSize)} /></span
 	>
 	<span class="details">
-		<span class="title" data-bone="text">{track.title}</span>
-		<span class="artist" data-bone="text">{track.artist}</span>
+		<span class="title musify-truncate" data-bone="text">{track.title}</span>
+		<span class="artist musify-truncate" data-bone="text">{track.artist}</span>
 	</span>
 </span>
 
@@ -55,9 +55,6 @@
 	.title,
 	.artist {
 		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.title {
 		font-size: var(--musify-font-size-medium);

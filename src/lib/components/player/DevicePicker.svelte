@@ -188,7 +188,7 @@
 				</span>
 				<span class="text">
 					<span class="caption">Current device</span>
-					<span class="name">
+					<span class="name musify-truncate">
 						{#if activeDevice}
 							{describeDeviceName(activeDevice)}
 						{:else}
@@ -196,7 +196,7 @@
 						{/if}
 					</span>
 					{#if activeDevice}
-						<span class="detail">{describeDeviceDetail(activeDevice)}</span>
+						<span class="detail musify-truncate">{describeDeviceDetail(activeDevice)}</span>
 					{/if}
 				</span>
 			</div>
@@ -210,8 +210,8 @@
 									<Icon icon={DEVICE_ICONS[device.type]} />
 								</span>
 								<span class="text">
-									<span class="name">{describeDeviceName(device)}</span>
-									<span class="detail">{describeDeviceDetail(device)}</span>
+									<span class="name musify-truncate">{describeDeviceName(device)}</span>
+									<span class="detail musify-truncate">{describeDeviceDetail(device)}</span>
 								</span>
 							</button>
 						</li>
@@ -289,17 +289,13 @@
 	}
 
 	.device {
+		--musify-focus-ring-offset-current: calc(var(--musify-focus-ring-width) * -1);
 		background: transparent;
 		cursor: pointer;
 	}
 	.device:hover,
 	.device:focus-visible {
 		background: var(--musify-color-bg-hover);
-		outline: none;
-	}
-	.device:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: calc(var(--musify-focus-ring-width) * -1);
 	}
 
 	.device-icon {
@@ -330,20 +326,9 @@
 		line-height: var(--musify-line-height-medium);
 	}
 
-	.name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
 	.current .name {
 		color: var(--musify-color-icon-accent);
 		font-weight: var(--musify-font-weight-medium);
-	}
-
-	.detail {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.empty {

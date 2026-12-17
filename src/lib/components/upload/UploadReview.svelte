@@ -239,7 +239,7 @@
 		box-sizing: border-box;
 	}
 	.batch-review {
-		--musify-upload-review-icon-action-size: 32px;
+		--musify-upload-review-icon-action-size: var(--musify-icon-action-size);
 		--musify-upload-review-status-min-height: 32px;
 		--musify-upload-review-mobile-header-height: 60px;
 		--musify-upload-review-mobile-back-size: 48px;

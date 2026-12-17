@@ -38,7 +38,7 @@
 	}
 
 	button {
-		--musify-admin-row-action-size: 32px;
+		--musify-admin-row-action-size: var(--musify-icon-action-size);
 		display: inline-grid;
 		flex-shrink: 0;
 		place-items: center;

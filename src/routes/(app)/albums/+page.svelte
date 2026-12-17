@@ -83,9 +83,9 @@
 <style>
 	.albums-page {
 		--musify-albums-page-padding-top: 17px;
-		--musify-albums-page-padding-inline: 38px;
+		--musify-albums-page-padding-inline: var(--musify-page-gutter-desktop);
 		--musify-albums-page-padding-bottom: 24px;
-		--musify-albums-page-create-button-size: 56px;
+		--musify-albums-page-create-button-size: var(--musify-floating-action-size-compact);
 		--musify-albums-page-create-button-bottom-offset: 160px;
 		box-sizing: border-box;
 		height: 100%;

@@ -36,8 +36,8 @@
 			>
 				<span class="mobile-track-cover" data-bone="shape"></span>
 				<span class="mobile-track-details">
-					<span class="mobile-track-title" data-bone="text">{track.title}</span>
-					<span class="mobile-track-artist" data-bone="text">{track.artist}</span>
+					<span class="mobile-track-title musify-truncate" data-bone="text">{track.title}</span>
+					<span class="mobile-track-artist musify-truncate" data-bone="text">{track.artist}</span>
 				</span>
 				<input
 					type="checkbox"
@@ -73,7 +73,7 @@
 		line-height: var(--musify-line-height-large);
 	}
 	.mobile-search {
-		--musify-album-selection-search-height: 48px;
+		--musify-album-selection-search-height: var(--musify-field-height-compact);
 		display: flex;
 		align-items: center;
 		gap: var(--musify-spacing-small);
@@ -124,10 +124,7 @@
 	}
 	.mobile-track-title,
 	.mobile-track-artist {
-		overflow: hidden;
 		font-size: var(--musify-font-size-small);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.mobile-track-artist {
 		color: var(--musify-color-text-secondary);

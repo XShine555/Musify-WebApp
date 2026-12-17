@@ -301,10 +301,9 @@
 		cursor: pointer;
 		text-decoration: none;
 	}
-	.current-cover:focus-visible,
-	.mobile-current-cover:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset-artwork);
+	.current-cover,
+	.mobile-current-cover {
+		--musify-focus-ring-offset-current: var(--musify-focus-ring-offset-artwork);
 	}
 
 	.current-text,

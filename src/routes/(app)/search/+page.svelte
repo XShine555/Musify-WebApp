@@ -431,7 +431,7 @@
 
 <style>
 	.search-page {
-		--musify-search-page-padding-inline-desktop: 38px;
+		--musify-search-page-padding-inline-desktop: var(--musify-page-gutter-desktop);
 		--musify-search-page-padding-block-end-desktop: 13px;
 		--musify-search-filters-min-height-songs-compact: 84px;
 		--musify-search-filter-height: 32px;

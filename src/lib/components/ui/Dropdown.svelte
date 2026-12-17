@@ -311,7 +311,7 @@
 		{#if trigger}
 			{@render trigger()}
 		{:else}
-			<span class="value">{displayValue}</span>
+			<span class="value musify-truncate">{displayValue}</span>
 			<span class="chevron" aria-hidden="true">
 				<Icon icon={expandMoreIcon} aria-hidden="true" />
 			</span>
@@ -360,7 +360,7 @@
 						onclick={() => selectOption(option)}
 						onkeydown={(event) => handleOptionKeydown(event, index)}
 					>
-						<span class="option-label">{option.label}</span>
+						<span class="option-label musify-truncate">{option.label}</span>
 					</button>
 				{/each}
 			</div>
@@ -400,13 +400,8 @@
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 		text-align: left;
-		outline: none;
 		box-shadow: none;
 		cursor: pointer;
-	}
-	.trigger:focus-visible {
-		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
-		outline-offset: var(--musify-focus-ring-offset);
 	}
 	.trigger:disabled {
 		cursor: not-allowed;
@@ -414,9 +409,6 @@
 	}
 	.value {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.chevron {
 		display: grid;
@@ -523,9 +515,6 @@
 	}
 	.option-label {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.option:disabled {
 		cursor: not-allowed;
