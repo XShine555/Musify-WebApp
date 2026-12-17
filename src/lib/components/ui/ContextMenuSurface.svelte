@@ -241,6 +241,7 @@
 		border-radius: var(--musify-radius-medium);
 		background-color: var(--musify-color-bg-dropdown);
 		box-shadow: none;
+		font-family: var(--musify-font-family-dm-sans), sans-serif;
 	}
 
 	.surface[data-appearance='roomy'] {

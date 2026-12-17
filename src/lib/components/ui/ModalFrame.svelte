@@ -86,6 +86,7 @@
 		background: transparent;
 		color: var(--musify-color-text-primary);
 		font: inherit;
+		font-family: var(--musify-font-family-dm-sans), sans-serif;
 		animation: var(--musify-motion-modal-in);
 	}
 
