@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
+	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
 	type Props = {
@@ -27,21 +28,26 @@
 
 		<div class="items">
 			{#each tracks as track (track.id)}
-				<button
-					type="button"
-					class:musify-skeleton={isPlaceholder(track.id)}
-					inert={isPlaceholder(track.id)}
-					data-context-menu-kind="track"
-					data-track-id={track.id}
-					data-track-title={track.title}
-					data-track-artist={track.artist}
-					data-track-duration="0"
-					data-track-cover={track.coverSrc ?? ''}
-					onclick={() => onSelect(track.id)}
-					aria-label={`Play ${track.title} by ${track.artist}`}
-				>
-					<TrackIdentity {track} coverSize="small" />
-				</button>
+				<div class="row">
+					<button
+						type="button"
+						class:musify-skeleton={isPlaceholder(track.id)}
+						inert={isPlaceholder(track.id)}
+						data-context-menu-kind="track"
+						data-track-id={track.id}
+						data-track-title={track.title}
+						data-track-artist={track.artist}
+						data-track-duration="0"
+						data-track-cover={track.coverSrc ?? ''}
+						onclick={() => onSelect(track.id)}
+						aria-label={`Play ${track.title} by ${track.artist}`}
+					>
+						<TrackIdentity {track} coverSize="small" />
+					</button>
+					{#if !isPlaceholder(track.id)}
+						<span class="menu"><TrackMenuButton title={track.title} /></span>
+					{/if}
+				</div>
 			{/each}
 		</div>
 	</section>
@@ -99,6 +105,19 @@
 		gap: var(--musify-spacing-medium);
 	}
 
+	.row {
+		position: relative;
+		min-width: 0;
+	}
+
+	.menu {
+		position: absolute;
+		inset-inline-end: var(--musify-spacing-small);
+		top: 50%;
+		display: flex;
+		transform: translateY(-50%);
+	}
+
 	button {
 		box-sizing: border-box;
 		display: flex;
@@ -107,6 +126,10 @@
 		width: 100%;
 		height: var(--musify-recent-row-height);
 		padding: var(--musify-spacing-small);
+		padding-inline-end: calc(
+			var(--musify-spacing-small) + var(--musify-icon-button-size-inline) +
+				var(--musify-spacing-extra-small)
+		);
 		border: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-card-background, var(--musify-color-bg-surface));

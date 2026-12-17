@@ -1,27 +1,21 @@
 <script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
-
 	type Props = {
 		stats: { newSongs: string; listeningTime: string; streak: string };
-		onListen: () => void;
-		canListen?: boolean;
-		showActions?: boolean;
+		showStatistics?: boolean;
 		anonymousPreview?: boolean;
 		isPending?: boolean;
 	};
 
 	let {
 		stats,
-		onListen,
-		canListen = true,
-		showActions = true,
+		showStatistics = true,
 		anonymousPreview = false,
 		isPending = false
 	}: Props = $props();
 </script>
 
 <section class="hero" aria-label="Your day, your rhythm">
-	<div class="introduction" class:no-actions={!showActions}>
+	<div class="introduction" class:no-statistics={!showStatistics}>
 		<h2>{anonymousPreview ? 'Discover your next song.' : 'Your day, your rhythm.'}</h2>
 		<p class="description">
 			{#if anonymousPreview}
@@ -30,15 +24,9 @@
 				Songs to keep you company from your first coffee <br />to the city's last light.
 			{/if}
 		</p>
-
-		{#if showActions}
-			<div class="actions">
-				<Button label="Listen now" onclick={onListen} disabled={!canListen} />
-			</div>
-		{/if}
 	</div>
 
-	<dl class="statistics" class:compact-hidden={!showActions} class:musify-skeleton={isPending}>
+	<dl class="statistics" class:compact-hidden={!showStatistics} class:musify-skeleton={isPending}>
 		<div>
 			<dt>New songs this week</dt>
 			<dd data-bone="text">{stats.newSongs}</dd>
@@ -62,7 +50,6 @@
 		--musify-home-hero-statistic-row-height: 48px;
 		--musify-home-hero-compact-title-font-size: 30px;
 		--musify-home-hero-compact-title-line-height: 36px;
-		--musify-home-hero-divider-width: 1px;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
@@ -83,7 +70,7 @@
 		min-width: 0;
 	}
 
-	.introduction.no-actions {
+	.introduction.no-statistics {
 		align-self: stretch;
 	}
 
@@ -109,13 +96,6 @@
 		line-height: normal;
 	}
 
-	.actions {
-		--musify-button-font-size: var(--musify-font-size-small);
-		display: flex;
-		width: fit-content;
-		max-width: 100%;
-		padding-top: var(--musify-spacing-medium);
-	}
 	.statistics {
 		display: flex;
 		flex: 0 0 var(--musify-home-hero-statistics-basis);
@@ -162,15 +142,10 @@
 			display: none;
 		}
 
-		.actions {
-			padding-top: 0;
-		}
-
 		.statistics {
 			flex-basis: auto;
 			gap: 0;
 			padding-top: var(--musify-spacing-medium);
-			border-top: var(--musify-home-hero-divider-width) solid var(--musify-color-border-subtle);
 		}
 
 		.statistics.compact-hidden {

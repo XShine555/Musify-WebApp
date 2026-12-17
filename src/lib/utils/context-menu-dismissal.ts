@@ -1,5 +1,8 @@
 const SUBMENU_CLOSE_DELAY_MS = 120;
 
+/** Fired on the window when the track, playlist or mix context menu closes. */
+export const CONTEXT_MENU_CLOSED_EVENT = 'musify:context-menu-closed';
+
 type DismissalOptions = {
 	menu: () => HTMLElement | undefined;
 	onDismiss: (options: { restoreFocus: boolean }) => void;

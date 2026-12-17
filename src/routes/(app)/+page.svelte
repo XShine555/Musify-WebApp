@@ -63,18 +63,6 @@
 			}
 		}
 	}
-
-	function listenNow() {
-		playback.library?.cancelPlaylist();
-		if (data.isIllustrative) {
-			return;
-		}
-
-		const tracks = recentTracks.length
-			? recentTracks
-			: (mixes.find((mix) => mix.tracks.length)?.tracks ?? []);
-		void playback.controller?.playQueue(tracks);
-	}
 </script>
 
 <svelte:head><title>Musify</title></svelte:head>
@@ -85,11 +73,8 @@
 			<HomeHero
 				stats={homeStats}
 				anonymousPreview={isNoLoginPreview}
-				showActions={hasHomeContent || home.isPending}
+				showStatistics={hasHomeContent || home.isPending}
 				isPending={home.isPending}
-				onListen={listenNow}
-				canListen={!data.isIllustrative &&
-					(recentTracks.length > 0 || mixes.some((mix) => mix.tracks.length > 0))}
 			/>
 		</div>
 		{#if home.errorMessage}

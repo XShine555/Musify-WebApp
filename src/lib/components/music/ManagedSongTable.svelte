@@ -6,6 +6,7 @@
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
+	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { describeProcessingStatus } from '#lib/data/music';
@@ -160,7 +161,10 @@
 					>
 					<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
 					<td>
-						<div class="actions">{@render rowActions(track)}</div>
+						<div class="actions">
+							<TrackMenuButton title={track.title} />
+							{@render rowActions(track)}
+						</div>
 					</td>
 				</tr>
 			{/each}

@@ -11,7 +11,6 @@ import albumIcon from '@iconify-icons/material-symbols/album-rounded';
 import dashboardIcon from '@iconify-icons/material-symbols/dashboard-rounded';
 import heartIcon from '@iconify-icons/material-symbols/favorite-rounded';
 import bookIcon from '@iconify-icons/material-symbols/menu-book-rounded';
-import moreIcon from '@iconify-icons/material-symbols/format-list-bulleted-rounded';
 
 import { resolveTheme, themeHref } from '#lib/theme/navigation';
 
@@ -375,11 +374,10 @@ export function resolveAdminBottomLinks(route: AppRouteMetadata): BottomNavigati
 			active: adminBottomNavigation.playlists
 		},
 		{
-			id: 'admin-more',
-			label: 'More',
-			href: admin.overview,
-			icon: moreIcon,
-			unavailableReason: 'The administration More menu is not designed yet.'
+			id: 'admin-back',
+			label: 'Go back',
+			href: route.hrefs.home,
+			icon: backIcon
 		}
 	];
 }
@@ -412,10 +410,10 @@ export function resolveBottomLinks(options: {
 
 	if (isAdministrator && route.hasAuthenticatedSession) {
 		links.push({
-			id: 'more',
-			label: 'More',
+			id: 'admin',
+			label: 'Admin',
 			href: route.hrefs.admin.overview,
-			icon: moreIcon,
+			icon: adminIcon,
 			active: bottomNavigation.more
 		});
 	}

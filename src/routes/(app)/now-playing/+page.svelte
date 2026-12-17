@@ -15,6 +15,7 @@
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
@@ -194,6 +195,7 @@
 								<span class="queue-title">{track.title}</span>
 								<span class="queue-artist">{track.artist}</span>
 							</div>
+							<span class="queue-menu"><TrackMenuButton title={track.title} /></span>
 						</div>
 					{/each}
 				</div>
@@ -485,6 +487,11 @@
 			overflow: hidden;
 			border-radius: var(--musify-radius-small);
 			background: var(--musify-color-bg-image-placeholder);
+		}
+
+		.queue-menu {
+			flex-shrink: 0;
+			margin-inline-start: auto;
 		}
 
 		.queue-details {

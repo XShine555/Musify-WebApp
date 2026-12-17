@@ -11,7 +11,11 @@
 	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import PlaylistPicker from '#lib/components/playlists/PlaylistPicker.svelte';
-	import { SubmenuCloseTimer, watchMenuDismissal } from '#lib/utils/context-menu-dismissal';
+	import {
+		CONTEXT_MENU_CLOSED_EVENT,
+		SubmenuCloseTimer,
+		watchMenuDismissal
+	} from '#lib/utils/context-menu-dismissal';
 	import {
 		computeContextMenuPosition,
 		CONTEXT_MENU_GAP_PX,
@@ -212,6 +216,7 @@
 		isPositioning = false;
 		const trigger = menuTrigger;
 		menuTrigger = null;
+		window.dispatchEvent(new Event(CONTEXT_MENU_CLOSED_EVENT));
 		if (restoreFocus && trigger?.isConnected) {
 			trigger.focus();
 		}

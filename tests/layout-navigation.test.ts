@@ -216,7 +216,7 @@ describe('navigation links', () => {
 		expect(ids(resolveBottomLinks({ route, isAdministrator: true }))).toEqual([
 			'home',
 			'playlists',
-			'more'
+			'admin'
 		]);
 		expect(ids(resolveAdminLinks(route))).toEqual([
 			'admin-overview',
@@ -232,7 +232,7 @@ describe('navigation links', () => {
 			['admin-overview', false, undefined],
 			['admin-songs', true, undefined],
 			['admin-playlists', false, undefined],
-			['admin-more', undefined, 'The administration More menu is not designed yet.']
+			['admin-back', undefined, undefined]
 		]);
 	});
 

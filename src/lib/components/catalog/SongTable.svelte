@@ -6,6 +6,7 @@
 
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
+	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import SelectField from '#lib/components/ui/SelectField.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
@@ -92,35 +93,40 @@
 		{/if}
 		<div class="mobile-items">
 			{#each visibleTracks as { track, index }, rowIndex (track.id)}
-				<button
-					class:active={track.id === activeTrackId}
-					class:musify-skeleton={isPlaceholder(track.id)}
-					inert={isPlaceholder(track.id)}
-					type="button"
-					data-context-menu-kind="track"
-					data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
-					data-playlist-removable={collectionKind === 'playlist'
-						? canRemoveFromPlaylist
-						: undefined}
-					data-track-id={track.id}
-					data-track-title={track.title}
-					data-track-artist={track.artist}
-					data-track-duration={track.durationSeconds}
-					data-track-cover={track.coverSrc ?? ''}
-					data-playback-available={playbackAvailable && !playbackUnavailable}
-					aria-disabled={playbackUnavailable}
-					onclick={() => {
-						if (!playbackUnavailable) {
-							onSelect(index);
-						}
-					}}
-				>
-					<span class="mobile-number" data-bone="text">{rowIndex + 1}</span>
-					<TrackIdentity {track} density="compact" {coverSize} />
-					<span class="mobile-duration" data-bone="text"
-						>{formatTrackDuration(track.durationSeconds)}</span
+				<div class="mobile-row">
+					<button
+						class:active={track.id === activeTrackId}
+						class:musify-skeleton={isPlaceholder(track.id)}
+						inert={isPlaceholder(track.id)}
+						type="button"
+						data-context-menu-kind="track"
+						data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
+						data-playlist-removable={collectionKind === 'playlist'
+							? canRemoveFromPlaylist
+							: undefined}
+						data-track-id={track.id}
+						data-track-title={track.title}
+						data-track-artist={track.artist}
+						data-track-duration={track.durationSeconds}
+						data-track-cover={track.coverSrc ?? ''}
+						data-playback-available={playbackAvailable && !playbackUnavailable}
+						aria-disabled={playbackUnavailable}
+						onclick={() => {
+							if (!playbackUnavailable) {
+								onSelect(index);
+							}
+						}}
 					>
-				</button>
+						<span class="mobile-number" data-bone="text">{rowIndex + 1}</span>
+						<TrackIdentity {track} density="compact" {coverSize} />
+						<span class="mobile-duration" data-bone="text"
+							>{formatTrackDuration(track.durationSeconds)}</span
+						>
+					</button>
+					{#if !isPlaceholder(track.id)}
+						<span class="menu"><TrackMenuButton title={track.title} /></span>
+					{/if}
+				</div>
 			{/each}
 		</div>
 	</div>
@@ -223,18 +229,23 @@
 							<td class="added" aria-label="Added date unavailable"></td>
 							<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
 							<td>
-								{#if showRemove}
-									<button
-										class="remove"
-										data-bone="shape"
-										type="button"
-										aria-label={`Remove ${track.title} from ${collectionKind}`}
-										disabled={removalPending}
-										onclick={() => onRemove(track.id)}
-									>
-										<Icon class="remove-icon" icon={closeIcon} />
-									</button>
-								{/if}
+								<span class="row-actions">
+									{#if !isPlaceholder(track.id)}
+										<TrackMenuButton title={track.title} />
+									{/if}
+									{#if showRemove}
+										<button
+											class="remove"
+											data-bone="shape"
+											type="button"
+											aria-label={`Remove ${track.title} from ${collectionKind}`}
+											disabled={removalPending}
+											onclick={() => onRemove(track.id)}
+										>
+											<Icon class="remove-icon" icon={closeIcon} />
+										</button>
+									{/if}
+								</span>
 							</td>
 						</tr>
 					{/each}
@@ -275,6 +286,17 @@
 			gap: var(--musify-data-table-row-gap);
 		}
 		/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
+		.mobile-row {
+			position: relative;
+			min-width: 0;
+		}
+		.menu {
+			position: absolute;
+			inset-inline-end: var(--musify-spacing-small);
+			top: 50%;
+			display: flex;
+			transform: translateY(-50%);
+		}
 		.mobile-items button {
 			box-sizing: border-box;
 			content-visibility: auto;
@@ -286,6 +308,10 @@
 			min-width: 0;
 			min-height: var(--musify-data-table-compact-row-min-height);
 			padding: var(--musify-data-table-compact-row-padding);
+			padding-inline-end: calc(
+				var(--musify-spacing-small) + var(--musify-icon-button-size-inline) +
+					var(--musify-spacing-extra-small)
+			);
 			border: 0;
 			border-radius: var(--musify-radius-medium);
 			background: var(--musify-color-bg-raised);
@@ -400,6 +426,12 @@
 		padding: 0;
 		text-align: left;
 		cursor: pointer;
+	}
+	.row-actions {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--musify-spacing-extra-small);
 	}
 	.remove {
 		display: inline-flex;
