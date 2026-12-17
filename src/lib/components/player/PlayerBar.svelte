@@ -247,7 +247,7 @@
 		--musify-player-details-min-width: 98px;
 		--musify-player-track-preferred-basis: 17.1875rem;
 		--musify-player-playback-preferred-basis: 24.75rem;
-		--musify-player-playback-max-width: 50rem;
+		--musify-player-playback-max-width: 34rem;
 		--musify-player-playback-min-width: 216px;
 		--musify-player-device-preferred-width: 235px;
 		--musify-player-device-min-width: 124px;
