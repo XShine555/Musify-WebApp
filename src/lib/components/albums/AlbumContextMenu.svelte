@@ -175,7 +175,7 @@
 		class="context-menu"
 		role="menu"
 		tabindex="-1"
-		aria-label={`Acciones para ${albumTitle}`}
+		aria-label={`Actions for ${albumTitle}`}
 	>
 		<button class="menu-row unavailable" role="menuitem" tabindex="-1" type="button" disabled>
 			<Icon icon={playNextIcon} aria-hidden="true" />

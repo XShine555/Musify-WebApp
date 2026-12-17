@@ -584,7 +584,7 @@ try {
 			const authenticationPage = await (await appFetch(origin + '/auth')).text();
 
 			assert.ok(authenticationPage.includes('Sign in'));
-			assert.ok(authenticationPage.includes('Crear una cuenta'));
+			assert.ok(authenticationPage.includes('Create an account'));
 			assert.ok(authenticationPage.includes('mode=register'));
 
 			const session = {

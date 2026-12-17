@@ -65,10 +65,10 @@
 			<span class="name">{displayName}</span>
 		</button>
 		{#if isOpen}
-			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Cuenta">
+			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Account">
 				<a href={resolveHref(profileHref)} onclick={() => (isOpen = false)}>
 					<Icon icon={personOutlineIcon} aria-hidden="true" />
-					<span>Ver perfil</span>
+					<span>View profile</span>
 				</a>
 				<form method="POST" action="/auth/logout">
 					<button type="submit">

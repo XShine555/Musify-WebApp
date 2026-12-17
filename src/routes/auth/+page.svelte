@@ -6,11 +6,11 @@
 </script>
 
 <svelte:head>
-	<title>Acceso y registro - Musify</title>
+	<title>Sign in and register - Musify</title>
 </svelte:head>
 
 <main>
-	<h1>Acceso a Musify</h1>
+	<h1>Sign in to Musify</h1>
 
 	{#if data.configured}
 		<p>Continue with your Zitadel account.</p>
@@ -27,12 +27,12 @@
 				)}
 				data-sveltekit-reload
 			>
-				Crear una cuenta
+				Create an account
 			</a>
 		</p>
 	{:else}
 		<p>Sign-in and registration are not available yet.</p>
 	{/if}
 
-	<p><a href={resolveHref('/')}>Volver al inicio</a></p>
+	<p><a href={resolveHref('/')}>Back to home</a></p>
 </main>

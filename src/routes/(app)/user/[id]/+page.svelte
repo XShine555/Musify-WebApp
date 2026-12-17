@@ -140,7 +140,7 @@
 						<Button
 							type="submit"
 							size="medium"
-							label={profile.user.isFollowing ? 'Dejar de seguir' : 'Seguir'}
+							label={profile.user.isFollowing ? 'Unfollow' : 'Follow'}
 							disabled={data.isIllustrative || isSaving}
 						/>
 					</form>

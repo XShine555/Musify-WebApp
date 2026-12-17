@@ -118,7 +118,7 @@
 			{#if isNoLoginPreview}
 				<div class="home-no-login">
 					<EmptyState
-						title="No podemos guardar tus gustos"
+						title="We can't save your tastes"
 						description="You are not signed in. Sign in to save your tastes and get personalized recommendations."
 						icon={searchIcon}
 						actionLabel="Sign in"
