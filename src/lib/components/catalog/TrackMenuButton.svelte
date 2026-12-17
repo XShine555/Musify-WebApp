@@ -21,6 +21,19 @@
 		return () => window.removeEventListener(CONTEXT_MENU_CLOSED_EVENT, collapse);
 	});
 
+	function findTrackRow(button: HTMLElement) {
+		for (let container = button.parentElement; container; container = container.parentElement) {
+			const row = container.matches('[data-context-menu-kind]')
+				? container
+				: container.querySelector<HTMLElement>(':scope > [data-context-menu-kind]');
+			if (row) {
+				return row;
+			}
+		}
+
+		return null;
+	}
+
 	function open(event: MouseEvent) {
 		event.stopPropagation();
 		// The press already dismissed the menu, so a second press on the button only closes it.
@@ -31,9 +44,7 @@
 		}
 
 		const button = event.currentTarget as HTMLButtonElement;
-		const row =
-			button.closest<HTMLElement>('[data-context-menu-kind]') ??
-			button.parentElement?.querySelector<HTMLElement>('[data-context-menu-kind]');
+		const row = findTrackRow(button);
 		if (!row) {
 			return;
 		}
@@ -51,7 +62,7 @@
 	}
 </script>
 
-<span class="track-menu" class:is-open={isExpanded}>
+<span class="track-menu">
 	<IconButton
 		label={`Actions for ${title}`}
 		icon={moreIcon}
@@ -64,24 +75,14 @@
 </span>
 
 <style>
-	/* Opacity instead of display none keeps the button in the tab order. Touch devices have no hover,
-	   so they open the same menu with a long press. */
+	/* Pointers with hover open the menu with a right click, so the button only exists on touch screens. */
 	.track-menu {
-		display: inline-flex;
-		opacity: 0;
-		transition: opacity 120ms ease;
+		display: none;
 	}
 
-	.track-menu:focus-within,
-	.track-menu.is-open,
-	:global([data-context-menu-kind]:hover .track-menu),
-	:global(:has(> [data-context-menu-kind]):hover .track-menu) {
-		opacity: 1;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
+	@media (hover: none) {
 		.track-menu {
-			transition: none;
+			display: inline-flex;
 		}
 	}
 </style>
