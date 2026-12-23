@@ -1,20 +1,12 @@
 import { error } from '@sveltejs/kit';
 
-import { isRecord } from '#lib/data/guards';
-import { isUuid } from '#lib/data/ids';
-import { isSafeUploadUrl } from '#lib/data/upload';
+import { isRecord, toNumber } from '#lib/data/guards';
+import { isCoverReservation, type CoverReservation } from '#lib/data/upload';
 
 type CoverReservationRequest = {
 	fileType: string;
 	contentType: string;
 	expectedSizeBytes: number;
-};
-
-type CoverReservation = {
-	intentId: string;
-	contentType: string;
-	expiresInSeconds: number;
-	uploadUrl: string;
 };
 
 type CoverDescription = { extension: string; contentType: string };
@@ -59,21 +51,18 @@ export function parseCoverReservation(
 	value: unknown,
 	expectedContentType: string
 ): CoverReservation {
-	if (!isRecord(value)) {
+	const reservation = isRecord(value)
+		? {
+				intentId: value.intentId,
+				contentType: value.contentType,
+				expiresInSeconds: toNumber(value.expiresInSeconds),
+				uploadUrl: value.uploadUrl
+			}
+		: null;
+
+	if (!isCoverReservation(reservation) || reservation.contentType !== expectedContentType) {
 		error(502, 'Musify returned an invalid cover reservation.');
 	}
 
-	const { intentId, contentType, uploadUrl } = value;
-	const expiresInSeconds = Number(value.expiresInSeconds);
-	if (
-		!isUuid(intentId) ||
-		contentType !== expectedContentType ||
-		!Number.isFinite(expiresInSeconds) ||
-		expiresInSeconds <= 0 ||
-		!isSafeUploadUrl(uploadUrl)
-	) {
-		error(502, 'Musify returned an invalid cover reservation.');
-	}
-
-	return { intentId, contentType, expiresInSeconds, uploadUrl };
+	return reservation;
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { searchAdminUserOptions } from '#lib/admin/users';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
-	import { loadTrackCoauthorIds } from '#lib/tracks/coauthors';
+	import { loadTrackCoauthors } from '#lib/tracks/coauthors';
 	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
 	import { RemoteSearch } from '#lib/utils/remote-search.svelte.ts';
 
@@ -70,10 +70,10 @@
 
 		const request = new AbortController();
 		existingIds = 'loading';
-		void loadTrackCoauthorIds(songId, request.signal).then(
-			(ids) => {
+		void loadTrackCoauthors(songId, request.signal).then(
+			(members) => {
 				if (!request.signal.aborted) {
-					existingIds = ids;
+					existingIds = members.map(({ userId }) => userId);
 				}
 			},
 			() => {

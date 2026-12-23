@@ -41,6 +41,6 @@ export function coverSrcAtSize(src: string | undefined, size: ArtworkSize): stri
 }
 
 /** Every cover URL the app may have cached for one item, one per size. */
-export function coverUrlsAtAllSizes(kind: 'tracks' | 'playlists', id: string): string[] {
+export function coverUrlsAtAllSizes(kind: CoverKind, id: string): string[] {
 	return ARTWORK_SIZES.map((size) => coverPath({ kind, id, size }));
 }

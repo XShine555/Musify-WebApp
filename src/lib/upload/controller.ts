@@ -7,6 +7,7 @@ import {
 } from '#lib/data/upload';
 import type { Genre, GenreOption } from '#lib/data/upload';
 import { uploadToStorage } from '#lib/upload/storage';
+import { MutationError, requestJson } from '#lib/utils/mutation';
 
 export type UploadDraft = {
 	id: string;
@@ -21,9 +22,6 @@ export type UploadDraft = {
 	error?: string;
 	isCreationUncertain?: boolean;
 };
-
-/** The server answered that it did not perform the operation, so nothing was created. */
-class UploadRejectedError extends Error {}
 
 type DraftChanges = Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>;
 type UploadState = { drafts: readonly UploadDraft[]; isUploading: boolean };
@@ -175,21 +173,16 @@ export class UploadController {
 		this.publish({ drafts: this.state.drafts.filter((draft) => draft.id !== id) });
 	}
 
-	private async postJson(path: string, body: unknown, signal: AbortSignal): Promise<unknown> {
-		const response = await this.request(path, {
+	private postJson(path: string, body: unknown, signal: AbortSignal): Promise<unknown> {
+		return requestJson({
+			request: this.request,
+			path,
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body),
+			body,
 			signal,
-			cache: 'no-store'
+			failureMessage: 'The upload operation failed',
+			uncertainMessage: 'The upload was not confirmed.'
 		});
-		if (!response.ok) {
-			const message = `The upload operation failed (${response.status}).`;
-
-			throw response.status < 500 ? new UploadRejectedError(message) : new Error(message);
-		}
-
-		return response.json();
 	}
 
 	async uploadAll() {
@@ -291,7 +284,10 @@ export class UploadController {
 							stage: 'failed',
 							error:
 								failure instanceof Error ? failure.message : 'The upload could not be completed.',
-							...(failure instanceof UploadRejectedError ? { isCreationUncertain: false } : {})
+							// The server rejected it, so nothing was created.
+							...(failure instanceof MutationError && !failure.isUncertain
+								? { isCreationUncertain: false }
+								: {})
 						});
 					}
 

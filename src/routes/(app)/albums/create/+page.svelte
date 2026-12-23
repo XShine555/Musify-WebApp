@@ -17,7 +17,8 @@
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { describeCollectionCover } from '#lib/data/playlists';
-	import { AlbumSaveError, saveAlbum } from '#lib/albums/save';
+	import { saveAlbum } from '#lib/albums/save';
+	import { MutationError } from '#lib/utils/mutation';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums/create';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -120,7 +121,7 @@
 				await goto(resolveHref(albumsHref), { invalidateAll: true });
 			}
 		} catch (failure) {
-			isLocked = failure instanceof AlbumSaveError && failure.isUncertain;
+			isLocked = failure instanceof MutationError && failure.isUncertain;
 			message = failure instanceof Error ? failure.message : 'Album creation failed.';
 		} finally {
 			isSaving = false;

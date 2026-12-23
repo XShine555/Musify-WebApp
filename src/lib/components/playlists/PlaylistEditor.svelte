@@ -11,7 +11,7 @@
 	} from '#lib/data/limits';
 	import { describeCollectionCover, validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { Playlist, PlaylistDraft } from '#lib/data/playlists';
-	import { PlaylistSaveError } from '#lib/playlists/save';
+	import { MutationError } from '#lib/utils/mutation';
 	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 
 	type Props = {
@@ -88,7 +88,7 @@
 				return;
 			}
 
-			isUncertain = failure instanceof PlaylistSaveError && failure.isUncertain;
+			isUncertain = failure instanceof MutationError && failure.isUncertain;
 			saveErrorMessage =
 				failure instanceof Error ? failure.message : 'The playlist could not be saved.';
 		} finally {

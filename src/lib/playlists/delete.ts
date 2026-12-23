@@ -1,13 +1,5 @@
 import { isUuid } from '#lib/data/ids';
-
-export class PlaylistDeletionError extends Error {
-	constructor(
-		message: string,
-		readonly isUncertain: boolean
-	) {
-		super(message);
-	}
-}
+import { MutationError } from '#lib/utils/mutation';
 
 export async function deletePlaylist(options: {
 	request: typeof fetch;
@@ -18,7 +10,7 @@ export async function deletePlaylist(options: {
 	const { request, playlistId, signal, isIllustrative } = options;
 
 	if (isIllustrative || !isUuid(playlistId)) {
-		throw new PlaylistDeletionError('This playlist cannot be deleted.', false);
+		throw new MutationError('This playlist cannot be deleted.', false);
 	}
 
 	let response: Response | undefined;
@@ -40,10 +32,7 @@ export async function deletePlaylist(options: {
 	}
 
 	if (response && response.status !== 404 && response.status < 500) {
-		throw new PlaylistDeletionError(
-			`The playlist could not be deleted (${response.status}).`,
-			false
-		);
+		throw new MutationError(`The playlist could not be deleted (${response.status}).`, false);
 	}
 
 	// A lost confirmation may follow a committed deletion. Reconcile through a read, never a retry.
@@ -59,14 +48,11 @@ export async function deletePlaylist(options: {
 			return;
 		}
 	} catch {
-		throw new PlaylistDeletionError(
+		throw new MutationError(
 			'The deletion result is uncertain. Refresh the page before trying again.',
 			true
 		);
 	}
 
-	throw new PlaylistDeletionError(
-		'The playlist is still in your library. It has not been deleted.',
-		false
-	);
+	throw new MutationError('The playlist is still in your library. It has not been deleted.', false);
 }

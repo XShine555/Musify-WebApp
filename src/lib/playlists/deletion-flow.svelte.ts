@@ -1,5 +1,6 @@
-import { deletePlaylist, PlaylistDeletionError } from '#lib/playlists/delete';
+import { deletePlaylist } from '#lib/playlists/delete';
 import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
+import { MutationError } from '#lib/utils/mutation';
 
 type PlaylistDeletionTarget = { id: string; name: string };
 
@@ -74,7 +75,7 @@ export class PlaylistDeletionFlow {
 			});
 		} catch (failure) {
 			const isUncertain =
-				(failure instanceof PlaylistDeletionError && failure.isUncertain) || signal.aborted;
+				(failure instanceof MutationError && failure.isUncertain) || signal.aborted;
 			if (isUncertain) {
 				coordinator.markUncertain('delete', target.id);
 			} else {

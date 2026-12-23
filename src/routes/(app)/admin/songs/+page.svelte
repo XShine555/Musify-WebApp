@@ -44,7 +44,7 @@
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
 	import { GENRES, isGenre, type Genre } from '#lib/data/upload';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { loadTrackCoauthorIds, syncTrackCoauthors } from '#lib/tracks/coauthors';
+	import { loadTrackCoauthors, syncTrackCoauthors } from '#lib/tracks/coauthors';
 	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
 	import { searchOptions } from '#lib/utils/search-options';
 	import type { PageProps } from '#route-types/(app)/admin/songs';
@@ -174,12 +174,12 @@
 
 			if (invitedIds.length) {
 				const signal = lifetime.signal;
-				const existingIds = await loadTrackCoauthorIds(song.id, signal);
+				const members = await loadTrackCoauthors(song.id, signal);
 				await syncTrackCoauthors({
 					request: fetch,
 					trackId: song.id,
 					changes: {
-						invitedUserIds: invitedIds.filter((id) => !existingIds.includes(id)),
+						invitedUserIds: invitedIds.filter((id) => !members.some(({ userId }) => userId === id)),
 						removedUserIds: []
 					},
 					signal

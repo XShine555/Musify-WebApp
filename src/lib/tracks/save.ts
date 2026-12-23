@@ -1,78 +1,14 @@
-import { coverUrlsAtAllSizes } from '#lib/data/artwork';
-import { isUuid } from '#lib/data/ids';
+import { isRecord } from '#lib/data/guards';
 import { describeUploadFile, validateUploadMetadata } from '#lib/data/upload';
 import type { Genre, GenreOption } from '#lib/data/upload';
 import type { ManagedTrack } from '#lib/types/music';
-import { uploadToStorage } from '#lib/upload/storage';
+import { reloadCover, uploadCover } from '#lib/upload/cover';
+import { MutationError, requestJson } from '#lib/utils/mutation';
 
-class TrackSaveError extends Error {
-	constructor(message: string) {
-		super(message);
-	}
-}
-
-async function requestJson(
-	request: typeof fetch,
-	path: string,
-	body: unknown,
-	method: 'POST' | 'PUT' | 'PATCH',
-	signal: AbortSignal
-) {
-	const response = await request(path, {
-		method,
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body),
-		signal,
-		cache: 'no-store'
-	});
-	if (!response.ok) {
-		throw new TrackSaveError(`The song could not be saved (${response.status}).`);
-	}
-
-	return response.json() as Promise<unknown>;
-}
-
-function readReservation(value: unknown, contentType: string) {
-	if (!value || typeof value !== 'object') {
-		throw new TrackSaveError('The cover upload reservation is invalid.');
-	}
-
-	const reservation = value as {
-		intentId?: unknown;
-		uploadUrl?: unknown;
-		contentType?: unknown;
-		expiresInSeconds?: unknown;
-	};
-	if (
-		!isUuid(reservation.intentId) ||
-		typeof reservation.uploadUrl !== 'string' ||
-		reservation.contentType !== contentType ||
-		!Number.isFinite(Number(reservation.expiresInSeconds)) ||
-		Number(reservation.expiresInSeconds) <= 0
-	) {
-		throw new TrackSaveError('The cover upload reservation is invalid.');
-	}
-
-	try {
-		const uploadUrl = new URL(reservation.uploadUrl);
-		if (
-			!['http:', 'https:'].includes(uploadUrl.protocol) ||
-			uploadUrl.username ||
-			uploadUrl.password ||
-			uploadUrl.hash
-		) {
-			throw new Error('Invalid storage URL.');
-		}
-	} catch {
-		throw new TrackSaveError('The cover upload URL is invalid.');
-	}
-
-	return {
-		intentId: reservation.intentId,
-		uploadUrl: reservation.uploadUrl,
-		expiresInSeconds: Number(reservation.expiresInSeconds)
-	};
-}
+const SAVE_MESSAGES = {
+	failureMessage: 'The song could not be saved',
+	uncertainMessage: 'The song may not have been saved. Refresh your library.'
+};
 
 export async function saveTrackDraft(options: {
 	request: typeof fetch;
@@ -85,73 +21,49 @@ export async function saveTrackDraft(options: {
 	isIllustrative: boolean;
 }): Promise<void> {
 	const { request, track, title, genres, availableGenres, cover, signal, isIllustrative } = options;
+
 	if (isIllustrative) {
-		throw new TrackSaveError('Illustrative songs cannot be saved.');
+		throw new MutationError('Illustrative songs cannot be saved.', false);
 	}
 
 	validateUploadMetadata(title, genres, availableGenres);
 
-	let pictureIntentId: string | null = null;
-	if (cover) {
-		const description = describeUploadFile(cover, 'picture');
-		const startedAt = Date.now();
-		const reservationValue = await requestJson(
-			request,
-			'/api/tracks/upload-picture',
-			{
-				fileType: description.extension,
-				contentType: description.contentType,
-				expectedSizeBytes: description.sizeBytes
-			},
-			'POST',
-			signal
-		);
-		const reservation = readReservation(reservationValue, description.contentType);
-
-		await uploadToStorage(request, reservation.uploadUrl, cover, description.contentType, signal);
-		if (Date.now() >= startedAt + reservation.expiresInSeconds * 1000) {
-			throw new TrackSaveError('The cover upload reservation expired.');
-		}
-
-		pictureIntentId = reservation.intentId;
-	}
-
-	const trackPath = `/api/tracks/${encodeURIComponent(track.id)}`;
-	let savedTrack = await requestJson(
+	const imageIntentId = cover
+		? await uploadCover({
+				request,
+				kind: 'tracks',
+				cover,
+				description: describeUploadFile(cover, 'picture'),
+				signal
+			})
+		: null;
+	const path = `/api/tracks/${encodeURIComponent(track.id)}`;
+	let savedTrack = await requestJson({
 		request,
-		trackPath,
-		{ title: title.trim(), tags: genres },
-		'PUT',
-		signal
-	);
+		path,
+		method: 'PUT',
+		body: { title: title.trim(), tags: genres },
+		signal,
+		...SAVE_MESSAGES
+	});
 
 	// The cover is a separate image change applied after the full metadata update.
-	if (pictureIntentId) {
-		savedTrack = await requestJson(
+	if (imageIntentId) {
+		savedTrack = await requestJson({
 			request,
-			trackPath,
-			{ imageIntentId: pictureIntentId },
-			'PATCH',
-			signal
-		);
+			path,
+			method: 'PATCH',
+			body: { imageIntentId },
+			signal,
+			...SAVE_MESSAGES
+		});
 	}
 
-	if (
-		!savedTrack ||
-		typeof savedTrack !== 'object' ||
-		!('id' in savedTrack) ||
-		savedTrack.id !== track.id
-	) {
-		throw new TrackSaveError('The saved song could not be verified. Refresh your library.');
+	if (!isRecord(savedTrack) || savedTrack.id !== track.id) {
+		throw new MutationError('The saved song could not be verified. Refresh your library.', true);
 	}
 
-	if (pictureIntentId) {
-		// The saved song is already confirmed; a failed reload only shows the previous cover until
-		// the cached copy expires.
-		await Promise.allSettled(
-			coverUrlsAtAllSizes('tracks', track.id).map((url) =>
-				request(url, { cache: 'reload', signal })
-			)
-		);
+	if (imageIntentId) {
+		await reloadCover({ request, kind: 'tracks', id: track.id, signal });
 	}
 }

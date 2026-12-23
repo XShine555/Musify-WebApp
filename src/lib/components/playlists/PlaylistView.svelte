@@ -21,7 +21,8 @@
 	} from '#lib/data/limits';
 	import { validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { PlaylistDraft } from '#lib/data/playlists';
-	import { PlaylistSaveError, savePlaylistDraft } from '#lib/playlists/save';
+	import { savePlaylistDraft } from '#lib/playlists/save';
+	import { MutationError } from '#lib/utils/mutation';
 	import { PlaylistDeletionFlow } from '#lib/playlists/deletion-flow.svelte.ts';
 	import { PlaylistTrackRemovalFlow } from '#lib/playlists/removal-flow.svelte.ts';
 	import {
@@ -231,7 +232,7 @@
 			editingName = false;
 			editingDescription = false;
 		} catch (failure) {
-			isSaveUncertain = failure instanceof PlaylistSaveError && failure.isUncertain;
+			isSaveUncertain = failure instanceof MutationError && failure.isUncertain;
 			actionMessage =
 				failure instanceof Error ? failure.message : 'The playlist could not be updated.';
 		}

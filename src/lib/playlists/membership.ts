@@ -1,13 +1,5 @@
 import { isUuid } from '#lib/data/ids';
-
-export class PlaylistRemovalError extends Error {
-	constructor(
-		message: string,
-		readonly isUncertain: boolean
-	) {
-		super(message);
-	}
-}
+import { MutationError } from '#lib/utils/mutation';
 
 export async function removePlaylistSong(options: {
 	request: typeof fetch;
@@ -19,7 +11,7 @@ export async function removePlaylistSong(options: {
 	const { request, playlistId, trackId, signal, isIllustrative } = options;
 
 	if (isIllustrative || !isUuid(playlistId) || !isUuid(trackId)) {
-		throw new PlaylistRemovalError('This playlist cannot be changed.', false);
+		throw new MutationError('This playlist cannot be changed.', false);
 	}
 
 	const tracksPath = `/api/playlists/${encodeURIComponent(playlistId)}/tracks`;
@@ -42,7 +34,7 @@ export async function removePlaylistSong(options: {
 	}
 
 	if (response && response.status !== 404 && response.status < 500) {
-		throw new PlaylistRemovalError(`The song could not be removed (${response.status}).`, false);
+		throw new MutationError(`The song could not be removed (${response.status}).`, false);
 	}
 
 	// A lost confirmation may follow a committed deletion. Reconcile through a read, never a retry.
@@ -61,16 +53,13 @@ export async function removePlaylistSong(options: {
 			return;
 		}
 	} catch {
-		throw new PlaylistRemovalError(
+		throw new MutationError(
 			'The removal result is uncertain. Refresh this playlist before trying again.',
 			true
 		);
 	}
 
-	throw new PlaylistRemovalError(
-		'The song is still in the playlist. It has not been removed.',
-		false
-	);
+	throw new MutationError('The song is still in the playlist. It has not been removed.', false);
 }
 
 export async function addPlaylistTracks(options: {

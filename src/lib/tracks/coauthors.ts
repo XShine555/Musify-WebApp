@@ -1,13 +1,8 @@
 import { isTrackCoauthor } from '#lib/data/music';
 import type { TrackCoauthor } from '#lib/types/music';
+import { requestJson } from '#lib/utils/mutation';
 
 export type CoauthorCandidate = { id: string; name: string };
-
-class CoauthorSyncError extends Error {
-	constructor(message: string) {
-		super(message);
-	}
-}
 
 type CoauthorChanges = {
 	invitedUserIds: string[];
@@ -32,38 +27,6 @@ export function diffCoauthors(
 	};
 }
 
-export async function loadTrackCoauthorIds(
-	trackId: string,
-	signal: AbortSignal
-): Promise<string[]> {
-	const response = await fetch(`/api/tracks/${encodeURIComponent(trackId)}/coauthors`, {
-		cache: 'no-store',
-		signal
-	});
-
-	if (!response.ok) {
-		throw new CoauthorSyncError(`The coauthors could not be loaded (${response.status}).`);
-	}
-
-	const members: unknown = await response.json();
-	if (!Array.isArray(members)) {
-		throw new CoauthorSyncError('Musify returned invalid song coauthors.');
-	}
-
-	return members.map((member: unknown) => {
-		if (
-			!member ||
-			typeof member !== 'object' ||
-			!('userId' in member) ||
-			typeof member.userId !== 'string'
-		) {
-			throw new CoauthorSyncError('Musify returned an invalid coauthor ID.');
-		}
-
-		return member.userId;
-	});
-}
-
 /** Accepted coauthors and pending invitations of a song, for its owner. */
 export async function loadTrackCoauthors(
 	trackId: string,
@@ -75,12 +38,12 @@ export async function loadTrackCoauthors(
 	});
 
 	if (!response.ok) {
-		throw new CoauthorSyncError(`The coauthors could not be loaded (${response.status}).`);
+		throw new Error(`The coauthors could not be loaded (${response.status}).`);
 	}
 
 	const members: unknown = await response.json();
 	if (!Array.isArray(members) || !members.every(isTrackCoauthor)) {
-		throw new CoauthorSyncError('Musify returned invalid song coauthors.');
+		throw new Error('Musify returned invalid song coauthors.');
 	}
 
 	return members;
@@ -127,7 +90,7 @@ export async function syncTrackCoauthors(options: {
 			cache: 'no-store'
 		});
 		if (response.status !== 204) {
-			throw new CoauthorSyncError(`A coauthor could not be removed (${response.status}).`);
+			throw new Error(`A coauthor could not be removed (${response.status}).`);
 		}
 	}
 
@@ -135,14 +98,13 @@ export async function syncTrackCoauthors(options: {
 		return;
 	}
 
-	const response = await request(trackPath, {
+	await requestJson({
+		request,
+		path: trackPath,
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ userIds: changes.invitedUserIds }),
+		body: { userIds: changes.invitedUserIds },
 		signal,
-		cache: 'no-store'
+		failureMessage: 'The coauthors could not be invited',
+		uncertainMessage: 'The coauthors may not have been invited. Reopen the song to check.'
 	});
-	if (!response.ok) {
-		throw new CoauthorSyncError(`The coauthors could not be invited (${response.status}).`);
-	}
 }

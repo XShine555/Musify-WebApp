@@ -1,5 +1,5 @@
 import type { components } from '#lib/api/schema';
-import { createGuard, isListOf, isText } from '#lib/data/guards';
+import { createGuard, isListOf, isNonnegativeNumber, isText } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 
@@ -288,3 +288,18 @@ export function parseUploadReservation(value: unknown): UploadReservation {
 		expiresInSeconds
 	};
 }
+
+export type CoverReservation = {
+	intentId: string;
+	contentType: string;
+	expiresInSeconds: number;
+	uploadUrl: string;
+};
+
+/** A place reserved in storage for a cover: the API returns it and the browser uploads to it. */
+export const isCoverReservation = createGuard<CoverReservation>({
+	intentId: isUuid,
+	contentType: isText,
+	expiresInSeconds: (value): value is number => isNonnegativeNumber(value) && value > 0,
+	uploadUrl: isSafeUploadUrl
+});
