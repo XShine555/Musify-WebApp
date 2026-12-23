@@ -7,9 +7,9 @@
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
+	import { formatSongCount } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]/songs';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
@@ -22,17 +22,11 @@
 	const creatorName = $derived(createdSongs.value?.creatorName.trim() ?? '');
 
 	function selectTrack(trackId: string) {
-		if (data.isIllustrative) {
-			return;
-		}
-
 		const index = tracks.findIndex((track) => track.id === trackId);
-		if (index < 0) {
-			return;
-		}
 
-		playback.library?.cancelPlaylist();
-		void playback.controller?.playQueue(tracks, index);
+		if (index >= 0) {
+			playback.playFrom(null, { tracks, index, isFiltered: false });
+		}
 	}
 </script>
 
@@ -41,16 +35,11 @@
 >
 
 <div data-page-content class="created-songs">
-	<a
-		href={resolveHref(
-			themeHref(`/user/${encodeURIComponent(page.params.id ?? '')}`, resolveTheme(page.url))
-		)}>Back to profile</a
-	>
+	<a href={resolveHref(`/user/${encodeURIComponent(page.params.id ?? '')}`)}>Back to profile</a>
 	<section aria-labelledby="songs-heading">
 		<h2 id="songs-heading">
 			{#if createdSongs.value}
-				{tracks.length}
-				{tracks.length === 1 ? 'song' : 'songs'}
+				{formatSongCount(tracks.length)}
 			{:else}
 				Songs
 			{/if}
@@ -61,7 +50,7 @@
 		{#if createdSongs.errorMessage}
 			<LoadError message={createdSongs.errorMessage} />
 		{:else}
-			<SongResults {tracks} playbackUnavailable={data.isIllustrative} onSelect={selectTrack} />
+			<SongResults {tracks} onSelect={selectTrack} />
 		{/if}
 	</section>
 </div>

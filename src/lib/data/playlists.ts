@@ -20,7 +20,7 @@ import { describeUploadFile, type UploadFileDescription } from '#lib/data/upload
 
 type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
 /** What the viewer may do: co-authors edit a playlist, only its owner deletes it or changes who sees it. */
-export type PlaylistRole = 'Owner' | 'CoAuthor' | 'None';
+type PlaylistRole = 'Owner' | 'CoAuthor' | 'None';
 export type Playlist = Pick<
 	ApiPlaylist,
 	'id' | 'name' | 'description' | 'visibility' | 'updatedAt'

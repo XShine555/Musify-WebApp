@@ -1,28 +1,26 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
+
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
-	import type { PlaybackTrack } from '#lib/types/music';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
+	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
-		tracks: readonly PlaybackTrack[];
+		tracks: readonly CatalogTrack[];
 		onSelect: (trackId: string) => void;
-		title?: string;
-		subtitle?: string;
 	};
 
-	let {
-		tracks,
-		onSelect,
-		title = 'Listen again',
-		subtitle = 'Pick up where you left off.'
-	}: Props = $props();
+	let { tracks, onSelect }: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 </script>
 
 {#if tracks.length > 0}
-	<section class="recent" aria-label={title}>
+	<section class="recent" aria-label="Listen again">
 		<header>
-			<h2>{title}</h2>
-			<p>{subtitle}</p>
+			<h2>Listen again</h2>
+			<p>Pick up where you left off.</p>
 		</header>
 
 		<div class="items">
@@ -32,14 +30,9 @@
 						type="button"
 						class:musify-skeleton={isPlaceholder(track.id)}
 						inert={isPlaceholder(track.id)}
-						data-context-menu-kind="track"
-						data-track-id={track.id}
-						data-track-title={track.title}
-						data-track-artist={track.artist}
-						data-track-duration="0"
-						data-track-cover={track.coverSrc ?? ''}
 						onclick={() => onSelect(track.id)}
 						aria-label={`Play ${track.title} by ${track.artist}`}
+						{@attach musicMenu.opens(() => ({ kind: 'track', track }))}
 					>
 						<TrackIdentity {track} coverSize="small" />
 					</button>

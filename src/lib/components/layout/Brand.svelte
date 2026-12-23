@@ -1,11 +1,8 @@
 <script lang="ts">
-	import { themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
-
-	let { theme }: { theme: 'dark' | 'light' } = $props();
 </script>
 
-<a href={resolveHref(themeHref('/', theme))} aria-label="Musify home">
+<a href={resolveHref('/')} aria-label="Musify home">
 	<!-- Inline so the symbol follows the accent color token instead of a fixed color. -->
 	<svg
 		class="symbol"

@@ -9,6 +9,7 @@
 	import phoneAndroidRoundedIcon from '@iconify-icons/material-symbols/phone-android-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import { watchMenuDismissal } from '#lib/utils/menu-dismissal';
 	import { menuTransition } from '#lib/utils/menu-transition';
 	import type { PlaybackDevice, PlaybackDeviceType } from '#lib/types/music';
 
@@ -16,7 +17,6 @@
 		devices: readonly PlaybackDevice[];
 		activeDeviceId: string | null;
 		thisDeviceId: string | null;
-		disabled?: boolean;
 		onTransfer: (deviceId: string) => void;
 	};
 
@@ -35,7 +35,7 @@
 		Mobile: 'Mobile app'
 	};
 
-	let { devices, activeDeviceId, thisDeviceId, disabled = false, onTransfer }: Props = $props();
+	let { devices, activeDeviceId, thisDeviceId, onTransfer }: Props = $props();
 
 	let isOpen = $state(false);
 	let rootElement = $state<HTMLDivElement>();
@@ -106,12 +106,6 @@
 		target?.focus();
 	}
 
-	$effect(() => {
-		if (isOpen && disabled) {
-			closePopover({ restoreTriggerFocus: false });
-		}
-	});
-
 	// The popover is promoted to the top layer so the player bar's clipping cannot hide it.
 	$effect(() => {
 		const popover = popoverElement;
@@ -127,29 +121,16 @@
 		positionPopover();
 		void focusFirstAction();
 
-		function handleKeydown(event: KeyboardEvent) {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				closePopover({ restoreTriggerFocus: true });
-			}
-		}
+		const stopWatching = watchMenuDismissal({
+			menu: () => rootElement,
+			onDismiss: ({ restoreFocus }) => closePopover({ restoreTriggerFocus: restoreFocus })
+		});
 
-		function closeWhenOutside(event: PointerEvent | FocusEvent) {
-			if (event.target instanceof Node && !rootElement?.contains(event.target)) {
-				closePopover({ restoreTriggerFocus: false });
-			}
-		}
-
-		document.addEventListener('keydown', handleKeydown);
-		document.addEventListener('pointerdown', closeWhenOutside);
-		document.addEventListener('focusin', closeWhenOutside);
 		window.addEventListener('resize', positionPopover);
 		window.addEventListener('scroll', positionPopover, true);
 
 		return () => {
-			document.removeEventListener('keydown', handleKeydown);
-			document.removeEventListener('pointerdown', closeWhenOutside);
-			document.removeEventListener('focusin', closeWhenOutside);
+			stopWatching();
 			window.removeEventListener('resize', positionPopover);
 			window.removeEventListener('scroll', positionPopover, true);
 		};
@@ -164,7 +145,6 @@
 		aria-haspopup="dialog"
 		aria-expanded={isOpen}
 		aria-controls={isOpen ? popoverId : undefined}
-		{disabled}
 		onclick={togglePopover}
 	/>
 

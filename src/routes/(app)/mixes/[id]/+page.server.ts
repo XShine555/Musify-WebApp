@@ -6,19 +6,8 @@ import { toMixCollection, toMixTracks } from '#lib/data/home';
 import { createApiClient, requireSignedInUser } from '#lib/server/api';
 import { unwrapApiResponse } from '#lib/server/api-client';
 import { streamData } from '#lib/server/stream';
-import { isIllustrativeRequest } from '#lib/server/demo-session';
-import { createMixesLayoutFixture } from '#lib/server/home-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, fetch, url, params }) => {
-	if (isIllustrativeRequest(locals)) {
-		const mix = createMixesLayoutFixture().find((item) => item.id === params.id);
-		if (!mix) {
-			error(404, 'Mix not found.');
-		}
-
-		return { mix };
-	}
-
 	requireSignedInUser(locals, url);
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 	const toMix = async () => {

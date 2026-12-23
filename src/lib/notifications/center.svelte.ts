@@ -27,7 +27,6 @@ export class NotificationCenter {
 	isLoaded = $state(false);
 	errorMessage = $state('');
 	resolvedIds = $state.raw<readonly string[]>([]);
-	isPreview = $state(false);
 	isActive = $state(false);
 
 	readonly #options: CenterOptions;
@@ -43,15 +42,6 @@ export class NotificationCenter {
 		this.isActive = isActive;
 
 		return () => this.#reset();
-	}
-
-	// The demo preview shows fixtures; its actions stay inactive and never reach the API.
-	showPreview(items: AppNotification[]) {
-		this.#reset();
-		this.isPreview = true;
-		this.items = items;
-		this.unreadCount = items.filter((item) => item.readAt === null).length;
-		this.isLoaded = true;
 	}
 
 	canDecide(notification: AppNotification): boolean {
@@ -145,7 +135,6 @@ export class NotificationCenter {
 		this.hasMore = false;
 		this.isBusy = false;
 		this.isLoaded = false;
-		this.isPreview = false;
 		this.errorMessage = '';
 		this.resolvedIds = [];
 	}

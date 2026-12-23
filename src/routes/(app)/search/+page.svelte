@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import {
@@ -30,14 +29,12 @@
 	import { isCatalogTrack } from '#lib/data/tracks';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme } from '#lib/theme/navigation';
 	import type { CatalogTrack } from '#lib/types/music';
 	import type { HasNextItemPage } from '#lib/types/pagination';
 	import type { PageProps } from '#route-types/(app)/search';
 	import { InfinitePages } from '#lib/utils/infinite-pages.svelte.ts';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
-	const ILLUSTRATIVE_LOADING_DURATION_MS = 6000;
 	const LOADING_PLACEHOLDER_COUNT = 2;
 	const RESULT_LABELS = { songs: 'song', albums: 'album', users: 'user' };
 	// Every category stays in place, as a placeholder, until its count is known.
@@ -120,7 +117,6 @@
 				return trackPages;
 		}
 	});
-	const theme = $derived(resolveTheme(page.url));
 	const categoryTitle = $derived.by(() => {
 		switch (data.category) {
 			case 'all':
@@ -190,10 +186,6 @@
 			parameters.set('genre', data.genre);
 		}
 
-		if (theme === 'light') {
-			parameters.set('theme', theme);
-		}
-
 		return '/search?' + parameters;
 	}
 	function canNavigateToCategory(category: string) {
@@ -223,22 +215,10 @@
 		readFirstPage: () => HasNextItemPage<Item>;
 		readGenre: () => string | undefined;
 	}): InfinitePages<Item> {
-		const pages: InfinitePages<Item> = new InfinitePages({
+		return new InfinitePages({
 			readFirstPage: options.readFirstPage,
 			readKey: options.readKey,
 			fetchPage: async (pageNumber, signal) => {
-				if (data.isIllustrative) {
-					// Holds the loading state for a while so the illustrative page can show it; no request is sent.
-					await new Promise((resolve) => setTimeout(resolve, ILLUSTRATIVE_LOADING_DURATION_MS));
-
-					return {
-						items: [],
-						pageNumber,
-						totalItemCount: pages.totalItemCount,
-						hasNextPage: false
-					};
-				}
-
 				const query = data.query;
 				const genre = options.readGenre();
 				const parameters = new URLSearchParams({ query, page: String(pageNumber) });
@@ -268,8 +248,6 @@
 				return result;
 			}
 		});
-
-		return pages;
 	}
 
 	/** The loaded items, with placeholder rows while the first or the next page is on the way. */
@@ -290,36 +268,27 @@
 
 	function toggleTopResult() {
 		const topResult = overview?.topResult;
-		if (data.isIllustrative || !topResult) {
+		if (!topResult) {
 			return;
 		}
 
-		if (isTopResultPlaying) {
-			playback.controller?.pause();
-		} else if (isTopResultCurrent) {
-			void playback.controller?.resume();
+		if (isTopResultCurrent) {
+			playback.togglePlayback();
 		} else {
 			selectTrack(topResult.id);
 		}
 	}
 
 	function selectTrack(trackId: string) {
-		if (data.isIllustrative) {
-			return;
-		}
-
 		// The overview lists its top result apart from the other songs.
-		const topResult = overview?.topResult;
-		const tracks = overview?.tracks ?? trackPages.items;
-		const track =
-			topResult?.id === trackId ? topResult : tracks.find((item) => item.id === trackId);
-		if (!track) {
-			return;
+		const tracks = overview
+			? [...(overview.topResult ? [overview.topResult] : []), ...overview.tracks]
+			: trackPages.items;
+		const index = tracks.findIndex((track) => track.id === trackId);
+
+		if (index >= 0) {
+			playback.playFrom({ type: 'Track', id: trackId }, { tracks, index, isFiltered: false });
 		}
-
-		playback.library?.cancelPlaylist();
-
-		void playback.controller?.playContext({ type: 'Track', id: track.id }, track);
 	}
 </script>
 
@@ -377,21 +346,15 @@
 		{:else}
 			{#if data.category === 'users'}
 				<section class="results" aria-label="User results" aria-busy={resultPages.isLoading}>
-					<UserResults users={listRows(userPages, PLACEHOLDER_USERS)} {theme} />
+					<UserResults users={listRows(userPages, PLACEHOLDER_USERS)} />
 				</section>
 			{:else if data.category === 'albums'}
 				<section class="results" aria-label="Album results" aria-busy={resultPages.isLoading}>
-					<AlbumGallery
-						albums={listRows(albumPages, PLACEHOLDER_ALBUMS)}
-						isIllustrative={data.isIllustrative}
-					/>
+					<AlbumGallery albums={listRows(albumPages, PLACEHOLDER_ALBUMS)} />
 				</section>
 			{:else if data.category === 'all' && overview}<SearchOverview
 					results={overview}
-					{theme}
 					{categoryHref}
-					playbackUnavailable={data.isIllustrative}
-					isIllustrative={data.isIllustrative}
 					{isTopResultPlaying}
 					onSelect={selectTrack}
 					onToggleTopResult={toggleTopResult}
@@ -402,11 +365,7 @@
 					aria-label="Song results"
 					aria-busy={resultPages.isLoading}
 				>
-					<SongResults
-						tracks={listRows(trackPages, PLACEHOLDER_TRACKS)}
-						playbackUnavailable={data.isIllustrative}
-						onSelect={selectTrack}
-					/>
+					<SongResults tracks={listRows(trackPages, PLACEHOLDER_TRACKS)} onSelect={selectTrack} />
 				</section>
 			{/if}
 		{/if}

@@ -1,87 +1,75 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
+	import type { AdminAction } from '#lib/admin/admin-action.svelte.ts';
+	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EditDialog from '#lib/components/ui/EditDialog.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 
 	type Props = {
 		title: string;
-		ownerLine?: string;
-		reason?: string;
 		reasonPlaceholder: string;
-		/** Why saving is impossible, such as an illustrative item; `null` when it can save. */
-		saveUnavailableReason: string | null;
 		/** Whether every field the change needs is filled in and loaded. */
 		isComplete: boolean;
-		isSaving: boolean;
-		onSave: () => void;
+		/** Runs the save; the editor reads it to disable its fields meanwhile. */
+		action: AdminAction;
+		/** Reads the fields once and returns the save, which the failure modal can run again. */
+		prepareSave: (reason: string) => () => Promise<void>;
 		onClose: () => void;
 		children: Snippet;
 	};
 
-	let {
-		title,
-		ownerLine = '',
-		reason = $bindable(''),
-		reasonPlaceholder,
-		saveUnavailableReason,
-		isComplete,
-		isSaving,
-		onSave,
-		onClose,
-		children
-	}: Props = $props();
+	let { title, reasonPlaceholder, isComplete, action, prepareSave, onClose, children }: Props =
+		$props();
 
-	const canSave = $derived(
-		saveUnavailableReason === null && isComplete && !isSaving && reason.trim() !== ''
-	);
+	let reason = $state('');
+
+	const canSave = $derived(isComplete && !action.isBusy && reason.trim() !== '');
 
 	function save() {
-		if (canSave) {
-			onSave();
+		if (!canSave) {
+			return;
 		}
+
+		const saveChange = prepareSave(reason.trim());
+
+		void action.run(async () => {
+			await saveChange();
+			onClose();
+		});
 	}
 </script>
 
-<EditDialog {title} isBusy={isSaving} {onClose} onSubmit={save}>
-	{#if ownerLine}
-		<p class="owner">{ownerLine}</p>
-	{/if}
-
+<EditDialog {title} isBusy={action.isBusy} {onClose} onSubmit={save}>
 	{@render children()}
 	<TextField
 		label="Reason for change"
 		placeholder={reasonPlaceholder}
 		isMultiline
 		isRequired
-		isDisabled={isSaving}
+		isDisabled={action.isBusy}
 		bind:value={reason}
 	/>
 	<p class="hint">The reason is required and recorded in the activity log.</p>
 
 	{#snippet actions()}
 		<Button
-			label={isSaving ? 'Saving…' : 'Save changes'}
+			label={action.isBusy ? 'Saving…' : 'Save changes'}
 			size="medium"
 			type="submit"
 			disabled={!canSave}
-			title={saveUnavailableReason ?? undefined}
 		/>
 	{/snippet}
 </EditDialog>
 
+<AdminFailureModal {action} />
+
 <style>
-	.owner,
 	.hint {
 		margin: 0;
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-label);
 		line-height: var(--musify-line-height-heading-small);
-	}
-
-	.owner {
-		font-size: var(--musify-font-size-small);
-		line-height: var(--musify-line-height-large);
 	}
 </style>

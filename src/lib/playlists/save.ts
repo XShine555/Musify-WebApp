@@ -49,13 +49,8 @@ export async function savePlaylistDraft(options: {
 	draft: PlaylistDraft;
 	original?: Playlist;
 	signal: AbortSignal;
-	isIllustrative: boolean;
 }): Promise<string> {
-	const { request, draft, original, signal, isIllustrative } = options;
-
-	if (isIllustrative) {
-		throw new MutationError('Illustrative playlists cannot be saved.', false);
-	}
+	const { request, draft, original, signal } = options;
 
 	validatePlaylistMetadata(draft.name, draft.description);
 

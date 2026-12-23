@@ -20,55 +20,42 @@
 	} from '#lib/tracks/coauthors';
 	import { saveTrackDraft } from '#lib/tracks/save';
 	import type { ManagedTrack, TrackCoauthor } from '#lib/types/music';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 
 	type Props = {
 		track: ManagedTrack;
 		availableGenres: readonly GenreOption[];
 		ownerUserId: string | null;
 		canManageCoauthors: boolean;
-		isIllustrative: boolean;
 		onClose: () => void;
 	};
 
-	let { track, availableGenres, ownerUserId, canManageCoauthors, isIllustrative, onClose }: Props =
-		$props();
+	let { track, availableGenres, ownerUserId, canManageCoauthors, onClose }: Props = $props();
 
 	let title = $state(untrack(() => track.title));
 	let genres = $state<Genre[]>(untrack(() => track.genres.filter(isGenreName)));
 	// Song lists carry only accepted coauthors; pending invitations are loaded when the dialog opens.
 	let savedCoauthors = $state<TrackCoauthor[]>(untrack(() => [...track.coauthors]));
 	let coauthors = $state<TrackCoauthor[]>(untrack(() => [...track.coauthors]));
-	let isLoadingCoauthors = $state(untrack(() => !isIllustrative));
+	let isLoadingCoauthors = $state(true);
 	let cover = $state<File | null>(null);
-	let coverPreviewUrl = $state<string | null>(null);
+	const coverPreview = new ObjectUrlPreview();
 	let isSaving = $state(false);
 	let failure = $state('');
 
 	const hasRequiredMetadata = $derived(title.trim().length > 0 && genres.length > 0);
-	const coverSrc = $derived(coverPreviewUrl ?? coverSrcAtSize(track.coverSrc, 'medium'));
-	const saveUnavailableReason = $derived(
-		isIllustrative ? 'Illustrative songs cannot be saved.' : 'Add a title and at least one genre.'
+	const coverSrc = $derived(coverPreview.url ?? coverSrcAtSize(track.coverSrc, 'medium'));
+	const coauthorSearchUnavailableReason = $derived(
+		canManageCoauthors ? '' : 'Only the song owner can change its coauthors.'
 	);
 
-	function describeCoauthorSearchUnavailable() {
-		if (isIllustrative) {
-			return 'Illustrative songs cannot invite coauthors.';
-		}
-
-		return canManageCoauthors ? '' : 'Only the song owner can change its coauthors.';
-	}
-
 	function chooseCover(file: File) {
-		if (coverPreviewUrl) {
-			URL.revokeObjectURL(coverPreviewUrl);
-		}
-
 		cover = file;
-		coverPreviewUrl = URL.createObjectURL(file);
+		coverPreview.show(file);
 	}
 
 	async function save() {
-		if (isSaving || isLoadingCoauthors || isIllustrative || !hasRequiredMetadata) {
+		if (isSaving || isLoadingCoauthors || !hasRequiredMetadata) {
 			return;
 		}
 
@@ -83,8 +70,7 @@
 				genres,
 				availableGenres,
 				cover,
-				signal,
-				isIllustrative
+				signal
 			});
 			if (canManageCoauthors) {
 				await syncTrackCoauthors({
@@ -107,10 +93,6 @@
 	const coauthorRequest = new AbortController();
 
 	onMount(async () => {
-		if (isIllustrative) {
-			return;
-		}
-
 		try {
 			const members = await loadTrackCoauthors(track.id, coauthorRequest.signal);
 			savedCoauthors = members;
@@ -124,12 +106,7 @@
 		}
 	});
 
-	onDestroy(() => {
-		coauthorRequest.abort();
-		if (coverPreviewUrl) {
-			URL.revokeObjectURL(coverPreviewUrl);
-		}
-	});
+	onDestroy(() => coauthorRequest.abort());
 </script>
 
 <EditDialog title="Edit song" isBusy={isSaving} {onClose} onSubmit={save}>
@@ -152,7 +129,7 @@
 		{coauthors}
 		{ownerUserId}
 		isDisabled={isSaving || isLoadingCoauthors || !canManageCoauthors}
-		searchUnavailableReason={describeCoauthorSearchUnavailable()}
+		searchUnavailableReason={coauthorSearchUnavailableReason}
 		searchUsers={searchCoauthorCandidates}
 		onChange={(next) => (coauthors = next)}
 	/>
@@ -176,8 +153,8 @@
 			label={isSaving ? 'Saving…' : 'Save changes'}
 			size="medium"
 			type="submit"
-			disabled={isSaving || isIllustrative || !hasRequiredMetadata}
-			title={isIllustrative || !hasRequiredMetadata ? saveUnavailableReason : undefined}
+			disabled={isSaving || !hasRequiredMetadata}
+			title={hasRequiredMetadata ? undefined : 'Add a title and at least one genre.'}
 		/>
 	{/snippet}
 </EditDialog>

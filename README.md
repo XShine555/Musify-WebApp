@@ -13,7 +13,7 @@ Requires Node.js 24 and npm.
 npm ci
 cp .env.example .env     # PowerShell: Copy-Item .env.example .env
 npm run dev              # http://localhost:5174
-npm run dev -- --demo # same, with illustrative data and no session
+npm run dev -- --demo # same, with sample data and no backend
 ```
 
 ## Documentation

@@ -6,11 +6,10 @@ export async function removePlaylistSong(options: {
 	playlistId: string;
 	trackId: string;
 	signal: AbortSignal;
-	isIllustrative: boolean;
 }) {
-	const { request, playlistId, trackId, signal, isIllustrative } = options;
+	const { request, playlistId, trackId, signal } = options;
 
-	if (isIllustrative || !isUuid(playlistId) || !isUuid(trackId)) {
+	if (!isUuid(playlistId) || !isUuid(trackId)) {
 		throw new MutationError('This playlist cannot be changed.', false);
 	}
 

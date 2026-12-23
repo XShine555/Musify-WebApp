@@ -16,12 +16,11 @@
 
 	type Props = {
 		original?: Playlist;
-		isIllustrative: boolean;
 		onSave: (draft: PlaylistDraft, signal: AbortSignal) => Promise<void>;
 		onClose: () => void;
 		onBusy: (busy: boolean) => void;
 	};
-	let { original, isIllustrative, onSave, onClose, onBusy }: Props = $props();
+	let { original, onSave, onClose, onBusy }: Props = $props();
 
 	let name = $state(untrack(() => original?.name ?? ''));
 	let description = $state(untrack(() => original?.description ?? ''));
@@ -69,7 +68,7 @@
 
 	async function saveChanges(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || isUncertain || isIllustrative) {
+		if (busy || isUncertain) {
 			return;
 		}
 
@@ -202,7 +201,7 @@
 				label={original ? 'Save changes' : 'Create playlist'}
 				size="medium"
 				type="submit"
-				disabled={busy || isUncertain || isIllustrative}
+				disabled={busy || isUncertain}
 				style="--musify-button-flex: var(--musify-playlist-editor-submit-flex, 0 1 auto)"
 			/>
 		</footer>

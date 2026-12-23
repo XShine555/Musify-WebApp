@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import { formatCollectionDuration } from '#lib/data/tracks';
+	import { formatCollectionDuration, formatSongCount } from '#lib/data/tracks';
 
 	type Props = {
 		title: string;
@@ -14,8 +14,6 @@
 		coverType?: 'playlist' | 'favorite';
 		categoryLabel?: string;
 		count: number;
-		countUnit?: string;
-		countUnitPlural?: string;
 		durationSeconds: number;
 		visibility: string;
 		actions?: Snippet;
@@ -32,8 +30,6 @@
 		coverType = 'playlist',
 		categoryLabel = 'PLAYLIST',
 		count,
-		countUnit = 'song',
-		countUnitPlural = 'songs',
 		durationSeconds,
 		visibility,
 		actions,
@@ -56,8 +52,8 @@
 			<p class="description" data-bone="text">{description}</p>
 		{/if}
 		<div class="metadata">
-			<span data-bone="text">{count} {count === 1 ? countUnit : countUnitPlural}</span><span
-				data-bone="text">{formatCollectionDuration(durationSeconds)}</span
+			<span data-bone="text">{formatSongCount(count)}</span><span data-bone="text"
+				>{formatCollectionDuration(durationSeconds)}</span
 			><span data-bone="text">{visibility}</span>
 		</div>
 	</div>

@@ -28,7 +28,6 @@ export type SearchCounts = {
 export type SearchUser = {
 	id: string;
 	name: string;
-	subtitle: string;
 };
 
 const isSearchPageInfo = createGuard<Omit<SearchPage<unknown>, 'items'>>({
@@ -63,10 +62,9 @@ export function parseSearchPage<Item>(
 
 export const isSearchUser = createGuard<SearchUser>({
 	id: isApiUserId,
-	name: isText,
-	subtitle: isString
+	name: isText
 });
 
 export function toSearchUser(user: { id: string; name: string }): SearchUser {
-	return requireValid(isSearchUser, { id: user.id, name: user.name, subtitle: '' }, 'user');
+	return requireValid(isSearchUser, { id: user.id, name: user.name }, 'user');
 }

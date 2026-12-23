@@ -4,6 +4,7 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
+	import { toInitials } from '#lib/data/initials';
 	import { describeNotification, describeNotificationMeta } from '#lib/data/notifications';
 	import type { NotificationCenter } from '#lib/notifications/center.svelte.ts';
 
@@ -17,16 +18,6 @@
 	const now = $derived(center.items.length > 0 ? Date.now() : 0);
 	const isLoading = $derived(center.isBusy && !center.isLoaded);
 	const isEmpty = $derived(center.isLoaded && center.items.length === 0 && !center.errorMessage);
-
-	function initialsOf(name: string): string {
-		return name
-			.trim()
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0] ?? '')
-			.join('')
-			.toUpperCase();
-	}
 </script>
 
 {#if center.errorMessage}
@@ -56,13 +47,13 @@
 		{#each center.items as notification (notification.id)}
 			{@const isUnread = notification.readAt === null}
 			<li class:unread={isUnread}>
-				<span class="avatar" aria-hidden="true">{initialsOf(notification.actorName)}</span>
+				<span class="avatar" aria-hidden="true">{toInitials(notification.actorName)}</span>
 				<div class="content">
 					{#if isUnread}
 						<button
 							class="message"
 							type="button"
-							disabled={center.isBusy || center.isPreview}
+							disabled={center.isBusy}
 							onclick={() => center.markRead(notification)}
 						>
 							<span class="text">{describeNotification(notification)}</span>
@@ -80,7 +71,7 @@
 							<Button
 								label="Accept"
 								size="medium"
-								disabled={center.isBusy || center.isPreview}
+								disabled={center.isBusy}
 								onclick={() => center.decide(notification, 'accept')}
 							/>
 							<Button
@@ -88,7 +79,7 @@
 								variant="secondary"
 								size="medium"
 								surface="on-raised"
-								disabled={center.isBusy || center.isPreview}
+								disabled={center.isBusy}
 								onclick={() => center.decide(notification, 'reject')}
 							/>
 						</div>

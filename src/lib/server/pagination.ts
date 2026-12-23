@@ -134,18 +134,3 @@ export function toItemPage<Item, Result>(
 
 	return { items: convertItems(page.items, transform), pageNumber, pageSize, totalItemCount };
 }
-
-// Pages an in-memory list the same way the API pages its results, for illustrative fixtures.
-export function sliceItemPage<Item>(
-	items: readonly Item[],
-	options: { pageNumber: number; pageSize: number }
-): ItemPage<Item> {
-	const start = (options.pageNumber - 1) * options.pageSize;
-
-	return {
-		items: items.slice(start, start + options.pageSize),
-		pageNumber: options.pageNumber,
-		pageSize: options.pageSize,
-		totalItemCount: items.length
-	};
-}

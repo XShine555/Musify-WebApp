@@ -1,18 +1,19 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import panelCloseIcon from '@iconify-icons/material-symbols/left-panel-close-rounded';
 	import panelOpenIcon from '@iconify-icons/material-symbols/left-panel-open-rounded';
 
 	import { PLACEHOLDER_PLAYLISTS } from '#lib/data/placeholders';
 	import NavigationItem from '#lib/components/layout/NavigationItem.svelte';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { Playlist } from '#lib/data/playlists';
 	import type { NavigationLink } from '#lib/layout/navigation';
-	import { themeHref } from '#lib/theme/navigation';
 
 	type Props = {
 		title: string;
 		navigationLabel: string;
-		activeHref: string;
+		activeHref: string | null;
 		links: readonly NavigationLink[];
 		/** Listed below the links, after a divider. */
 		secondaryLinks?: readonly NavigationLink[];
@@ -20,7 +21,6 @@
 		playlistsPending?: boolean;
 		/** Pinned to the bottom of the panel. */
 		footerLink?: NavigationLink;
-		theme: 'dark' | 'light';
 		activePlaylistId?: string;
 		collapsed: boolean;
 		onToggle: () => void;
@@ -35,11 +35,12 @@
 		playlists = [],
 		playlistsPending = false,
 		footerLink,
-		theme,
 		activePlaylistId,
 		collapsed,
 		onToggle
 	}: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 
 	const toggleLabel = $derived(collapsed ? 'Expand sidebar' : 'Collapse sidebar');
 </script>
@@ -91,14 +92,11 @@
 				{#each playlistsPending ? PLACEHOLDER_PLAYLISTS.slice(0, 3) : playlists as playlist (playlist.id)}
 					<NavigationItem
 						label={playlist.name}
-						href={themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme)}
+						href={`/playlists/${encodeURIComponent(playlist.id)}`}
 						coverSrc={playlist.coverSrc}
 						state={activePlaylistId === playlist.id ? 'current' : 'default'}
 						{collapsed}
-						data-context-menu-kind="playlist"
-						data-playlist-id={playlist.id}
-						data-playlist-name={playlist.name}
-						data-playlist-track-count={playlist.trackCount}
+						{@attach musicMenu.opens(() => ({ kind: 'playlist', ...playlist }))}
 					/>
 				{/each}
 			</div>

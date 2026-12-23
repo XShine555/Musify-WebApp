@@ -328,8 +328,7 @@ describe('Playlist browser saves', () => {
 			},
 			original: playlist,
 			draft: { ...draft, name: 'Renamed', description: 'New description', visibility: 'Public' },
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		expect(paths).toEqual([`/api/playlists/${playlistId}`]);
@@ -364,8 +363,7 @@ describe('Playlist browser saves', () => {
 			},
 			original: playlist,
 			draft: { ...draft, name: 'Renamed', visibility: 'Public', cover },
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		const playlistPath = `/api/playlists/${playlistId}`;
@@ -384,23 +382,6 @@ describe('Playlist browser saves', () => {
 		expect(calls.slice(4).map((call) => call.cache)).toEqual(['reload', 'reload', 'reload']);
 	});
 
-	it('never submits illustrative playlists', async () => {
-		let requests = 0;
-		await expect(
-			savePlaylistDraft({
-				request: async () => {
-					requests += 1;
-
-					return Response.json(playlist);
-				},
-				draft,
-				signal: new AbortController().signal,
-				isIllustrative: true
-			})
-		).rejects.toMatchObject({ isUncertain: false });
-		expect(requests).toBe(0);
-	});
-
 	it('creates an empty private playlist without reserving storage', async () => {
 		const requests: string[] = [];
 		const id = await savePlaylistDraft({
@@ -416,8 +397,7 @@ describe('Playlist browser saves', () => {
 				return Response.json(playlist);
 			},
 			draft,
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		expect(id).toBe(playlistId);
@@ -455,8 +435,7 @@ describe('Playlist browser saves', () => {
 				return Response.json(playlist);
 			},
 			draft: { ...draft, cover },
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		expect(paths).toEqual([
@@ -483,8 +462,7 @@ describe('Playlist browser saves', () => {
 						: new Response(null, { status: 403 });
 				},
 				draft: { ...draft, cover: new File(['picture'], 'cover.png') },
-				signal: new AbortController().signal,
-				isIllustrative: false
+				signal: new AbortController().signal
 			})
 		).rejects.toThrow();
 		expect(paths).toHaveLength(2);
@@ -499,8 +477,7 @@ describe('Playlist browser saves', () => {
 					throw new Error('Response lost after commit');
 				},
 				draft,
-				signal: new AbortController().signal,
-				isIllustrative: false
+				signal: new AbortController().signal
 			})
 		).rejects.toMatchObject({ isUncertain: true });
 		expect(requests).toBe(1);
@@ -521,8 +498,7 @@ describe('Playlist membership reconciliation', () => {
 			},
 			playlistId,
 			trackId: secondId,
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		expect(methods).toEqual(['DELETE', 'GET']);
@@ -539,8 +515,7 @@ describe('Playlist membership reconciliation', () => {
 				},
 				playlistId,
 				trackId: secondId,
-				signal: new AbortController().signal,
-				isIllustrative: false
+				signal: new AbortController().signal
 			})
 		).rejects.toMatchObject({ isUncertain: true });
 		expect(requests).toBe(2);
@@ -555,13 +530,12 @@ describe('Playlist membership reconciliation', () => {
 						: Response.json([{ id: secondId }]),
 				playlistId,
 				trackId: secondId,
-				signal: new AbortController().signal,
-				isIllustrative: false
+				signal: new AbortController().signal
 			})
 		).rejects.toMatchObject({ isUncertain: false });
 	});
 
-	it('rejects fixtures, invalid IDs and permission failures without mutation retries', async () => {
+	it('rejects invalid IDs and permission failures without mutation retries', async () => {
 		let requests = 0;
 		const request: typeof fetch = async () => {
 			requests += 1;
@@ -573,13 +547,9 @@ describe('Playlist membership reconciliation', () => {
 			request,
 			playlistId,
 			trackId: secondId,
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		};
 
-		await expect(removePlaylistSong({ ...options, isIllustrative: true })).rejects.toMatchObject({
-			isUncertain: false
-		});
 		await expect(removePlaylistSong({ ...options, trackId: 'sample' })).rejects.toMatchObject({
 			isUncertain: false
 		});

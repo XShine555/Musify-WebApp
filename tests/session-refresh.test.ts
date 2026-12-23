@@ -18,6 +18,7 @@ vi.mock('#lib/server/config', () => ({
 	isAuthConfigured: () => true,
 	isDemoMode: () => false
 }));
+vi.mock('$app/env', () => ({ dev: false }));
 vi.mock('openid-client', async (importOriginal) => ({
 	...(await importOriginal<typeof oidc>()),
 	discovery: async () => ({}),

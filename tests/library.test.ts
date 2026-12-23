@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
 import { loadLikedTrackIds, loadLikedTracks, loadPlaylistTracks } from '#lib/server/library';
-import { LibraryController, type LibraryState } from '#lib/player/library';
+import { LibraryController } from '#lib/player/library.svelte.ts';
 
 const track = { id: 'track-one', title: 'Track one', artist: 'Artist', durationSeconds: 120 };
 
@@ -132,17 +132,13 @@ describe('Library browser coordination', () => {
 			},
 			() => {}
 		);
-		let state: LibraryState | null = null;
-		library.subscribe((snapshot) => {
-			state = snapshot;
-		});
 		await library.refreshFavorites();
 		const pending = library.toggleLike('first');
 		await library.toggleLike('first');
 		expect(mutations).toBe(1);
 		completeToggle(Response.json(true));
 		await pending;
-		expect(state).toMatchObject({ likedTrackIds: ['first'], pendingLikeId: null });
+		expect(library.state).toMatchObject({ likedTrackIds: ['first'], pendingLikeId: null });
 	});
 
 	it('reconciles an ambiguous committed toggle through GET without repeating POST', async () => {
@@ -160,14 +156,10 @@ describe('Library browser coordination', () => {
 			},
 			() => {}
 		);
-		let state: LibraryState | null = null;
-		library.subscribe((snapshot) => {
-			state = snapshot;
-		});
 		await library.refreshFavorites();
 		await library.toggleLike('first');
 		expect(mutations).toBe(1);
-		expect(state).toMatchObject({ likedTrackIds: ['first'], pendingLikeId: null });
+		expect(library.state).toMatchObject({ likedTrackIds: ['first'], pendingLikeId: null });
 	});
 
 	it('ignores an older playlist response after another queue is selected', async () => {
@@ -208,15 +200,11 @@ describe('Library browser coordination', () => {
 				queues.push(tracks);
 			}
 		);
-		let state: LibraryState | null = null;
-		library.subscribe((snapshot) => {
-			state = snapshot;
-		});
 		await library.playPlaylist('complete');
 		await library.playPlaylist('empty');
-		expect(state).toMatchObject({ error: 'empty-playlist', pendingPlaylistId: null });
+		expect(library.state).toMatchObject({ error: 'empty-playlist', pendingPlaylistId: null });
 		await library.playPlaylist('failed');
-		expect(state).toMatchObject({ error: 'playlist', pendingPlaylistId: null });
+		expect(library.state).toMatchObject({ error: 'playlist', pendingPlaylistId: null });
 		expect(queues).toHaveLength(1);
 		expect(queues[0]).toHaveLength(2);
 		library.dispose();

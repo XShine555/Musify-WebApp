@@ -145,16 +145,4 @@ describe('NotificationCenter', () => {
 		expect(center.errorMessage).toBe('The notification could not be updated. Try again.');
 		expect(center.canDecide(invitation)).toBe(true);
 	});
-
-	it('never calls the API from the demo preview', async () => {
-		const { center, requests } = createCenter();
-		center.showPreview([invitation]);
-
-		await center.load();
-		await center.decide(invitation, 'accept');
-		await center.markAllRead();
-
-		expect(requests).toEqual([]);
-		expect(center.unreadCount).toBe(1);
-	});
 });

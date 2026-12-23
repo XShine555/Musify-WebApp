@@ -41,6 +41,13 @@ export function getAuthSettings() {
 	};
 }
 
+/** Not a real host: `handleFetch` answers its requests from sample data. */
+const DEMO_API_URL = 'http://demo-api.invalid';
+
 export function getApiBaseUrl(): string {
+	if (isDemoMode()) {
+		return DEMO_API_URL;
+	}
+
 	return requireSetting(env.API_BASE_URL, 'API_BASE_URL').replace(/\/+$/, '');
 }

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
-import type { PlaybackState } from '#lib/player/controller';
 import type { QueueOperation, QueueSnapshot } from '#lib/player/remote-queue';
 
 class AudioDouble extends EventTarget {
@@ -237,18 +236,16 @@ class SharedQueue {
 	async client() {
 		const audio = new AudioDouble();
 		const player = new RemotePlaybackController(audio, this.fetcher);
-		let latest: PlaybackState | undefined;
-		player.subscribe((state) => (latest = state));
-		await vi.waitFor(() => expect(latest?.currentIndex).toBe(0));
+		await vi.waitFor(() => expect(player.state.currentIndex).toBe(0));
 
 		return {
 			audio,
 			player,
 			get state() {
-				return requireValue(latest, 'latest playback state');
+				return { ...player.state, positionSeconds: player.positionSeconds };
 			},
 			get deviceId() {
-				return requireValue(latest?.thisDeviceId, 'device id');
+				return requireValue(player.state.thisDeviceId, 'device id');
 			}
 		};
 	}
@@ -631,10 +628,11 @@ describe('Playback controls across tabs and SSE', () => {
 		const song = { id: 'track', title: 'Track', artist: 'Artist', durationSeconds: 120 };
 		c.server.operations = [];
 		try {
-			await c.owner.player.playContext({ type: 'Album', id: 'album' }, song);
+			await c.owner.player.playContext({ type: 'Album', id: 'album' }, [song], 0);
 			await c.owner.player.playContext(
 				{ type: 'Album', id: 'album' },
-				{ ...song, playbackAvailable: false }
+				[{ ...song, playbackAvailable: false }],
+				0
 			);
 			await expect(c.owner.player.playCollection({ type: 'Mix', id: 'mix' })).resolves.toBe(true);
 			await expect(

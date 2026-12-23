@@ -12,7 +12,7 @@ import {
 import type { components } from '#lib/api/schema';
 
 export type AppNotification = components['schemas']['NotificationResponse'];
-export type NotificationType = components['schemas']['NotificationType'];
+type NotificationType = components['schemas']['NotificationType'];
 export type NotificationResourceKind = components['schemas']['NotificationResourceKind'];
 
 export type NotificationPage = {

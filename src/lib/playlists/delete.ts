@@ -5,11 +5,10 @@ export async function deletePlaylist(options: {
 	request: typeof fetch;
 	playlistId: string;
 	signal: AbortSignal;
-	isIllustrative: boolean;
 }) {
-	const { request, playlistId, signal, isIllustrative } = options;
+	const { request, playlistId, signal } = options;
 
-	if (isIllustrative || !isUuid(playlistId)) {
+	if (!isUuid(playlistId)) {
 		throw new MutationError('This playlist cannot be deleted.', false);
 	}
 

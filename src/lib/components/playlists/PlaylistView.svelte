@@ -2,7 +2,6 @@
 	import Icon from '@iconify/svelte';
 	import { getContext, onDestroy, tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 	import deleteRoundedIcon from '@iconify-icons/material-symbols/delete-rounded';
@@ -21,6 +20,7 @@
 	} from '#lib/data/limits';
 	import { validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { PlaylistDraft } from '#lib/data/playlists';
+	import { filterTracks, sumDurations } from '#lib/data/tracks';
 	import { savePlaylistDraft } from '#lib/playlists/save';
 	import { MutationError } from '#lib/utils/mutation';
 	import { PlaylistDeletionFlow } from '#lib/playlists/deletion-flow.svelte.ts';
@@ -30,19 +30,15 @@
 		type PlaylistMutationCoordinator
 	} from '#lib/playlists/mutations.svelte.ts';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/playlists/[id]';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
-		data: {
-			details: Awaited<PageProps['data']['details']>;
-			isIllustrative: boolean;
-		};
+		details: Awaited<PageProps['data']['details']>;
 		isPending?: boolean;
 	};
 
-	let { data, isPending = false }: Props = $props();
+	let { details, isPending = false }: Props = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const playlistMutations = getContext<PlaylistMutationCoordinator>(PLAYLIST_MUTATION_CONTEXT);
 	let query = $state('');
@@ -61,42 +57,31 @@
 		request: fetch,
 		coordinator: playlistMutations,
 		signal: lifetime.signal,
-		isIllustrative: () => data.isIllustrative,
 		onRemoved: () => refreshData('app:playlists')
 	});
 	const deletion = new PlaylistDeletionFlow({
 		request: fetch,
 		coordinator: playlistMutations,
 		signal: lifetime.signal,
-		isIllustrative: () => data.isIllustrative,
 		onDeleted: async () => {
-			await goto(resolveHref(themeHref('/library', resolveTheme(page.url))));
+			await goto(resolveHref('/library'));
 			await refreshData('app:playlists');
 		}
 	});
 
-	const filteredTracks = $derived(
-		data.details.tracks.filter((track) =>
-			`${track.title} ${track.artist}`.toLowerCase().includes(query.trim().toLowerCase())
-		)
-	);
-	const durationSeconds = $derived(
-		data.details.tracks.reduce((total, track) => total + track.durationSeconds, 0)
-	);
+	const filteredTracks = $derived(filterTracks(details.tracks, query));
+	const durationSeconds = $derived(sumDurations(details.tracks));
 	const busy = $derived(isSaving || trackRemoval.isBusy || deletion.isRequestPending);
-	const isOwner = $derived(data.details.playlist.role === 'Owner');
-	const isEditor = $derived(isOwner || data.details.playlist.role === 'CoAuthor');
-	const canEdit = $derived(!busy && !isSaveUncertain && !data.isIllustrative && isEditor);
+	const isOwner = $derived(details.playlist.role === 'Owner');
+	const isEditor = $derived(isOwner || details.playlist.role === 'CoAuthor');
+	const canEdit = $derived(!busy && !isSaveUncertain && isEditor);
 	const removalPending = $derived(
-		busy ||
-			playlistMutations.hasOperationLock('remove', data.details.playlist.id) ||
-			data.isIllustrative ||
-			!isEditor
+		busy || playlistMutations.hasOperationLock('remove', details.playlist.id) || !isEditor
 	);
-	const canOpenEditor = $derived(!busy && (isEditor || data.isIllustrative));
-	const canOpenDeletion = $derived(!busy && !data.isIllustrative && isOwner);
+	const canOpenEditor = $derived(!busy && isEditor);
+	const canOpenDeletion = $derived(!busy && isOwner);
 	const canDelete = $derived(
-		canOpenDeletion && !playlistMutations.isLocked('delete', data.details.playlist.id)
+		canOpenDeletion && !playlistMutations.isLocked('delete', details.playlist.id)
 	);
 
 	onDestroy(() => {
@@ -115,41 +100,30 @@
 	});
 
 	function selectTrack(index: number) {
-		if (data.isIllustrative) {
-			return;
-		}
-
-		playback.library?.cancelPlaylist();
-		if (query.trim()) {
-			void playback.controller?.playQueue(filteredTracks, index);
-		} else {
-			void playback.controller?.playContext(
-				{ type: 'Playlist', id: data.details.playlist.id },
-				filteredTracks[index]
-			);
-		}
+		playback.playFrom(
+			{ type: 'Playlist', id: details.playlist.id },
+			{ tracks: filteredTracks, index, isFiltered: query.trim() !== '' }
+		);
 	}
 
 	function currentDraft(overrides: Partial<PlaylistDraft> = {}): PlaylistDraft {
 		return {
-			name: data.details.playlist.name,
-			description: data.details.playlist.description ?? '',
-			visibility: data.details.playlist.visibility,
+			name: details.playlist.name,
+			description: details.playlist.description ?? '',
+			visibility: details.playlist.visibility,
 			cover: null,
 			...overrides
 		};
 	}
 
 	async function saveDraft(draft: PlaylistDraft) {
-		const request = new AbortController();
 		isSaving = true;
 		try {
 			await savePlaylistDraft({
 				request: fetch,
 				draft,
-				original: data.details.playlist,
-				signal: request.signal,
-				isIllustrative: data.isIllustrative
+				original: details.playlist,
+				signal: lifetime.signal
 			});
 			await refreshData('app:playlists');
 		} finally {
@@ -161,9 +135,8 @@
 		await savePlaylistDraft({
 			request: fetch,
 			draft,
-			original: data.details.playlist,
-			signal,
-			isIllustrative: data.isIllustrative
+			original: details.playlist,
+			signal
 		});
 		editorOpen = false;
 		await refreshData('app:playlists');
@@ -177,7 +150,7 @@
 
 	function openDeletion() {
 		if (canOpenDeletion) {
-			deletion.open({ id: data.details.playlist.id, name: data.details.playlist.name });
+			deletion.open({ id: details.playlist.id, name: details.playlist.name });
 		}
 	}
 
@@ -193,13 +166,13 @@
 		}
 
 		if (field === 'name') {
-			nameDraft = data.details.playlist.name;
+			nameDraft = details.playlist.name;
 			editingName = true;
 			await tick();
 			nameInput?.focus();
 			nameInput?.select();
 		} else {
-			descriptionDraft = data.details.playlist.description ?? '';
+			descriptionDraft = details.playlist.description ?? '';
 			editingDescription = true;
 			await tick();
 			descriptionInput?.focus();
@@ -207,7 +180,7 @@
 	}
 
 	async function saveText(field: 'name' | 'description') {
-		if (busy || !isEditor || data.isIllustrative) {
+		if (busy || !isEditor) {
 			return;
 		}
 
@@ -215,8 +188,8 @@
 			field === 'name' ? { name: nameDraft } : { description: descriptionDraft }
 		);
 		if (
-			draft.name === data.details.playlist.name &&
-			draft.description === (data.details.playlist.description ?? '')
+			draft.name === details.playlist.name &&
+			draft.description === (details.playlist.description ?? '')
 		) {
 			editingName = false;
 			editingDescription = false;
@@ -239,29 +212,29 @@
 	}
 
 	async function removeTrack(trackId: string) {
-		if (removalPending || !data.details.tracks.some((track) => track.id === trackId)) {
+		if (removalPending || !details.tracks.some((track) => track.id === trackId)) {
 			return;
 		}
 
 		actionMessage = '';
-		await trackRemoval.remove({ playlistId: data.details.playlist.id, trackId });
+		await trackRemoval.remove({ playlistId: details.playlist.id, trackId });
 		actionMessage = trackRemoval.errorMessage;
 	}
 </script>
 
 <svelte:head
-	><title>{isPending ? 'Musify' : `${data.details.playlist.name} - Musify`}</title></svelte:head
+	><title>{isPending ? 'Musify' : `${details.playlist.name} - Musify`}</title></svelte:head
 >
 
 <div data-page-content class="playlist">
 	<CollectionHeader
-		title={data.details.playlist.name}
-		description={data.details.playlist.description}
-		coverSrc={data.details.playlist.coverSrc}
-		count={data.details.tracks.length}
+		title={details.playlist.name}
+		description={details.playlist.description}
+		coverSrc={details.playlist.coverSrc}
+		count={details.tracks.length}
 		{durationSeconds}
-		visibility={data.details.playlist.visibility}
-		showDescription={Boolean(data.details.playlist.description?.trim()) || canEdit}
+		visibility={details.playlist.visibility}
+		showDescription={Boolean(details.playlist.description?.trim()) || canEdit}
 		{isPending}
 	>
 		{#snippet titleContent()}
@@ -280,7 +253,7 @@
 						}
 
 						if (event.key === 'Escape') {
-							nameDraft = data.details.playlist.name;
+							nameDraft = details.playlist.name;
 							editingName = false;
 						}
 					}}
@@ -298,7 +271,7 @@
 							event.preventDefault();
 							void editText('name');
 						}
-					}}>{data.details.playlist.name}</span
+					}}>{details.playlist.name}</span
 				>
 			{/if}
 		{/snippet}
@@ -314,7 +287,7 @@
 					onblur={() => void saveText('description')}
 					onkeydown={(event) => {
 						if (event.key === 'Escape') {
-							descriptionDraft = data.details.playlist.description ?? '';
+							descriptionDraft = details.playlist.description ?? '';
 							editingDescription = false;
 						}
 					}}></textarea>
@@ -331,25 +304,25 @@
 							event.preventDefault();
 							void editText('description');
 						}
-					}}>{data.details.playlist.description?.trim() || 'Add a description'}</span
+					}}>{details.playlist.description?.trim() || 'Add a description'}</span
 				>
 			{/if}
 		{/snippet}
 	</CollectionHeader>
 	<div
 		class="playlist-controls"
-		class:empty-controls={!data.details.tracks.length}
+		class:empty-controls={!details.tracks.length}
 		class:musify-skeleton={isPending}
 		inert={isPending}
 	>
 		<div class="playlist-actions">
-			{#if data.details.tracks.length}
+			{#if details.tracks.length}
 				<button
 					class="control-play"
 					data-bone="shape"
 					type="button"
 					aria-label="Play playlist"
-					disabled={data.isIllustrative || !filteredTracks.length}
+					disabled={!filteredTracks.length}
 					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
 			{/if}
@@ -370,7 +343,7 @@
 				onclick={openDeletion}><Icon icon={deleteRoundedIcon} /></button
 			>
 		</div>
-		{#if data.details.tracks.length}
+		{#if details.tracks.length}
 			<div class="playlist-search" data-bone="shape">
 				<SearchField
 					label="Search songs in this playlist"
@@ -389,16 +362,14 @@
 		<p class="error" role="alert">{actionMessage}</p>
 	{/if}
 
-	<section class="songs" class:empty={!data.details.tracks.length} aria-label="Playlist songs">
-		{#if data.details.tracks.length}
+	<section class="songs" class:empty={!details.tracks.length} aria-label="Playlist songs">
+		{#if details.tracks.length}
 			<div class="song-list">
 				<SongTable
 					tracks={filteredTracks}
-					collectionKind="playlist"
-					playlistId={data.details.playlist.id}
-					canRemoveFromPlaylist={canEdit}
-					{removalPending}
-					playbackUnavailable={data.isIllustrative}
+					label="Playlist songs"
+					playlist={{ id: details.playlist.id, canRemove: canEdit }}
+					isRemovalDisabled={removalPending}
 					onSelect={selectTrack}
 					onRemove={removeTrack}
 				/>
@@ -418,8 +389,7 @@
 	</section>
 	{#if editorOpen}
 		<PlaylistEditor
-			original={data.details.playlist}
-			isIllustrative={data.isIllustrative}
+			original={details.playlist}
 			onSave={saveEditedPlaylist}
 			onClose={() => (editorOpen = false)}
 			onBusy={(value) => (isSaving = value)}

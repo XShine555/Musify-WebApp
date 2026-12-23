@@ -24,12 +24,9 @@
 	<!-- Another playlist starts with its own search, edits and save state. -->
 	{#key page.params.id}
 		<PlaylistView
-			data={{
-				details: details.value ?? {
-					playlist: PLACEHOLDER_PLAYLISTS[0],
-					tracks: PLACEHOLDER_TRACKS
-				},
-				isIllustrative: data.isIllustrative
+			details={details.value ?? {
+				playlist: PLACEHOLDER_PLAYLISTS[0],
+				tracks: PLACEHOLDER_TRACKS
 			}}
 			isPending={details.isPending}
 		/>

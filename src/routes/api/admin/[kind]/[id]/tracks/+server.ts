@@ -2,8 +2,7 @@ import { error } from '@sveltejs/kit';
 
 import type { RequestHandler } from '#route-types/api/admin/[kind]/[id]/tracks';
 import { readAdminResourceKind } from '#lib/data/admin';
-import { loadAdminCollectionSongs, resolveAdminSource } from '#lib/server/admin';
-import { createApiClient } from '#lib/server/api';
+import { loadAdminCollectionSongs, requireAdminApi } from '#lib/server/admin';
 import { privateJson } from '#lib/server/endpoint';
 
 export const GET: RequestHandler = async ({ locals, fetch, params }) => {
@@ -14,9 +13,7 @@ export const GET: RequestHandler = async ({ locals, fetch, params }) => {
 		error(404, 'Not found');
 	}
 
-	const source = resolveAdminSource(locals, () =>
-		createApiClient({ fetch, accessToken: locals.accessToken })
-	);
+	const api = requireAdminApi({ locals, fetch });
 
-	return privateJson(await loadAdminCollectionSongs(source, { kind, id: params.id }));
+	return privateJson(await loadAdminCollectionSongs(api, { kind, id: params.id }));
 };

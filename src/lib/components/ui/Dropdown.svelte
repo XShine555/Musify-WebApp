@@ -7,6 +7,7 @@
 	import checkIcon from '@iconify-icons/material-symbols/check-rounded';
 
 	import SearchField from '#lib/components/ui/SearchField.svelte';
+	import { watchMenuDismissal } from '#lib/utils/menu-dismissal';
 	import { menuTransition } from '#lib/utils/menu-transition';
 	import { swipeToDismiss } from '#lib/utils/swipe-to-dismiss';
 
@@ -162,13 +163,6 @@
 			return;
 		}
 
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeMenu({ restoreTriggerFocus: true });
-
-			return;
-		}
-
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
 			void focusOption(findEnabledOption(0, 1));
@@ -199,13 +193,6 @@
 	}
 
 	function handleTriggerKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && isOpen) {
-			event.preventDefault();
-			closeMenu({ restoreTriggerFocus: true });
-
-			return;
-		}
-
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			if (!isOpen) {
@@ -219,13 +206,6 @@
 	}
 
 	function handleOptionKeydown(event: KeyboardEvent, index: number) {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeMenu({ restoreTriggerFocus: true });
-
-			return;
-		}
-
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			moveActiveOption(event, event.key === 'ArrowDown' ? 1 : -1);
 
@@ -265,19 +245,10 @@
 			return;
 		}
 
-		function closeWhenOutside(event: PointerEvent | FocusEvent) {
-			if (event.target instanceof Node && !rootElement?.contains(event.target)) {
-				closeMenu({ restoreTriggerFocus: false });
-			}
-		}
-
-		document.addEventListener('pointerdown', closeWhenOutside);
-		document.addEventListener('focusin', closeWhenOutside);
-
-		return () => {
-			document.removeEventListener('pointerdown', closeWhenOutside);
-			document.removeEventListener('focusin', closeWhenOutside);
-		};
+		return watchMenuDismissal({
+			menu: () => rootElement,
+			onDismiss: ({ restoreFocus }) => closeMenu({ restoreTriggerFocus: restoreFocus })
+		});
 	});
 
 	$effect(() => {

@@ -1,47 +1,33 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
 
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import {
 		describeQueueContext,
 		groupUpcomingEntries,
-		type QueueContextSummary,
-		type QueueSection,
-		type UpcomingEntry
+		type UpcomingEntry,
+		type UpcomingQueue
 	} from '#lib/data/queue';
-	import type { PlaybackTrack } from '#lib/types/music';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 
 	type Props = {
-		tracks: readonly PlaybackTrack[];
-		entryIds: readonly string[];
-		sections: readonly QueueSection[];
+		upcoming: UpcomingQueue;
 		/** Rows to draw, counted across every section. */
 		visibleCount: number;
-		context: QueueContextSummary | null;
-		isAutoplayEnabled: boolean;
-		isIllustrative: boolean;
-		onClear: () => void;
-		onAutoplayChange: (isEnabled: boolean) => void;
 		row: Snippet<[UpcomingEntry]>;
 	};
 
-	let {
-		tracks,
-		entryIds,
-		sections,
-		visibleCount,
-		context,
-		isAutoplayEnabled,
-		isIllustrative,
-		onClear,
-		onAutoplayChange,
-		row
-	}: Props = $props();
+	let { upcoming, visibleCount, row }: Props = $props();
 
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const context = $derived(playback.snapshot?.context ?? null);
+	const isAutoplayEnabled = $derived(playback.snapshot?.isAutoplayEnabled ?? true);
 	const groups = $derived(
-		groupUpcomingEntries({ tracks: tracks.slice(0, visibleCount), entryIds, sections })
+		groupUpcomingEntries({ ...upcoming, tracks: upcoming.tracks.slice(0, visibleCount) })
 	);
-	const isAutoplayReached = $derived(visibleCount >= tracks.length || groups.autoplay.length > 0);
+	const isAutoplayReached = $derived(
+		visibleCount >= upcoming.tracks.length || groups.autoplay.length > 0
+	);
 	const autoplayDescription = $derived(
 		isAutoplayEnabled
 			? 'Similar songs keep playing when your music ends.'
@@ -61,7 +47,7 @@
 	<section aria-label="Next in queue">
 		<div class="heading">
 			<h4>Next in queue</h4>
-			<button type="button" disabled={isIllustrative} onclick={onClear}>Clear</button>
+			<button type="button" onclick={() => playback.controller?.clearUpcoming()}>Clear</button>
 		</div>
 		{@render rows(groups.manual)}
 	</section>
@@ -78,7 +64,9 @@
 			<SwitchField
 				label="Autoplay"
 				description={autoplayDescription}
-				bind:checked={() => isAutoplayEnabled, onAutoplayChange}
+				bind:checked={
+					() => isAutoplayEnabled, (isEnabled) => playback.controller?.setAutoplay(isEnabled)
+				}
 			/>
 		</div>
 		{@render rows(groups.autoplay)}

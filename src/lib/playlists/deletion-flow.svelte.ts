@@ -8,7 +8,6 @@ type PlaylistDeletionFlowOptions = {
 	request: typeof fetch;
 	coordinator: PlaylistMutationCoordinator;
 	signal: AbortSignal;
-	isIllustrative: () => boolean;
 	/** Runs after a confirmed deletion, once the confirmation is closed, to navigate or refresh. */
 	onDeleted: (target: PlaylistDeletionTarget) => Promise<void> | void;
 };
@@ -53,9 +52,9 @@ export class PlaylistDeletionFlow {
 	}
 
 	async confirm(): Promise<void> {
-		const { coordinator, request, signal, isIllustrative, onDeleted } = this.options;
+		const { coordinator, request, signal, onDeleted } = this.options;
 		const target = this.target;
-		if (!target || this.isBusy || this.isUncertain || isIllustrative()) {
+		if (!target || this.isBusy || this.isUncertain) {
 			return;
 		}
 
@@ -70,8 +69,7 @@ export class PlaylistDeletionFlow {
 			await deletePlaylist({
 				request,
 				playlistId: target.id,
-				signal,
-				isIllustrative: isIllustrative()
+				signal
 			});
 		} catch (failure) {
 			const isUncertain =

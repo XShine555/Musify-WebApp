@@ -1,242 +1,137 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+	describeRoute,
+	isAdminRoute,
 	loginHref,
 	resolveAdminBottomLinks,
-	resolveAdminLinks,
-	resolveAdministrationLink,
 	resolveAppLinks,
-	resolveAppRouteMetadata,
 	resolveBottomLinks,
-	resolveProfilePresentation
+	resolveProfileHref,
+	resolveProfilePresentation,
+	ROUTE_DESCRIPTIONS
 } from '#lib/layout/navigation';
 
-function resolveRoute(
-	pathname: string,
-	options: Partial<Parameters<typeof resolveAppRouteMetadata>[0]> = {}
-) {
-	return resolveAppRouteMetadata({
-		url: new URL(`${pathname}?theme=light`, 'https://musify.test'),
-		hasUser: true,
-		userId: 'user 123',
-		isIllustrative: false,
-		hasProfile: false,
-		hasCreatedSongs: false,
-		uploadSubtitle: null,
-		...options
-	});
+const APP_ROUTES_DIRECTORY = path.resolve('src/routes/(app)');
+
+/** The route ids of the pages inside the app shell. */
+function listPageRouteIds(): string[] {
+	return readdirSync(APP_ROUTES_DIRECTORY, { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile() && entry.name === '+page.svelte')
+		.map((entry) => {
+			const directory = path.relative(APP_ROUTES_DIRECTORY, entry.parentPath);
+
+			return ['/(app)', ...directory.split(path.sep).filter(Boolean)].join('/');
+		})
+		.sort();
 }
 
-describe('application route metadata', () => {
-	it.each([
-		['home', '/', '/?theme=light', 'Your soundtrack starts here.'],
-		['search', '/search', '', 'Find songs, albums, playlists and users.'],
-		['favorites', '/liked', '/liked?theme=light', 'Your favorite songs, always close at hand.'],
-		['library', '/library', '/library?theme=light', 'Your playlists, organized in one place.'],
-		[
-			'music',
-			'/music',
-			'/music?theme=light',
-			'Organize your songs and keep your music close at hand.'
-		],
-		['upload', '/upload', '/music?theme=light', 'Review your files before continuing.'],
-		['albums', '/albums', '/albums?theme=light', 'All your albums in one place.'],
-		['album creation', '/albums/create', '/albums?theme=light', 'Shape your new album.'],
-		['mix detail', '/mixes/mix-1', '/?theme=light', 'Enjoy the songs in this mix.'],
-		['playlist detail', '/playlists/playlist-1', '', 'Enjoy the songs in this playlist.']
-	])('maps %s to its current navigation and heading', (_label, path, activeHref, subtitle) => {
-		const route = resolveRoute(path, {
-			playlistId: path === '/playlists/playlist-1' ? 'playlist-1' : undefined
-		});
-
-		expect(route.activeHref).toBe(activeHref);
-		expect(route.subtitle).toBe(subtitle);
+describe('Route descriptions', () => {
+	it('describes every page inside the app shell and nothing else', () => {
+		expect(Object.keys(ROUTE_DESCRIPTIONS).sort()).toEqual(listPageRouteIds());
 	});
 
-	it('keeps contextual bottom navigation active on detail and profile routes', () => {
-		const playlist = resolveRoute('/playlists/playlist-1', { playlistId: 'playlist-1' });
-		const mix = resolveRoute('/mixes/mix-1');
-		const createdSongs = resolveRoute('/user/owner/songs', {
-			hasCreatedSongs: true,
-			createdSongsCreatorName: 'Ari Vale'
+	it.each([
+		['/(app)/upload', '/music', null],
+		['/(app)/mixes/[id]', '/', 'home'],
+		['/(app)/liked', '/liked', 'playlists'],
+		// An open playlist is marked on its own sidebar entry, not on the Playlists link.
+		['/(app)/playlists/[id]', null, 'playlists'],
+		['/(app)/user/[id]/songs', null, 'playlists']
+	])('marks the current links of %s', (routeId, activeHref, activeBottomLink) => {
+		expect(describeRoute({ routeId, isSignedIn: true })).toMatchObject({
+			activeHref,
+			activeBottomLink
 		});
+	});
 
-		expect(playlist.activePlaylistId).toBe('playlist-1');
-		expect(playlist.bottomNavigation.playlists).toBe(true);
-		expect(mix.bottomNavigation.home).toBe(true);
-		expect(createdSongs.bottomNavigation.playlists).toBe(true);
-		expect(createdSongs.subtitle).toBe('All songs published by Ari Vale.');
-		expect(resolveRoute('/user/owner/songs', { hasCreatedSongs: true }).subtitle).toBe(
+	it('names the creator of the listed songs once it is known', () => {
+		const routeId = '/(app)/user/[id]/songs';
+
+		expect(describeRoute({ routeId, isSignedIn: true, creatorName: ' Ari Vale ' }).subtitle).toBe(
+			'All songs published by Ari Vale.'
+		);
+		expect(describeRoute({ routeId, isSignedIn: true, creatorName: '  ' }).subtitle).toBe(
 			'Songs published by this user.'
 		);
-		expect(
-			resolveRoute('/user/owner/songs', {
-				hasCreatedSongs: true,
-				createdSongsCreatorName: '   '
-			}).subtitle
-		).toBe('Songs published by this user.');
 	});
 
-	it('uses the upload heading context and keeps login preview behavior', () => {
-		const upload = resolveRoute('/upload', { uploadSubtitle: 'Select a file to continue.' });
-		const loginPreview = resolveRoute('/', {
-			hasUser: false,
-			userId: null,
-			isIllustrative: true,
-			url: new URL('https://musify.test/?homeState=no-login&theme=light')
-		});
-
-		expect(upload.subtitle).toBe('Select a file to continue.');
-		expect(loginPreview.isNoLoginPreview).toBe(true);
-		expect(loginPreview.isEmptyHomePreview).toBe(true);
-		expect(loginPreview.hasAuthenticatedSession).toBe(false);
-		expect(loginPreview.hrefs.profile).toBe('/auth/login?returnTo=%2F');
+	it('invites signed-out visitors to explore on every page', () => {
+		expect(describeRoute({ routeId: '/(app)/search', isSignedIn: false }).subtitle).toBe(
+			'Explore new music and find your next favorites.'
+		);
 	});
 
-	it('treats illustrative data without a user as signed out on every route', () => {
-		const signedOutHome = resolveRoute('/', { hasUser: false, userId: null, isIllustrative: true });
-		const signedOutLibrary = resolveRoute('/library', {
-			hasUser: false,
-			userId: null,
-			isIllustrative: true
-		});
-
-		expect(signedOutHome.isNoLoginPreview).toBe(true);
-		expect(signedOutHome.isEmptyHomePreview).toBe(true);
-		expect(signedOutLibrary.isNoLoginPreview).toBe(true);
-		expect(signedOutLibrary.isEmptyHomePreview).toBe(false);
-		expect(signedOutLibrary.hasAuthenticatedSession).toBe(false);
-		expect(signedOutLibrary.hrefs.profile).toBe('/auth/login?returnTo=%2F');
+	it('falls back to Home for an address without a page', () => {
+		expect(describeRoute({ routeId: null, isSignedIn: true })).toEqual(
+			ROUTE_DESCRIPTIONS['/(app)']
+		);
 	});
 
-	it.each([
-		['overview', '/admin', 'overview', '/admin?theme=light'],
-		['songs', '/admin/songs', 'songs', '/admin/songs?theme=light'],
-		['playlists', '/admin/playlists', 'playlists', '/admin/playlists?theme=light'],
-		['albums', '/admin/albums', 'albums', '/admin/albums?theme=light'],
-		['users', '/admin/users', 'users', '/admin/users?theme=light'],
-		['activity log', '/admin/activity-log', 'activity-log', '/admin/activity-log?theme=light']
-	])('maps the admin %s page to its own sidebar entry', (_label, path, section, activeHref) => {
-		const route = resolveRoute(path, { isIllustrative: true });
-
-		expect(route.isAdmin).toBe(true);
-		expect(route.adminSection).toBe(section);
-		expect(route.activeHref).toBe(activeHref);
-		expect(route.subtitle).toBe('Community catalog');
-		expect(route.bottomNavigation.more).toBe(true);
-	});
-
-	it('marks only the matching admin bottom bar entry as active', () => {
-		expect(resolveRoute('/admin/songs').adminBottomNavigation).toEqual({
-			overview: false,
-			songs: true,
-			playlists: false
-		});
-		expect(resolveRoute('/admin').adminBottomNavigation.overview).toBe(true);
-		expect(resolveRoute('/admin/users').adminBottomNavigation).toEqual({
-			overview: false,
-			songs: false,
-			playlists: false
-		});
-	});
-
-	it('does not treat unknown or look-alike paths as admin pages', () => {
-		for (const path of ['/admin/unknown', '/admin/songs/extra', '/administrator', '/music']) {
-			const route = resolveRoute(path);
-
-			expect(route.isAdmin).toBe(false);
-			expect(route.adminSection).toBeNull();
-			expect(route.bottomNavigation.more).toBe(false);
-		}
-	});
-
-	it('keeps the authenticated profile destination encoded and theme-aware', () => {
-		const route = resolveRoute('/library', { userId: 'owner/with space' });
-
-		expect(route.hrefs.profile).toBe('/user/owner%2Fwith%20space?theme=light');
-		expect(route.hasAuthenticatedSession).toBe(true);
-	});
-
-	it('uses a trimmed profile name or email for the signed-in greeting', () => {
-		expect(
-			resolveProfilePresentation({ name: '  Sign in  ', email: 'person@example.test' }, true)
-		).toEqual({
-			displayName: 'Sign in',
-			greeting: 'Hello, Sign in',
-			initials: 'SI'
-		});
-		expect(
-			resolveProfilePresentation({ name: '  ', email: ' person@example.test ' }, true).greeting
-		).toBe('Hello, person@example.test');
-		expect(
-			resolveProfilePresentation({ name: 'Taylor Vale', email: 'taylor@example.test' }, false)
-		).toEqual({
-			displayName: 'Sign in',
-			greeting: 'Discover your music',
-			initials: '?'
-		});
-		expect(resolveProfilePresentation(null, false).greeting).toBe('Discover your music');
+	it('recognizes only the administration pages', () => {
+		expect(isAdminRoute('/(app)/admin/songs')).toBe(true);
+		expect(isAdminRoute('/(app)/music')).toBe(false);
+		expect(isAdminRoute(null)).toBe(false);
 	});
 });
 
-describe('navigation links', () => {
+describe('Navigation links', () => {
 	const ids = (links: readonly { id: string }[]) => links.map((link) => link.id);
 
 	it('offers signed-out visitors only the pages that need no account', () => {
-		const route = resolveRoute('/', { hasUser: false, userId: null });
-
-		expect(ids(resolveAppLinks(route))).toEqual(['home']);
-		expect(ids(resolveBottomLinks({ route, isAdministrator: true }))).toEqual(['home']);
-		expect(resolveAdministrationLink({ route, isAdministrator: true })).toBeUndefined();
-	});
-
-	it('offers signed-in users their library pages and themed hrefs', () => {
-		const route = resolveRoute('/library');
-
-		expect(resolveAppLinks(route).map((link) => [link.id, link.href])).toEqual([
-			['home', '/?theme=light'],
-			['favorites', '/liked?theme=light'],
-			['music', '/music?theme=light'],
-			['albums', '/albums?theme=light'],
-			['library', '/library?theme=light']
-		]);
-		expect(ids(resolveBottomLinks({ route, isAdministrator: false }))).toEqual([
-			'home',
-			'playlists'
-		]);
-		expect(resolveAdministrationLink({ route, isAdministrator: false })).toBeUndefined();
-	});
-
-	it('adds the administration entries for administrators', () => {
-		const route = resolveRoute('/admin/songs');
-
-		expect(resolveAdministrationLink({ route, isAdministrator: true })?.href).toBe(
-			'/admin?theme=light'
-		);
-		expect(ids(resolveBottomLinks({ route, isAdministrator: true }))).toEqual([
-			'home',
-			'playlists',
-			'admin'
-		]);
-		expect(ids(resolveAdminLinks(route))).toEqual([
-			'admin-overview',
-			'admin-songs',
-			'admin-playlists',
-			'admin-albums',
-			'admin-users',
-			'admin-activity-log'
-		]);
+		expect(ids(resolveAppLinks({ isSignedIn: false }))).toEqual(['home']);
 		expect(
-			resolveAdminBottomLinks(route).map((link) => [link.id, link.active, link.unavailableReason])
-		).toEqual([
-			['admin-overview', false, undefined],
-			['admin-songs', true, undefined],
-			['admin-playlists', false, undefined],
-			['admin-back', undefined, undefined]
+			ids(
+				resolveBottomLinks({ activeBottomLink: 'home', isSignedIn: false, isAdministrator: true })
+			)
+		).toEqual(['home']);
+	});
+
+	it('adds the administration entry of the bottom bar for administrators', () => {
+		const links = resolveBottomLinks({
+			activeBottomLink: 'playlists',
+			isSignedIn: true,
+			isAdministrator: true
+		});
+
+		expect(links.map(({ id, active }) => [id, active])).toEqual([
+			['home', false],
+			['playlists', true],
+			['admin', false]
 		]);
 	});
 
-	it('encodes the return path in the login link', () => {
+	it('marks only the matching entry of the administration bar', () => {
+		const active = (href: string) =>
+			ids(resolveAdminBottomLinks(href).filter((link) => link.active));
+
+		expect(active('/admin')).toEqual(['admin-overview']);
+		expect(active('/admin/songs')).toEqual(['admin-songs']);
+		expect(active('/admin/users')).toEqual([]);
+	});
+
+	it('encodes the ids and paths that go into an address', () => {
+		expect(resolveProfileHref('owner/with space')).toBe('/user/owner%2Fwith%20space');
+		expect(resolveProfileHref(null)).toBe('/auth/login?returnTo=%2F');
 		expect(loginHref('/search?query=a b')).toBe('/auth/login?returnTo=%2Fsearch%3Fquery%3Da%20b');
+	});
+});
+
+describe('Profile presentation', () => {
+	it('uses a trimmed profile name or email for the signed-in greeting', () => {
+		expect(
+			resolveProfilePresentation({ name: '  Taylor Vale  ', email: 'person@example.test' }, true)
+		).toEqual({ displayName: 'Taylor Vale', greeting: 'Hello, Taylor Vale', initials: 'TV' });
+		expect(
+			resolveProfilePresentation({ name: '  ', email: ' person@example.test ' }, true).greeting
+		).toBe('Hello, person@example.test');
+	});
+
+	it('shows nothing of a user without a session', () => {
+		expect(
+			resolveProfilePresentation({ name: 'Taylor Vale', email: 'taylor@example.test' }, false)
+		).toEqual({ displayName: 'Sign in', greeting: 'Discover your music', initials: '?' });
 	});
 });

@@ -6,8 +6,7 @@
 	type Props = {
 		name: string;
 		onEdit: () => void;
-		/** `null` keeps deletion inactive, such as for an illustrative item. */
-		onDelete: (() => void) | null;
+		onDelete: () => void;
 	};
 
 	let { name, onEdit, onDelete }: Props = $props();
@@ -22,9 +21,7 @@
 		data-bone="shape"
 		type="button"
 		aria-label={`Delete ${name}`}
-		disabled={!onDelete}
-		title={onDelete ? undefined : 'Illustrative items cannot be deleted.'}
-		onclick={() => onDelete?.()}
+		onclick={onDelete}
 	>
 		<Icon icon={deleteIcon} aria-hidden="true" />
 	</button>

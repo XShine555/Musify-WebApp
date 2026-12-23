@@ -12,7 +12,6 @@
 		playlists: readonly Playlist[];
 		ariaLabel: string;
 		anchorPosition: AnchorPosition;
-		isIllustrative: boolean;
 		pendingPlaylistId: string | null;
 		pickerTop: number;
 		placement: 'left' | 'right';
@@ -25,7 +24,6 @@
 		playlists,
 		ariaLabel,
 		anchorPosition,
-		isIllustrative,
 		pendingPlaylistId,
 		pickerTop,
 		placement,
@@ -96,7 +94,7 @@
 			role="menuitem"
 			tabindex="-1"
 			type="button"
-			disabled={isIllustrative || pendingPlaylistId !== null}
+			disabled={pendingPlaylistId !== null}
 			aria-busy={pendingPlaylistId === playlist.id}
 			onclick={() => onSelect(playlist.id)}
 		>

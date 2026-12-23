@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import closeRoundedIcon from '@iconify-icons/material-symbols/close-rounded';
@@ -8,51 +9,21 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import {
 		resolveQueueMove,
-		type QueueContextSummary,
+		selectUpcoming,
 		type QueueMove,
-		type QueueSection,
 		type UpcomingEntry
 	} from '#lib/data/queue';
-	import type { PlaybackTrack } from '#lib/types/music';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
+	import type { CatalogTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
-	type Props = {
-		currentTrack: PlaybackTrack;
-		tracks: readonly PlaybackTrack[];
-		entryIds: readonly string[];
-		sections: readonly QueueSection[];
-		context: QueueContextSummary | null;
-		isAutoplayEnabled: boolean;
-		onAutoplayChange: (isEnabled: boolean) => void;
-		onClear: () => void;
-		onMove: (move: QueueMove) => void;
-		isIllustrative: boolean;
-		isLiked: boolean;
-		onClose: () => void;
-		onLike: () => void;
-		nowPlayingHref: string;
-		likePending?: boolean;
-	};
+	let { currentTrack }: { currentTrack: CatalogTrack } = $props();
 
-	let {
-		currentTrack,
-		tracks,
-		entryIds,
-		sections,
-		context,
-		isAutoplayEnabled,
-		onAutoplayChange,
-		onClear,
-		onMove,
-		isIllustrative,
-		isLiked,
-		onClose,
-		onLike,
-		nowPlayingHref,
-		likePending = false
-	}: Props = $props();
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 
 	// Playing a long playlist queues every song: rows are drawn in batches as the panel scrolls.
 	const VISIBLE_BATCH_SIZE = 30;
@@ -61,10 +32,15 @@
 	let draggedEntryId = $state<string | null>(null);
 	let dropTarget = $state<{ move: QueueMove; lineTopPixels: number } | null>(null);
 
-	const manualCount = $derived(sections.filter((section) => section === 'Manual').length);
+	const upcoming = $derived(selectUpcoming(playback.snapshot));
+	const manualCount = $derived(upcoming.sections.filter((section) => section === 'Manual').length);
 	const queueSummary = $derived(
 		`${manualCount} song${manualCount === 1 ? '' : 's'} added to the queue`
 	);
+
+	function close() {
+		playback.isQueueOpen = false;
+	}
 
 	function startDrag(event: DragEvent, entryId: string) {
 		if (!event.dataTransfer) {
@@ -96,7 +72,11 @@
 
 		const bounds = row.getBoundingClientRect();
 		const isAfter = event.clientY > bounds.top + bounds.height / 2;
-		const move = resolveQueueMove(entryIds, { entryId: draggedEntryId, overEntryId, isAfter });
+		const move = resolveQueueMove(upcoming.entryIds, {
+			entryId: draggedEntryId,
+			overEntryId,
+			isAfter
+		});
 		// No line where dropping would leave the order as it is.
 		dropTarget = move
 			? { move, lineTopPixels: row.offsetTop + (isAfter ? row.offsetHeight : 0) }
@@ -121,7 +101,7 @@
 		endDrag();
 
 		if (move) {
-			onMove(move);
+			playback.controller?.moveEntry(move.entryId, move.beforeEntryId);
 		}
 	}
 
@@ -139,14 +119,12 @@
 		draggable={Boolean(entryId)}
 		ondragstart={(event) => entryId && startDrag(event, entryId)}
 		ondragend={endDrag}
-		data-context-menu-kind="track"
 		data-queue-entry-id={entryId}
-		data-queue-section={section}
-		data-track-id={track.id}
-		data-track-title={track.title}
-		data-track-artist={track.artist}
-		data-track-duration="0"
-		data-track-cover={track.coverSrc ?? ''}
+		{@attach musicMenu.opens(() => ({
+			kind: 'track',
+			track,
+			queueEntry: entryId ? { id: entryId, section } : undefined
+		}))}
 	>
 		<div class="cover">
 			<CoverImage src={track.coverSrc} />
@@ -161,10 +139,10 @@
 <aside aria-label="Now playing queue">
 	<div class="header">
 		<h2>NOW PLAYING</h2>
-		<IconButton label="Close queue" icon={closeRoundedIcon} onclick={onClose} />
+		<IconButton label="Close queue" icon={closeRoundedIcon} onclick={close} />
 	</div>
 	<div class="mobile-header">
-		<button class="mobile-back" type="button" aria-label="Back to Home" onclick={onClose}>
+		<button class="mobile-back" type="button" aria-label="Back to Home" onclick={close}>
 			<Icon icon={chevronRightRoundedIcon} aria-hidden="true" />
 		</button>
 		<div class="mobile-heading">
@@ -173,7 +151,7 @@
 		</div>
 	</div>
 
-	<a class="current-cover" href={resolveHref(nowPlayingHref)} aria-label="Open now playing">
+	<a class="current-cover" href={resolveHref('/now-playing')} aria-label="Open now playing">
 		<CoverImage src={currentTrack.coverSrc} loading="eager" />
 	</a>
 	<div class="current-details">
@@ -183,17 +161,17 @@
 		</div>
 		<LikeButton
 			trackId={currentTrack.id}
-			{isLiked}
-			label={isLiked ? 'Unlike current track' : 'Like current track'}
-			{onLike}
-			disabled={likePending}
+			isLiked={playback.isCurrentTrackLiked}
+			label={playback.isCurrentTrackLiked ? 'Unlike current track' : 'Like current track'}
+			onLike={() => playback.toggleCurrentTrackLike()}
+			disabled={!playback.canToggleLike}
 		/>
 	</div>
 	<div class="mobile-now-playing-label">Now playing</div>
 	<div class="mobile-current-track">
 		<a
 			class="mobile-current-cover"
-			href={resolveHref(nowPlayingHref)}
+			href={resolveHref('/now-playing')}
 			aria-label="Open now playing"
 		>
 			<CoverImage src={currentTrack.coverSrc} loading="eager" />
@@ -205,7 +183,7 @@
 	</div>
 
 	<hr />
-	{#if tracks.length === 0}
+	{#if upcoming.tracks.length === 0}
 		<div class="empty-queue" aria-live="polite">
 			<p class="empty-title">Your queue is empty</p>
 			<p class="empty-description">Add songs to keep the music going.</p>
@@ -213,24 +191,13 @@
 	{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="queue-list" ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
-		<UpcomingSections
-			{tracks}
-			{entryIds}
-			{sections}
-			{visibleCount}
-			{context}
-			{isAutoplayEnabled}
-			{isIllustrative}
-			{onClear}
-			{onAutoplayChange}
-			row={queueRow}
-		/>
+		<UpcomingSections {upcoming} {visibleCount} row={queueRow} />
 		{#if dropTarget}
 			<div class="drop-line" style:top="{dropTarget.lineTopPixels}px" aria-hidden="true"></div>
 		{/if}
 	</div>
 	<InfiniteScrollTrigger
-		hasMore={visibleCount < tracks.length}
+		hasMore={visibleCount < upcoming.tracks.length}
 		isLoading={false}
 		hasError={false}
 		onLoadMore={() => (visibleCount += VISIBLE_BATCH_SIZE)}

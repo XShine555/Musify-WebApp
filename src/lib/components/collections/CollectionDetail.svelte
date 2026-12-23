@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
@@ -7,8 +8,10 @@
 	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import { filterTracks, sumDurations } from '#lib/data/tracks';
+	import type { QueueContext } from '#lib/player/remote-queue';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { CatalogTrack } from '#lib/types/music';
-	import type { CollectionPlayRequest } from '#lib/types/music-interaction';
 
 	type Props = {
 		title: string;
@@ -18,12 +21,11 @@
 		categoryLabel: string;
 		visibility: string;
 		tracks: readonly CatalogTrack[];
-		activeTrackId: string | null;
-		isIllustrative: boolean;
 		isPending?: boolean;
 		searchPlaceholder: string;
 		emptyState: { title: string; description: string };
-		onPlay: (request: CollectionPlayRequest) => void;
+		/** What the API continues with after the chosen song; null while it loads. */
+		playbackContext: QueueContext | null;
 	};
 
 	let {
@@ -33,27 +35,24 @@
 		categoryLabel,
 		visibility,
 		tracks,
-		activeTrackId,
-		isIllustrative,
 		isPending = false,
 		searchPlaceholder,
 		emptyState,
-		onPlay
+		playbackContext
 	}: Props = $props();
 
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	let query = $state('');
 
-	const filteredTracks = $derived(
-		tracks.filter((track) =>
-			`${track.title} ${track.artist}`.toLowerCase().includes(query.trim().toLowerCase())
-		)
-	);
-	const durationSeconds = $derived(
-		tracks.reduce((total, track) => total + track.durationSeconds, 0)
-	);
+	const filteredTracks = $derived(filterTracks(tracks, query));
+	const durationSeconds = $derived(sumDurations(tracks));
 
 	function play(index: number) {
-		onPlay({ tracks: filteredTracks, index, isFiltered: query.trim() !== '' });
+		playback.playFrom(playbackContext, {
+			tracks: filteredTracks,
+			index,
+			isFiltered: query.trim() !== ''
+		});
 	}
 </script>
 
@@ -80,7 +79,7 @@
 				data-bone="shape"
 				type="button"
 				aria-label={`Play ${title}`}
-				disabled={isIllustrative}
+				disabled={!filteredTracks.length}
 				onclick={() => play(0)}><Icon icon={playArrowIcon} /></button
 			>
 		{/if}
@@ -104,12 +103,8 @@
 			<div class="song-list">
 				<SongTable
 					tracks={filteredTracks}
+					label={`${title} songs`}
 					coverSize="small"
-					collectionKind="mix"
-					showRemove={false}
-					{activeTrackId}
-					playbackUnavailable={isIllustrative}
-					removalPending
 					onSelect={play}
 				/>
 			</div>

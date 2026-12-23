@@ -10,7 +10,6 @@ type PlaylistTrackRemovalFlowOptions = {
 	request: typeof fetch;
 	coordinator: PlaylistMutationCoordinator;
 	signal: AbortSignal;
-	isIllustrative: () => boolean;
 	/** Runs after a confirmed removal, for example to refresh the playlists. */
 	onRemoved: (target: PlaylistRemovalTarget) => Promise<void> | void;
 };
@@ -30,9 +29,9 @@ export class PlaylistTrackRemovalFlow {
 	constructor(private readonly options: PlaylistTrackRemovalFlowOptions) {}
 
 	async remove(target: PlaylistRemovalTarget): Promise<PlaylistRemovalOutcome> {
-		const { coordinator, request, signal, isIllustrative, onRemoved } = this.options;
+		const { coordinator, request, signal, onRemoved } = this.options;
 		const { playlistId, trackId } = target;
-		if (isIllustrative() || !coordinator.begin('remove', playlistId, trackId)) {
+		if (!coordinator.begin('remove', playlistId, trackId)) {
 			return 'skipped';
 		}
 
@@ -44,8 +43,7 @@ export class PlaylistTrackRemovalFlow {
 				request,
 				playlistId,
 				trackId,
-				signal,
-				isIllustrative: isIllustrative()
+				signal
 			});
 			coordinator.complete('remove', playlistId, trackId);
 			await onRemoved(target);

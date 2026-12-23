@@ -1,17 +1,56 @@
-import { PlaybackController } from '#lib/player/controller';
+import { PlaybackController } from '#lib/player/controller.svelte.ts';
 import type { QueueSection } from '#lib/data/queue';
 import type { QueueContext } from '#lib/player/remote-queue';
 import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
 
 const ILLUSTRATIVE_AUTOPLAY_COUNT = 2;
 
-// The development preview can display queue state but never starts audio or sends commands.
+/** What the player of the development demo shows when it opens. */
+export type DemoPlayback = {
+	track: CatalogTrack;
+	positionSeconds: number;
+	volume: number;
+	devices: readonly PlaybackDevice[];
+	thisDeviceId: string;
+};
+
+/**
+ * The player of the development demo: choosing a song shows it with its queue, but nothing sounds
+ * and no command leaves the browser.
+ */
 export class PreviewPlaybackController extends PlaybackController {
 	override readonly supportsQueue = true;
+	override readonly playsAudio = false;
 
-	async playQueue(_tracks: readonly CatalogTrack[], _index = 0): Promise<void> {}
-	override async playContext(_context: QueueContext, _track: CatalogTrack): Promise<void> {}
+	async playQueue(tracks: readonly CatalogTrack[], index = 0): Promise<void> {
+		this.prepareQueue(tracks, index);
+	}
+
+	override async playContext(
+		_context: QueueContext,
+		tracks: readonly CatalogTrack[],
+		index: number
+	): Promise<void> {
+		this.prepareQueue(tracks, index);
+	}
+
 	override async resume(): Promise<void> {}
+
+	override async next(): Promise<void> {
+		this.move(1);
+	}
+
+	override async previous(): Promise<void> {
+		this.move(-1);
+	}
+
+	private move(offset: number): void {
+		const { queue, currentIndex } = this.state;
+
+		if (queue.length) {
+			this.prepareQueue(queue, (currentIndex + offset + queue.length) % queue.length);
+		}
+	}
 
 	// Illustrative entries get local ids so the queue can be reordered in the browser.
 	override prepareQueue(tracks: readonly CatalogTrack[], index = 0, positionSeconds = 0): void {
@@ -59,11 +98,9 @@ export class PreviewPlaybackController extends PlaybackController {
 		});
 	}
 
-	prepareDevices(devices: readonly PlaybackDevice[], thisDeviceId: string): void {
-		if (!devices.some((device) => device.id === thisDeviceId)) {
-			return;
-		}
-
+	/** Shows the sample session the demo opens with. */
+	showSession({ track, positionSeconds, devices, thisDeviceId }: DemoPlayback): void {
+		this.prepareQueue([track], 0, positionSeconds);
 		this.update({ devices, thisDeviceId, activeDeviceId: thisDeviceId });
 	}
 

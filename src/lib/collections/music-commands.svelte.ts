@@ -1,20 +1,21 @@
+import type { AlbumSummary } from '#lib/data/albums';
 import type { Playlist } from '#lib/data/playlists';
+import type { QueueContext } from '#lib/player/remote-queue';
 import type { PlaybackSession } from '#lib/player/session.svelte.ts';
-import { addPlaylistTracks } from '#lib/playlists/membership';
+import { addPlaylistAlbum, addPlaylistTracks } from '#lib/playlists/membership';
 import type { PlaylistTrackRemovalFlow } from '#lib/playlists/removal-flow.svelte.ts';
 import type { CatalogTrack } from '#lib/types/music';
-import type { MusicContextMenuAction, MusicContextMenuItem } from '#lib/types/music-interaction';
+import type { MusicMenuAction, MusicMenuItem } from '#lib/types/music-interaction';
 
-type TrackItem = Extract<MusicContextMenuItem, { kind: 'track' }>;
-type MixItem = Extract<MusicContextMenuItem, { kind: 'mix' }>;
-type PlaylistItem = Extract<MusicContextMenuItem, { kind: 'playlist' }>;
+type TrackItem = Extract<MusicMenuItem, { kind: 'track' }>;
+type MixItem = Extract<MusicMenuItem, { kind: 'mix' }>;
+type PlaylistItem = Extract<MusicMenuItem, { kind: 'playlist' }>;
 
 type MusicCommandsOptions = {
 	playback: PlaybackSession;
 	request: typeof fetch;
 	signal: AbortSignal;
 	removal: PlaylistTrackRemovalFlow;
-	isIllustrative: () => boolean;
 	isSignedIn: () => boolean;
 	playlists: () => readonly Playlist[];
 	refreshPlaylists: () => Promise<void>;
@@ -22,7 +23,7 @@ type MusicCommandsOptions = {
 	onSignInRequired: () => void;
 };
 
-/** Dispatches the commands of the music context menu and the player bar to the playback session. */
+/** Runs the actions of the music context menu. */
 export class MusicCommands {
 	/** Outcome of the last command, announced through a live region. */
 	message = $state('');
@@ -34,51 +35,9 @@ export class MusicCommands {
 		return this.options.removal.pendingTrackId;
 	}
 
-	togglePlayback(): void {
-		const { controller, snapshot } = this.options.playback;
-
-		if (snapshot?.isPlaying) {
-			controller?.pause();
-		} else {
-			void controller?.resume();
-		}
-	}
-
-	moveTrack(offset: number): void {
-		const { playback, isIllustrative } = this.options;
-		const { controller, snapshot } = playback;
-
-		playback.library?.cancelPlaylist();
-		if (isIllustrative() && snapshot?.queue.length) {
-			const index =
-				(snapshot.currentIndex + offset + snapshot.queue.length) % snapshot.queue.length;
-			controller?.prepareQueue(snapshot.queue, index);
-
-			return;
-		}
-
-		if (offset > 0) {
-			void controller?.next();
-		} else {
-			void controller?.previous();
-		}
-	}
-
-	async seek(seconds: number): Promise<void> {
-		const { controller, snapshot } = this.options.playback;
-
-		if (this.options.isIllustrative() && snapshot) {
-			controller?.prepareQueue(snapshot.queue, snapshot.currentIndex, seconds);
-		} else {
-			await controller?.seek(seconds);
-		}
-	}
-
-	runAction(item: MusicContextMenuItem, action: MusicContextMenuAction): void {
-		const { isIllustrative, isSignedIn, onSignInRequired } = this.options;
-
-		if (!isSignedIn() && !isIllustrative() && action !== 'play') {
-			onSignInRequired();
+	runAction(item: MusicMenuItem, action: MusicMenuAction): void {
+		if (!this.options.isSignedIn() && action !== 'play') {
+			this.options.onSignInRequired();
 
 			return;
 		}
@@ -93,10 +52,97 @@ export class MusicCommands {
 			case 'playlist':
 				this.runPlaylistAction(item, action);
 				break;
+			case 'album':
+				this.runAlbumAction(item.album, action);
+				break;
 		}
 	}
 
-	async removeTrackFromPlaylist(playlistId: string, track: CatalogTrack): Promise<void> {
+	addTrackToPlaylist(playlistId: string, track: CatalogTrack): Promise<void> {
+		const { request, signal } = this.options;
+
+		return this.addToPlaylist(playlistId, track.title, () =>
+			addPlaylistTracks({ request, playlistId, trackIds: [track.id], signal })
+		);
+	}
+
+	addAlbumToPlaylist(playlistId: string, album: AlbumSummary): Promise<void> {
+		const { request, signal } = this.options;
+
+		return this.addToPlaylist(playlistId, album.title, () =>
+			addPlaylistAlbum({ request, playlistId, albumId: album.id, signal })
+		);
+	}
+
+	private async addToPlaylist(
+		playlistId: string,
+		title: string,
+		add: () => Promise<void>
+	): Promise<void> {
+		if (this.pendingPlaylistId) {
+			return;
+		}
+
+		const { playlists, refreshPlaylists } = this.options;
+		const playlistName = playlists().find((playlist) => playlist.id === playlistId)?.name;
+
+		this.pendingPlaylistId = playlistId;
+		this.message = '';
+
+		try {
+			await add();
+			this.message = `Added ${title} to ${playlistName ?? 'the playlist'}.`;
+			await refreshPlaylists();
+		} catch {
+			this.message = `Could not add ${title} to the playlist. Try again.`;
+		} finally {
+			this.pendingPlaylistId = null;
+		}
+	}
+
+	private runTrackAction(item: TrackItem, action: MusicMenuAction): void {
+		const { playback } = this.options;
+		const { track } = item;
+		const canPlay = track.playbackAvailable !== false;
+
+		if (this.runQueueEntryAction(item, action)) {
+			return;
+		}
+
+		switch (action) {
+			case 'play':
+				if (canPlay) {
+					void playback.controller?.playQueue([track]);
+				}
+
+				break;
+			case 'play-next':
+				if (canPlay) {
+					playback.controller?.playNext([track]);
+				}
+
+				break;
+			case 'queue':
+				if (canPlay) {
+					playback.controller?.addToQueue([track]);
+				}
+
+				break;
+			case 'favorite':
+				void playback.library?.toggleLike(track.id);
+				break;
+			case 'remove-from-playlist':
+				if (item.playlist?.canRemove) {
+					void this.removeTrackFromPlaylist(item.playlist.id, track);
+				}
+
+				break;
+			case 'remove-from-queue':
+				break;
+		}
+	}
+
+	private async removeTrackFromPlaylist(playlistId: string, track: CatalogTrack): Promise<void> {
 		const outcome = await this.options.removal.remove({ playlistId, trackId: track.id });
 
 		if (outcome === 'removed') {
@@ -106,95 +152,22 @@ export class MusicCommands {
 		}
 	}
 
-	async addTrackToPlaylist(playlistId: string, track: CatalogTrack): Promise<void> {
-		const { request, signal, isIllustrative, playlists, refreshPlaylists } = this.options;
-		if (isIllustrative() || this.pendingPlaylistId) {
-			return;
-		}
-
-		const playlistName = playlists().find((playlist) => playlist.id === playlistId)?.name;
-		this.pendingPlaylistId = playlistId;
-		this.message = '';
-
-		try {
-			await addPlaylistTracks({ request, playlistId, trackIds: [track.id], signal });
-			this.message = `Added to ${playlistName ?? 'playlist'}.`;
-			await refreshPlaylists();
-		} catch {
-			this.message = 'Could not add the song to the playlist. Try again.';
-		} finally {
-			this.pendingPlaylistId = null;
-		}
-	}
-
-	private canPlayTrack(track: CatalogTrack): boolean {
-		return !this.options.isIllustrative() && track.playbackAvailable !== false;
-	}
-
-	private runTrackAction(item: TrackItem, action: MusicContextMenuAction): void {
-		const { playback, isIllustrative } = this.options;
-		const { track } = item;
-
-		if (
-			item.queueEntryId &&
-			!isIllustrative() &&
-			this.runQueueEntryAction(item, item.queueEntryId, action)
-		) {
-			return;
-		}
-
-		switch (action) {
-			case 'play':
-				if (this.canPlayTrack(track)) {
-					void playback.controller?.playQueue([track]);
-				}
-
-				break;
-			case 'play-next':
-				if (this.canPlayTrack(track)) {
-					playback.controller?.playNext([track]);
-				}
-
-				break;
-			case 'queue':
-				if (this.canPlayTrack(track)) {
-					playback.controller?.addToQueue([track]);
-				}
-
-				break;
-			case 'favorite':
-				if (!isIllustrative()) {
-					void playback.library?.toggleLike(track.id);
-				}
-
-				break;
-			case 'remove-from-playlist':
-				if (item.playlistId && item.canRemoveFromPlaylist && !isIllustrative()) {
-					void this.removeTrackFromPlaylist(item.playlistId, track);
-				}
-
-				break;
-			case 'remove-from-queue':
-				break;
-		}
-	}
-
 	/**
 	 * Returns whether the action targeted the queue entry itself and was handled. Entries that the
 	 * user did not add are queued like any other song instead of being moved.
 	 */
-	private runQueueEntryAction(
-		item: TrackItem,
-		entryId: string,
-		action: MusicContextMenuAction
-	): boolean {
+	private runQueueEntryAction({ queueEntry }: TrackItem, action: MusicMenuAction): boolean {
+		if (!queueEntry) {
+			return false;
+		}
+
 		const { controller, snapshot } = this.options.playback;
 		const entries = snapshot?.entryIds ?? [];
-		const isManualEntry = item.queueSection === 'Manual';
+		const isManualEntry = queueEntry.section === 'Manual';
 
 		switch (action) {
 			case 'play':
-				void controller?.select(entries.indexOf(entryId));
+				void controller?.select(entries.indexOf(queueEntry.id));
 
 				return true;
 			case 'play-next': {
@@ -204,7 +177,7 @@ export class MusicCommands {
 
 				const nextEntryId = entries[(snapshot?.currentIndex ?? -1) + 1];
 				if (nextEntryId) {
-					controller?.moveEntry(entryId, nextEntryId);
+					controller?.moveEntry(queueEntry.id, nextEntryId);
 				}
 
 				return true;
@@ -215,11 +188,11 @@ export class MusicCommands {
 					return false;
 				}
 
-				controller?.moveEntry(entryId, null);
+				controller?.moveEntry(queueEntry.id, null);
 
 				return true;
 			case 'remove-from-queue':
-				controller?.removeEntry(entryId);
+				controller?.removeEntry(queueEntry.id);
 
 				return true;
 			case 'favorite':
@@ -228,24 +201,20 @@ export class MusicCommands {
 		}
 	}
 
-	private runMixAction(item: MixItem, action: MusicContextMenuAction): void {
-		const { playback, isIllustrative } = this.options;
-		if (isIllustrative() || item.tracks.length === 0) {
+	private runMixAction(item: MixItem, action: MusicMenuAction): void {
+		const { controller, library } = this.options.playback;
+
+		if (item.tracks.length === 0) {
 			return;
 		}
 
-		if (action === 'play') {
-			playback.library?.cancelPlaylist();
-			this.playMix(item);
-		} else if (action === 'play-next') {
-			void playback.controller?.queueCollection({ type: 'Mix', id: item.id }, 'Next');
-		} else if (action === 'queue') {
-			void playback.controller?.queueCollection({ type: 'Mix', id: item.id }, 'End');
-		}
-	}
+		if (action !== 'play') {
+			void this.queueCollection({ type: 'Mix', id: item.id }, item.name, action);
 
-	private playMix(item: MixItem): void {
-		const { controller } = this.options.playback;
+			return;
+		}
+
+		library?.cancelPlaylist();
 
 		if (controller?.supportsQueue) {
 			void controller.playCollection({ type: 'Mix', id: item.id });
@@ -254,55 +223,53 @@ export class MusicCommands {
 		}
 	}
 
-	private runPlaylistAction(item: PlaylistItem, action: MusicContextMenuAction): void {
-		const { isIllustrative } = this.options;
-
-		if (action === 'play-next' || action === 'queue') {
-			void this.queuePlaylist(item, action === 'play-next' ? 'next' : 'end');
-		} else if (
-			action === 'play' &&
-			!isIllustrative() &&
-			item.trackCount !== null &&
-			item.trackCount > 0
-		) {
-			this.playPlaylist(item);
-		}
-	}
-
-	private playPlaylist(item: PlaylistItem): void {
+	private runPlaylistAction(item: PlaylistItem, action: MusicMenuAction): void {
 		const { controller, library } = this.options.playback;
 
-		if (controller?.supportsQueue) {
+		if (item.trackCount === 0) {
+			this.message = `${item.name} has no songs to play.`;
+
+			return;
+		}
+
+		if (action !== 'play') {
+			void this.queueCollection({ type: 'Playlist', id: item.id }, item.name, action);
+		} else if (controller?.supportsQueue) {
 			void controller.playCollection({ type: 'Playlist', id: item.id });
 		} else {
 			void library?.playPlaylist(item.id);
 		}
 	}
 
-	private async queuePlaylist(item: PlaylistItem, placement: 'next' | 'end'): Promise<void> {
-		const { playback, isIllustrative } = this.options;
-		if (isIllustrative()) {
-			return;
-		}
-
-		if (item.trackCount === 0) {
-			this.message = `${item.name} has no songs to queue.`;
+	private runAlbumAction(album: AlbumSummary, action: MusicMenuAction): void {
+		if (album.trackCount === 0) {
+			this.message = `${album.title} has no songs to play.`;
 
 			return;
 		}
 
-		const added = await playback.controller?.queueCollection(
-			{ type: 'Playlist', id: item.id },
-			placement === 'next' ? 'Next' : 'End'
+		void this.queueCollection({ type: 'Album', id: album.id }, album.title, action);
+	}
+
+	private async queueCollection(
+		context: QueueContext,
+		name: string,
+		action: MusicMenuAction
+	): Promise<void> {
+		if (action !== 'play-next' && action !== 'queue') {
+			return;
+		}
+
+		const isNext = action === 'play-next';
+		const isAdded = await this.options.playback.controller?.queueCollection(
+			context,
+			isNext ? 'Next' : 'End'
 		);
 
-		if (added) {
-			this.message =
-				placement === 'next'
-					? `Added ${item.name} to play next.`
-					: `Added ${item.name} to the queue.`;
+		if (!isAdded) {
+			this.message = `Could not add ${name} to the queue. Try again.`;
 		} else {
-			this.message = `Could not add ${item.name} to the queue. Try again.`;
+			this.message = isNext ? `Added ${name} to play next.` : `Added ${name} to the queue.`;
 		}
 	}
 }

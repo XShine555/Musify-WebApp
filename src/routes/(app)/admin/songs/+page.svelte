@@ -1,51 +1,37 @@
 <script lang="ts">
-	import { getContext, onDestroy } from 'svelte';
+	import { getContext } from 'svelte';
 	import { page } from '$app/state';
 
 	import { PLACEHOLDER_ADMIN_SONGS } from '#lib/data/placeholders';
-	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
-	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
-	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
 	import { AdminDeletion } from '#lib/admin/admin-deletion.svelte.ts';
 	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
-	import { saveAdminChange } from '#lib/admin/changes';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
-	import AdminContributorPicker from '#lib/components/admin/AdminContributorPicker.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
-	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
-	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
+	import AdminListContent from '#lib/components/admin/AdminListContent.svelte';
+	import AdminSongEditor from '#lib/components/admin/AdminSongEditor.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
-	import GenreField from '#lib/components/catalog/GenreField.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
-	import TextField from '#lib/components/ui/TextField.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
-	import CoverField from '#lib/components/ui/CoverField.svelte';
-	import SwitchField from '#lib/components/ui/SwitchField.svelte';
-	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import {
-		ADMIN_COVER_UNAVAILABLE_REASON,
 		describePublicationStatus,
 		isAdminSong,
 		isAdminSongPlayable,
-		describeAdminCover,
+		toAdminCoverSrc,
 		toAdminPlaybackTrack
 	} from '#lib/data/admin';
-	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
-	import { GENRES, isGenre, type Genre } from '#lib/data/upload';
+	import { GENRES } from '#lib/data/upload';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { loadTrackCoauthors, syncTrackCoauthors } from '#lib/tracks/coauthors';
-	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
+	import type { AdminSong } from '#lib/types/admin';
 	import { searchOptions } from '#lib/utils/search-options';
 	import type { PageProps } from '#route-types/(app)/admin/songs';
 
@@ -67,12 +53,6 @@
 		{ value: 'draft', label: describePublicationStatus('draft') }
 	];
 	let { data }: PageProps = $props();
-
-	const lifetime = new AbortController();
-
-	onDestroy(() => {
-		lifetime.abort();
-	});
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 
@@ -101,21 +81,12 @@
 		...searchOptions(GENRE_OPTIONS, { text: genreSearch, emptyMessage: GENRE_EMPTY_MESSAGE })
 	]);
 
-	let editedSong = $state<AdminSong | null>(null);
-	let editedTitle = $state('');
-	let editedOwner = $state<AdminUserOption | null>(null);
-	let editedGenres = $state<Genre[]>([]);
-	let removedCoAuthorIds = $state<string[]>([]);
-	let invitedCoAuthors = $state<AdminUserOption[]>([]);
-	const invitedCoAuthorIds = $derived(invitedCoAuthors.map(({ id }) => id));
-	const contributorTags = $derived(describeContributorTags(editedSong));
-	let changeReason = $state('');
-	const saveAction = new AdminAction();
+	let editedSong = $state.raw<AdminSong | null>(null);
 
 	const deletion = new AdminDeletion<AdminSong>({ kind: 'song', readId: (song) => song.id });
 
 	function describePlayAction(song: AdminSong) {
-		if (data.isIllustrative || !isAdminSongPlayable(song)) {
+		if (!isAdminSongPlayable(song)) {
 			return null;
 		}
 
@@ -124,114 +95,6 @@
 			label: `Play ${song.title}`,
 			onActivate: () => void playback.controller?.playQueue([toAdminPlaybackTrack(song)])
 		};
-	}
-
-	function openEditor(song: AdminSong) {
-		editedSong = song;
-		editedTitle = song.title;
-		editedOwner = { id: song.ownerUserId, name: song.owner };
-		editedGenres = song.genres.filter(isGenre);
-		removedCoAuthorIds = [];
-		invitedCoAuthors = [];
-		changeReason = '';
-	}
-
-	function closeEditor() {
-		editedSong = null;
-	}
-
-	function saveEditedSong() {
-		const song = editedSong;
-		const owner = editedOwner;
-
-		if (!song || !owner) {
-			return;
-		}
-
-		const change = {
-			ownerUserId: owner.id,
-			title: editedTitle.trim(),
-			genres: editedGenres,
-			removedCoAuthorUserIds: removedCoAuthorIds,
-			reason: changeReason.trim()
-		};
-		const invitedIds = invitedCoAuthorIds;
-		let hasSavedSong = false;
-
-		void saveAction.run(async () => {
-			if (!hasSavedSong) {
-				const changed = await saveAdminChange({
-					resource: { kind: 'song', id: song.id },
-					change,
-					isItem: isAdminSong
-				});
-
-				list.pages.replaceItem(changed);
-				editedSong = changed;
-				removedCoAuthorIds = [];
-				hasSavedSong = true;
-			}
-
-			if (invitedIds.length) {
-				const signal = lifetime.signal;
-				const members = await loadTrackCoauthors(song.id, signal);
-				await syncTrackCoauthors({
-					request: fetch,
-					trackId: song.id,
-					changes: {
-						invitedUserIds: invitedIds.filter((id) => !members.some(({ userId }) => userId === id)),
-						removedUserIds: []
-					},
-					signal
-				});
-			}
-
-			closeEditor();
-		});
-	}
-
-	function describeContributorTags(song: AdminSong | null) {
-		if (!song) {
-			return [];
-		}
-
-		return [
-			...song.coAuthors
-				.filter((coAuthor) => !removedCoAuthorIds.includes(coAuthor.userId))
-				.map((coAuthor) => ({
-					key: coAuthor.userId,
-					label: coAuthor.name,
-					onRemove: () => {
-						removedCoAuthorIds = [...removedCoAuthorIds, coAuthor.userId];
-					}
-				})),
-			...invitedCoAuthors.map(({ id, name }) => ({
-				key: id,
-				label: name,
-				onRemove: () => {
-					invitedCoAuthors = invitedCoAuthors.filter((user) => user.id !== id);
-				}
-			}))
-		];
-	}
-
-	function selectContributor(user: AdminUserOption) {
-		if (removedCoAuthorIds.includes(user.id)) {
-			removedCoAuthorIds = removedCoAuthorIds.filter((removedId) => removedId !== user.id);
-
-			return;
-		}
-
-		invitedCoAuthors = [...invitedCoAuthors, user];
-	}
-
-	// Illustrative songs have no API id, so they cannot be deleted.
-	function describeDeleteAction(song: AdminSong) {
-		return data.isIllustrative ? null : () => deletion.open(song);
-	}
-
-	function deleteSong() {
-		deletion.confirm({ onDeleted: (song) => list.pages.removeItem(song.id) });
 	}
 
 	function tone(song: AdminSong) {
@@ -245,11 +108,7 @@
 	{#if columnId === 'song'}
 		<AdminPrimaryCell
 			kind="song"
-			coverSrc={describeAdminCover({
-				kind: 'song',
-				id: song.id,
-				isIllustrative: data.isIllustrative
-			})}
+			coverSrc={toAdminCoverSrc('song', song.id)}
 			name={song.title}
 			action={describePlayAction(song)}
 		/>
@@ -266,8 +125,8 @@
 	{:else}
 		<AdminRowActions
 			name={song.title}
-			onEdit={() => openEditor(song)}
-			onDelete={describeDeleteAction(song)}
+			onEdit={() => (editedSong = song)}
+			onDelete={() => deletion.open(song)}
 		/>
 	{/if}
 {/snippet}
@@ -275,11 +134,7 @@
 {#snippet compactRow(song: AdminSong)}
 	<AdminCompactRow
 		kind="song"
-		coverSrc={describeAdminCover({
-			kind: 'song',
-			id: song.id,
-			isIllustrative: data.isIllustrative
-		})}
+		coverSrc={toAdminCoverSrc('song', song.id)}
 		name={song.title}
 		action={describePlayAction(song)}
 	>
@@ -300,8 +155,8 @@
 		{#snippet trailing()}
 			<AdminRowActions
 				name={song.title}
-				onEdit={() => openEditor(song)}
-				onDelete={describeDeleteAction(song)}
+				onEdit={() => (editedSong = song)}
+				onDelete={() => deletion.open(song)}
 			/>
 		{/snippet}
 	</AdminCompactRow>
@@ -351,119 +206,35 @@
 		</div>
 	</AdminFilterBar>
 
-	{#if list.firstPage.isPending}
-		<LoadingStatus label="Loading songs" />
-	{/if}
-	{#if list.firstPage.errorMessage}
-		<LoadError message={list.firstPage.errorMessage} />
-	{:else}
+	<AdminListContent {list} loadingLabel="Loading songs">
 		<AdminDataTable
+			rows={list.rows}
 			label="Songs"
 			layout="songs"
 			columns={COLUMNS}
-			rows={list.rows}
 			rowId={(song) => song.id}
 			{cell}
 			{compactRow}
 			emptyMessage="No songs match these filters."
 		/>
-	{/if}
-	<InfiniteScrollTrigger
-		hasMore={list.pages.hasMore}
-		isLoading={list.pages.isLoading}
-		hasError={list.pages.hasError}
-		onLoadMore={() => void list.pages.loadMore()}
-		onRetry={() => void list.pages.retry()}
-	/>
+	</AdminListContent>
 </AdminPage>
 
 {#if editedSong}
-	{@const song = editedSong}
-	<AdminEditDialog
-		title="Edit song"
-		reasonPlaceholder="Explain why this song needs to be updated…"
-		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
-		isComplete={editedTitle.trim() !== '' && editedOwner !== null && editedGenres.length > 0}
-		isSaving={saveAction.isBusy}
-		bind:reason={changeReason}
-		onSave={saveEditedSong}
-		onClose={closeEditor}
-	>
-		<CoverField
-			label="Cover"
-			src={coverSrcAtSize(
-				describeAdminCover({
-					kind: 'song',
-					id: song.id,
-					isIllustrative: data.isIllustrative
-				}),
-				'medium'
-			)}
-			unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
-		/>
-		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
-		<AdminUserPicker
-			label="Author"
-			layout="field"
-			selection="single"
-			selected={editedOwner}
-			onSelect={(user) => (editedOwner = user)}
-		/>
-		<AdminTagField label="Coauthors" tags={contributorTags} isDisabled={saveAction.isBusy}>
-			{#snippet control()}
-				<AdminContributorPicker
-					{song}
-					viewerId={data.user?.sub ?? null}
-					removedIds={removedCoAuthorIds}
-					invitedIds={invitedCoAuthorIds}
-					isIllustrative={data.isIllustrative}
-					isDisabled={saveAction.isBusy}
-					onSelect={selectContributor}
-				/>
-			{/snippet}
-		</AdminTagField>
-		<GenreField
-			label="Genres"
-			selected={editedGenres}
-			options={genreChoices.value ?? []}
-			isDisabled={saveAction.isBusy}
-			onChange={(genres) => (editedGenres = genres)}
-		/>
-		<SwitchField
-			label="Explicit content"
-			description="Chosen when the song is uploaded. Administrators cannot see or change it yet."
-			checked={song.isExplicit}
-			isDisabled
-		/>
-	</AdminEditDialog>
-{/if}
-
-{#if deletion.target}
-	<AdminDeleteConfirmation
-		name={deletion.target.title}
-		kind="song"
-		isDeleting={deletion.action.isBusy}
-		bind:reason={deletion.reason}
-		onConfirm={deleteSong}
-		onClose={() => deletion.close()}
+	<AdminSongEditor
+		song={editedSong}
+		genreOptions={genreChoices.value ?? []}
+		viewerId={data.user?.sub ?? null}
+		onSaved={(song) => list.pages.replaceItem(song)}
+		onClose={() => (editedSong = null)}
 	/>
 {/if}
 
-{#if saveAction.hasFailed}
-	<AdminFailureModal
-		isRetrying={saveAction.isBusy}
-		onDismiss={() => saveAction.dismissFailure()}
-		onRetry={() => void saveAction.retry()}
-	/>
-{/if}
-
-{#if deletion.action.hasFailed}
-	<AdminFailureModal
-		isRetrying={deletion.action.isBusy}
-		onDismiss={() => deletion.action.dismissFailure()}
-		onRetry={() => void deletion.action.retry()}
-	/>
-{/if}
+<AdminDeleteConfirmation
+	{deletion}
+	readName={(song) => song.title}
+	onDeleted={(song) => list.pages.removeItem(song.id)}
+/>
 
 <style>
 	.filter {

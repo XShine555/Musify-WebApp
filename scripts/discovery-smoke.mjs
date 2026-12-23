@@ -379,10 +379,10 @@ try {
 					)
 				});
 				await tab.getByRole('button', { name: 'Create album', exact: true }).click();
-				await tab.waitForURL(
-					(url) => url.pathname === '/albums' && (url.searchParams.get('theme') ?? 'dark') === theme
-				);
+				await tab.waitForURL((url) => url.pathname === '/albums');
 				await tab.getByText('Browser album ' + theme, { exact: true }).waitFor();
+				// The address no longer carries the theme; the cookie keeps it between pages.
+				assert.equal(await tab.locator('[data-theme]').first().getAttribute('data-theme'), theme);
 				await tab.goto(origin + '/user/43?theme=' + theme, { waitUntil: 'networkidle' });
 				await tab.getByRole('button', { name: 'Follow', exact: true }).click();
 				await tab.getByRole('button', { name: 'Unfollow', exact: true }).waitFor();

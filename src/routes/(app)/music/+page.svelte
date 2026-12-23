@@ -22,12 +22,11 @@
 	import ManagedSongTable from '#lib/components/music/ManagedSongTable.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { isManagedTrack } from '#lib/data/music';
+	import { isManagedTrack, isManagedTrackPlayable } from '#lib/data/music';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { ManagedTrack } from '#lib/types/music';
 	import type { PageProps } from '#route-types/(app)/music';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
 	import { searchOptions } from '#lib/utils/search-options';
 	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top';
@@ -109,15 +108,11 @@
 	$effect(() => () => musicScroll.cancel());
 
 	function openUpload() {
-		void goto(resolveHref(themeHref('/upload', resolveTheme(page.url))));
+		void goto(resolveHref('/upload'));
 	}
 
 	function playTrack(track: ManagedTrack) {
-		if (
-			!data.isIllustrative &&
-			track.audioStatus === 'Completed' &&
-			track.playbackAvailable !== false
-		) {
+		if (isManagedTrackPlayable(track)) {
 			void playback.controller?.playQueue([track]);
 		}
 	}
@@ -196,7 +191,6 @@
 						tracks={list.isLoading
 							? [...list.items, ...PLACEHOLDER_TRACKS.slice(0, 2)]
 							: list.items}
-						playbackUnavailable={data.isIllustrative}
 						onPlay={playTrack}
 						onEdit={(track) => (editedTrack = track)}
 					/>
@@ -260,8 +254,7 @@
 		track={editedTrack}
 		{availableGenres}
 		ownerUserId={editedTrack.ownerUserId}
-		canManageCoauthors={data.isIllustrative || editedTrack.ownerUserId === data.user?.sub}
-		isIllustrative={data.isIllustrative}
+		canManageCoauthors={editedTrack.ownerUserId === data.user?.sub}
 		onClose={() => (editedTrack = null)}
 	/>
 {/if}

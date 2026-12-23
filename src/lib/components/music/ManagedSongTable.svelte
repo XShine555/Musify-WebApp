@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import deleteIcon from '@iconify-icons/material-symbols/delete-rounded';
 	import editIcon from '@iconify-icons/material-symbols/edit-rounded';
@@ -6,20 +7,22 @@
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { describeProcessingStatus } from '#lib/data/music';
+	import { describeProcessingStatus, isManagedTrackPlayable } from '#lib/data/music';
 	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
 	import type { ManagedTrack } from '#lib/types/music';
 
 	type Props = {
 		tracks: readonly ManagedTrack[];
-		playbackUnavailable: boolean;
 		onPlay: (track: ManagedTrack) => void;
 		onEdit: (track: ManagedTrack) => void;
 	};
 
-	let { tracks, playbackUnavailable, onPlay, onEdit }: Props = $props();
+	let { tracks, onPlay, onEdit }: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 
 	const STATUS_TONES = {
 		Completed: 'ready',
@@ -36,12 +39,6 @@
 			: NO_COAUTHORS_LABEL;
 	}
 
-	function canPlay(track: ManagedTrack) {
-		return (
-			!playbackUnavailable && track.audioStatus === 'Completed' && track.playbackAvailable !== false
-		);
-	}
-
 	function handleTrackClick(event: MouseEvent, track: ManagedTrack) {
 		if (
 			event.target instanceof Element &&
@@ -50,7 +47,7 @@
 			return;
 		}
 
-		if (canPlay(track)) {
+		if (isManagedTrackPlayable(track)) {
 			onPlay(track);
 		}
 	}
@@ -62,7 +59,7 @@
 
 		event.preventDefault();
 
-		if (canPlay(track)) {
+		if (isManagedTrackPlayable(track)) {
 			onPlay(track);
 		}
 	}
@@ -116,17 +113,14 @@
 				<tr
 					class:musify-skeleton={isPlaceholder(track.id)}
 					inert={isPlaceholder(track.id)}
-					tabindex={canPlay(track) ? 0 : undefined}
-					aria-disabled={!canPlay(track)}
-					data-context-menu-kind="track"
-					data-track-id={track.id}
-					data-track-title={track.title}
-					data-track-artist={track.artist}
-					data-track-duration={track.durationSeconds}
-					data-track-cover={track.coverSrc ?? ''}
-					data-playback-available={canPlay(track)}
+					tabindex={isManagedTrackPlayable(track) ? 0 : undefined}
+					aria-disabled={!isManagedTrackPlayable(track)}
 					onclick={(event) => handleTrackClick(event, track)}
 					onkeydown={(event) => handleTrackKeydown(event, track)}
+					{@attach musicMenu.opens(() => ({
+						kind: 'track',
+						track: { ...track, playbackAvailable: isManagedTrackPlayable(track) }
+					}))}
 				>
 					<td>
 						<span class="song">
@@ -191,10 +185,10 @@
 	td:last-child {
 		text-align: center;
 	}
-	tbody tr[data-playback-available='true'] {
+	tbody tr[aria-disabled='false'] {
 		cursor: pointer;
 	}
-	tbody tr[data-playback-available='false'] {
+	tbody tr[aria-disabled='true'] {
 		cursor: not-allowed;
 	}
 	.song {

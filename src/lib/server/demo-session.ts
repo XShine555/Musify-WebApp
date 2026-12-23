@@ -1,6 +1,6 @@
 import type { Cookies } from '@sveltejs/kit';
 
-import { isDemoMode } from '#lib/server/config';
+import type { SessionUser } from '#lib/types/auth';
 
 type DemoSession = 'signed-in' | 'signed-out';
 
@@ -16,14 +16,20 @@ function parseDemoSession(value: string | null | undefined): DemoSession | null 
 	return value === 'signed-in' || value === 'signed-out' ? value : null;
 }
 
-// Demo mode can preview its fixtures signed out. `?demoSession=signed-out` turns it on and
-// `?demoSession=signed-in` turns it off; the choice is kept in a cookie so it survives navigation.
-export function isSignedOutDemo({ url, cookies }: DemoSessionRequest): boolean {
-	if (!isDemoMode()) {
-		return false;
-	}
+export const DEMO_USER: SessionUser = {
+	sub: '1000',
+	name: 'ZITADEL Admin',
+	email: '',
+	picture: ''
+};
 
+/**
+ * The sample user of demo mode, or null to preview it signed out. `?demoSession=signed-out` turns
+ * that on and `?demoSession=signed-in` turns it off; a cookie keeps the choice between pages.
+ */
+export function readDemoUser({ url, cookies }: DemoSessionRequest): SessionUser | null {
 	const requestedSession = parseDemoSession(url.searchParams.get(DEMO_SESSION_PARAMETER));
+
 	if (requestedSession) {
 		cookies.set(DEMO_SESSION_COOKIE, requestedSession, {
 			path: '/',
@@ -31,14 +37,9 @@ export function isSignedOutDemo({ url, cookies }: DemoSessionRequest): boolean {
 			sameSite: 'lax',
 			secure: false
 		});
-
-		return requestedSession === 'signed-out';
 	}
 
-	return parseDemoSession(cookies.get(DEMO_SESSION_COOKIE)) === 'signed-out';
-}
+	const demoSession = requestedSession ?? parseDemoSession(cookies.get(DEMO_SESSION_COOKIE));
 
-/** True for the development demo without a session, which shows illustrative fixtures. */
-export function isIllustrativeRequest(locals: Pick<App.Locals, 'user'>): boolean {
-	return isDemoMode() && !locals.user;
+	return demoSession === 'signed-out' ? null : { ...DEMO_USER };
 }

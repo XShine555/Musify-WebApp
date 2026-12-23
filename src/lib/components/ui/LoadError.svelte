@@ -3,22 +3,13 @@
 
 	import Button from '#lib/components/ui/Button.svelte';
 
-	type Props = {
-		message: string;
-		/** Defaults to reloading the data of the current page. */
-		onRetry?: () => void;
-	};
-
-	let { message, onRetry = reloadPageData }: Props = $props();
-
-	function reloadPageData() {
-		void invalidateAll();
-	}
+	/** Trying again reloads the data of the current page. */
+	let { message }: { message: string } = $props();
 </script>
 
 <div class="load-error" role="alert">
 	<p>{message}</p>
-	<Button label="Try again" onclick={onRetry} />
+	<Button label="Try again" onclick={() => void invalidateAll()} />
 </div>
 
 <style>

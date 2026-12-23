@@ -24,9 +24,6 @@ function setup() {
 	const controller = new PreviewPlaybackController(audio, fetch);
 	const playback = new PlaybackSession();
 	playback.controller = controller;
-	controller.subscribe((state) => {
-		playback.snapshot = state;
-	});
 	controller.prepareQueue([TRACK, TRACK, TRACK]);
 
 	const commands = new MusicCommands({
@@ -34,7 +31,6 @@ function setup() {
 		request: fetch,
 		signal: new AbortController().signal,
 		removal: Object.create(PlaylistTrackRemovalFlow.prototype),
-		isIllustrative: () => false,
 		isSignedIn: () => true,
 		playlists: () => [],
 		refreshPlaylists: async () => {},
@@ -51,8 +47,8 @@ function setup() {
 	};
 }
 
-function queueRow(queueSection: QueueSection | undefined) {
-	return { kind: 'track', track: TRACK, queueEntryId: 'preview-2', queueSection } as const;
+function queueRow(section: QueueSection) {
+	return { kind: 'track', track: TRACK, queueEntry: { id: 'preview-2', section } } as const;
 }
 
 describe('Queue commands of the music context menu', () => {
@@ -73,8 +69,8 @@ describe('Queue commands of the music context menu', () => {
 	it('adds songs of the context or autoplay to the queue without moving them', () => {
 		const { commands, moveEntry, playNext, addToQueue } = setup();
 
-		commands.runAction(queueRow(undefined), 'play-next');
-		commands.runAction(queueRow(undefined), 'queue');
+		commands.runAction(queueRow('Context'), 'play-next');
+		commands.runAction(queueRow('Context'), 'queue');
 
 		expect(playNext).toHaveBeenCalledWith([TRACK]);
 		expect(addToQueue).toHaveBeenCalledWith([TRACK]);
@@ -88,8 +84,7 @@ describe('Queue commands of the music context menu', () => {
 			kind: 'playlist',
 			id: 'list',
 			name: 'Road trip',
-			trackCount: 3,
-			isOwned: true
+			trackCount: 3
 		} as const;
 
 		commands.runAction(playlist, 'play');
@@ -103,12 +98,23 @@ describe('Queue commands of the music context menu', () => {
 	it('reports an empty playlist without sending it', () => {
 		const { commands, queueCollection } = setup();
 
-		commands.runAction(
-			{ kind: 'playlist', id: 'list', name: 'Empty', trackCount: 0, isOwned: true },
-			'queue'
-		);
+		commands.runAction({ kind: 'playlist', id: 'list', name: 'Empty', trackCount: 0 }, 'queue');
 
-		expect(commands.message).toBe('Empty has no songs to queue.');
+		expect(commands.message).toBe('Empty has no songs to play.');
 		expect(queueCollection).not.toHaveBeenCalled();
+	});
+
+	it('queues an album by reference, and an empty one not at all', async () => {
+		const { commands, queueCollection } = setup();
+		queueCollection.mockResolvedValue(true);
+		const album = { id: 'album', title: 'Horizon', ownerUserId: '1', artist: '', trackCount: 4 };
+
+		commands.runAction({ kind: 'album', album }, 'play-next');
+		await vi.waitFor(() => expect(commands.message).toBe('Added Horizon to play next.'));
+
+		commands.runAction({ kind: 'album', album: { ...album, trackCount: 0 } }, 'queue');
+
+		expect(queueCollection.mock.calls).toEqual([[{ type: 'Album', id: 'album' }, 'Next']]);
+		expect(commands.message).toBe('Horizon has no songs to play.');
 	});
 });

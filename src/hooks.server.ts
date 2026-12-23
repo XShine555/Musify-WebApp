@@ -1,7 +1,9 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleFetch } from '@sveltejs/kit/hooks';
+import { dev } from '$app/env';
 
-import { getAuthSettings, isAuthConfigured, isDemoMode } from '#lib/server/config';
+import { getApiBaseUrl, getAuthSettings, isAuthConfigured, isDemoMode } from '#lib/server/config';
+import { readDemoUser } from '#lib/server/demo-session';
 import { refreshSession } from '#lib/server/oidc';
 import { hasAdministratorRole } from '#lib/server/roles';
 import {
@@ -15,7 +17,14 @@ import {
 const TOKEN_REFRESH_MARGIN_SECONDS = 30;
 
 async function restoreSession(event: RequestEvent): Promise<void> {
-	const token = isDemoMode() ? null : readSessionCookie(event.cookies);
+	if (isDemoMode()) {
+		event.locals.user = readDemoUser(event);
+		event.locals.isAdministrator = event.locals.user !== null;
+
+		return;
+	}
+
+	const token = readSessionCookie(event.cookies);
 
 	if (!token) {
 		return;
@@ -72,4 +81,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	await restoreSession(event);
 
 	return resolve(event);
+};
+
+/** The development demo has no backend: sample data answers its API requests. */
+export const handleFetch: HandleFetch = async ({ request, fetch }) => {
+	if (dev && isDemoMode() && request.url.startsWith(getApiBaseUrl())) {
+		const { answerDemoRequest } = await import('#lib/server/demo-api');
+
+		return answerDemoRequest(request);
+	}
+
+	return fetch(request);
 };

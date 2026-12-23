@@ -3,6 +3,7 @@
 	import logoutIcon from '@iconify-icons/material-symbols/logout-rounded';
 	import personIcon from '@iconify-icons/material-symbols/person-rounded';
 
+	import { watchMenuDismissal } from '#lib/utils/menu-dismissal';
 	import { menuTransition } from '#lib/utils/menu-transition';
 	import { createPhoneViewport } from '#lib/utils/phone-viewport.svelte.ts';
 	import { swipeToDismiss } from '#lib/utils/swipe-to-dismiss';
@@ -23,36 +24,23 @@
 	let rootElement: HTMLDivElement;
 	let triggerElement = $state<HTMLButtonElement | null>(null);
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && isOpen) {
-			event.preventDefault();
-			isOpen = false;
-			triggerElement?.focus();
-		}
-	}
-
 	$effect(() => {
 		if (!isOpen) {
 			return;
 		}
 
-		function closeWhenOutside(event: PointerEvent | FocusEvent) {
-			if (event.target instanceof Node && !rootElement.contains(event.target)) {
+		return watchMenuDismissal({
+			menu: () => rootElement,
+			onDismiss: ({ restoreFocus }) => {
 				isOpen = false;
+
+				if (restoreFocus) {
+					triggerElement?.focus();
+				}
 			}
-		}
-
-		document.addEventListener('pointerdown', closeWhenOutside);
-		document.addEventListener('focusin', closeWhenOutside);
-
-		return () => {
-			document.removeEventListener('pointerdown', closeWhenOutside);
-			document.removeEventListener('focusin', closeWhenOutside);
-		};
+		});
 	});
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <div class="profile-menu" bind:this={rootElement}>
 	{#if isAuthenticated}

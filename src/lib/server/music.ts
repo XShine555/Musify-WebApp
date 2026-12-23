@@ -4,14 +4,7 @@ import { isApiUserId } from '#lib/data/ids';
 import { AUDIO_STATUSES, toManagedTrack } from '#lib/data/music';
 import { isGenre, type Genre } from '#lib/data/upload';
 import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
-import { createMusicLayoutFixture } from '#lib/server/music-layout-fixture';
-import {
-	convertItems,
-	readPageNumber,
-	readSearchText,
-	sliceItemPage,
-	toItemPage
-} from '#lib/server/pagination';
+import { convertItems, readPageNumber, readSearchText, toItemPage } from '#lib/server/pagination';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import type { ManagedTrack } from '#lib/types/music';
 import type { ItemPage } from '#lib/types/pagination';
@@ -122,18 +115,6 @@ export async function loadUserMusicPage(
 
 		error(502, 'Musify returned invalid uploaded songs.');
 	}
-}
-
-export function pageUserMusicFixture(filters: UserMusicFilters): ItemPage<ManagedTrack> {
-	const search = filters.search.toLowerCase();
-	const tracks = createMusicLayoutFixture().filter(
-		(track) =>
-			(!filters.audioStatus || track.audioStatus === filters.audioStatus) &&
-			(!filters.genre || track.genres.includes(filters.genre)) &&
-			`${track.title} ${track.artist}`.toLowerCase().includes(search)
-	);
-
-	return sliceItemPage(tracks, { pageNumber: filters.pageNumber, pageSize: MUSIC_PAGE_SIZE });
 }
 
 export async function loadCreatedSongs(api: ApiClient, userId: string) {

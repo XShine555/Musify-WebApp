@@ -1,190 +1,67 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
-	import { page } from '$app/state';
+	import { getContext } from 'svelte';
 
-	import AlbumContextMenu from '#lib/components/albums/AlbumContextMenu.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { AlbumSummary } from '#lib/data/albums';
 	import { isPlaceholder } from '#lib/data/placeholders';
-	import type { Playlist } from '#lib/data/playlists';
-	import { addPlaylistAlbum } from '#lib/playlists/membership';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { formatSongCount } from '#lib/data/tracks';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		album: AlbumSummary;
-		playlists: readonly Playlist[];
-		isIllustrative: boolean;
-		enableContextMenu: boolean;
+		/** The menu adds the album to playlists, which the API only allows with the viewer's own albums. */
+		hasMenu?: boolean;
 		mobile?: boolean;
 	};
 
-	let { album, playlists, isIllustrative, enableContextMenu, mobile = false }: Props = $props();
+	let { album, hasMenu = false, mobile = false }: Props = $props();
 
-	const menuId = $props.id();
-	const requestController = new AbortController();
-	const albumHref = $derived(
-		isIllustrative
-			? undefined
-			: resolveHref(themeHref(`/albums/${encodeURIComponent(album.id)}`, resolveTheme(page.url)))
-	);
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
+	const albumHref = $derived(resolveHref(`/albums/${encodeURIComponent(album.id)}`));
+	const isMenuOpen = $derived.by(() => {
+		const item = musicMenu.current?.item;
 
-	let menuAnchor = $state<{ x: number; y: number } | null>(null);
-	let pendingPlaylistId = $state<string | null>(null);
-	let liveMessage = $state('');
-	let cardElement: HTMLElement | undefined = $state();
-
-	onDestroy(() => requestController.abort());
-
-	function openMenu(clientX: number, clientY: number) {
-		menuAnchor = { x: clientX, y: clientY };
-	}
-
-	function closeMenu(options: { restoreFocus: boolean }) {
-		menuAnchor = null;
-		if (options.restoreFocus) {
-			cardElement?.focus();
-		}
-	}
-
-	function handleContextMenu(event: MouseEvent) {
-		event.preventDefault();
-		openMenu(event.clientX, event.clientY);
-	}
-
-	function handleCardKeydown(event: KeyboardEvent) {
-		if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) {
-			return;
-		}
-
-		event.preventDefault();
-		openMenuAtCard();
-	}
-
-	function openMenuAtCard() {
-		const cardBounds = cardElement?.getBoundingClientRect();
-		if (cardBounds) {
-			openMenu(cardBounds.left + cardBounds.width / 2, cardBounds.top + 32);
-		}
-	}
-
-	function handleCardClick(event: MouseEvent) {
-		if (!enableContextMenu) {
-			return;
-		}
-
-		if (event.detail === 0) {
-			openMenuAtCard();
-
-			return;
-		}
-
-		openMenu(event.clientX, event.clientY);
-	}
-
-	async function addAlbumToPlaylist(playlistId: string) {
-		if (isIllustrative || pendingPlaylistId !== null) {
-			return;
-		}
-
-		pendingPlaylistId = playlistId;
-		liveMessage = '';
-
-		try {
-			await addPlaylistAlbum({
-				request: fetch,
-				playlistId,
-				albumId: album.id,
-				signal: requestController.signal
-			});
-
-			liveMessage = `Added "${album.title}" to "${playlists.find((playlist) => playlist.id === playlistId)?.name ?? 'the playlist'}".`;
-			closeMenu({ restoreFocus: true });
-		} catch {
-			liveMessage = 'Could not add the album to the playlist. Try again.';
-		} finally {
-			pendingPlaylistId = null;
-		}
-	}
+		return item?.kind === 'album' && item.album.id === album.id;
+	});
 </script>
 
-{#snippet albumCardContent()}
-	<span class="cover" data-bone="shape" aria-hidden="true">
-		<CoverImage src={album.coverSrc} type="album" />
-	</span>
-	<span class="details">
-		<span class="title" data-bone="text">{album.title}</span>
-		{#if album.artist}<span class="artist" data-bone="text">{album.artist}</span>{/if}
-	</span>
-{/snippet}
-
 {#if mobile}
-	<svelte:element
-		this={albumHref ? 'a' : 'article'}
+	<a
 		class="mobile-card"
 		class:musify-skeleton={isPlaceholder(album.id)}
 		inert={isPlaceholder(album.id)}
 		href={albumHref}
-		aria-label={`${album.title}, ${album.trackCount} ${album.trackCount === 1 ? 'song' : 'songs'}`}
+		aria-label={`${album.title}, ${formatSongCount(album.trackCount)}`}
 	>
 		<span class="mobile-cover" data-bone="shape" aria-hidden="true">
 			<CoverImage src={album.coverSrc} type="album" />
 		</span>
 		<span class="mobile-details">
 			<span class="mobile-title musify-truncate" data-bone="text">{album.title}</span>
-			<span class="mobile-count" data-bone="text"
-				>{album.trackCount} {album.trackCount === 1 ? 'song' : 'songs'}</span
-			>
+			<span class="mobile-count" data-bone="text">{formatSongCount(album.trackCount)}</span>
 		</span>
-	</svelte:element>
-{:else if enableContextMenu}
-	<svelte:element
-		this={albumHref ? 'a' : 'button'}
-		class="card context-enabled"
-		class:musify-skeleton={isPlaceholder(album.id)}
-		inert={isPlaceholder(album.id)}
-		class:title-only={!album.artist}
-		href={albumHref}
-		type={albumHref ? undefined : 'button'}
-		role={albumHref ? 'link' : 'button'}
-		aria-label={albumHref ? undefined : `Actions for the album ${album.title}`}
-		aria-haspopup="menu"
-		aria-expanded={menuAnchor !== null}
-		aria-controls={menuAnchor ? menuId : undefined}
-		oncontextmenu={handleContextMenu}
-		onkeydown={handleCardKeydown}
-		onclick={albumHref ? undefined : handleCardClick}
-		bind:this={cardElement}
-	>
-		{@render albumCardContent()}
-	</svelte:element>
+	</a>
 {:else}
-	<svelte:element
-		this={albumHref ? 'a' : 'article'}
+	<a
 		class="card"
 		class:musify-skeleton={isPlaceholder(album.id)}
-		inert={isPlaceholder(album.id)}
 		class:title-only={!album.artist}
+		inert={isPlaceholder(album.id)}
 		href={albumHref}
+		aria-haspopup={hasMenu ? 'menu' : undefined}
+		aria-expanded={hasMenu ? isMenuOpen : undefined}
+		{@attach hasMenu && musicMenu.opens(() => ({ kind: 'album', album }))}
 	>
-		{@render albumCardContent()}
-	</svelte:element>
+		<span class="cover" data-bone="shape" aria-hidden="true">
+			<CoverImage src={album.coverSrc} type="album" />
+		</span>
+		<span class="details">
+			<span class="title" data-bone="text">{album.title}</span>
+			{#if album.artist}<span class="artist" data-bone="text">{album.artist}</span>{/if}
+		</span>
+	</a>
 {/if}
-
-{#if menuAnchor}
-	<AlbumContextMenu
-		albumTitle={album.title}
-		{playlists}
-		{isIllustrative}
-		{menuId}
-		anchor={menuAnchor}
-		{pendingPlaylistId}
-		onAddToPlaylist={addAlbumToPlaylist}
-		onClose={closeMenu}
-	/>
-{/if}
-
-<span class="musify-visually-hidden" aria-live="polite">{liveMessage}</span>
 
 <style>
 	.card {
@@ -274,16 +151,11 @@
 		font-size: var(--musify-font-size-small);
 		line-height: var(--musify-line-height-large);
 	}
-	.card.context-enabled {
-		cursor: pointer;
-	}
-	.card[href]:focus-visible,
-	.card.context-enabled:focus-visible {
+	.card:focus-visible {
 		background: var(--musify-color-bg-hover);
 	}
 	@media (hover: hover) and (pointer: fine) {
-		.card[href]:hover,
-		.card.context-enabled:hover {
+		.card:hover {
 			background: var(--musify-color-bg-hover);
 		}
 	}

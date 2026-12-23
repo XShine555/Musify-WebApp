@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte';
-	import { page } from '$app/state';
 	import addRoundedIcon from '@iconify-icons/material-symbols/add-rounded';
 	import plusIcon from '@iconify-icons/material-symbols/add-rounded';
 
@@ -13,20 +12,13 @@
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/albums';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
 	const content = new Streamed(() => data.albums);
 	const albums = $derived(content.value ?? (content.isPending ? PLACEHOLDER_ALBUMS : []));
-	// The layout already loads the playlists for the sidebar.
-	const library = new Streamed(
-		() => data.playlists,
-		() => data.user?.sub ?? ''
-	);
-	const playlists = $derived(library.value ?? []);
-	const createHref = $derived(themeHref('/albums/create', resolveTheme(page.url)));
+	const createHref = '/albums/create';
 </script>
 
 <svelte:head><title>Albums - Musify</title></svelte:head>
@@ -57,25 +49,13 @@
 		{/if}
 		{#if !content.errorMessage}
 			<div class="desktop-gallery">
-				<AlbumGallery
-					{albums}
-					{playlists}
-					isIllustrative={data.isIllustrative}
-					enableContextMenu
-					{createHref}
-				/>
+				<AlbumGallery {albums} hasMenu {createHref} />
 			</div>
 		{/if}
 		{#if albums.length > 0}
 			<section class="mobile-gallery" aria-label="Albums">
 				{#each albums as album (album.id)}
-					<AlbumCard
-						{album}
-						{playlists}
-						isIllustrative={data.isIllustrative}
-						enableContextMenu={false}
-						mobile
-					/>
+					<AlbumCard {album} mobile />
 				{/each}
 			</section>
 			<a class="mobile-create" href={resolveHref(createHref)} aria-label="Create album">

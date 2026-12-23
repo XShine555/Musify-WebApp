@@ -9,13 +9,12 @@ export type LibraryState = {
 };
 
 export class LibraryController {
-	private state: LibraryState = {
+	#state = $state.raw<LibraryState>({
 		likedTrackIds: null,
 		pendingLikeId: null,
 		pendingPlaylistId: null,
 		error: null
-	};
-	private listeners = new Set<(state: LibraryState) => void>();
+	});
 	private playlistRequest: AbortController | null = null;
 	private favoritesRequest = new AbortController();
 	private isDisposed = false;
@@ -25,13 +24,8 @@ export class LibraryController {
 		private playTracks: (tracks: CatalogTrack[]) => void
 	) {}
 
-	subscribe(listener: (state: LibraryState) => void) {
-		this.listeners.add(listener);
-		listener(this.state);
-
-		return () => {
-			this.listeners.delete(listener);
-		};
+	get state(): LibraryState {
+		return this.#state;
 	}
 
 	private update(changes: Partial<LibraryState>) {
@@ -39,8 +33,7 @@ export class LibraryController {
 			return;
 		}
 
-		this.state = { ...this.state, ...changes };
-		this.listeners.forEach((listener) => listener(this.state));
+		this.#state = { ...this.#state, ...changes };
 	}
 
 	async refreshFavorites() {
@@ -158,6 +151,5 @@ export class LibraryController {
 		this.isDisposed = true;
 		this.cancelPlaylist();
 		this.favoritesRequest.abort();
-		this.listeners.clear();
 	}
 }

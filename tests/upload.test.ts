@@ -13,7 +13,7 @@ import {
 	readReservationRequest,
 	reserveTrackUpload
 } from '#lib/server/upload';
-import { UploadController, type UploadDraft } from '#lib/upload/controller';
+import { UploadController } from '#lib/upload/controller.svelte.ts';
 
 const genres = [
 	{ genre: 'Indie' as const, incompatibleWith: [] },
@@ -33,12 +33,8 @@ const reservation = {
 };
 
 function prepareDrafts(controller: UploadController, files = [audio]) {
-	let drafts: readonly UploadDraft[] = [];
-	controller.subscribe((state) => {
-		drafts = state.drafts;
-	});
 	controller.addFiles(files);
-	for (const draft of drafts) {
+	for (const draft of controller.drafts) {
 		controller.saveDraft(draft.id, {
 			title: draft.title,
 			cover,
@@ -47,7 +43,7 @@ function prepareDrafts(controller: UploadController, files = [audio]) {
 		});
 	}
 
-	return () => drafts;
+	return () => controller.drafts;
 }
 
 describe('Upload validation and server integration', () => {
@@ -194,19 +190,22 @@ describe('Upload validation and server integration', () => {
 describe('Upload browser coordination', () => {
 	it('orders storage uploads before confirmation, omits credentials, and never uploads a completed draft twice', async () => {
 		const requests: { path: string; options?: RequestInit }[] = [];
-		const controller = new UploadController(async (input, options) => {
-			const path = String(input);
-			requests.push({ path, options });
-			if (path === '/api/uploads/reserve') {
-				return Response.json(reservation);
-			}
+		const controller = new UploadController(
+			async (input, options) => {
+				const path = String(input);
+				requests.push({ path, options });
+				if (path === '/api/uploads/reserve') {
+					return Response.json(reservation);
+				}
 
-			if (path === '/api/uploads/confirm') {
-				return Response.json({ id: reservation.audioIntentId });
-			}
+				if (path === '/api/uploads/confirm') {
+					return Response.json({ id: reservation.audioIntentId });
+				}
 
-			return new Response(null, { status: 200 });
-		}, genres);
+				return new Response(null, { status: 200 });
+			},
+			() => genres
+		);
 		const drafts = prepareDrafts(controller);
 		await controller.uploadAll();
 		await controller.uploadAll();
@@ -229,13 +228,16 @@ describe('Upload browser coordination', () => {
 
 	it('does not confirm a rejected object and preserves untouched later files', async () => {
 		const paths: string[] = [];
-		const controller = new UploadController(async (input) => {
-			paths.push(String(input));
+		const controller = new UploadController(
+			async (input) => {
+				paths.push(String(input));
 
-			return input === '/api/uploads/reserve'
-				? Response.json(reservation)
-				: new Response(null, { status: 403 });
-		}, genres);
+				return input === '/api/uploads/reserve'
+					? Response.json(reservation)
+					: new Response(null, { status: 403 });
+			},
+			() => genres
+		);
 		const drafts = prepareDrafts(controller, [audio, new File(['second'], 'Second.wav')]);
 		await controller.uploadAll();
 		await controller.uploadAll();
@@ -247,19 +249,22 @@ describe('Upload browser coordination', () => {
 
 	it('preserves spaces while editing a title and trims only the submitted metadata', async () => {
 		let submittedTitle = '';
-		const controller = new UploadController(async (input, options) => {
-			if (input === '/api/uploads/reserve') {
-				return Response.json(reservation);
-			}
+		const controller = new UploadController(
+			async (input, options) => {
+				if (input === '/api/uploads/reserve') {
+					return Response.json(reservation);
+				}
 
-			if (input === '/api/uploads/confirm') {
-				submittedTitle = JSON.parse(String(options?.body)).title;
+				if (input === '/api/uploads/confirm') {
+					submittedTitle = JSON.parse(String(options?.body)).title;
 
-				return Response.json({ id: reservation.audioIntentId });
-			}
+					return Response.json({ id: reservation.audioIntentId });
+				}
 
-			return new Response();
-		}, genres);
+				return new Response();
+			},
+			() => genres
+		);
 		const drafts = prepareDrafts(controller);
 		controller.saveDraft(drafts()[0].id, {
 			title: 'New song ',
@@ -277,18 +282,21 @@ describe('Upload browser coordination', () => {
 
 	it('does not repeat an ambiguous creation or allow uploaded-track editing', async () => {
 		let confirmations = 0;
-		const controller = new UploadController(async (input) => {
-			if (input === '/api/uploads/reserve') {
-				return Response.json(reservation);
-			}
+		const controller = new UploadController(
+			async (input) => {
+				if (input === '/api/uploads/reserve') {
+					return Response.json(reservation);
+				}
 
-			if (input === '/api/uploads/confirm') {
-				confirmations += 1;
-				throw new Error('Response lost after commit.');
-			}
+				if (input === '/api/uploads/confirm') {
+					confirmations += 1;
+					throw new Error('Response lost after commit.');
+				}
 
-			return new Response();
-		}, genres);
+				return new Response();
+			},
+			() => genres
+		);
 		const drafts = prepareDrafts(controller);
 		await controller.uploadAll();
 		await controller.uploadAll();
@@ -312,21 +320,24 @@ describe('Upload browser coordination', () => {
 
 	it('lets a draft be corrected after the server rejects its creation', async () => {
 		let confirmations = 0;
-		const controller = new UploadController(async (input) => {
-			if (input === '/api/uploads/reserve') {
-				return Response.json(reservation);
-			}
+		const controller = new UploadController(
+			async (input) => {
+				if (input === '/api/uploads/reserve') {
+					return Response.json(reservation);
+				}
 
-			if (input === '/api/uploads/confirm') {
-				confirmations += 1;
+				if (input === '/api/uploads/confirm') {
+					confirmations += 1;
 
-				return confirmations === 1
-					? new Response(null, { status: 400 })
-					: Response.json({ id: reservation.audioIntentId });
-			}
+					return confirmations === 1
+						? new Response(null, { status: 400 })
+						: Response.json({ id: reservation.audioIntentId });
+				}
 
-			return new Response();
-		}, genres);
+				return new Response();
+			},
+			() => genres
+		);
 		const drafts = prepareDrafts(controller);
 		await controller.uploadAll();
 		expect(drafts()[0]).toMatchObject({ stage: 'failed', isCreationUncertain: false });
@@ -343,43 +354,45 @@ describe('Upload browser coordination', () => {
 	});
 
 	it('keeps a draft locked when a gateway error hides the creation result', async () => {
-		const controller = new UploadController(async (input) => {
-			if (input === '/api/uploads/reserve') {
-				return Response.json(reservation);
-			}
+		const controller = new UploadController(
+			async (input) => {
+				if (input === '/api/uploads/reserve') {
+					return Response.json(reservation);
+				}
 
-			return new Response(null, { status: input === '/api/uploads/confirm' ? 502 : 200 });
-		}, genres);
+				return new Response(null, { status: input === '/api/uploads/confirm' ? 502 : 200 });
+			},
+			() => genres
+		);
 		const drafts = prepareDrafts(controller);
 		await controller.uploadAll();
 		expect(drafts()[0]).toMatchObject({ stage: 'failed', isCreationUncertain: true });
 		controller.dispose();
 	});
 
-	it('guards illustrative and incomplete drafts and aborts pending uploads on disposal', async () => {
-		let requests = 0;
-		const preview = new UploadController(
+	it('leaves incomplete drafts alone and aborts pending uploads on disposal', async () => {
+		const incomplete = new UploadController(
 			async () => {
-				requests += 1;
-
-				return new Response();
+				throw new Error('An incomplete draft must not be sent.');
 			},
-			genres,
-			true
+			() => genres
 		);
-		prepareDrafts(preview);
-		await preview.uploadAll();
-		expect(requests).toBe(0);
-		preview.dispose();
+		incomplete.addFiles([audio]);
+		await incomplete.uploadAll();
+		expect(incomplete.drafts[0]?.stage).toBe('draft');
+		incomplete.dispose();
 
 		let signal: AbortSignal | null = null;
-		const controller = new UploadController(async (_input, options) => {
-			signal = options?.signal ?? null;
+		const controller = new UploadController(
+			async (_input, options) => {
+				signal = options?.signal ?? null;
 
-			return new Promise<Response>((_resolve, reject) => {
-				options?.signal?.addEventListener('abort', () => reject(new Error('Cancelled.')));
-			});
-		}, genres);
+				return new Promise<Response>((_resolve, reject) => {
+					options?.signal?.addEventListener('abort', () => reject(new Error('Cancelled.')));
+				});
+			},
+			() => genres
+		);
 		prepareDrafts(controller);
 		const pending = controller.uploadAll();
 		controller.dispose();

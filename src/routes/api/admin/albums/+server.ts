@@ -1,12 +1,9 @@
 import type { RequestHandler } from '#route-types/api/admin/albums';
-import { loadAdminAlbums, readAdminListQuery, resolveAdminSource } from '#lib/server/admin';
-import { createApiClient } from '#lib/server/api';
+import { loadAdminAlbums, readAdminListQuery, requireAdminApi } from '#lib/server/admin';
 import { privateJson } from '#lib/server/endpoint';
 
 export const GET: RequestHandler = async ({ locals, fetch, url }) => {
-	const source = resolveAdminSource(locals, () =>
-		createApiClient({ fetch, accessToken: locals.accessToken })
-	);
+	const api = requireAdminApi({ locals, fetch });
 
-	return privateJson(await loadAdminAlbums(source, readAdminListQuery(url)));
+	return privateJson(await loadAdminAlbums(api, readAdminListQuery(url)));
 };

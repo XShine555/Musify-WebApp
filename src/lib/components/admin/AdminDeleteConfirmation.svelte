@@ -1,41 +1,45 @@
-<script lang="ts">
+<script lang="ts" generics="Item">
+	import type { AdminDeletion } from '#lib/admin/admin-deletion.svelte.ts';
+	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AlertModal from '#lib/components/ui/AlertModal.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import type { AdminResourceKind } from '#lib/types/admin';
 
 	type Props = {
-		name: string;
-		kind: AdminResourceKind;
-		reason?: string;
-		isDeleting: boolean;
-		onConfirm: () => void;
-		onClose: () => void;
+		deletion: AdminDeletion<Item>;
+		readName: (item: Item) => string;
+		onDeleted: (item: Item) => void;
 	};
 
-	let { name, kind, reason = $bindable(''), isDeleting, onConfirm, onClose }: Props = $props();
+	let { deletion, readName, onDeleted }: Props = $props();
+
+	const { action, kind } = $derived(deletion);
 </script>
 
-<AlertModal
-	title={`Delete ${name}?`}
-	description={`This ${kind} will be deleted for everyone. This action cannot be undone.`}
-	dismissLabel="Cancel"
-	confirmLabel={isDeleting ? 'Deleting…' : 'Delete'}
-	confirmTone="danger"
-	isBusy={isDeleting}
-	isConfirmDisabled={!reason.trim()}
-	onDismiss={onClose}
-	{onConfirm}
->
-	<TextField
-		label="Reason for deletion"
-		placeholder={`Explain why this ${kind} needs to be deleted…`}
-		isMultiline
-		isRequired
-		isDisabled={isDeleting}
-		bind:value={reason}
-	/>
-	<p class="hint">The reason is required and recorded in the activity log.</p>
-</AlertModal>
+{#if deletion.target}
+	<AlertModal
+		title={`Delete ${readName(deletion.target)}?`}
+		description={`This ${kind} will be deleted for everyone. This action cannot be undone.`}
+		dismissLabel="Cancel"
+		confirmLabel={action.isBusy ? 'Deleting…' : 'Delete'}
+		confirmTone="danger"
+		isBusy={action.isBusy}
+		isConfirmDisabled={!deletion.reason.trim()}
+		onDismiss={() => deletion.close()}
+		onConfirm={() => deletion.confirm({ onDeleted })}
+	>
+		<TextField
+			label="Reason for deletion"
+			placeholder={`Explain why this ${kind} needs to be deleted…`}
+			isMultiline
+			isRequired
+			isDisabled={action.isBusy}
+			bind:value={deletion.reason}
+		/>
+		<p class="hint">The reason is required and recorded in the activity log.</p>
+	</AlertModal>
+{/if}
+
+<AdminFailureModal {action} />
 
 <style>
 	.hint {

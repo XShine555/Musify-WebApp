@@ -36,8 +36,7 @@ describe('saveTrackDraft', () => {
 			genres: ['Rock'],
 			availableGenres,
 			cover: null,
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		expect(requests).toHaveLength(1);
@@ -79,8 +78,7 @@ describe('saveTrackDraft', () => {
 			genres: ['Rock'],
 			availableGenres,
 			cover,
-			signal: new AbortController().signal,
-			isIllustrative: false
+			signal: new AbortController().signal
 		});
 
 		expect(requests.map((item) => item.method)).toEqual([
@@ -105,24 +103,6 @@ describe('saveTrackDraft', () => {
 				(size) => `reload http://localhost/api/tracks/${trackId}/cover?size=${size}`
 			)
 		);
-	});
-
-	it('does not send illustrative songs to the API', async () => {
-		const request = vi.fn<typeof fetch>();
-
-		await expect(
-			saveTrackDraft({
-				request,
-				track,
-				title: 'Updated title',
-				genres: ['Rock'],
-				availableGenres,
-				cover: null,
-				signal: new AbortController().signal,
-				isIllustrative: true
-			})
-		).rejects.toThrow('Illustrative songs cannot be saved.');
-		expect(request).not.toHaveBeenCalled();
 	});
 });
 

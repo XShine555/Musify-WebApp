@@ -65,7 +65,7 @@ export function isNullable<T>(isValue: Guard<T>): Guard<T | null> {
 }
 
 /** The check of an object type, which can also name the field that fails. */
-export type ObjectGuard<T> = Guard<T> & { findInvalidField: (value: object) => string | undefined };
+type ObjectGuard<T> = Guard<T> & { findInvalidField: (value: object) => string | undefined };
 
 /** Builds the check of an object type from one check per field: the compiler rejects a missing one. */
 export function createGuard<T extends object>(fields: {

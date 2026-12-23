@@ -265,7 +265,7 @@ describe('Discovery and album creation', () => {
 		});
 		const results = await loadDiscoverySearch(api, 'Secret');
 		expect(results.playlists).toEqual([]);
-		expect(results.users).toEqual([{ id: ownerId, name: 'Creator', subtitle: '' }]);
+		expect(results.users).toEqual([{ id: ownerId, name: 'Creator' }]);
 		expect(results.topResult).toMatchObject({
 			id: trackId,
 			title: 'Indie song',

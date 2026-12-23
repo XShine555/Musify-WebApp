@@ -1,9 +1,9 @@
 import type { components } from '#lib/api/schema';
-import type { PlaybackTrack } from '#lib/types/music';
+import type { CatalogTrack } from '#lib/types/music';
 
 export type QueueSection = Exclude<components['schemas']['PlayBackQueueSection'], 'Unknown'>;
 
-export type QueueContextType = components['schemas']['PlayBackContextDto']['type'];
+type QueueContextType = components['schemas']['PlayBackContextDto']['type'];
 
 export type QueueContextSummary = {
 	type: QueueContextType;
@@ -13,10 +13,9 @@ export type QueueContextSummary = {
 
 export type UpcomingEntry = {
 	key: string;
-	/** Absent for illustrative rows that no queue backs. */
 	entryId: string | undefined;
 	section: QueueSection;
-	track: PlaybackTrack;
+	track: CatalogTrack;
 };
 
 type UpcomingGroups = {
@@ -31,12 +30,38 @@ export function parseQueueSection(
 	return section === 'Unknown' ? 'Context' : section;
 }
 
-/** Splits parallel lists of upcoming songs into the sections the queue shows. */
-export function groupUpcomingEntries(upcoming: {
-	tracks: readonly PlaybackTrack[];
+/** Parallel lists with the songs of a queue, their entry ids and the section of each one. */
+export type UpcomingQueue = {
+	tracks: readonly CatalogTrack[];
 	entryIds: readonly string[];
 	sections: readonly QueueSection[];
-}): UpcomingGroups {
+};
+
+/** The part of the queue that follows the current song. */
+export function selectUpcoming(
+	playback: {
+		queue: readonly CatalogTrack[];
+		entryIds: readonly string[];
+		sections: readonly QueueSection[];
+		currentIndex: number;
+	} | null
+): UpcomingQueue {
+	if (playback === null) {
+		return { tracks: [], entryIds: [], sections: [] };
+	}
+
+	const { queue, entryIds, sections, currentIndex } = playback;
+	const firstIndex = currentIndex + 1;
+
+	return {
+		tracks: queue.slice(firstIndex),
+		entryIds: entryIds.slice(firstIndex),
+		sections: sections.slice(firstIndex)
+	};
+}
+
+/** Splits the upcoming songs into the sections the queue shows. */
+export function groupUpcomingEntries(upcoming: UpcomingQueue): UpcomingGroups {
 	const entries = upcoming.tracks.map((track, index): UpcomingEntry => {
 		const entryId = upcoming.entryIds[index];
 

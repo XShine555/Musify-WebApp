@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
-	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
 	import plusIcon from '@iconify-icons/material-symbols/add-rounded';
 
@@ -15,7 +14,6 @@
 	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
 	import type { PlaylistDraft } from '#lib/data/playlists';
 	import { savePlaylistDraft } from '#lib/playlists/save';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)/library';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -27,7 +25,6 @@
 	const playlists = $derived(library.value ?? (library.isPending ? PLACEHOLDER_PLAYLISTS : []));
 	let editorOpen = $state(false);
 	let busy = $state(false);
-	const theme = $derived(resolveTheme(page.url));
 
 	beforeNavigate((navigation) => {
 		if (busy) {
@@ -36,7 +33,7 @@
 	});
 
 	async function createPlaylist(draft: PlaylistDraft, signal: AbortSignal) {
-		await savePlaylistDraft({ request: fetch, draft, signal, isIllustrative: data.isIllustrative });
+		await savePlaylistDraft({ request: fetch, draft, signal });
 		editorOpen = false;
 		await refreshData('app:playlists');
 	}
@@ -59,10 +56,10 @@
 		{/snippet}
 	</PageHeader>
 	<nav class="mobile-shortcuts" aria-label="Library shortcuts">
-		<a href={resolveHref(themeHref('/music', theme))}>My songs</a>
-		<a href={resolveHref(themeHref('/albums', theme))}>Albums</a>
-		<a href={resolveHref(themeHref('/liked', theme))}>Favorites</a>
-		<a href={resolveHref(themeHref('/upload', theme))}>Upload music</a>
+		<a href={resolveHref('/music')}>My songs</a>
+		<a href={resolveHref('/albums')}>Albums</a>
+		<a href={resolveHref('/liked')}>Favorites</a>
+		<a href={resolveHref('/upload')}>Upload music</a>
 	</nav>
 	{#if library.isPending}
 		<LoadingStatus label="Loading your playlists" />
@@ -83,7 +80,7 @@
 			/>
 		</div>
 	{:else}
-		<PlaylistGallery {playlists} {theme} coverSize="small" />
+		<PlaylistGallery {playlists} coverSize="small" />
 		<button
 			class="mobile-create"
 			type="button"
@@ -96,7 +93,6 @@
 
 	{#if editorOpen}
 		<PlaylistEditor
-			isIllustrative={data.isIllustrative}
 			onSave={createPlaylist}
 			onClose={() => {
 				editorOpen = false;

@@ -58,7 +58,7 @@ type SearchRequest = {
 
 const NO_COUNTS: SearchCounts = { songs: 0, albums: 0, playlists: 0, users: 0 };
 
-export function countOverview(overview: {
+function countOverview(overview: {
 	topResult: unknown;
 	trackCount: number;
 	albumCount: number;

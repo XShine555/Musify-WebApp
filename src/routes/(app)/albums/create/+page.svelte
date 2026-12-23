@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
@@ -16,10 +15,12 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import { MAX_DESCRIPTION_LENGTH_CHARACTERS, MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 	import { describeCollectionCover } from '#lib/data/playlists';
+	import { filterTracks } from '#lib/data/tracks';
 	import { saveAlbum } from '#lib/albums/save';
 	import { MutationError } from '#lib/utils/mutation';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/albums/create';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -35,7 +36,7 @@
 	let description = $state('');
 	let query = $state('');
 	let cover = $state<File | null>(null);
-	let coverPreview = $state('');
+	const coverPreview = new ObjectUrlPreview();
 	let addedIds = $state<string[]>([]);
 
 	let isSaving = $state(false);
@@ -43,33 +44,13 @@
 	let message = $state('');
 
 	let mobileStep = $state<1 | 2>(1);
-	let mobileSelectionInitialized = $state(false);
-
-	const theme = $derived(resolveTheme(page.url));
-	const albumsHref = $derived(themeHref('/albums', theme));
-	const uploadHref = $derived(themeHref('/upload', theme));
 
 	const uploaded = new Streamed(() => data.tracks);
 	const tracks = $derived(uploaded.value ?? (uploaded.isPending ? PLACEHOLDER_TRACKS : []));
 	const available = $derived(
-		tracks.filter(
-			(track) =>
-				!addedIds.includes(track.id) &&
-				(track.title + ' ' + track.artist).toLowerCase().includes(query.toLowerCase())
-		)
+		filterTracks(tracks, query).filter((track) => !addedIds.includes(track.id))
 	);
 	const added = $derived(addedIds.flatMap((id) => tracks.filter((track) => track.id === id)));
-
-	$effect(() => {
-		const preview = cover ? URL.createObjectURL(cover) : '';
-		coverPreview = preview;
-
-		return () => {
-			if (preview) {
-				URL.revokeObjectURL(preview);
-			}
-		};
-	});
 
 	function chooseCover(event: Event) {
 		const selected = (event.currentTarget as HTMLInputElement).files?.[0];
@@ -80,24 +61,16 @@
 		try {
 			describeCollectionCover(selected);
 			cover = selected;
+			coverPreview.show(selected);
 			message = '';
 		} catch (failure) {
 			message = failure instanceof Error ? failure.message : 'Invalid cover.';
 		}
 	}
 
-	function chooseSongs() {
-		if (data.isIllustrative && !mobileSelectionInitialized) {
-			addedIds = tracks.slice(0, 2).map((track) => track.id);
-		}
-
-		mobileSelectionInitialized = true;
-		mobileStep = 2;
-	}
-
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (data.isIllustrative || isSaving || isLocked || !cover) {
+		if (isSaving || isLocked || !cover) {
 			return;
 		}
 
@@ -111,14 +84,9 @@
 			);
 			isLocked = true;
 			if (result.failedTrackIds.length) {
-				message =
-					'Album created (' +
-					result.albumId +
-					'), but ' +
-					result.failedTrackIds.length +
-					' song additions were not confirmed. Check Albums; do not recreate it.';
+				message = `Album created (${result.albumId}), but ${result.failedTrackIds.length} song additions were not confirmed. Check Albums; do not recreate it.`;
 			} else {
-				await goto(resolveHref(albumsHref), { invalidateAll: true });
+				await goto(resolveHref('/albums'), { invalidateAll: true });
 			}
 		} catch (failure) {
 			isLocked = failure instanceof MutationError && failure.isUncertain;
@@ -151,15 +119,16 @@
 						required={!cover}
 						disabled={isSaving || isLocked}
 						onchange={chooseCover}
-					/>{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<span
-							>Add cover</span
-						><small>JPG or PNG - Up to 10 MB</small>{/if}</label
+					/>{#if coverPreview.url}<img
+							src={coverPreview.url}
+							alt="Selected album cover"
+						/>{:else}<span>Add cover</span><small>JPG or PNG - Up to 10 MB</small>{/if}</label
 				>
 				<label class="field"
 					>ALBUM TITLE *<input
 						bind:value={title}
 						required
-						maxlength="200"
+						maxlength={MAX_TITLE_LENGTH_CHARACTERS}
 						placeholder="Enter the album title…"
 						disabled={isSaving || isLocked}
 					/></label
@@ -167,7 +136,7 @@
 				<label class="field description"
 					>DESCRIPTION<textarea
 						bind:value={description}
-						maxlength="256"
+						maxlength={MAX_DESCRIPTION_LENGTH_CHARACTERS}
 						placeholder="Tell us about this album…"
 						disabled={isSaving || isLocked}></textarea></label
 				>
@@ -185,7 +154,7 @@
 					size="medium"
 					label="Cancel"
 					disabled={isSaving}
-					onclick={() => goto(resolveHref(albumsHref))}
+					onclick={() => goto(resolveHref('/albums'))}
 				/>
 			</div>
 			{#if message}<p role="status">{message}</p>{/if}
@@ -222,7 +191,7 @@
 							description="Upload songs to create an album."
 							icon={uploadIcon}
 							actionLabel="Upload songs"
-							onAction={() => void goto(resolveHref(uploadHref))}
+							onAction={() => void goto(resolveHref('/upload'))}
 							actionSize="large"
 							centered
 							badgeTone="raised"
@@ -248,7 +217,7 @@
 {#if uploaded.value && tracks.length === 0}
 	<div class="mobile-creation no-songs">
 		<header class="mobile-nav">
-			<a class="back-link" href={resolveHref(albumsHref)} aria-label="Back to albums">
+			<a class="back-link" href={resolveHref('/albums')} aria-label="Back to albums">
 				<Icon icon={chevronRightRoundedIcon} aria-hidden="true" />
 			</a>
 			<h2>Create album</h2>
@@ -260,7 +229,7 @@
 				description="Upload songs to create an album."
 				icon={uploadIcon}
 				actionLabel="Upload songs"
-				onAction={() => void goto(resolveHref(uploadHref))}
+				onAction={() => void goto(resolveHref('/upload'))}
 				actionSize="large"
 				centered
 				badgeTone="raised"
@@ -271,7 +240,7 @@
 	<div class="mobile-creation">
 		<header class="mobile-nav" class:select-nav={mobileStep === 2}>
 			{#if mobileStep === 1}
-				<a href={resolveHref(albumsHref)}>Cancel</a>
+				<a href={resolveHref('/albums')}>Cancel</a>
 				<h2>Create album</h2>
 				<span></span>
 			{:else}
@@ -298,17 +267,18 @@
 							onchange={chooseCover}
 							disabled={isSaving || isLocked}
 						/>
-						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<Icon
-								icon={uploadIcon}
-								class="mobile-cover-icon"
-								aria-hidden="true"
-							/><span>Add cover</span><small>JPG/PNG · 10 MB</small>{/if}
+						{#if coverPreview.url}<img
+								src={coverPreview.url}
+								alt="Selected album cover"
+							/>{:else}<Icon icon={uploadIcon} class="mobile-cover-icon" aria-hidden="true" /><span
+								>Add cover</span
+							><small>JPG/PNG · 10 MB</small>{/if}
 					</label>
 					<div class="mobile-fields">
 						<label
 							>Album title<input
 								bind:value={title}
-								maxlength="200"
+								maxlength={MAX_TITLE_LENGTH_CHARACTERS}
 								placeholder="Enter the album title…"
 								disabled={isSaving || isLocked}
 							/></label
@@ -316,14 +286,16 @@
 						<label
 							>Description<textarea
 								bind:value={description}
-								maxlength="256"
+								maxlength={MAX_DESCRIPTION_LENGTH_CHARACTERS}
 								placeholder="Tell us about this album…"
 								disabled={isSaving || isLocked}></textarea></label
 						>
 					</div>
 					<p>You can edit these details later.</p>
 				</div>
-				<button type="button" class="mobile-submit" onclick={chooseSongs}>Choose songs</button>
+				<button type="button" class="mobile-submit" onclick={() => (mobileStep = 2)}
+					>Choose songs</button
+				>
 			{:else}
 				{#if uploaded.errorMessage}
 					<LoadError message={uploaded.errorMessage} />
@@ -340,8 +312,7 @@
 				<button
 					type="submit"
 					class="mobile-submit"
-					disabled={isSaving || isLocked || (!data.isIllustrative && (!cover || !title.trim()))}
-					>Create album</button
+					disabled={isSaving || isLocked || !cover || !title.trim()}>Create album</button
 				>
 			{/if}
 		</form>

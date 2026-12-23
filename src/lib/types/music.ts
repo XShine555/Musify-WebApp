@@ -34,7 +34,6 @@ export interface ManagedTrack extends CatalogTrack {
 	genres: string[];
 	isExplicit: boolean;
 	coauthors: TrackCoauthor[];
-	albumTitle?: string;
 	createdAt?: string;
 }
 

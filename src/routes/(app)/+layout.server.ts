@@ -1,13 +1,12 @@
+import { dev } from '$app/env';
+
 import type { LayoutServerLoad } from '#route-types/(app)';
-import { createApiClient } from '#lib/server/api';
-import { streamData } from '#lib/server/stream';
-import { isIllustrativeRequest, isSignedOutDemo } from '#lib/server/demo-session';
-import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
-import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 import { SIDEBAR_COLLAPSED_VALUE, SIDEBAR_COOKIE } from '#lib/layout/sidebar';
-import type { Playlist } from '#lib/data/playlists';
-import { createNotificationsLayoutFixture } from '#lib/server/notifications-layout-fixture';
+import { createApiClient } from '#lib/server/api';
+import { isDemoMode } from '#lib/server/config';
 import { loadUserPlaylists } from '#lib/server/playlists';
+import { streamData } from '#lib/server/stream';
+import { readTheme } from '#lib/server/theme';
 
 export const load: LayoutServerLoad = async ({
 	locals,
@@ -18,31 +17,20 @@ export const load: LayoutServerLoad = async ({
 	fetch
 }) => {
 	depends('app:playlists');
-	const isIllustrative = isIllustrativeRequest(locals);
-	let user = locals.user;
-
-	if (isIllustrative) {
-		user = isSignedOutDemo({ url, cookies }) ? null : { ...layoutUser };
-	}
-
 	setHeaders({ 'Cache-Control': 'private, no-store' });
-	const fixture = isIllustrative ? createHomeLayoutFixture() : null;
-	let playlists: Playlist[] | Promise<Playlist[]> = [];
-	if (isIllustrative) {
-		playlists = createLibraryLayoutFixture();
-	} else if (user) {
-		const api = createApiClient({ fetch, accessToken: locals.accessToken });
-		playlists = streamData(loadUserPlaylists(api, { userId: user.sub }));
-	}
+
+	const { user, accessToken, isAdministrator } = locals;
+	const demoCatalog = dev && isDemoMode() ? await import('#lib/server/demo-catalog') : null;
 
 	return {
 		user,
-		isIllustrative,
-		// The demo preview keeps showing the illustrative administration area.
-		isAdministrator: isIllustrative || locals.isAdministrator,
-		illustrativePlayback: fixture?.initialPlayback ?? null,
-		playlists,
-		illustrativeNotifications: isIllustrative ? createNotificationsLayoutFixture(Date.now()) : [],
+		isAdministrator,
+		/** Set only in the development demo, whose player shows sample music and never plays it. */
+		demoPlayback: demoCatalog?.INITIAL_PLAYBACK ?? null,
+		playlists: user
+			? streamData(loadUserPlaylists(createApiClient({ fetch, accessToken }), { userId: user.sub }))
+			: [],
+		theme: readTheme({ url, cookies }),
 		isSidebarCollapsed: cookies.get(SIDEBAR_COOKIE) === SIDEBAR_COLLAPSED_VALUE
 	};
 };

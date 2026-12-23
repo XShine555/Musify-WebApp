@@ -1,41 +1,21 @@
 <script lang="ts">
-	import { page } from '$app/state';
-
 	import { PLACEHOLDER_ADMIN_PLAYLISTS } from '#lib/data/placeholders';
-	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
-	import LoadError from '#lib/components/ui/LoadError.svelte';
-	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
 	import { AdminDeletion } from '#lib/admin/admin-deletion.svelte.ts';
 	import { AdminList } from '#lib/admin/admin-list.svelte.ts';
-	import { saveAdminChange } from '#lib/admin/changes';
 	import AdminCompactRow from '#lib/components/admin/AdminCompactRow.svelte';
 	import AdminDataTable from '#lib/components/admin/AdminDataTable.svelte';
 	import AdminDeleteConfirmation from '#lib/components/admin/AdminDeleteConfirmation.svelte';
-	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
-	import AdminFailureModal from '#lib/components/admin/AdminFailureModal.svelte';
 	import AdminFilterBar from '#lib/components/admin/AdminFilterBar.svelte';
-	import SwitchField from '#lib/components/ui/SwitchField.svelte';
+	import AdminListContent from '#lib/components/admin/AdminListContent.svelte';
+	import AdminPlaylistEditor from '#lib/components/admin/AdminPlaylistEditor.svelte';
 	import AdminPage from '#lib/components/admin/AdminPage.svelte';
-	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminPrimaryCell from '#lib/components/admin/AdminPrimaryCell.svelte';
 	import AdminRowActions from '#lib/components/admin/AdminRowActions.svelte';
 	import AdminSearchField from '#lib/components/admin/AdminSearchField.svelte';
-	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
-	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
-	import CoverField from '#lib/components/ui/CoverField.svelte';
-	import TextField from '#lib/components/ui/TextField.svelte';
-	import {
-		ADMIN_COVER_UNAVAILABLE_REASON,
-		describePlaylistVisibility,
-		formatSongCount,
-		describeAdminCover,
-		isAdminPlaylist
-	} from '#lib/data/admin';
-	import { coverSrcAtSize } from '#lib/data/artwork';
-	import type { AdminPlaylist, AdminUserOption } from '#lib/types/admin';
-	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { describePlaylistVisibility, toAdminCoverSrc, isAdminPlaylist } from '#lib/data/admin';
+	import { formatSongCount } from '#lib/data/tracks';
+	import type { AdminPlaylist } from '#lib/types/admin';
 	import type { PageProps } from '#route-types/(app)/admin/playlists';
 
 	const COLUMNS = [
@@ -53,7 +33,7 @@
 		return {
 			kind: 'link' as const,
 			label: `Open ${item.name}`,
-			href: themeHref(`/playlists/${encodeURIComponent(item.id)}`, resolveTheme(page.url))
+			href: `/playlists/${encodeURIComponent(item.id)}`
 		};
 	}
 
@@ -66,86 +46,12 @@
 		readKey: (playlist) => playlist.id
 	});
 
-	let editedPlaylist = $state<AdminPlaylist | null>(null);
-	let editedName = $state('');
-	let editedDescription = $state('');
-	let isEditedPublic = $state(true);
-	let editedOwner = $state<AdminUserOption | null>(null);
-	let changeReason = $state('');
-	let editedTrackIds = $state<string[] | null>(null);
-	let removedCoAuthorIds = $state<string[]>([]);
-	const coAuthorTags = $derived(
-		(editedPlaylist?.coAuthors ?? [])
-			.filter((coAuthor) => !removedCoAuthorIds.includes(coAuthor.userId))
-			.map((coAuthor) => ({
-				key: coAuthor.userId,
-				label: coAuthor.name,
-				onRemove: () => {
-					removedCoAuthorIds = [...removedCoAuthorIds, coAuthor.userId];
-				}
-			}))
-	);
-	const saveAction = new AdminAction();
+	let editedPlaylist = $state.raw<AdminPlaylist | null>(null);
 
 	const deletion = new AdminDeletion<AdminPlaylist>({
 		kind: 'playlist',
 		readId: (playlist) => playlist.id
 	});
-
-	function openEditor(playlist: AdminPlaylist) {
-		editedPlaylist = playlist;
-		editedName = playlist.name;
-		editedDescription = playlist.description;
-		isEditedPublic = playlist.visibility === 'public';
-		editedOwner = { id: playlist.ownerUserId, name: playlist.owner };
-		editedTrackIds = null;
-		removedCoAuthorIds = [];
-		changeReason = '';
-	}
-
-	function closeEditor() {
-		editedPlaylist = null;
-	}
-
-	function saveEditedPlaylist() {
-		const playlist = editedPlaylist;
-		const owner = editedOwner;
-		const trackIds = editedTrackIds;
-
-		if (!playlist || !owner || !trackIds) {
-			return;
-		}
-
-		const change = {
-			ownerUserId: owner.id,
-			name: editedName.trim(),
-			description: editedDescription.trim() || null,
-			visibility: isEditedPublic ? 'public' : 'private',
-			trackIds,
-			removedCoAuthorUserIds: removedCoAuthorIds,
-			reason: changeReason.trim()
-		};
-
-		void saveAction.run(async () => {
-			const changed = await saveAdminChange({
-				resource: { kind: 'playlist', id: playlist.id },
-				change,
-				isItem: isAdminPlaylist
-			});
-
-			list.pages.replaceItem(changed);
-			closeEditor();
-		});
-	}
-
-	// Illustrative playlists have no API id, so they cannot be deleted.
-	function describeDeleteAction(playlist: AdminPlaylist) {
-		return data.isIllustrative ? null : () => deletion.open(playlist);
-	}
-
-	function deletePlaylist() {
-		deletion.confirm({ onDeleted: (playlist) => list.pages.removeItem(playlist.id) });
-	}
 </script>
 
 <svelte:head><title>Playlists - Administration - Musify</title></svelte:head>
@@ -154,11 +60,7 @@
 	{#if columnId === 'playlist'}
 		<AdminPrimaryCell
 			kind="playlist"
-			coverSrc={describeAdminCover({
-				kind: 'playlist',
-				id: playlist.id,
-				isIllustrative: data.isIllustrative
-			})}
+			coverSrc={toAdminCoverSrc('playlist', playlist.id)}
 			name={playlist.name}
 			action={describeOpenAction(playlist)}
 		/>
@@ -171,8 +73,8 @@
 	{:else}
 		<AdminRowActions
 			name={playlist.name}
-			onEdit={() => openEditor(playlist)}
-			onDelete={describeDeleteAction(playlist)}
+			onEdit={() => (editedPlaylist = playlist)}
+			onDelete={() => deletion.open(playlist)}
 		/>
 	{/if}
 {/snippet}
@@ -180,11 +82,7 @@
 {#snippet compactRow(playlist: AdminPlaylist)}
 	<AdminCompactRow
 		kind="playlist"
-		coverSrc={describeAdminCover({
-			kind: 'playlist',
-			id: playlist.id,
-			isIllustrative: data.isIllustrative
-		})}
+		coverSrc={toAdminCoverSrc('playlist', playlist.id)}
 		name={playlist.name}
 		action={describeOpenAction(playlist)}
 	>
@@ -197,8 +95,8 @@
 		{#snippet trailing()}
 			<AdminRowActions
 				name={playlist.name}
-				onEdit={() => openEditor(playlist)}
-				onDelete={describeDeleteAction(playlist)}
+				onEdit={() => (editedPlaylist = playlist)}
+				onDelete={() => deletion.open(playlist)}
 			/>
 		{/snippet}
 	</AdminCompactRow>
@@ -219,114 +117,29 @@
 		/>
 	</AdminFilterBar>
 
-	{#if list.firstPage.isPending}
-		<LoadingStatus label="Loading playlists" />
-	{/if}
-	{#if list.firstPage.errorMessage}
-		<LoadError message={list.firstPage.errorMessage} />
-	{:else}
+	<AdminListContent {list} loadingLabel="Loading playlists">
 		<AdminDataTable
+			rows={list.rows}
 			label="Playlists"
 			columns={COLUMNS}
-			rows={list.rows}
 			rowId={(playlist) => playlist.id}
 			{cell}
 			{compactRow}
 			emptyMessage="No playlists match this search."
 		/>
-	{/if}
-	<InfiniteScrollTrigger
-		hasMore={list.pages.hasMore}
-		isLoading={list.pages.isLoading}
-		hasError={list.pages.hasError}
-		onLoadMore={() => void list.pages.loadMore()}
-		onRetry={() => void list.pages.retry()}
-	/>
+	</AdminListContent>
 </AdminPage>
 
 {#if editedPlaylist}
-	<AdminEditDialog
-		title="Edit playlist"
-		reasonPlaceholder="Explain why this playlist needs to be updated…"
-		saveUnavailableReason={data.isIllustrative ? 'Illustrative changes cannot be saved.' : null}
-		isComplete={editedName.trim() !== '' && editedOwner !== null && editedTrackIds !== null}
-		isSaving={saveAction.isBusy}
-		bind:reason={changeReason}
-		onSave={saveEditedPlaylist}
-		onClose={closeEditor}
-	>
-		<CoverField
-			label="Cover"
-			src={coverSrcAtSize(
-				describeAdminCover({
-					kind: 'playlist',
-					id: editedPlaylist.id,
-					isIllustrative: data.isIllustrative
-				}),
-				'medium'
-			)}
-			unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
-		/>
-		<AdminUserPicker
-			label="Owner"
-			layout="field"
-			selection="single"
-			selected={editedOwner}
-			onSelect={(user) => (editedOwner = user)}
-		/>
-		{#if editedPlaylist.coAuthors.length > 0}
-			<!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
-			<AdminTagField
-				label="Coauthors"
-				tags={coAuthorTags}
-				addLabel="Add coauthors"
-				addUnavailableReason="Adding co-authors is not available to administrators."
-				isDisabled={saveAction.isBusy}
-			/>
-		{/if}
-		<TextField label="Playlist name" isDisabled={saveAction.isBusy} bind:value={editedName} />
-		<TextField
-			label="Description"
-			placeholder="Enter a description…"
-			isMultiline
-			isDisabled={saveAction.isBusy}
-			bind:value={editedDescription}
-		/>
-		<SwitchField
-			label="Public playlist"
-			description="Public playlists are visible to everyone."
-			bind:checked={isEditedPublic}
-		/>
-		<AdminCollectionSongs
-			collection={{ kind: 'playlist', id: editedPlaylist.id }}
-			bind:trackIds={editedTrackIds}
-		/>
-	</AdminEditDialog>
-{/if}
-
-{#if deletion.target}
-	<AdminDeleteConfirmation
-		name={deletion.target.name}
-		kind="playlist"
-		isDeleting={deletion.action.isBusy}
-		bind:reason={deletion.reason}
-		onConfirm={deletePlaylist}
-		onClose={() => deletion.close()}
+	<AdminPlaylistEditor
+		playlist={editedPlaylist}
+		onSaved={(playlist) => list.pages.replaceItem(playlist)}
+		onClose={() => (editedPlaylist = null)}
 	/>
 {/if}
 
-{#if saveAction.hasFailed}
-	<AdminFailureModal
-		isRetrying={saveAction.isBusy}
-		onDismiss={() => saveAction.dismissFailure()}
-		onRetry={() => void saveAction.retry()}
-	/>
-{/if}
-
-{#if deletion.action.hasFailed}
-	<AdminFailureModal
-		isRetrying={deletion.action.isBusy}
-		onDismiss={() => deletion.action.dismissFailure()}
-		onRetry={() => void deletion.action.retry()}
-	/>
-{/if}
+<AdminDeleteConfirmation
+	{deletion}
+	readName={(playlist) => playlist.name}
+	onDeleted={(playlist) => list.pages.removeItem(playlist.id)}
+/>

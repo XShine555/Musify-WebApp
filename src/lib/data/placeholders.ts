@@ -88,8 +88,7 @@ export const PLACEHOLDER_COLLECTIONS: MusicCollection[] = createList(6, (id, tit
 
 export const PLACEHOLDER_USERS: SearchUser[] = createList(4, (id, _title, name) => ({
 	id,
-	name,
-	subtitle: 'Listener'
+	name
 }));
 
 export const PLACEHOLDER_ADMIN_SONGS: AdminSong[] = createList(8, (id, title, name) => ({

@@ -35,7 +35,6 @@ export const isManagedTrack = createGuard<ManagedTrack>({
 	genres: isListOf(isText),
 	isExplicit: isBoolean,
 	coauthors: isListOf(isTrackCoauthor),
-	albumTitle: isOptional(isString),
 	createdAt: isOptional(isString)
 });
 
@@ -75,6 +74,11 @@ export function toManagedTrack(track: TrackResponse): ManagedTrack {
 		},
 		'song'
 	);
+}
+
+/** Only a song whose audio is processed can be streamed. */
+export function isManagedTrackPlayable(track: ManagedTrack): boolean {
+	return track.audioStatus === 'Completed' && track.playbackAvailable !== false;
 }
 
 export function describeProcessingStatus(status: ManagedTrack['audioStatus']): string {

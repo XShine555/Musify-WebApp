@@ -1,15 +1,19 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
+
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
 		tracks: readonly CatalogTrack[];
-		playbackUnavailable?: boolean;
 		compactVisibleCount?: number;
 		onSelect: (trackId: string) => void;
 	};
-	let { tracks, playbackUnavailable = false, compactVisibleCount, onSelect }: Props = $props();
+	let { tracks, compactVisibleCount, onSelect }: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 </script>
 
 <div class="songs">
@@ -24,16 +28,10 @@
 				type="button"
 				class:musify-skeleton={isPlaceholder(track.id)}
 				inert={isPlaceholder(track.id)}
-				data-context-menu-kind="track"
-				data-track-id={track.id}
-				data-track-title={track.title}
-				data-track-artist={track.artist}
-				data-track-duration={track.durationSeconds}
-				data-track-cover={track.coverSrc ?? ''}
-				data-playback-available={track.playbackAvailable !== false && !playbackUnavailable}
-				disabled={playbackUnavailable || track.playbackAvailable === false}
+				disabled={track.playbackAvailable === false}
 				onclick={() => onSelect(track.id)}
 				aria-label={`Play ${track.title} by ${track.artist}`}
+				{@attach musicMenu.opens(() => ({ kind: 'track', track }))}
 			>
 				<TrackIdentity {track} />
 			</button>

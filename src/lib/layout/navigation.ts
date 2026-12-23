@@ -12,7 +12,7 @@ import dashboardIcon from '@iconify-icons/material-symbols/dashboard-rounded';
 import heartIcon from '@iconify-icons/material-symbols/favorite-rounded';
 import bookIcon from '@iconify-icons/material-symbols/menu-book-rounded';
 
-import { resolveTheme, themeHref } from '#lib/theme/navigation';
+import { toInitials } from '#lib/data/initials';
 
 const LOGIN_PATH = '/auth/login';
 
@@ -47,233 +47,12 @@ export function resolveProfilePresentation(
 ): ProfilePresentation {
 	const profileName = user?.name.trim() || user?.email.trim() || '';
 	const displayName = isAuthenticated ? profileName || 'Sign in' : 'Sign in';
-	const initials = isAuthenticated
-		? displayName
-				.trim()
-				.split(/\s+/)
-				.slice(0, 2)
-				.map((part) => part[0] ?? '')
-				.join('')
-				.toUpperCase()
-		: '?';
+	const initials = isAuthenticated ? toInitials(displayName) : '?';
 
 	return {
 		displayName,
 		greeting: resolveGreeting(profileName, isAuthenticated),
 		initials
-	};
-}
-
-type AppRouteInput = {
-	url: {
-		pathname: string;
-		searchParams: { get(name: string): string | null };
-	};
-	hasUser: boolean;
-	userId: string | null;
-	isIllustrative: boolean;
-	hasProfile: boolean;
-	hasCreatedSongs: boolean;
-	createdSongsCreatorName?: string;
-	uploadSubtitle: string | null;
-	playlistId?: string;
-};
-
-type AdminSection = 'overview' | 'songs' | 'playlists' | 'albums' | 'users' | 'activity-log';
-
-const ADMIN_SUBSECTIONS: readonly Exclude<AdminSection, 'overview'>[] = [
-	'songs',
-	'playlists',
-	'albums',
-	'users',
-	'activity-log'
-];
-const ADMIN_SUBSECTION_PATTERN = /^\/admin\/([^/]+)$/;
-
-function resolveAdminSection(pathname: string): AdminSection | null {
-	if (pathname === '/admin') {
-		return 'overview';
-	}
-
-	const segment = ADMIN_SUBSECTION_PATTERN.exec(pathname)?.[1];
-
-	return ADMIN_SUBSECTIONS.find((section) => section === segment) ?? null;
-}
-
-type AppRouteMetadata = {
-	theme: 'dark' | 'light';
-	hasAuthenticatedSession: boolean;
-	isNoLoginPreview: boolean;
-	isEmptyHomePreview: boolean;
-	isHome: boolean;
-	isSearch: boolean;
-	isFavorites: boolean;
-	isMixes: boolean;
-	isUpload: boolean;
-	isAlbums: boolean;
-	isProfile: boolean;
-	isCreatedSongs: boolean;
-	isMusic: boolean;
-	isLibrary: boolean;
-	isPlaylist: boolean;
-	isNowPlaying: boolean;
-	isAdmin: boolean;
-	adminSection: AdminSection | null;
-	activePlaylistId?: string;
-	hrefs: {
-		home: string;
-		music: string;
-		albums: string;
-		favorites: string;
-		library: string;
-		profile: string;
-		admin: Record<AdminSection, string>;
-	};
-	activeHref: string;
-	bottomNavigation: {
-		home: boolean;
-		playlists: boolean;
-		more: boolean;
-	};
-	adminBottomNavigation: {
-		overview: boolean;
-		songs: boolean;
-		playlists: boolean;
-	};
-	subtitle: string;
-};
-
-export function resolveAppRouteMetadata(input: AppRouteInput): AppRouteMetadata {
-	const { url } = input;
-	const { pathname } = url;
-	const theme = resolveTheme(url);
-	const isHome = pathname === '/';
-	const isSearch = pathname === '/search';
-	const isFavorites = pathname === '/liked';
-	const isMixes = /^\/mixes(?:\/|$)/.test(pathname);
-	const isUpload = pathname === '/upload';
-	const isAlbums = pathname.startsWith('/albums');
-	const isCreateAlbum = pathname === '/albums/create';
-	const isProfile = input.hasProfile;
-	const isCreatedSongs = input.hasCreatedSongs;
-	const isMusic = pathname === '/music';
-	const isLibrary = pathname === '/library';
-	const isPlaylist = pathname.startsWith('/playlists/');
-	const isNowPlaying = pathname === '/now-playing';
-	const adminSection = resolveAdminSection(pathname);
-	const isAdmin = adminSection !== null;
-	const isNoLoginPreview =
-		!input.hasUser ||
-		(input.isIllustrative && isHome && url.searchParams.get('homeState') === 'no-login');
-	const hasAuthenticatedSession = input.hasUser && !isNoLoginPreview;
-	const isEmptyHomePreview =
-		input.isIllustrative &&
-		isHome &&
-		(!input.hasUser || ['empty', 'no-login'].includes(url.searchParams.get('homeState') ?? ''));
-	const hrefs = {
-		home: themeHref('/', theme),
-		music: themeHref('/music', theme),
-		albums: themeHref('/albums', theme),
-		favorites: themeHref('/liked', theme),
-		library: themeHref('/library', theme),
-		profile: hasAuthenticatedSession
-			? themeHref(`/user/${encodeURIComponent(input.userId ?? '')}`, theme)
-			: loginHref('/'),
-		admin: {
-			overview: themeHref('/admin', theme),
-			songs: themeHref('/admin/songs', theme),
-			playlists: themeHref('/admin/playlists', theme),
-			albums: themeHref('/admin/albums', theme),
-			users: themeHref('/admin/users', theme),
-			'activity-log': themeHref('/admin/activity-log', theme)
-		}
-	};
-
-	let activeHref = hrefs.home;
-	if (adminSection) {
-		activeHref = hrefs.admin[adminSection];
-	} else if (
-		isProfile ||
-		isCreatedSongs ||
-		isSearch ||
-		isPlaylist ||
-		pathname === '/notifications'
-	) {
-		// An open playlist is marked on its own sidebar entry, not on the Playlists link.
-		activeHref = '';
-	} else if (isAlbums) {
-		activeHref = hrefs.albums;
-	} else if (isLibrary) {
-		activeHref = hrefs.library;
-	} else if (isUpload || isMusic) {
-		activeHref = hrefs.music;
-	} else if (isFavorites) {
-		activeHref = hrefs.favorites;
-	}
-
-	let subtitle = 'Your soundtrack starts here.';
-	if (isAdmin) {
-		subtitle = 'Community catalog';
-	} else if (isNoLoginPreview) {
-		subtitle = 'Explore new music and find your next favorites.';
-	} else if (isProfile) {
-		subtitle = 'Discover their playlists, favorites and original music.';
-	} else if (isAlbums) {
-		subtitle = isCreateAlbum ? 'Shape your new album.' : 'All your albums in one place.';
-	} else if (isCreatedSongs) {
-		const creatorName = input.createdSongsCreatorName?.trim();
-		subtitle = creatorName
-			? `All songs published by ${creatorName}.`
-			: 'Songs published by this user.';
-	} else if (isMusic) {
-		subtitle = 'Organize your songs and keep your music close at hand.';
-	} else if (isLibrary) {
-		subtitle = 'Your playlists, organized in one place.';
-	} else if (isPlaylist) {
-		subtitle = 'Enjoy the songs in this playlist.';
-	} else if (isUpload) {
-		subtitle = input.uploadSubtitle ?? 'Review your files before continuing.';
-	} else if (isFavorites) {
-		subtitle = 'Your favorite songs, always close at hand.';
-	} else if (isMixes) {
-		subtitle = 'Enjoy the songs in this mix.';
-	} else if (isSearch) {
-		subtitle = 'Find songs, albums, playlists and users.';
-	}
-
-	return {
-		theme,
-		hasAuthenticatedSession,
-		isNoLoginPreview,
-		isEmptyHomePreview,
-		isHome,
-		isSearch,
-		isFavorites,
-		isMixes,
-		isUpload,
-		isAlbums,
-		isProfile,
-		isCreatedSongs,
-		isMusic,
-		isLibrary,
-		isPlaylist,
-		isNowPlaying,
-		isAdmin,
-		adminSection,
-		activePlaylistId: isPlaylist ? input.playlistId : undefined,
-		hrefs,
-		activeHref,
-		bottomNavigation: {
-			home: isHome || isMixes,
-			playlists: isLibrary || isPlaylist || isCreatedSongs || isMusic || isFavorites,
-			more: isAdmin
-		},
-		adminBottomNavigation: {
-			overview: adminSection === 'overview',
-			songs: adminSection === 'songs',
-			playlists: adminSection === 'playlists'
-		},
-		subtitle
 	};
 }
 
@@ -284,139 +63,204 @@ export type NavigationLink = {
 	icon: IconifyIcon;
 };
 
-export type BottomNavigationLink = NavigationLink & {
-	active?: boolean;
-	unavailableReason?: string;
+export type BottomNavigationLink = NavigationLink & { active: boolean };
+
+const HOME_LINK: NavigationLink = { id: 'home', label: 'Home', href: '/', icon: homeIcon };
+
+const LIBRARY_LINKS: readonly NavigationLink[] = [
+	{ id: 'favorites', label: 'Favorites', href: '/liked', icon: heartIcon },
+	{ id: 'music', label: 'Your songs', href: '/music', icon: musicNoteIcon },
+	{ id: 'albums', label: 'Albums', href: '/albums', icon: albumIcon },
+	{ id: 'library', label: 'Playlists', href: '/library', icon: playlistsIcon }
+];
+
+export const ADMINISTRATION_LINK: NavigationLink = {
+	id: 'administration',
+	label: 'Administration',
+	href: '/admin',
+	icon: adminIcon
 };
 
+export const ADMIN_LINKS: readonly NavigationLink[] = [
+	{ id: 'admin-overview', label: 'Overview', href: '/admin', icon: dashboardIcon },
+	{ id: 'admin-songs', label: 'Songs', href: '/admin/songs', icon: musicNoteIcon },
+	{ id: 'admin-playlists', label: 'Playlists', href: '/admin/playlists', icon: playlistsIcon },
+	{ id: 'admin-albums', label: 'Albums', href: '/admin/albums', icon: albumIcon },
+	{ id: 'admin-users', label: 'Users', href: '/admin/users', icon: groupIcon },
+	{
+		id: 'admin-activity-log',
+		label: 'Activity log',
+		href: '/admin/activity-log',
+		icon: historyIcon
+	}
+];
+
+export const BACK_TO_APP_LINKS: readonly NavigationLink[] = [
+	{ id: 'back-to-app', label: 'Back to app', href: '/', icon: backIcon }
+];
+
+type RouteDescription = {
+	/** The sidebar link marked as current, by its address. A playlist marks its own entry instead. */
+	activeHref: string | null;
+	/** The bottom bar entry marked as current. The administration area has its own bar. */
+	activeBottomLink: 'home' | 'playlists' | null;
+	subtitle: string;
+};
+
+const HOME_SUBTITLE = 'Your soundtrack starts here.';
+const SIGNED_OUT_SUBTITLE = 'Explore new music and find your next favorites.';
+const ADMIN_SUBTITLE = 'Community catalog';
+
+/** What the shell shows around each page, by its route id. A test keeps it in step with the pages. */
+export const ROUTE_DESCRIPTIONS: Record<string, RouteDescription> = {
+	'/(app)': { activeHref: '/', activeBottomLink: 'home', subtitle: HOME_SUBTITLE },
+	'/(app)/albums': {
+		activeHref: '/albums',
+		activeBottomLink: null,
+		subtitle: 'All your albums in one place.'
+	},
+	'/(app)/albums/[id]': {
+		activeHref: '/albums',
+		activeBottomLink: null,
+		subtitle: 'All your albums in one place.'
+	},
+	'/(app)/albums/create': {
+		activeHref: '/albums',
+		activeBottomLink: null,
+		subtitle: 'Shape your new album.'
+	},
+	'/(app)/library': {
+		activeHref: '/library',
+		activeBottomLink: 'playlists',
+		subtitle: 'Your playlists, organized in one place.'
+	},
+	'/(app)/liked': {
+		activeHref: '/liked',
+		activeBottomLink: 'playlists',
+		subtitle: 'Your favorite songs, always close at hand.'
+	},
+	'/(app)/mixes': {
+		activeHref: '/',
+		activeBottomLink: 'home',
+		subtitle: 'Enjoy the songs in this mix.'
+	},
+	'/(app)/mixes/[id]': {
+		activeHref: '/',
+		activeBottomLink: 'home',
+		subtitle: 'Enjoy the songs in this mix.'
+	},
+	'/(app)/music': {
+		activeHref: '/music',
+		activeBottomLink: 'playlists',
+		subtitle: 'Organize your songs and keep your music close at hand.'
+	},
+	'/(app)/notifications': {
+		activeHref: null,
+		activeBottomLink: null,
+		subtitle: HOME_SUBTITLE
+	},
+	'/(app)/now-playing': {
+		activeHref: '/',
+		activeBottomLink: null,
+		subtitle: HOME_SUBTITLE
+	},
+	'/(app)/playlists/[id]': {
+		activeHref: null,
+		activeBottomLink: 'playlists',
+		subtitle: 'Enjoy the songs in this playlist.'
+	},
+	'/(app)/search': {
+		activeHref: null,
+		activeBottomLink: null,
+		subtitle: 'Find songs, albums, playlists and users.'
+	},
+	'/(app)/upload': {
+		activeHref: '/music',
+		activeBottomLink: null,
+		subtitle: 'Review your files before continuing.'
+	},
+	'/(app)/user/[id]': {
+		activeHref: null,
+		activeBottomLink: null,
+		subtitle: 'Discover their playlists, favorites and original music.'
+	},
+	'/(app)/user/[id]/songs': {
+		activeHref: null,
+		activeBottomLink: 'playlists',
+		subtitle: 'Songs published by this user.'
+	},
+	...Object.fromEntries(
+		ADMIN_LINKS.map(({ href }) => [
+			`/(app)${href}`,
+			{ activeHref: href, activeBottomLink: null, subtitle: ADMIN_SUBTITLE }
+		])
+	)
+};
+
+export function isAdminRoute(routeId: string | null): boolean {
+	return ADMIN_LINKS.some(({ href }) => routeId === `/(app)${href}`);
+}
+
+/** An address outside the table, such as an unknown page, looks like Home. */
+export function describeRoute(options: {
+	routeId: string | null;
+	isSignedIn: boolean;
+	/** The user whose songs are listed, once they have loaded. */
+	creatorName?: string;
+}): RouteDescription {
+	const { routeId, isSignedIn, creatorName } = options;
+	const route = ROUTE_DESCRIPTIONS[routeId ?? ''] ?? ROUTE_DESCRIPTIONS['/(app)'];
+
+	if (!isSignedIn && !isAdminRoute(routeId)) {
+		return { ...route, subtitle: SIGNED_OUT_SUBTITLE };
+	}
+
+	return creatorName?.trim()
+		? { ...route, subtitle: `All songs published by ${creatorName.trim()}.` }
+		: route;
+}
+
 /** Signed-out visitors only get the pages that do not require an account. */
-export function resolveAppLinks(route: AppRouteMetadata): NavigationLink[] {
-	const links: NavigationLink[] = [
-		{ id: 'home', label: 'Home', href: route.hrefs.home, icon: homeIcon }
-	];
-
-	if (route.hasAuthenticatedSession) {
-		links.push(
-			{ id: 'favorites', label: 'Favorites', href: route.hrefs.favorites, icon: heartIcon },
-			{ id: 'music', label: 'Your songs', href: route.hrefs.music, icon: musicNoteIcon },
-			{ id: 'albums', label: 'Albums', href: route.hrefs.albums, icon: albumIcon },
-			{ id: 'library', label: 'Playlists', href: route.hrefs.library, icon: playlistsIcon }
-		);
-	}
-
-	return links;
+export function resolveAppLinks({ isSignedIn }: { isSignedIn: boolean }): NavigationLink[] {
+	return isSignedIn ? [HOME_LINK, ...LIBRARY_LINKS] : [HOME_LINK];
 }
 
-export function resolveAdministrationLink(options: {
-	route: AppRouteMetadata;
-	isAdministrator: boolean;
-}): NavigationLink | undefined {
-	const { route, isAdministrator } = options;
-
-	if (!isAdministrator || !route.hasAuthenticatedSession) {
-		return undefined;
-	}
-
-	return {
-		id: 'administration',
-		label: 'Administration',
-		href: route.hrefs.admin.overview,
-		icon: adminIcon
-	};
-}
-
-export function resolveAdminLinks(route: AppRouteMetadata): NavigationLink[] {
-	const { admin } = route.hrefs;
-
-	return [
-		{ id: 'admin-overview', label: 'Overview', href: admin.overview, icon: dashboardIcon },
-		{ id: 'admin-songs', label: 'Songs', href: admin.songs, icon: musicNoteIcon },
-		{ id: 'admin-playlists', label: 'Playlists', href: admin.playlists, icon: playlistsIcon },
-		{ id: 'admin-albums', label: 'Albums', href: admin.albums, icon: albumIcon },
-		{ id: 'admin-users', label: 'Users', href: admin.users, icon: groupIcon },
-		{
-			id: 'admin-activity-log',
-			label: 'Activity log',
-			href: admin['activity-log'],
-			icon: historyIcon
-		}
-	];
-}
-
-export function resolveBackToAppLinks(route: AppRouteMetadata): NavigationLink[] {
-	return [{ id: 'back-to-app', label: 'Back to app', href: route.hrefs.home, icon: backIcon }];
-}
-
-export function resolveAdminBottomLinks(route: AppRouteMetadata): BottomNavigationLink[] {
-	const { admin } = route.hrefs;
-	const { adminBottomNavigation } = route;
-
-	return [
-		{
-			id: 'admin-overview',
-			label: 'Overview',
-			href: admin.overview,
-			icon: dashboardIcon,
-			active: adminBottomNavigation.overview
-		},
-		{
-			id: 'admin-songs',
-			label: 'Songs',
-			href: admin.songs,
-			icon: uploadIcon,
-			active: adminBottomNavigation.songs
-		},
-		{
-			id: 'admin-playlists',
-			label: 'Playlists',
-			href: admin.playlists,
-			icon: bookIcon,
-			active: adminBottomNavigation.playlists
-		},
-		{
-			id: 'admin-back',
-			label: 'Go back',
-			href: route.hrefs.home,
-			icon: backIcon
-		}
-	];
+export function resolveProfileHref(userId: string | null): string {
+	return userId === null ? loginHref('/') : `/user/${encodeURIComponent(userId)}`;
 }
 
 export function resolveBottomLinks(options: {
-	route: AppRouteMetadata;
+	activeBottomLink: RouteDescription['activeBottomLink'];
+	isSignedIn: boolean;
 	isAdministrator: boolean;
 }): BottomNavigationLink[] {
-	const { route, isAdministrator } = options;
-	const { bottomNavigation } = route;
-	const links: BottomNavigationLink[] = [
-		{
-			id: 'home',
-			label: 'Home',
-			href: route.hrefs.home,
-			icon: homeIcon,
-			active: bottomNavigation.home
-		}
-	];
+	const { activeBottomLink, isSignedIn, isAdministrator } = options;
+	const links: BottomNavigationLink[] = [{ ...HOME_LINK, active: activeBottomLink === 'home' }];
 
-	if (route.hasAuthenticatedSession) {
+	if (isSignedIn) {
 		links.push({
 			id: 'playlists',
 			label: 'Playlists',
-			href: route.hrefs.library,
+			href: '/library',
 			icon: bookIcon,
-			active: bottomNavigation.playlists
+			active: activeBottomLink === 'playlists'
 		});
 	}
 
-	if (isAdministrator && route.hasAuthenticatedSession) {
-		links.push({
-			id: 'admin',
-			label: 'Admin',
-			href: route.hrefs.admin.overview,
-			icon: adminIcon,
-			active: bottomNavigation.more
-		});
+	if (isSignedIn && isAdministrator) {
+		links.push({ id: 'admin', label: 'Admin', href: '/admin', icon: adminIcon, active: false });
 	}
 
 	return links;
+}
+
+export function resolveAdminBottomLinks(activeHref: string | null): BottomNavigationLink[] {
+	const links: NavigationLink[] = [
+		{ id: 'admin-overview', label: 'Overview', href: '/admin', icon: dashboardIcon },
+		{ id: 'admin-songs', label: 'Songs', href: '/admin/songs', icon: uploadIcon },
+		{ id: 'admin-playlists', label: 'Playlists', href: '/admin/playlists', icon: bookIcon },
+		{ id: 'admin-back', label: 'Go back', href: '/', icon: backIcon }
+	];
+
+	return links.map((link) => ({ ...link, active: link.href === activeHref }));
 }

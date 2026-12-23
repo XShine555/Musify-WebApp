@@ -22,7 +22,6 @@ function createDeletionFlow(request: typeof fetch, coordinator?: PlaylistMutatio
 		request,
 		coordinator: locks,
 		signal: new AbortController().signal,
-		isIllustrative: () => false,
 		onDeleted
 	});
 
@@ -36,7 +35,6 @@ function createRemovalFlow(request: typeof fetch) {
 		request,
 		coordinator: locks,
 		signal: new AbortController().signal,
-		isIllustrative: () => false,
 		onRemoved
 	});
 

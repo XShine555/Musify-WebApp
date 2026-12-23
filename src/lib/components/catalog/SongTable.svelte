@@ -1,189 +1,127 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { getContext } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close';
 
-	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { ArtworkSize } from '#lib/data/artwork';
+	import { isPlaceholder } from '#lib/data/placeholders';
 	import { formatTrackDuration } from '#lib/data/tracks';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { CatalogTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		tracks: readonly CatalogTrack[];
-		removalPending: boolean;
-		collectionKind?: 'favorites' | 'playlist' | 'mix';
-		showRemove?: boolean;
+		/** Names the table, such as "Favorite songs". */
+		label: string;
 		coverSize?: ArtworkSize;
-		playlistId?: string;
-		canRemoveFromPlaylist?: boolean;
-		activeTrackId?: string | null;
-		playbackUnavailable?: boolean;
+		/** The playlist that lists the songs, and whether the viewer may take them out of it. */
+		playlist?: { id: string; canRemove: boolean };
 		onSelect: (index: number) => void;
+		/** Without it, the rows have no remove button. */
 		onRemove?: (trackId: string) => void;
+		isRemovalDisabled?: boolean;
 	};
 
 	const VISIBLE_BATCH_SIZE = 25;
 
 	let {
 		tracks,
-		removalPending,
-		collectionKind = 'favorites',
-		showRemove = true,
+		label,
 		coverSize = 'medium',
-		playlistId,
-		canRemoveFromPlaylist = false,
-		activeTrackId = null,
-		playbackUnavailable = false,
+		playlist,
 		onSelect,
-		onRemove = () => {}
+		onRemove,
+		isRemovalDisabled = false
 	}: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	let visibleCount = $state(VISIBLE_BATCH_SIZE);
 
-	// The whole collection is already loaded; rows are drawn in batches as the reader scrolls, in
-	// both the mobile list and the desktop table, so a long collection never mounts every row at once.
+	// The whole collection is already loaded; rows are drawn in batches as the reader scrolls, so a
+	// long collection never mounts every row at once.
 	const visibleTracks = $derived(tracks.slice(0, visibleCount));
+	const activeTrackId = $derived(playback.snapshot?.currentTrack?.id);
+	const collectionName = $derived(playlist ? 'playlist' : 'favorites');
 </script>
 
 <div class="collection-table">
-	<div class="mobile-list">
-		<div class="mobile-items">
-			{#each visibleTracks as track, index (track.id)}
-				<div class="mobile-row">
-					<button
+	<div class="table-scroll">
+		<table class="musify-data-table" aria-label={label}>
+			<colgroup
+				><col class="number-column" /><col /><col class="album-column" /><col
+					class="duration-column"
+				/><col class="actions-column" /></colgroup
+			>
+			<thead
+				><tr
+					><th scope="col"><span class="musify-visually-hidden">#</span></th><th
+						scope="col"
+						class="title">Title</th
+					><th scope="col" class="album">Album</th><th scope="col">Duration</th><th scope="col"
+						><span class="musify-visually-hidden">Actions</span></th
+					></tr
+				></thead
+			>
+			<tbody>
+				{#each visibleTracks as track, index (track.id)}
+					<tr
 						class:active={track.id === activeTrackId}
 						class:musify-skeleton={isPlaceholder(track.id)}
 						inert={isPlaceholder(track.id)}
-						type="button"
-						data-context-menu-kind="track"
-						data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
-						data-playlist-removable={collectionKind === 'playlist'
-							? canRemoveFromPlaylist
-							: undefined}
-						data-track-id={track.id}
-						data-track-title={track.title}
-						data-track-artist={track.artist}
-						data-track-duration={track.durationSeconds}
-						data-track-cover={track.coverSrc ?? ''}
-						data-playback-available={!playbackUnavailable}
-						aria-disabled={playbackUnavailable}
-						onclick={() => {
-							if (!playbackUnavailable) {
-								onSelect(index);
-							}
-						}}
+						{@attach musicMenu.opens(() => ({ kind: 'track', track, playlist }))}
 					>
-						<span class="mobile-number" data-bone="text">{index + 1}</span>
-						<TrackIdentity {track} density="compact" {coverSize} />
-						<span class="mobile-duration" data-bone="text"
-							>{formatTrackDuration(track.durationSeconds)}</span
+						<td class="number"><span data-bone="text">{index + 1}</span></td>
+						<td class="title">
+							<button
+								class="song"
+								type="button"
+								aria-label={`Play ${track.title} by ${track.artist}`}
+								onclick={() => onSelect(index)}
+							>
+								<TrackIdentity {track} density="compact" {coverSize} />
+							</button>
+						</td>
+						<td class="album">
+							<span data-bone="text">
+								{#each track.albums ?? [] as album, albumIndex (album.id)}
+									{albumIndex > 0 ? ', ' : ''}<a
+										class="album-link"
+										href={resolveHref(`/albums/${encodeURIComponent(album.id)}`)}>{album.title}</a
+									>
+								{:else}
+									-
+								{/each}
+							</span>
+						</td>
+						<td class="duration"
+							><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td
 						>
-					</button>
-				</div>
-			{/each}
-		</div>
+						<td class="actions">
+							<span class="row-actions">
+								{#if onRemove}
+									<button
+										class="remove"
+										data-bone="shape"
+										type="button"
+										aria-label={`Remove ${track.title} from ${collectionName}`}
+										disabled={isRemovalDisabled}
+										onclick={() => onRemove(track.id)}
+									>
+										<Icon class="remove-icon" icon={closeIcon} />
+									</button>
+								{/if}
+							</span>
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
 	</div>
-	<div class="desktop-table">
-		<div class="table-scroll">
-			<table
-				class="musify-data-table"
-				aria-label={collectionKind === 'playlist'
-					? 'Playlist songs'
-					: collectionKind === 'mix'
-						? 'Mix songs'
-						: 'Favorite songs'}
-			>
-				<colgroup
-					><col class="number-column" /><col /><col class="album-column" /><col
-						class="added-column"
-					/><col class="duration-column" /><col class="actions-column" /></colgroup
-				>
-				<thead
-					><tr
-						><th scope="col"><span class="musify-visually-hidden">#</span></th><th
-							scope="col"
-							class="title">Title</th
-						><th scope="col" class="album">Album</th><th scope="col" class="added">Added</th><th
-							scope="col">Duration</th
-						><th scope="col"><span class="musify-visually-hidden">Actions</span></th></tr
-					></thead
-				>
-				<tbody>
-					{#each visibleTracks as track, index (track.id)}
-						<tr
-							class:active={track.id === activeTrackId}
-							class:musify-skeleton={isPlaceholder(track.id)}
-							inert={isPlaceholder(track.id)}
-							data-context-menu-kind="track"
-							data-playlist-id={collectionKind === 'playlist' ? playlistId : undefined}
-							data-playlist-removable={collectionKind === 'playlist'
-								? canRemoveFromPlaylist
-								: undefined}
-							data-track-id={track.id}
-							data-track-title={track.title}
-							data-track-artist={track.artist}
-							data-track-duration={track.durationSeconds}
-							data-track-cover={track.coverSrc ?? ''}
-							data-playback-available={!playbackUnavailable}
-						>
-							<td><span data-bone="text">{index + 1}</span></td>
-							<td class="title">
-								<button
-									class="song"
-									type="button"
-									aria-disabled={playbackUnavailable}
-									aria-label={`Play ${track.title} by ${track.artist}`}
-									onclick={() => {
-										if (!playbackUnavailable) {
-											onSelect(index);
-										}
-									}}
-								>
-									<TrackIdentity {track} density="compact" {coverSize} />
-								</button>
-							</td>
-							<td class="album">
-								<span data-bone="text">
-									{#each track.albums ?? [] as album, albumIndex (album.id)}
-										{albumIndex > 0 ? ', ' : ''}<a
-											class="album-link"
-											href={resolveHref(
-												themeHref(`/albums/${encodeURIComponent(album.id)}`, resolveTheme(page.url))
-											)}>{album.title}</a
-										>
-									{:else}
-										-
-									{/each}
-								</span>
-							</td>
-							<td class="added" aria-label="Added date unavailable"></td>
-							<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
-							<td>
-								<span class="row-actions">
-									{#if showRemove}
-										<button
-											class="remove"
-											data-bone="shape"
-											type="button"
-											aria-label={`Remove ${track.title} from ${collectionKind}`}
-											disabled={removalPending}
-											onclick={() => onRemove(track.id)}
-										>
-											<Icon class="remove-icon" icon={closeIcon} />
-										</button>
-									{/if}
-								</span>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	</div>
-	<!-- Both layouts draw the same batch, so one trigger outside them works at every width. -->
 	<InfiniteScrollTrigger
 		hasMore={visibleCount < tracks.length}
 		isLoading={false}
@@ -194,75 +132,6 @@
 </div>
 
 <style>
-	.mobile-list {
-		display: none;
-	}
-	.desktop-table {
-		display: contents;
-	}
-	@container application (max-width: 1024px) {
-		.desktop-table {
-			display: none;
-		}
-		.mobile-list {
-			display: flex;
-			flex-direction: column;
-			gap: var(--musify-spacing-small);
-		}
-		.mobile-items {
-			--musify-track-identity-cover-size: var(--musify-data-table-compact-cover-size);
-			display: flex;
-			flex-direction: column;
-			gap: var(--musify-data-table-row-gap);
-		}
-		/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
-		.mobile-row {
-			position: relative;
-			min-width: 0;
-		}
-		.mobile-items button {
-			box-sizing: border-box;
-			content-visibility: auto;
-			contain-intrinsic-size: auto var(--musify-data-table-compact-row-min-height);
-			display: flex;
-			align-items: center;
-			gap: var(--musify-spacing-small);
-			width: 100%;
-			min-width: 0;
-			min-height: var(--musify-data-table-compact-row-min-height);
-			padding: var(--musify-data-table-compact-row-padding);
-			padding-inline-end: calc(
-				var(--musify-spacing-small) + var(--musify-icon-button-size-inline) +
-					var(--musify-spacing-extra-small)
-			);
-			border: 0;
-			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-raised);
-			color: var(--musify-color-text-primary);
-			font: inherit;
-			text-align: left;
-			cursor: pointer;
-		}
-		.mobile-items button:hover,
-		.mobile-items button.active {
-			background: var(--musify-color-bg-hover);
-		}
-		.mobile-items button > :global(*:nth-child(2)) {
-			flex: 1;
-			min-width: 0;
-		}
-		.mobile-number {
-			flex: 0 0 var(--musify-song-table-mobile-number-width);
-			color: var(--musify-color-text-secondary);
-			font-size: var(--musify-font-size-small);
-			text-align: center;
-		}
-		.mobile-duration {
-			flex: none;
-			color: var(--musify-color-text-secondary);
-			font-size: var(--musify-font-size-small);
-		}
-	}
 	.collection-table {
 		--musify-song-table-mobile-number-width: 28px;
 		--musify-song-table-remove-button-size: var(--musify-icon-action-size);
@@ -283,10 +152,6 @@
 	}
 	.album-column {
 		width: 38%;
-	}
-	.added-column,
-	.added {
-		display: none;
 	}
 	.duration-column {
 		width: 11.5%;
@@ -371,12 +236,81 @@
 	button:disabled {
 		cursor: default;
 	}
-	button[aria-disabled='true'] {
-		cursor: default;
-	}
 	.remove :global(.remove-icon) {
 		width: var(--musify-song-table-remove-icon-size);
 		height: var(--musify-song-table-remove-icon-size);
+	}
+	/* At compact widths each row is one card: its number, song and duration. The song button covers
+	   the whole card. Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
+	@container application (max-width: 1024px) {
+		table,
+		tbody {
+			display: block;
+		}
+		thead,
+		colgroup,
+		.album,
+		.actions {
+			display: none;
+		}
+		tbody {
+			--musify-track-identity-cover-size: var(--musify-data-table-compact-cover-size);
+			display: flex;
+			flex-direction: column;
+			gap: var(--musify-data-table-row-gap);
+		}
+		tbody tr {
+			position: relative;
+			box-sizing: border-box;
+			content-visibility: auto;
+			contain-intrinsic-size: auto var(--musify-data-table-compact-row-min-height);
+			display: flex;
+			align-items: center;
+			gap: var(--musify-spacing-small);
+			min-height: var(--musify-data-table-compact-row-min-height);
+			padding: var(--musify-data-table-compact-row-padding);
+			padding-inline-end: calc(
+				var(--musify-spacing-small) + var(--musify-icon-button-size-inline) +
+					var(--musify-spacing-extra-small)
+			);
+			border-radius: var(--musify-radius-medium);
+			background: var(--musify-color-bg-raised);
+		}
+		tbody tr:hover,
+		tbody tr.active {
+			background: var(--musify-color-bg-hover);
+		}
+		tbody td {
+			height: auto;
+			padding: 0;
+			border-radius: 0;
+			background: none;
+			font-size: var(--musify-font-size-small);
+		}
+		tbody .number {
+			flex: 0 0 var(--musify-song-table-mobile-number-width);
+		}
+		tbody .title {
+			flex: 1;
+		}
+		tbody .duration {
+			flex: none;
+		}
+		.song {
+			color: var(--musify-color-text-primary);
+		}
+		.song::after {
+			position: absolute;
+			inset: 0;
+			border-radius: var(--musify-radius-medium);
+			content: '';
+		}
+		.song:focus-visible {
+			outline: none;
+		}
+		.song:focus-visible::after {
+			outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		}
 	}
 	@container application (min-width: 1025px) {
 		.collection-table {

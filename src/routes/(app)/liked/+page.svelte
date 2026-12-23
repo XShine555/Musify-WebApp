@@ -12,7 +12,12 @@
 	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
-	import { formatCollectionDuration } from '#lib/data/tracks';
+	import {
+		filterTracks,
+		formatCollectionDuration,
+		formatSongCount,
+		sumDurations
+	} from '#lib/data/tracks';
 	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -30,27 +35,18 @@
 		favorites.isPending
 			? PLACEHOLDER_TRACKS
 			: (favorites.value?.tracks ?? []).filter(
-					(track) => data.isIllustrative || !likedTrackIdSet || likedTrackIdSet.has(track.id)
+					(track) => !likedTrackIdSet || likedTrackIdSet.has(track.id)
 				)
 	);
-	const activeTrackId = $derived(
-		playback.snapshot?.currentTrack?.id ?? data.illustrativePlayback?.tracks[0]?.id ?? null
-	);
-	const filteredTracks = $derived(
-		tracks.filter((track) =>
-			`${track.title} ${track.artist}`.toLowerCase().includes(query.trim().toLowerCase())
-		)
-	);
-	const durationSeconds = $derived(
-		tracks.reduce((total, track) => total + track.durationSeconds, 0)
-	);
+	const filteredTracks = $derived(filterTracks(tracks, query));
+	const durationSeconds = $derived(sumDurations(tracks));
 	const removalPending = $derived(
-		data.isIllustrative || !likedTrackIds || Boolean(playback.librarySnapshot?.pendingLikeId)
+		!likedTrackIds || Boolean(playback.librarySnapshot?.pendingLikeId)
 	);
 
 	// A song that stops being a favorite is filtered out above; only a new one has to be loaded.
 	$effect(() => {
-		if (!likedTrackIds || data.isIllustrative) {
+		if (!likedTrackIds) {
 			return;
 		}
 
@@ -63,18 +59,10 @@
 	});
 
 	function selectTrack(index: number) {
-		playback.library?.cancelPlaylist();
-		if (data.isIllustrative) {
-			playback.controller?.prepareQueue(filteredTracks, index);
-
-			return;
-		}
-
-		if (query.trim()) {
-			void playback.controller?.playQueue(filteredTracks, index);
-		} else {
-			void playback.controller?.playContext({ type: 'Favorites' }, filteredTracks[index]);
-		}
+		playback.playFrom(
+			{ type: 'Favorites' },
+			{ tracks: filteredTracks, index, isFiltered: query.trim() !== '' }
+		);
 	}
 
 	function removeTrack(trackId: string) {
@@ -99,8 +87,7 @@
 			<h1>Favorites</h1>
 			<p>Your favorite songs in one playlist</p>
 			<span class="mobile-meta" data-bone="text"
-				>{tracks.length}
-				{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length}
+				>{formatSongCount(tracks.length)}{#if tracks.length}
 					&nbsp;· {formatCollectionDuration(durationSeconds)} · Public{/if}</span
 			>
 		</div>
@@ -123,7 +110,7 @@
 				data-bone="shape"
 				type="button"
 				aria-label="Play favorites"
-				disabled={data.isIllustrative}
+				disabled={!filteredTracks.length}
 				onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 			>
 			<div class="search" data-bone="shape">
@@ -143,11 +130,9 @@
 			<div class="song-list">
 				<SongTable
 					tracks={filteredTracks}
+					label="Favorite songs"
 					coverSize="small"
-					collectionKind="favorites"
-					{activeTrackId}
-					playbackUnavailable={data.isIllustrative}
-					{removalPending}
+					isRemovalDisabled={removalPending}
 					onSelect={selectTrack}
 					onRemove={removeTrack}
 				/>

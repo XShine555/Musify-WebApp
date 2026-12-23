@@ -7,6 +7,7 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { formatUnreadBadge } from '#lib/data/notifications';
 	import type { NotificationCenter } from '#lib/notifications/center.svelte.ts';
+	import { watchMenuDismissal } from '#lib/utils/menu-dismissal';
 	import { menuTransition } from '#lib/utils/menu-transition';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -31,14 +32,6 @@
 		}
 	}
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && isOpen) {
-			event.preventDefault();
-			isOpen = false;
-			rootElement.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus();
-		}
-	}
-
 	afterNavigate(() => {
 		isOpen = false;
 	});
@@ -48,24 +41,18 @@
 			return;
 		}
 
-		// The path is read when the event starts: a clicked row can be redrawn before it bubbles up.
-		function closeWhenOutside(event: PointerEvent | FocusEvent) {
-			if (!event.composedPath().includes(rootElement)) {
+		return watchMenuDismissal({
+			menu: () => rootElement,
+			onDismiss: ({ restoreFocus }) => {
 				isOpen = false;
+
+				if (restoreFocus) {
+					rootElement.querySelector<HTMLButtonElement>('button[aria-expanded]')?.focus();
+				}
 			}
-		}
-
-		document.addEventListener('pointerdown', closeWhenOutside);
-		document.addEventListener('focusin', closeWhenOutside);
-
-		return () => {
-			document.removeEventListener('pointerdown', closeWhenOutside);
-			document.removeEventListener('focusin', closeWhenOutside);
-		};
+		});
 	});
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 {#snippet badge()}
 	{#if center.unreadCount > 0}
@@ -104,7 +91,7 @@
 					<button
 						class="mark-all"
 						type="button"
-						disabled={center.isBusy || center.isPreview}
+						disabled={center.isBusy}
 						onclick={() => center.markAllRead()}>Mark all as read</button
 					>
 				{/if}

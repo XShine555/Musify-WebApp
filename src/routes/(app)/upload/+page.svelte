@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { getContext, onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
 
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
@@ -10,51 +9,23 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import UploadReview from '#lib/components/upload/UploadReview.svelte';
-	import { isDraftReady, UploadController, type UploadDraft } from '#lib/upload/controller';
-	import { ROUTE_HEADING_CONTEXT, type RouteHeading } from '#lib/layout/route-heading';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
+	import { isDraftReady, UploadController } from '#lib/upload/controller.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/upload';
 	import { resolveHref } from '#lib/utils/resolve-href';
 	import { createReachedTopScrollHandler } from '#lib/utils/scroll-reached-top';
 
 	let { data }: PageProps = $props();
-	const heading = getContext<RouteHeading>(ROUTE_HEADING_CONTEXT);
 	const genres = new Streamed(() => data.genres);
 	const availableGenres = $derived(genres.value ?? []);
-	let drafts = $state.raw<readonly UploadDraft[]>([]);
-	let isUploading = $state(false);
+	const upload = new UploadController(fetch, () => availableGenres);
+	const drafts = $derived(upload.drafts);
+	const isUploading = $derived(upload.isUploading);
 	let isReviewAtTop = $state(false);
-	let controller = $state.raw<UploadController | null>(null);
 	let addFilesErrorMessage = $state('');
 	let fileInput: HTMLInputElement;
-	const canUpload = $derived(!data.isIllustrative && !isUploading && drafts.some(isDraftReady));
+	const canUpload = $derived(!isUploading && drafts.some(isDraftReady));
 
-	$effect(() => {
-		heading.subtitle = 'Review your files before continuing.';
-
-		return () => {
-			heading.subtitle = null;
-		};
-	});
-
-	onMount(() => {
-		const upload = new UploadController(fetch, [], data.isIllustrative);
-		controller = upload;
-		const unsubscribe = upload.subscribe((state) => {
-			drafts = state.drafts;
-			isUploading = state.isUploading;
-		});
-
-		return () => {
-			unsubscribe();
-			upload.dispose();
-			controller = null;
-		};
-	});
-
-	$effect(() => {
-		controller?.setGenres(availableGenres);
-	});
+	onDestroy(() => upload.dispose());
 
 	beforeNavigate((navigation) => {
 		if (isUploading) {
@@ -75,7 +46,7 @@
 		addFilesErrorMessage = '';
 
 		try {
-			controller?.addFiles(files);
+			upload.addFiles(files);
 		} catch (failure) {
 			addFilesErrorMessage = failure instanceof Error ? failure.message : 'Invalid audio file.';
 		}
@@ -84,15 +55,15 @@
 	}
 
 	function deleteDraft(id: string) {
-		controller?.removeDraft(id);
+		upload.removeDraft(id);
 	}
 
 	function uploadReadyFiles() {
-		void controller?.uploadAll();
+		void upload.uploadAll();
 	}
 
 	function returnToMusic() {
-		void goto(resolveHref(themeHref('/music', resolveTheme(page.url))), {
+		void goto(resolveHref('/music'), {
 			invalidate: ['app:music']
 		});
 	}
@@ -188,7 +159,7 @@
 					busy={isUploading}
 					{canUpload}
 					onDelete={deleteDraft}
-					onChange={(id, changes) => controller?.saveDraft(id, changes)}
+					onChange={(id, changes) => upload.saveDraft(id, changes)}
 					onUpload={uploadReadyFiles}
 					onAddFiles={() => fileInput.click()}
 					onBack={returnToMusic}

@@ -99,18 +99,6 @@ type AdminCatalogTotals = {
 	albums: number;
 };
 
-export type AdminCatalog = {
-	totals: AdminCatalogTotals;
-	songs: AdminSong[];
-	playlists: AdminPlaylist[];
-	albums: AdminAlbum[];
-	/** Songs of each illustrative playlist and album, by collection id. */
-	collectionSongs: Record<string, AdminCollectionSong[]>;
-	users: AdminUser[];
-	activity: AdminActivityEntry[];
-	storage: AdminStorage;
-};
-
 export type AdminOverview = {
 	totals: AdminCatalogTotals;
 	activity: AdminActivityEntry[];

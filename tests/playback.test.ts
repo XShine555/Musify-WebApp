@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
-import type { PlaybackController } from '#lib/player/controller';
-import { type PlaybackState } from '#lib/player/controller';
+import type { PlaybackController } from '#lib/player/controller.svelte.ts';
+import { type PlaybackState } from '#lib/player/controller.svelte.ts';
 import { AnonymousPlaybackController } from '#lib/player/anonymous-playback-controller';
 import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
 import type { CatalogTrack } from '#lib/types/music';
@@ -68,13 +68,8 @@ function streamResponse(ticket = 'short-lived-ticket', listenId: string | null =
 	});
 }
 
-function observe(player: PlaybackController): () => PlaybackState {
-	let latest: PlaybackState;
-	player.subscribe((state) => {
-		latest = state;
-	});
-
-	return () => latest;
+function observe(player: PlaybackController): () => PlaybackState & { positionSeconds: number } {
+	return () => ({ ...player.state, positionSeconds: player.positionSeconds });
 }
 
 describe('Remote playback ownership', () => {
@@ -288,27 +283,27 @@ describe('Playback controller ownership and lifecycle', () => {
 		expect(audio.src).toBe('');
 	});
 
-	it('keeps preview transport inactive without requesting streams or queue commands', async () => {
+	it('shows the chosen song in the demo without sound, streams or queue commands', async () => {
 		const audio = new TestAudio();
 		const fetcher = vi.fn(async () => streamResponse());
 		const player = new PreviewPlaybackController(audio, fetcher);
-		const state = observe(player);
-		player.prepareQueue(tracks, 1, 42);
 
-		await player.playQueue(tracks);
+		await player.playContext({ type: 'Favorites' }, tracks, 1);
+		await player.resume();
 		player.playNext(tracks);
 		player.addToQueue(tracks);
-		await player.select(0);
-		await player.resume();
-		await player.next();
-		await player.previous();
-		audio.dispatchEvent(new Event('ended'));
 
+		expect(player.state).toMatchObject({ currentIndex: 1, isPlaying: false });
+		expect(player.state.currentTrack?.id).toBe('second');
+
+		await player.next();
+		await player.seek(42);
+
+		expect(player.state.currentTrack?.id).toBe('first');
+		expect(player.positionSeconds).toBe(42);
 		expect(fetcher).not.toHaveBeenCalled();
 		expect(audio.src).toBe('');
 		expect(audio.paused).toBe(true);
-		expect(state().currentIndex).toBe(1);
-		expect(state().positionSeconds).toBe(42);
 		await player.dispose();
 	});
 
@@ -322,10 +317,10 @@ describe('Playback controller ownership and lifecycle', () => {
 		expect(state().isLoading).toBe(false);
 
 		await player.dispose();
-		const disposedState = state();
+		const disposedState = player.state;
 		audio.dispatchEvent(new Event('play'));
 		await player.select(1);
-		expect(state()).toBe(disposedState);
+		expect(player.state).toBe(disposedState);
 		expect(audio.src).toBe('');
 	});
 });

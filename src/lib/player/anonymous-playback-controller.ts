@@ -1,4 +1,4 @@
-import { PlaybackController } from '#lib/player/controller';
+import { PlaybackController } from '#lib/player/controller.svelte.ts';
 import type { QueueContext } from '#lib/player/remote-queue';
 import type { CatalogTrack } from '#lib/types/music';
 
@@ -12,8 +12,12 @@ export class AnonymousPlaybackController extends PlaybackController {
 		}
 	}
 
-	override async playContext(_context: QueueContext, track: CatalogTrack): Promise<void> {
-		await this.playTrack(track, -1);
+	override async playContext(
+		_context: QueueContext,
+		tracks: readonly CatalogTrack[],
+		index: number
+	): Promise<void> {
+		await this.playQueue(tracks, index);
 	}
 
 	override prepareQueue(): void {}

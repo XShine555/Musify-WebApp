@@ -7,10 +7,12 @@ export class AdminDeletion<Item> {
 	target = $state.raw<Item | null>(null);
 	reason = $state('');
 	readonly action = new AdminAction();
-	#options: { kind: AdminResourceKind; readId: (item: Item) => string };
+	readonly kind: AdminResourceKind;
+	#readId: (item: Item) => string;
 
 	constructor(options: { kind: AdminResourceKind; readId: (item: Item) => string }) {
-		this.#options = options;
+		this.kind = options.kind;
+		this.#readId = options.readId;
 	}
 
 	open(item: Item): void {
@@ -31,10 +33,10 @@ export class AdminDeletion<Item> {
 		}
 
 		const reason = this.reason.trim();
-		const id = this.#options.readId(item);
+		const id = this.#readId(item);
 
 		void this.action.run(async () => {
-			await deleteAdminResource({ resource: { kind: this.#options.kind, id }, reason });
+			await deleteAdminResource({ resource: { kind: this.kind, id }, reason });
 			options.onDeleted(item);
 			this.close();
 		});

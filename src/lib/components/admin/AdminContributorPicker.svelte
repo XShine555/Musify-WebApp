@@ -10,27 +10,25 @@
 		viewerId: string | null;
 		removedIds: readonly string[];
 		invitedIds: readonly string[];
-		isIllustrative: boolean;
 		isDisabled: boolean;
 		onSelect: (user: AdminUserOption) => void;
 	};
 
 	const STATUS_OPTION_VALUE = 'contributor-search-status';
 
-	let { song, viewerId, removedIds, invitedIds, isIllustrative, isDisabled, onSelect }: Props =
-		$props();
+	let { song, viewerId, removedIds, invitedIds, isDisabled, onSelect }: Props = $props();
 	let search = $state('');
 	let isOpen = $state(false);
 	let existingIds = $state<string[] | 'loading' | 'failed'>('loading');
 
 	const songId = $derived(song.id);
-	const canInvite = $derived(isIllustrative || viewerId === song.ownerUserId);
+	const canInvite = $derived(viewerId === song.ownerUserId);
 	const users = new RemoteSearch({
 		isActive: () => isOpen && canInvite,
 		readText: () => search,
 		search: searchAdminUserOptions
 	});
-	const hasMemberIds = $derived(isIllustrative || Array.isArray(existingIds));
+	const hasMemberIds = $derived(Array.isArray(existingIds));
 	const restorableUsers = $derived(
 		song.coAuthors.filter(
 			({ userId, name }) =>
@@ -64,7 +62,7 @@
 	);
 
 	$effect(() => {
-		if (!isOpen || !canInvite || isIllustrative) {
+		if (!isOpen || !canInvite) {
 			return;
 		}
 

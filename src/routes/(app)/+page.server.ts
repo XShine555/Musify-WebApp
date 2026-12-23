@@ -12,56 +12,37 @@ import { toCatalogTrack } from '#lib/data/tracks';
 import { createApiClient } from '#lib/server/api';
 import { streamData } from '#lib/server/stream';
 import { loadHomeData } from '#lib/server/home';
-import { isDemoMode } from '#lib/server/config';
-import { isIllustrativeRequest, isSignedOutDemo } from '#lib/server/demo-session';
-import { createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
+import { convertItems } from '#lib/server/pagination';
 
 // What Home shows when there is nothing to list: a signed-out visitor or a preview of the empty state.
-function createEmptyHome() {
-	return {
-		stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
-		recentTracks: [],
-		mixes: [],
-		playlists: [],
-		featured: null,
-		initialPlayback: null
-	};
-}
+const EMPTY_HOME = {
+	stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
+	recentTracks: [],
+	mixes: [],
+	playlists: []
+};
 
-export const load: PageServerLoad = async ({ locals, url, cookies, fetch }) => {
-	const isNoLoginPreview =
-		url.searchParams.get('homeState') === 'no-login' ||
-		(!locals.user && isSignedOutDemo({ url, cookies }));
+export const load: PageServerLoad = async ({ locals, url, fetch }) => {
+	const { user, accessToken } = locals;
+	const isEmptyPreview = dev && url.searchParams.get('homeState') === 'empty';
 
-	if (dev && isNoLoginPreview) {
-		return { home: createEmptyHome() };
+	if (!user || isEmptyPreview) {
+		return { home: EMPTY_HOME };
 	}
 
-	if (dev && url.searchParams.get('homeState') === 'empty') {
-		return { home: createEmptyHome() };
-	}
-
-	if (isIllustrativeRequest(locals)) {
-		return { home: createHomeLayoutFixture() };
-	}
-
-	if (!locals.user) {
-		return { home: createEmptyHome() };
-	}
-
-	const user = locals.user;
-	const api = createApiClient({ fetch, accessToken: locals.accessToken });
+	const api = createApiClient({ fetch, accessToken });
 	const toHomeContent = async () => {
 		const home = await loadHomeData({ api, userId: user.sub });
 
 		try {
 			return {
-				featured: isDemoMode() ? createHomeLayoutFixture().featured : null,
-				initialPlayback: null,
 				stats: formatWeeklyListeningStats(home.listeningStats),
-				recentTracks: home.recentTracks.map(toCatalogTrack),
-				mixes: home.mixes.map((mix) => ({ ...toMixCollection(mix), tracks: toMixTracks(mix) })),
-				playlists: home.playlists.map(toPlaylistCollection)
+				recentTracks: convertItems(home.recentTracks, toCatalogTrack),
+				mixes: convertItems(home.mixes, (mix) => ({
+					...toMixCollection(mix),
+					tracks: toMixTracks(mix)
+				})),
+				playlists: convertItems(home.playlists, toPlaylistCollection)
 			};
 		} catch (cause) {
 			const detail = dev && cause instanceof Error ? ` ${cause.message}` : '';

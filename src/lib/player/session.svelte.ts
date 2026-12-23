@@ -1,103 +1,190 @@
-import { readAudioPreferences, saveAudioPreferences } from '#lib/player/audio-preferences';
-import type { PlaybackController, PlaybackState } from '#lib/player/controller';
-import { LibraryController, type LibraryState } from '#lib/player/library';
-import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
 import { AnonymousPlaybackController } from '#lib/player/anonymous-playback-controller';
-import { PreviewPlaybackController } from '#lib/player/preview-playback-controller';
+import { readAudioPreferences, saveAudioPreferences } from '#lib/player/audio-preferences';
+import type { PlaybackController, PlaybackState } from '#lib/player/controller.svelte.ts';
+import { LibraryController, type LibraryState } from '#lib/player/library.svelte.ts';
+import {
+	PreviewPlaybackController,
+	type DemoPlayback
+} from '#lib/player/preview-playback-controller';
+import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
+import type { QueueContext } from '#lib/player/remote-queue';
+import type { CatalogTrack } from '#lib/types/music';
+import type { CollectionPlayRequest } from '#lib/types/music-interaction';
 
 export const PLAYBACK_CONTEXT = Symbol('playback');
 
-// Position changes several times per second during playback. Publishing it apart keeps every
-// other snapshot reader (queues, track lists, buttons) from re-running on each audio tick.
-function differsBeyondPosition(previous: PlaybackState | null, next: PlaybackState): boolean {
-	if (previous === null) {
-		return true;
+type SessionOptions = {
+	isSignedIn: boolean;
+	/** Set only in the development demo. */
+	demoPlayback: DemoPlayback | null;
+};
+
+/**
+ * The player of one visitor: the signed-in queue, a single song for an anonymous one, or the
+ * silent demo. The layout owns it and shares it through context.
+ */
+export class PlaybackSession {
+	controller = $state.raw<PlaybackController | null>(null);
+	library = $state.raw<LibraryController | null>(null);
+	isQueueOpen = $state(false);
+
+	/** The player state, except the live position. Null until the session is mounted. */
+	get snapshot(): PlaybackState | null {
+		return this.controller?.state ?? null;
 	}
 
-	return (Object.keys(next) as (keyof PlaybackState)[]).some(
-		(key) => key !== 'positionSeconds' && previous[key] !== next[key]
-	);
-}
+	get positionSeconds(): number {
+		return this.controller?.positionSeconds ?? 0;
+	}
 
-/** `remote` follows the signed-in queue, `anonymous` plays one track, `illustrative` only displays. */
-export type PlaybackMode = 'illustrative' | 'anonymous' | 'remote';
+	get librarySnapshot(): LibraryState | null {
+		return this.library?.state ?? null;
+	}
 
-export class PlaybackSession {
-	/** Everything except the live position, which is published as `positionSeconds`. */
-	snapshot = $state.raw<PlaybackState | null>(null);
-	positionSeconds = $state(0);
-	controller: PlaybackController | null = null;
-	isQueueOpen = $state(false);
-	library: LibraryController | null = null;
-	librarySnapshot = $state.raw<LibraryState | null>(null);
+	get currentTrack(): CatalogTrack | null {
+		return this.snapshot?.currentTrack ?? null;
+	}
 
-	mount(options: { mode: PlaybackMode; fallbackVolume: number }): () => void {
-		const { mode, fallbackVolume } = options;
+	get isCurrentTrackLiked(): boolean {
+		const { currentTrack, librarySnapshot } = this;
 
-		this.isQueueOpen = false;
-		const audio = new Audio();
-		const remoteController = mode === 'remote' ? new RemotePlaybackController(audio, fetch) : null;
-		const controller =
-			remoteController ??
-			(mode === 'illustrative'
-				? new PreviewPlaybackController(audio, fetch)
-				: new AnonymousPlaybackController(audio, fetch));
-		const initialAudioPreferences = readAudioPreferences({ fallbackVolume });
-		controller.setVolume(initialAudioPreferences.volume);
-		controller.setMuted(initialAudioPreferences.isMuted);
-		let lastSavedAudioPreferences = initialAudioPreferences;
+		return Boolean(currentTrack && librarySnapshot?.likedTrackIds?.includes(currentTrack.id));
+	}
+
+	/** Favorites have to be known, and changed one at a time. */
+	get canToggleLike(): boolean {
+		return Boolean(this.librarySnapshot?.likedTrackIds) && !this.librarySnapshot?.pendingLikeId;
+	}
+
+	mount({ isSignedIn, demoPlayback }: SessionOptions): () => void {
+		const controller = createController({ isSignedIn, demoPlayback });
+		const preferences = readAudioPreferences({ fallbackVolume: demoPlayback?.volume ?? 1 });
 		const library = new LibraryController(fetch, (tracks) => {
 			void controller.playQueue(tracks);
 		});
-		this.library = library;
-		const unsubscribeLibrary = library.subscribe((state) => {
-			this.librarySnapshot = state;
-		});
 
-		if (mode === 'remote') {
+		controller.setVolume(preferences.volume);
+		controller.setMuted(preferences.isMuted);
+		this.isQueueOpen = false;
+		this.controller = controller;
+		this.library = library;
+
+		if (isSignedIn) {
 			void library.refreshFavorites();
 		}
 
-		this.controller = controller;
-		const unsubscribe = controller.subscribe((snapshot) => {
-			this.positionSeconds = snapshot.positionSeconds;
-			if (differsBeyondPosition(this.snapshot, snapshot)) {
-				this.snapshot = snapshot;
-			}
-
-			if (
-				snapshot.volume === lastSavedAudioPreferences.volume &&
-				snapshot.isMuted === lastSavedAudioPreferences.isMuted
-			) {
-				return;
-			}
-
-			lastSavedAudioPreferences = { volume: snapshot.volume, isMuted: snapshot.isMuted };
-			saveAudioPreferences(lastSavedAudioPreferences);
-		});
 		const flushListening = () => {
 			void controller.flushListening();
-			remoteController?.checkpoint();
+
+			if (controller instanceof RemotePlaybackController) {
+				controller.checkpoint();
+			}
 		};
 
-		const onVisibilityChange = () => {
+		const flushWhenHidden = () => {
 			if (document.visibilityState === 'hidden') {
 				flushListening();
 			}
 		};
 
-		document.addEventListener('visibilitychange', onVisibilityChange);
+		document.addEventListener('visibilitychange', flushWhenHidden);
 		window.addEventListener('pagehide', flushListening);
 
 		return () => {
-			unsubscribeLibrary();
-			library.dispose();
-			this.library = null;
-			document.removeEventListener('visibilitychange', onVisibilityChange);
+			document.removeEventListener('visibilitychange', flushWhenHidden);
 			window.removeEventListener('pagehide', flushListening);
-			unsubscribe();
-			this.controller = null;
+			library.dispose();
 			void controller.dispose();
+			this.library = null;
+			this.controller = null;
 		};
 	}
+
+	togglePlayback(): void {
+		if (this.snapshot?.isPlaying) {
+			this.controller?.pause();
+		} else {
+			void this.controller?.resume();
+		}
+	}
+
+	skipToNext(): void {
+		this.library?.cancelPlaylist();
+		void this.controller?.next();
+	}
+
+	skipToPrevious(): void {
+		this.library?.cancelPlaylist();
+		void this.controller?.previous();
+	}
+
+	toggleShuffle(): void {
+		this.controller?.setShuffle(!this.snapshot?.isShuffling);
+	}
+
+	toggleRepeat(): void {
+		this.controller?.setRepeat(!this.snapshot?.isRepeating);
+	}
+
+	toggleCurrentTrackLike(): void {
+		if (this.currentTrack) {
+			void this.library?.toggleLike(this.currentTrack.id);
+		}
+	}
+
+	/** Resolves once the position has been applied. */
+	async seek(positionSeconds: number): Promise<void> {
+		await this.controller?.seek(positionSeconds);
+	}
+
+	setVolume(volume: number): void {
+		this.controller?.setVolume(volume);
+		this.saveAudioPreferences();
+	}
+
+	toggleMute(): void {
+		this.controller?.setMuted(!this.snapshot?.isMuted);
+		this.saveAudioPreferences();
+	}
+
+	/**
+	 * Plays one of the songs a collection shows. The API continues with the rest of the collection,
+	 * unless a search hides some of its songs or it has no identity of its own.
+	 */
+	playFrom(context: QueueContext | null, request: CollectionPlayRequest): void {
+		const { tracks, index, isFiltered } = request;
+
+		this.library?.cancelPlaylist();
+
+		if (isFiltered || context === null) {
+			void this.controller?.playQueue(tracks, index);
+		} else {
+			void this.controller?.playContext(context, tracks, index);
+		}
+	}
+
+	private saveAudioPreferences(): void {
+		if (this.snapshot) {
+			const { volume, isMuted } = this.snapshot;
+			saveAudioPreferences({ volume, isMuted });
+		}
+	}
+}
+
+function createController({ isSignedIn, demoPlayback }: SessionOptions): PlaybackController {
+	const audio = new Audio();
+
+	if (demoPlayback) {
+		const controller = new PreviewPlaybackController(audio, fetch);
+
+		if (isSignedIn) {
+			controller.showSession(demoPlayback);
+		}
+
+		return controller;
+	}
+
+	return isSignedIn
+		? new RemotePlaybackController(audio, fetch)
+		: new AnonymousPlaybackController(audio, fetch);
 }

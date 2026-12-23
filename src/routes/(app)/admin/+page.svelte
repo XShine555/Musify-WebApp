@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
-
 	import { PLACEHOLDER_ACTIVITY, PLACEHOLDER_STORAGE } from '#lib/data/placeholders';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
@@ -10,16 +8,13 @@
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AdminStorageUsage from '#lib/components/admin/AdminStorageUsage.svelte';
 	import { summarizeStorage } from '#lib/data/admin';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
 	import type { PageProps } from '#route-types/(app)/admin';
 
 	const RECENT_ACTIVITY_LIMIT = 3;
 
 	let { data }: PageProps = $props();
-
-	const theme = $derived(resolveTheme(page.url));
-	const activityHref = $derived(resolveHref(themeHref('/admin/activity-log', theme)));
+	const activityHref = $derived(resolveHref('/admin/activity-log'));
 	const overview = new Streamed(() => data.overview);
 	const totals = $derived([
 		{ id: 'songs', label: 'Songs', value: overview.value?.totals.songs ?? 0 },

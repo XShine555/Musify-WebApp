@@ -1,25 +1,18 @@
 <script lang="ts">
+	import type { SearchUser } from '#lib/data/search';
 	import { isPlaceholder } from '#lib/data/placeholders';
-	import { themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
-	let {
-		users,
-		theme
-	}: { users: readonly { id: string; name: string; subtitle: string }[]; theme: 'dark' | 'light' } =
-		$props();
+	let { users }: { users: readonly SearchUser[] } = $props();
 </script>
 
 <div class="users">
 	{#each users as user (user.id)}<a
 			class:musify-skeleton={isPlaceholder(user.id)}
 			inert={isPlaceholder(user.id)}
-			href={resolveHref(themeHref(`/user/${encodeURIComponent(user.id)}`, theme))}
+			href={resolveHref(`/user/${encodeURIComponent(user.id)}`)}
 			><span class="avatar" data-bone="shape" aria-hidden="true"></span><span class="details"
-				><span class="name" data-bone="text">{user.name}</span><span
-					class="subtitle"
-					data-bone="text">{user.subtitle}</span
-				></span
+				><span class="name" data-bone="text">{user.name}</span></span
 			></a
 		>{/each}
 </div>
@@ -28,7 +21,6 @@
 	.users {
 		--musify-search-user-card-height: 88px;
 		--musify-search-user-avatar-size: 64px;
-		--musify-search-user-subtitle-line-height: 17px;
 
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -73,10 +65,5 @@
 		font-size: var(--musify-font-size-medium);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
-	}
-	.subtitle {
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-label);
-		line-height: var(--musify-search-user-subtitle-line-height);
 	}
 </style>

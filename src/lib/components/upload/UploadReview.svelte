@@ -8,7 +8,11 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import UploadEditDialog from '#lib/components/upload/UploadEditDialog.svelte';
 	import UploadSongRow from '#lib/components/upload/UploadSongRow.svelte';
-	import { isDraftReady, type UploadDraft } from '#lib/upload/controller';
+	import {
+		describeDraftStatus,
+		isDraftReady,
+		type UploadDraft
+	} from '#lib/upload/controller.svelte.ts';
 	import type { GenreOption } from '#lib/data/upload';
 
 	type Props = {
@@ -55,34 +59,6 @@
 	const reviewSummary = $derived(
 		`${drafts.length} ${drafts.length === 1 ? 'file' : 'files'} · ${readyCount} ready · ${toFixCount} to fix · ${processingCount} processing`
 	);
-
-	function fileStatus(draft: UploadDraft) {
-		if (draft.stage === 'uploaded') {
-			return 'Uploaded';
-		}
-
-		if (draft.stage === 'uploading') {
-			return 'Processing';
-		}
-
-		if (draft.stage === 'failed') {
-			return 'Error';
-		}
-
-		if (!draft.title.trim()) {
-			return 'Missing title';
-		}
-
-		if (!draft.cover) {
-			return 'Missing cover';
-		}
-
-		if (!draft.tags.length) {
-			return 'Missing genres';
-		}
-
-		return 'Ready';
-	}
 
 	function openEditor(draftId: string) {
 		if (!busy) {
@@ -170,12 +146,13 @@
 
 		<div bind:this={mobileFileList} class="mobile-file-list" tabindex="-1">
 			{#each drafts as draft (draft.id)}
+				{@const { label } = describeDraftStatus(draft)}
 				<button
 					class="mobile-file-row"
 					data-draft-id={draft.id}
 					type="button"
 					disabled={busy || draft.stage === 'uploaded'}
-					aria-label={`Edit ${draft.title || draft.audio.name}, ${fileStatus(draft)}`}
+					aria-label={`Edit ${draft.title || draft.audio.name}, ${label}`}
 					onclick={() => openEditor(draft.id)}
 				>
 					<span class="mobile-cover" aria-hidden="true">
@@ -183,7 +160,7 @@
 					</span>
 					<span class="file-details">
 						<span class="file-title">{draft.title.trim() || 'Enter song title'}</span>
-						<span class="file-status" data-status={fileStatus(draft)}>{fileStatus(draft)}</span>
+						<span class="file-status" data-status={label}>{label}</span>
 					</span>
 				</button>
 			{/each}

@@ -18,13 +18,8 @@ export async function saveTrackDraft(options: {
 	availableGenres: readonly GenreOption[];
 	cover: File | null;
 	signal: AbortSignal;
-	isIllustrative: boolean;
 }): Promise<void> {
-	const { request, track, title, genres, availableGenres, cover, signal, isIllustrative } = options;
-
-	if (isIllustrative) {
-		throw new MutationError('Illustrative songs cannot be saved.', false);
-	}
+	const { request, track, title, genres, availableGenres, cover, signal } = options;
 
 	validateUploadMetadata(title, genres, availableGenres);
 

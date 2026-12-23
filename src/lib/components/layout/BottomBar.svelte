@@ -14,22 +14,15 @@
 
 <nav aria-label={navigationLabel}>
 	{#each links as link (link.id)}
-		{#if link.unavailableReason}
-			<span class="item" aria-disabled="true" title={link.unavailableReason}>
-				<Icon icon={link.icon} aria-hidden="true" />
-				<span>{link.label}</span>
-			</span>
-		{:else}
-			<a
-				class="item"
-				href={resolveHref(link.href)}
-				data-sveltekit-reload={isLoginHref(link.href) ? '' : undefined}
-				aria-current={link.active ? 'page' : undefined}
-			>
-				<Icon icon={link.icon} aria-hidden="true" />
-				<span>{link.label}</span>
-			</a>
-		{/if}
+		<a
+			class="item"
+			href={resolveHref(link.href)}
+			data-sveltekit-reload={isLoginHref(link.href) ? '' : undefined}
+			aria-current={link.active ? 'page' : undefined}
+		>
+			<Icon icon={link.icon} aria-hidden="true" />
+			<span>{link.label}</span>
+		</a>
 	{/each}
 </nav>
 
@@ -65,9 +58,6 @@
 
 	.item[aria-current='page'] {
 		color: var(--musify-color-text-primary);
-	}
-	.item[aria-disabled='true'] {
-		cursor: not-allowed;
 	}
 	.item :global(svg) {
 		width: var(--musify-icon-size-navigation);

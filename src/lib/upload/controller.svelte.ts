@@ -24,83 +24,60 @@ export type UploadDraft = {
 };
 
 type DraftChanges = Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>;
-type UploadState = { drafts: readonly UploadDraft[]; isUploading: boolean };
 
 export function isDraftReady(draft: UploadDraft) {
 	return draft.stage === 'draft' && Boolean(draft.title.trim() && draft.cover && draft.tags.length);
 }
 
-export function uploadStatus(draft: UploadDraft): {
+/** The state of a draft as the review lists show it. */
+export function describeDraftStatus(draft: UploadDraft): {
 	label: string;
-	tone: 'incomplete' | 'ready' | 'uploading' | 'uploaded';
+	tone: 'error' | 'pending' | 'processing' | 'ready';
 } {
-	if (draft.stage === 'uploaded') {
-		return { label: 'Uploaded', tone: 'uploaded' };
+	switch (draft.stage) {
+		case 'uploaded':
+			return { label: 'Uploaded', tone: 'ready' };
+		case 'uploading':
+			return { label: 'Processing', tone: 'processing' };
+		case 'failed':
+			return { label: 'Error', tone: 'error' };
+		case 'draft':
+			break;
 	}
 
-	if (draft.stage === 'uploading') {
-		return { label: 'Uploading', tone: 'uploading' };
+	if (!draft.title.trim()) {
+		return { label: 'Missing title', tone: 'pending' };
 	}
 
-	if (draft.stage === 'failed') {
-		return { label: 'Need info', tone: 'incomplete' };
+	if (!draft.cover) {
+		return { label: 'Missing cover', tone: 'pending' };
 	}
 
-	const missingCover = !draft.cover;
-	const missingGenres = !draft.tags.length;
-	const missingTitle = !draft.title.trim();
-	const missingCount = Number(missingCover) + Number(missingGenres) + Number(missingTitle);
-
-	if (!missingCount) {
-		return { label: 'Ready', tone: 'ready' };
+	if (!draft.tags.length) {
+		return { label: 'Missing genres', tone: 'pending' };
 	}
 
-	if (missingCount > 1 || missingTitle) {
-		return { label: 'Need info', tone: 'incomplete' };
-	}
-
-	return { label: missingCover ? 'Need cover' : 'Need genres', tone: 'incomplete' };
+	return { label: 'Ready', tone: 'ready' };
 }
 
 export class UploadController {
-	private state: UploadState = { drafts: [], isUploading: false };
-	private listeners = new Set<(state: UploadState) => void>();
+	drafts = $state.raw<readonly UploadDraft[]>([]);
+	isUploading = $state(false);
 	private abortController: AbortController | null = null;
 	private disposed = false;
 
 	constructor(
-		private request: typeof fetch,
-		private genres: readonly GenreOption[],
-		private isIllustrative = false
+		private readonly request: typeof fetch,
+		/** The offered genres, which arrive after the page. */
+		private readonly readGenres: () => readonly GenreOption[]
 	) {}
 
-	/** The offered genres arrive after the page. */
-	setGenres(genres: readonly GenreOption[]) {
-		this.genres = genres;
-	}
-
-	subscribe(listener: (state: UploadState) => void) {
-		this.listeners.add(listener);
-		listener(this.state);
-
-		return () => {
-			this.listeners.delete(listener);
-		};
-	}
-
-	private publish(patch: Partial<UploadState>) {
-		this.state = { ...this.state, ...patch };
-		this.listeners.forEach((listener) => listener(this.state));
-	}
-
 	private updateDraft(id: string, patch: Partial<UploadDraft>) {
-		this.publish({
-			drafts: this.state.drafts.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft))
-		});
+		this.drafts = this.drafts.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft));
 	}
 
 	addFiles(files: readonly File[]) {
-		if (this.disposed || this.state.isUploading) {
+		if (this.disposed || this.isUploading) {
 			return;
 		}
 
@@ -115,14 +92,14 @@ export class UploadController {
 			stage: 'draft'
 		}));
 
-		this.publish({ drafts: [...this.state.drafts, ...drafts] });
+		this.drafts = [...this.drafts, ...drafts];
 	}
 
 	saveDraft(id: string, changes: DraftChanges) {
-		const draft = this.state.drafts.find((draft) => draft.id === id);
+		const draft = this.drafts.find((draft) => draft.id === id);
 		if (
 			this.disposed ||
-			this.state.isUploading ||
+			this.isUploading ||
 			draft?.isCreationUncertain ||
 			(draft?.stage !== 'draft' && draft?.stage !== 'failed')
 		) {
@@ -134,7 +111,7 @@ export class UploadController {
 		}
 
 		if (changes.tags.length) {
-			validateUploadGenres(changes.tags, this.genres);
+			validateUploadGenres(changes.tags, this.readGenres());
 		}
 
 		if (changes.cover) {
@@ -161,8 +138,8 @@ export class UploadController {
 	}
 
 	removeDraft(id: string) {
-		const draft = this.state.drafts.find((draft) => draft.id === id);
-		if (this.disposed || this.state.isUploading || !draft) {
+		const draft = this.drafts.find((draft) => draft.id === id);
+		if (this.disposed || this.isUploading || !draft) {
 			return;
 		}
 
@@ -170,7 +147,7 @@ export class UploadController {
 			URL.revokeObjectURL(draft.coverSrc);
 		}
 
-		this.publish({ drafts: this.state.drafts.filter((draft) => draft.id !== id) });
+		this.drafts = this.drafts.filter((draft) => draft.id !== id);
 	}
 
 	private postJson(path: string, body: unknown, signal: AbortSignal): Promise<unknown> {
@@ -186,20 +163,14 @@ export class UploadController {
 	}
 
 	async uploadAll() {
-		const drafts = this.state.drafts.filter((draft) => draft.stage !== 'uploaded');
-		if (
-			this.disposed ||
-			this.isIllustrative ||
-			this.state.isUploading ||
-			!drafts.length ||
-			!drafts.every(isDraftReady)
-		) {
+		const drafts = this.drafts.filter((draft) => draft.stage !== 'uploaded');
+		if (this.disposed || this.isUploading || !drafts.length || !drafts.every(isDraftReady)) {
 			return;
 		}
 
 		const abortController = new AbortController();
 		this.abortController = abortController;
-		this.publish({ isUploading: true });
+		this.isUploading = true;
 
 		try {
 			for (const draft of drafts) {
@@ -210,7 +181,7 @@ export class UploadController {
 				this.updateDraft(draft.id, { stage: 'uploading', error: undefined });
 
 				try {
-					validateUploadMetadata(draft.title, draft.tags, this.genres);
+					validateUploadMetadata(draft.title, draft.tags, this.readGenres());
 					if (!draft.cover) {
 						throw new Error('A cover is required.');
 					}
@@ -297,7 +268,7 @@ export class UploadController {
 		} finally {
 			this.abortController = null;
 			if (!this.disposed) {
-				this.publish({ isUploading: false });
+				this.isUploading = false;
 			}
 		}
 	}
@@ -305,11 +276,10 @@ export class UploadController {
 	dispose() {
 		this.disposed = true;
 		this.abortController?.abort();
-		this.state.drafts.forEach((draft) => {
+		this.drafts.forEach((draft) => {
 			if (draft.coverSrc) {
 				URL.revokeObjectURL(draft.coverSrc);
 			}
 		});
-		this.listeners.clear();
 	}
 }

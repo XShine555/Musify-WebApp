@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import queueMusicIcon from '@iconify-icons/material-symbols/queue-music';
 	import volumeOffRoundedIcon from '@iconify-icons/material-symbols/volume-off-rounded';
 	import volumeDownRoundedIcon from '@iconify-icons/material-symbols/volume-down-rounded';
@@ -16,68 +17,20 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import { formatTrackDuration } from '#lib/data/tracks';
-	import { SEEK_KEYBOARD_STEP_SECONDS } from '#lib/player/controller';
-	import type { PlaybackDevice, PlaybackTrack } from '#lib/types/music';
+	import { SEEK_KEYBOARD_STEP_SECONDS } from '#lib/player/controller.svelte.ts';
+	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
-	type Actions = {
-		onPlay: () => void;
-		onPrevious: () => void;
-		onNext: () => void;
-		onShuffle: () => void;
-		onRepeat: () => void;
-		onLike: () => void;
-		onTransfer: (deviceId: string) => void;
-		onQueue: () => void;
-		onSeek: (seconds: number) => Promise<void>;
-		onVolume: (volume: number) => void;
-		onMute: () => void;
-	};
+	let { isAuthenticated }: { isAuthenticated: boolean } = $props();
 
-	type Props = {
-		track: PlaybackTrack | null;
-		isAuthenticated: boolean;
-		durationSeconds: number;
-		positionSeconds?: number;
-		volume?: number;
-		isLiked: boolean;
-		actions: Actions;
-		isPlaying?: boolean;
-		isMuted?: boolean;
-		isRepeating?: boolean;
-		isShuffling?: boolean;
-		likePending?: boolean;
-		playbackUnavailable?: boolean;
-		queueUnavailable?: boolean;
-		isQueueOpen?: boolean;
-		devices?: readonly PlaybackDevice[];
-		activeDeviceId?: string | null;
-		thisDeviceId?: string | null;
-		nowPlayingHref?: string;
-	};
-
-	let {
-		track,
-		isAuthenticated,
-		durationSeconds,
-		positionSeconds = 0,
-		volume = $bindable(1),
-		isLiked,
-		actions,
-		isPlaying = false,
-		isMuted = false,
-		isRepeating = false,
-		isShuffling = false,
-		likePending = false,
-		playbackUnavailable = false,
-		queueUnavailable = false,
-		isQueueOpen = false,
-		devices = [],
-		activeDeviceId = null,
-		thisDeviceId = null,
-		nowPlayingHref = '/now-playing'
-	}: Props = $props();
-
+	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const snapshot = $derived(playback.snapshot);
+	const track = $derived(playback.currentTrack);
+	const durationSeconds = $derived(snapshot?.durationSeconds ?? 0);
+	const volume = $derived(snapshot?.volume ?? 1);
+	const isMuted = $derived(snapshot?.isMuted ?? false);
+	const isPlaying = $derived(snapshot?.isPlaying ?? false);
+	const isQueueUnavailable = $derived(!track || !isAuthenticated);
 	let seekDraftSeconds = $state<number | null>(null);
 
 	const volumeIcon = $derived.by(() => {
@@ -88,18 +41,20 @@
 		return volume <= 0.5 ? volumeDownRoundedIcon : volumeUpIcon;
 	});
 
-	const remoteDeviceName = $derived(
-		activeDeviceId !== null && activeDeviceId !== thisDeviceId
-			? (devices.find((device) => device.id === activeDeviceId)?.name ?? null)
-			: null
-	);
+	const remoteDeviceName = $derived.by(() => {
+		const { devices = [], activeDeviceId = null, thisDeviceId = null } = snapshot ?? {};
+
+		return activeDeviceId === thisDeviceId
+			? null
+			: (devices.find((device) => device.id === activeDeviceId)?.name ?? null);
+	});
 
 	function handleVolumeInput(event: Event & { currentTarget: HTMLInputElement }) {
 		const nextVolume = event.currentTarget.valueAsNumber;
-		actions.onVolume(nextVolume);
+		playback.setVolume(nextVolume);
 
 		if (isMuted && nextVolume > 0) {
-			actions.onMute();
+			playback.toggleMute();
 		}
 	}
 </script>
@@ -107,14 +62,14 @@
 <footer aria-label="Playback controls">
 	<div class="current-track">
 		{#if track}
-			<a class="cover" href={resolveHref(nowPlayingHref)} aria-label="Open now playing">
+			<a class="cover" href={resolveHref('/now-playing')} aria-label="Open now playing">
 				<CoverImage src={track.coverSrc} loading="eager" />
 			</a>
 		{:else}
 			<div class="cover"></div>
 		{/if}
 		{#if track}
-			<a class="details" href={resolveHref(nowPlayingHref)} aria-label="Open now playing">
+			<a class="details" href={resolveHref('/now-playing')} aria-label="Open now playing">
 				<span class="title">{track.title}</span>
 				<span class="artist">{track.artist}</span>
 			</a>
@@ -124,11 +79,11 @@
 		{#if isAuthenticated}
 			<LikeButton
 				trackId={track?.id}
-				{isLiked}
-				label={isLiked ? 'Unlike track' : 'Like track'}
-				onLike={actions.onLike}
+				isLiked={playback.isCurrentTrackLiked}
+				label={playback.isCurrentTrackLiked ? 'Unlike track' : 'Like track'}
+				onLike={() => playback.toggleCurrentTrackLike()}
 				presentation="player-target"
-				disabled={likePending || !track}
+				disabled={!track || !playback.canToggleLike}
 			/>
 		{/if}
 	</div>
@@ -141,17 +96,17 @@
 				icon={shuffleRoundedIcon}
 				presentation="player-transport"
 				hideAtCompact
-				aria-pressed={isShuffling}
-				disabled={!track || queueUnavailable}
-				onclick={actions.onShuffle}
+				aria-pressed={snapshot?.isShuffling ?? false}
+				disabled={isQueueUnavailable}
+				onclick={() => playback.toggleShuffle()}
 			/>
 			<IconButton
 				label="Previous track"
 				class="skip-control"
 				icon={skipPreviousIcon}
 				presentation="player-transport"
-				disabled={!track || queueUnavailable}
-				onclick={actions.onPrevious}
+				disabled={isQueueUnavailable}
+				onclick={() => playback.skipToPrevious()}
 			/>
 			<IconButton
 				label={isPlaying ? 'Pause' : 'Play'}
@@ -160,16 +115,16 @@
 				variant="play"
 				presentation="player-transport"
 				aria-pressed={isPlaying}
-				disabled={!track || playbackUnavailable}
-				onclick={actions.onPlay}
+				disabled={!track || !playback.controller?.playsAudio}
+				onclick={() => playback.togglePlayback()}
 			/>
 			<IconButton
 				label="Next track"
 				class="skip-control"
 				icon={skipNextIcon}
 				presentation="player-transport"
-				disabled={!track || queueUnavailable}
-				onclick={actions.onNext}
+				disabled={isQueueUnavailable}
+				onclick={() => playback.skipToNext()}
 			/>
 			<IconButton
 				label="Repeat"
@@ -177,16 +132,16 @@
 				icon={repeatRoundedIcon}
 				presentation="player-transport"
 				hideAtCompact
-				aria-pressed={isRepeating}
-				disabled={!track || queueUnavailable}
-				onclick={actions.onRepeat}
+				aria-pressed={snapshot?.isRepeating ?? false}
+				disabled={isQueueUnavailable}
+				onclick={() => playback.toggleRepeat()}
 			/>
 		</div>
 		<div
 			class="progress"
 			style:--time-width={`${Math.max(4, formatTrackDuration(durationSeconds).length)}ch`}
 		>
-			<span>{formatTrackDuration(seekDraftSeconds ?? positionSeconds)}</span>
+			<span>{formatTrackDuration(seekDraftSeconds ?? playback.positionSeconds)}</span>
 			<div class="progress-range">
 				<RangeSlider
 					label="Playback position"
@@ -194,9 +149,9 @@
 					step={0.1}
 					keyboardStep={SEEK_KEYBOARD_STEP_SECONDS}
 					disabled={!track}
-					value={positionSeconds}
+					value={playback.positionSeconds}
 					bind:draftValue={seekDraftSeconds}
-					onCommit={actions.onSeek}
+					onCommit={(seconds) => playback.seek(seconds)}
 				/>
 			</div>
 			<span>{formatTrackDuration(durationSeconds)}</span>
@@ -207,11 +162,10 @@
 		<div class="device">
 			{#if isAuthenticated}
 				<DevicePicker
-					{devices}
-					{activeDeviceId}
-					{thisDeviceId}
-					disabled={queueUnavailable}
-					onTransfer={actions.onTransfer}
+					devices={snapshot?.devices ?? []}
+					activeDeviceId={snapshot?.activeDeviceId ?? null}
+					thisDeviceId={snapshot?.thisDeviceId ?? null}
+					onTransfer={(deviceId) => void playback.controller?.transferPlayback(deviceId)}
 				/>
 			{/if}
 			<IconButton
@@ -219,7 +173,7 @@
 				icon={volumeIcon}
 				aria-pressed={isMuted}
 				style="color: var(--musify-color-icon-secondary)"
-				onclick={actions.onMute}
+				onclick={() => playback.toggleMute()}
 			/>
 			<div class="volume-range">
 				<RangeSlider
@@ -235,9 +189,9 @@
 				<IconButton
 					label="Open queue"
 					icon={queueMusicIcon}
-					aria-pressed={isQueueOpen}
-					disabled={!track || queueUnavailable}
-					onclick={actions.onQueue}
+					aria-pressed={playback.isQueueOpen}
+					disabled={isQueueUnavailable}
+					onclick={() => (playback.isQueueOpen = !playback.isQueueOpen)}
 				/>
 			{/if}
 		</div>

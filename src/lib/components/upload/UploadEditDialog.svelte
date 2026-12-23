@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
@@ -9,7 +9,8 @@
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 	import { describeUploadFile, type Genre, type GenreOption } from '#lib/data/upload';
-	import type { UploadDraft } from '#lib/upload/controller';
+	import type { UploadDraft } from '#lib/upload/controller.svelte.ts';
+	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 
 	type DraftChanges = Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>;
 
@@ -32,10 +33,10 @@
 	let cover = $state<File | null>(untrack(() => draft.cover));
 	let tags = $state<Genre[]>(untrack(() => [...draft.tags]));
 	let isExplicit = $state(untrack(() => draft.isExplicit));
-	let coverPreviewUrl = $state<string | null>(null);
+	const coverPreview = new ObjectUrlPreview();
 	let failure = $state('');
 
-	const coverSrc = $derived(coverPreviewUrl ?? draft.coverSrc);
+	const coverSrc = $derived(coverPreview.url ?? draft.coverSrc);
 
 	function chooseCover(file: File) {
 		try {
@@ -46,13 +47,9 @@
 			return;
 		}
 
-		if (coverPreviewUrl) {
-			URL.revokeObjectURL(coverPreviewUrl);
-		}
-
 		failure = '';
 		cover = file;
-		coverPreviewUrl = URL.createObjectURL(file);
+		coverPreview.show(file);
 	}
 
 	// The controller validates the changes and throws when they are not acceptable.
@@ -68,12 +65,6 @@
 			failure = error instanceof Error ? error.message : 'Invalid song details.';
 		}
 	}
-
-	onDestroy(() => {
-		if (coverPreviewUrl) {
-			URL.revokeObjectURL(coverPreviewUrl);
-		}
-	});
 </script>
 
 <EditDialog title="Edit song" isBusy={busy} {onClose} onSubmit={save}>

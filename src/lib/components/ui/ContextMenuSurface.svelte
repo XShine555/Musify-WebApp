@@ -8,7 +8,7 @@
 		cancelSubmenuClose: () => void;
 	};
 
-	export type SubmenuPlacement = {
+	type SubmenuPlacement = {
 		anchorPosition: { left: number; top: number };
 		side: SubmenuSide;
 		topPx: number;
@@ -20,7 +20,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 
-	import { SubmenuCloseTimer, watchMenuDismissal } from '#lib/utils/context-menu-dismissal';
+	import { SubmenuCloseTimer, watchMenuDismissal } from '#lib/utils/menu-dismissal';
 	import { computeContextMenuPosition } from '#lib/utils/context-menu-position';
 	import { navigateMenuItems } from '#lib/utils/menu-navigation';
 	import { menuTransition } from '#lib/utils/menu-transition';
@@ -29,8 +29,6 @@
 
 	type Props = {
 		ariaLabel: string;
-		menuId?: string;
-		theme?: 'dark' | 'light';
 		/** `roomy` is the album card menu, `compact` the track, playlist and mix menu. */
 		appearance: 'compact' | 'roomy';
 		anchor: { x: number; y: number };
@@ -45,8 +43,6 @@
 
 	let {
 		ariaLabel,
-		menuId,
-		theme,
 		appearance,
 		anchor,
 		anchorOffsetPx,
@@ -198,17 +194,18 @@
 	}
 </script>
 
+<!-- The anchor is a point of the page, which moves when the window changes size. -->
+<svelte:window onresize={() => onClose({ restoreFocus: false })} />
+
 {#if viewport.isPhone}
 	<div class="scrim" aria-hidden="true"></div>
 {/if}
 
 <div
 	bind:this={menuElement}
-	id={menuId}
 	class="surface"
 	class:sheet={viewport.isPhone}
 	data-appearance={appearance}
-	data-theme={theme}
 	in:menuTransition|global={{ offsetY: 0, sheet: viewport.isPhone }}
 	out:menuTransition|global={{ offsetY: 0, sheet: viewport.isPhone }}
 	role="menu"
@@ -300,6 +297,7 @@
 
 	.surface[data-appearance='roomy'] {
 		--musify-context-menu-roomy-padding: 6px;
+		--musify-context-menu-row-gap: 0px;
 
 		padding: var(--musify-context-menu-roomy-padding);
 		border-radius: var(--musify-radius-large);

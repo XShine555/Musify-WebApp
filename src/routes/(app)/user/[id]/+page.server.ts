@@ -2,17 +2,11 @@ import { error } from '@sveltejs/kit';
 
 import type { PageServerLoad, Actions } from '#route-types/(app)/user/[id]';
 import { createApiClient, requireSignedInUser } from '#lib/server/api';
-import { isIllustrativeRequest } from '#lib/server/demo-session';
 import { requireSameOrigin } from '#lib/server/endpoint';
 import { streamData } from '#lib/server/stream';
 import { loadProfile, setFollowing } from '#lib/server/profile';
-import { createProfileLayoutFixture } from '#lib/server/discovery-layout-fixture';
 
 export const load: PageServerLoad = async ({ locals, params, fetch }) => {
-	if (isIllustrativeRequest(locals)) {
-		return { profile: createProfileLayoutFixture(params.id) };
-	}
-
 	const viewer = locals.user;
 
 	return {

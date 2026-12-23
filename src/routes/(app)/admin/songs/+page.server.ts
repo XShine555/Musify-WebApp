@@ -1,27 +1,24 @@
 import type { PageServerLoad } from '#route-types/(app)/admin/songs';
 import {
-	loadAdminGenreOptions,
 	loadAdminSongs,
 	loadAdminUserOption,
 	readAdminSongQuery,
-	resolveAdminSource
+	requireAdminApi
 } from '#lib/server/admin';
-import { createApiClient } from '#lib/server/api';
 import { streamData } from '#lib/server/stream';
+import { loadUploadGenres } from '#lib/server/upload';
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	// The page always starts at the top; later pages come from the API route as the reader scrolls.
 	const query = { ...readAdminSongQuery(url), pageNumber: 1 };
-	const source = resolveAdminSource(locals, () =>
-		createApiClient({ fetch, accessToken: locals.accessToken })
-	);
+	const api = requireAdminApi({ locals, fetch });
 
 	return {
 		query,
-		songs: streamData(loadAdminSongs(source, query)),
+		songs: streamData(loadAdminSongs(api, query)),
 		owners: streamData(
-			Promise.all(query.ownerUserIds.map((userId) => loadAdminUserOption(source, userId)))
+			Promise.all(query.ownerUserIds.map((userId) => loadAdminUserOption(api, userId)))
 		),
-		genreOptions: streamData(loadAdminGenreOptions(source))
+		genreOptions: streamData(loadUploadGenres(api))
 	};
 };

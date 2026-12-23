@@ -5,7 +5,6 @@
 	import latinFontHref from '#lib/assets/fonts/dm-sans-variable-latin.woff2';
 
 	type Props = {
-		theme?: 'dark' | 'light';
 		scrollMode?: 'page' | 'regions';
 		hasPlayer?: boolean;
 		isHome?: boolean;
@@ -25,7 +24,6 @@
 	};
 
 	let {
-		theme = 'dark',
 		scrollMode = 'page',
 		hasPlayer = true,
 		isHome = false,
@@ -57,7 +55,6 @@
 	class:hide-player-at-compact={hidePlayerAtCompact}
 	class:sidebar-collapsed={sidebarCollapsed}
 	class:queue-fullscreen-open={Boolean(queue) && queueOpen}
-	data-theme={theme}
 	data-app-shell
 >
 	<div class="body">
@@ -65,7 +62,7 @@
 
 		<div class="workspace">
 			<div class="top-bar">
-				<div class="brand-column"><Brand {theme} /></div>
+				<div class="brand-column"><Brand /></div>
 				<div class="top-bar-content">{@render topBar()}</div>
 			</div>
 			<div class="content-area">

@@ -5,7 +5,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
 	import { genreDisplayName } from '#lib/data/genre-display';
-	import { uploadStatus, type UploadDraft } from '#lib/upload/controller';
+	import { describeDraftStatus, type UploadDraft } from '#lib/upload/controller.svelte.ts';
 
 	type Props = {
 		draft: UploadDraft;
@@ -17,22 +17,7 @@
 
 	let { draft, author, busy, onEdit, onDelete }: Props = $props();
 
-	const status = $derived(uploadStatus(draft));
-	const statusLabel = $derived(
-		draft.stage === 'uploaded'
-			? 'Uploaded'
-			: draft.stage === 'uploading'
-				? 'Processing'
-				: draft.stage === 'failed'
-					? 'Error'
-					: !draft.title.trim()
-						? 'Missing title'
-						: !draft.cover
-							? 'Missing cover'
-							: !draft.tags.length
-								? 'Missing genres'
-								: 'Ready'
-	);
+	const status = $derived(describeDraftStatus(draft));
 	const disabled = $derived(
 		busy || draft.stage === 'uploaded' || draft.stage === 'uploading' || draft.isCreationUncertain
 	);
@@ -77,17 +62,9 @@
 		>
 	</td>
 	<td class="status-cell"
-		><StatusBadge
-			label={statusLabel}
-			tone={draft.stage === 'failed'
-				? 'error'
-				: status.tone === 'incomplete'
-					? 'pending'
-					: status.tone === 'uploading'
-						? 'processing'
-						: 'ready'}
-			variant="plain"
-		/>{#if draft.error}<span class="musify-visually-hidden" role="alert">{draft.error}</span
+		><StatusBadge label={status.label} tone={status.tone} variant="plain" />{#if draft.error}<span
+				class="musify-visually-hidden"
+				role="alert">{draft.error}</span
 			>{/if}</td
 	>
 	<td class="center"

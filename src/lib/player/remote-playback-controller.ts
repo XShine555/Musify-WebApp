@@ -1,6 +1,6 @@
 import { coverPath } from '#lib/data/artwork';
 import { parseQueueSection, type QueueSection } from '#lib/data/queue';
-import { PlaybackController, type PlaybackAudio } from '#lib/player/controller';
+import { PlaybackController, type PlaybackAudio } from '#lib/player/controller.svelte.ts';
 import { RemoteQueue, type QueueContext, type SnapshotChange } from '#lib/player/remote-queue';
 import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
 
@@ -165,8 +165,14 @@ export class RemotePlaybackController extends PlaybackController {
 		});
 	}
 
-	override async playContext(context: QueueContext, track: CatalogTrack): Promise<void> {
-		if (track.playbackAvailable === false) {
+	override async playContext(
+		context: QueueContext,
+		tracks: readonly CatalogTrack[],
+		index: number
+	): Promise<void> {
+		const track = tracks[index];
+
+		if (!track || track.playbackAvailable === false) {
 			return;
 		}
 
@@ -264,7 +270,7 @@ export class RemotePlaybackController extends PlaybackController {
 			super.pause();
 			void this.sendCheckpoint({
 				entryId,
-				positionSeconds: this.state.positionSeconds,
+				positionSeconds: this.positionSeconds,
 				isPlaying: false
 			});
 		} else {
@@ -339,7 +345,7 @@ export class RemotePlaybackController extends PlaybackController {
 		// Autoplay was refused: tell the other clients that nothing is actually playing.
 		void this.sendCheckpoint({
 			entryId,
-			positionSeconds: this.state.positionSeconds,
+			positionSeconds: this.positionSeconds,
 			isPlaying: false
 		});
 	}
@@ -363,7 +369,7 @@ export class RemotePlaybackController extends PlaybackController {
 		this.checkpointPending = true;
 		void this.sendCheckpoint({
 			entryId: this.currentEntryId,
-			positionSeconds: this.state.positionSeconds,
+			positionSeconds: this.positionSeconds,
 			isPlaying: true
 		}).finally(() => {
 			this.checkpointPending = false;

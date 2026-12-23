@@ -4,23 +4,14 @@
 
 	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
 	import type { AlbumSummary } from '#lib/data/albums';
-	import type { Playlist } from '#lib/data/playlists';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
 		albums: readonly AlbumSummary[];
-		playlists?: readonly Playlist[];
-		isIllustrative?: boolean;
-		enableContextMenu?: boolean;
+		hasMenu?: boolean;
 		createHref?: string;
 	};
-	let {
-		albums,
-		playlists = [],
-		isIllustrative = false,
-		enableContextMenu = false,
-		createHref
-	}: Props = $props();
+	let { albums, hasMenu = false, createHref }: Props = $props();
 </script>
 
 <div class="gallery" aria-label="Albums">
@@ -30,7 +21,7 @@
 			></a
 		>{/if}
 	{#each albums as album (album.id)}
-		<AlbumCard {album} {playlists} {isIllustrative} {enableContextMenu} />
+		<AlbumCard {album} {hasMenu} />
 	{/each}
 </div>
 

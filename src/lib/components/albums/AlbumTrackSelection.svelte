@@ -3,6 +3,7 @@
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import { isPlaceholder } from '#lib/data/placeholders';
+	import { filterTracks, formatSongCount } from '#lib/data/tracks';
 	import type { CatalogTrack } from '#lib/types/music';
 
 	type Props = {
@@ -14,15 +15,11 @@
 	};
 
 	let { tracks, selectedIds, query = $bindable(''), disabled, onSelectionChange }: Props = $props();
-	const visibleTracks = $derived(
-		tracks.filter((track) =>
-			`${track.title} ${track.artist}`.toLowerCase().includes(query.toLowerCase())
-		)
-	);
+	const visibleTracks = $derived(filterTracks(tracks, query));
 </script>
 
 <div class="mobile-select">
-	<p>Step 2 of 2 · {selectedIds.length} {selectedIds.length === 1 ? 'song' : 'songs'} selected</p>
+	<p>Step 2 of 2 · {formatSongCount(selectedIds.length)} selected</p>
 	<label class="mobile-search">
 		<Icon icon={searchIcon} />
 		<input bind:value={query} placeholder="Search songs" aria-label="Search songs" />

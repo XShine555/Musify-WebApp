@@ -1,17 +1,23 @@
-<script lang="ts">
+<script lang="ts" generics="Item extends MusicCollection">
+	import { getContext } from 'svelte';
+
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { MusicCollection } from '#lib/types/music';
+	import type { MusicMenuItem } from '#lib/types/music-interaction';
 
 	type Props = {
-		collections: readonly MusicCollection[];
+		collections: readonly Item[];
 		variant: 'mixes' | 'playlists';
+		describeMenuItem: (collection: Item) => MusicMenuItem;
 		onSelect: (collectionId: string) => void;
-		disabled?: boolean;
 	};
 
-	let { collections, variant, onSelect, disabled = false }: Props = $props();
+	let { collections, variant, describeMenuItem, onSelect }: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 
 	const title = $derived(variant === 'mixes' ? 'Made for you' : 'Return to your playlists');
 	const subtitle = $derived(
@@ -34,15 +40,9 @@
 					type="button"
 					class:musify-skeleton={isPlaceholder(collection.id)}
 					inert={isPlaceholder(collection.id)}
-					data-context-menu-kind={variant === 'playlists' ? 'playlist' : 'mix'}
-					data-playlist-id={variant === 'playlists' ? collection.id : undefined}
-					data-playlist-name={variant === 'playlists' ? collection.title : undefined}
-					data-playlist-track-count={variant === 'playlists' ? collection.trackCount : undefined}
-					data-mix-id={variant === 'mixes' ? collection.id : undefined}
-					data-mix-title={variant === 'mixes' ? collection.title : undefined}
-					{disabled}
 					onclick={() => onSelect(collection.id)}
 					aria-label={collection.title}
+					{@attach musicMenu.opens(() => describeMenuItem(collection))}
 				>
 					<span class="cover" data-bone="shape" aria-hidden="true">
 						<CoverImage src={coverSrcAtSize(collection.coverSrc, 'medium')} type="playlist" />

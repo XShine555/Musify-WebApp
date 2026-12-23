@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit';
 import { readAdminResourceKind, toAdminAlbum, toAdminPlaylist, toAdminSong } from '#lib/data/admin';
 import { isRecord } from '#lib/data/guards';
 import { isGenreName, type Genre } from '#lib/data/upload';
-import { readApiUserId, readUuid, transformApiData, type AdminSource } from '#lib/server/admin';
+import { readApiUserId, readUuid, transformApiData } from '#lib/server/admin';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { toUpstreamStatus } from '#lib/server/endpoint';
 import type { AdminAlbum, AdminPlaylist, AdminResourceKind, AdminSong } from '#lib/types/admin';
@@ -22,14 +22,6 @@ export function readAdminResource(params: { kind: string; id: string }): AdminRe
 	}
 
 	return { kind, id: readUuid(params.id, 'Invalid resource id.') };
-}
-
-function requireApiClient(source: AdminSource): ApiClient {
-	if (source.kind === 'preview') {
-		error(403, 'Illustrative changes cannot be saved.');
-	}
-
-	return source.api;
 }
 
 function readRecord(value: unknown): Record<string, unknown> {
@@ -146,11 +138,10 @@ function toApiPlaylistVisibility(value: unknown) {
 }
 
 export async function changeAdminSong(
-	source: AdminSource,
+	api: ApiClient,
 	trackId: string,
 	value: unknown
 ): Promise<AdminSong> {
-	const api = requireApiClient(source);
 	const body = readRecord(value);
 	const change = {
 		ownerUserId: readOwnerUserId(body, 'Invalid song author.'),
@@ -184,11 +175,10 @@ export async function changeAdminSong(
 }
 
 export async function changeAdminPlaylist(
-	source: AdminSource,
+	api: ApiClient,
 	playlistId: string,
 	value: unknown
 ): Promise<AdminPlaylist> {
-	const api = requireApiClient(source);
 	const body = readRecord(value);
 	const change = {
 		ownerUserId: readOwnerUserId(body, 'Invalid playlist owner.'),
@@ -224,11 +214,10 @@ export async function changeAdminPlaylist(
 }
 
 export async function changeAdminAlbum(
-	source: AdminSource,
+	api: ApiClient,
 	albumId: string,
 	value: unknown
 ): Promise<AdminAlbum> {
-	const api = requireApiClient(source);
 	const body = readRecord(value);
 	const change = {
 		ownerUserId: readOwnerUserId(body, 'Invalid album author.'),
@@ -251,11 +240,10 @@ export async function changeAdminAlbum(
 }
 
 export async function deleteAdminResource(
-	source: AdminSource,
+	api: ApiClient,
 	resource: AdminResource,
 	value: unknown
 ): Promise<void> {
-	const api = requireApiClient(source);
 	const body = { reason: readReason(readRecord(value).reason) };
 	let result;
 

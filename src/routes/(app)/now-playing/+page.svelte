@@ -11,14 +11,15 @@
 	import skipPreviousIcon from '@iconify-icons/material-symbols/skip-previous-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
-	import { coverPath, coverSrcAtSize } from '#lib/data/artwork';
-	import type { UpcomingEntry } from '#lib/data/queue';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
+	import { coverPath } from '#lib/data/artwork';
+	import { selectUpcoming, type UpcomingEntry } from '#lib/data/queue';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import UpcomingSections from '#lib/components/player/UpcomingSections.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
-	import { SEEK_KEYBOARD_STEP_SECONDS } from '#lib/player/controller';
+	import { SEEK_KEYBOARD_STEP_SECONDS } from '#lib/player/controller.svelte.ts';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -30,71 +31,22 @@
 	let visibleQueueCount = $state(VISIBLE_QUEUE_BATCH_SIZE);
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 	const snapshot = $derived(playback.snapshot);
-	const initialPlayback = $derived(data.illustrativePlayback);
-	const currentTrack = $derived(snapshot?.currentTrack ?? initialPlayback?.tracks[0] ?? null);
-	// Illustrative tracks have no API id, so they keep their own artwork (or the placeholder).
-	const currentTrackCoverSrc = $derived.by(() => {
-		if (!currentTrack) {
-			return undefined;
-		}
-
-		if (data.isIllustrative) {
-			return coverSrcAtSize(currentTrack.coverSrc, 'large');
-		}
-
-		return coverPath({ kind: 'tracks', id: currentTrack.id, size: 'large' });
-	});
-	const upcomingTracks = $derived(
-		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
+	const currentTrack = $derived(playback.currentTrack);
+	const currentTrackCoverSrc = $derived(
+		currentTrack ? coverPath({ kind: 'tracks', id: currentTrack.id, size: 'large' }) : undefined
 	);
-	// The controller is not reactive: it is ready once it publishes its first snapshot.
-	const hasQueue = $derived(snapshot !== null && playback.controller?.supportsQueue === true);
-	const firstUpcomingIndex = $derived((snapshot?.currentIndex ?? 0) + 1);
+	const upcoming = $derived(selectUpcoming(snapshot));
+	const hasQueue = $derived(playback.controller?.supportsQueue === true);
 	const durationSeconds = $derived(snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0);
 	let seekDraftSeconds = $state<number | null>(null);
-	const positionSeconds = $derived(
-		snapshot ? playback.positionSeconds : (initialPlayback?.positionSeconds ?? 0)
-	);
 
 	function goBack() {
 		if (typeof window !== 'undefined' && window.history.length > 1) {
 			window.history.back();
 		} else {
 			void goto(resolveHref('/'));
-		}
-	}
-
-	function togglePlayback() {
-		if (snapshot?.isPlaying) {
-			playback.controller?.pause();
-		} else {
-			void playback.controller?.resume();
-		}
-	}
-
-	function moveTrack(offset: number) {
-		playback.library?.cancelPlaylist();
-		if (data.isIllustrative && snapshot?.queue.length) {
-			const index =
-				(snapshot.currentIndex + offset + snapshot.queue.length) % snapshot.queue.length;
-			playback.controller?.prepareQueue(snapshot.queue, index);
-
-			return;
-		}
-
-		if (offset > 0) {
-			void playback.controller?.next();
-		} else {
-			void playback.controller?.previous();
-		}
-	}
-
-	async function seek(seconds: number) {
-		if (data.isIllustrative && snapshot) {
-			playback.controller?.prepareQueue(snapshot.queue, snapshot.currentIndex, seconds);
-		} else {
-			await playback.controller?.seek(seconds);
 		}
 	}
 </script>
@@ -108,15 +60,12 @@
 {#snippet queueRow({ entryId, section, track }: UpcomingEntry)}
 	<div
 		class="queue-item"
-		data-context-menu-kind="track"
-		data-queue-entry-id={entryId}
-		data-queue-section={section}
 		role="listitem"
-		data-track-id={track.id}
-		data-track-title={track.title}
-		data-track-artist={track.artist}
-		data-track-duration="0"
-		data-track-cover={track.coverSrc ?? ''}
+		{@attach musicMenu.opens(() => ({
+			kind: 'track',
+			track,
+			queueEntry: entryId ? { id: entryId, section } : undefined
+		}))}
 	>
 		<div class="queue-cover"><CoverImage src={track.coverSrc} /></div>
 		<div class="queue-details">
@@ -148,7 +97,7 @@
 	{#if currentTrack}
 		<section class="mobile-controls" aria-label="Playback controls">
 			<div class="song-progress">
-				<span>{formatTrackDuration(seekDraftSeconds ?? positionSeconds)}</span>
+				<span>{formatTrackDuration(seekDraftSeconds ?? playback.positionSeconds)}</span>
 				<div class="progress-range">
 					<RangeSlider
 						label="Playback position"
@@ -156,9 +105,9 @@
 						step={0.1}
 						keyboardStep={SEEK_KEYBOARD_STEP_SECONDS}
 						disabled={!currentTrack}
-						value={positionSeconds}
+						value={playback.positionSeconds}
 						bind:draftValue={seekDraftSeconds}
-						onCommit={seek}
+						onCommit={(seconds) => playback.seek(seconds)}
 					/>
 				</div>
 				<span>{formatTrackDuration(durationSeconds)}</span>
@@ -169,57 +118,46 @@
 					icon={shuffleRoundedIcon}
 					aria-pressed={snapshot?.isShuffling ?? false}
 					disabled={!currentTrack || !data.user}
-					onclick={() => playback.controller?.setShuffle(!snapshot?.isShuffling)}
+					onclick={() => playback.toggleShuffle()}
 				/>
 				<IconButton
 					label="Previous track"
 					icon={skipPreviousIcon}
 					disabled={!currentTrack || !data.user}
-					onclick={() => moveTrack(-1)}
+					onclick={() => playback.skipToPrevious()}
 				/>
 				<IconButton
 					label={snapshot?.isPlaying ? 'Pause' : 'Play'}
 					icon={snapshot?.isPlaying ? pauseRoundedIcon : playArrowIcon}
 					variant="play"
 					aria-pressed={snapshot?.isPlaying ?? false}
-					disabled={!currentTrack || data.isIllustrative}
-					onclick={togglePlayback}
+					disabled={!currentTrack || !playback.controller?.playsAudio}
+					onclick={() => playback.togglePlayback()}
 				/>
 				<IconButton
 					label="Next track"
 					icon={skipNextIcon}
 					disabled={!currentTrack || !data.user}
-					onclick={() => moveTrack(1)}
+					onclick={() => playback.skipToNext()}
 				/>
 				<IconButton
 					label="Repeat"
 					icon={repeatRoundedIcon}
 					aria-pressed={snapshot?.isRepeating ?? false}
 					disabled={!currentTrack || !data.user}
-					onclick={() => playback.controller?.setRepeat(!snapshot?.isRepeating)}
+					onclick={() => playback.toggleRepeat()}
 				/>
 			</div>
 		</section>
 
 		<section class="mobile-queue" aria-label="Up next">
-			{#if upcomingTracks.length === 0}
+			{#if upcoming.tracks.length === 0}
 				<p class="queue-empty">Your queue is empty</p>
 			{/if}
 			{#if hasQueue}
-				<UpcomingSections
-					tracks={upcomingTracks}
-					entryIds={snapshot?.entryIds.slice(firstUpcomingIndex) ?? []}
-					sections={snapshot?.sections.slice(firstUpcomingIndex) ?? []}
-					visibleCount={visibleQueueCount}
-					context={snapshot?.context ?? null}
-					isAutoplayEnabled={snapshot?.isAutoplayEnabled ?? true}
-					isIllustrative={data.isIllustrative}
-					onClear={() => playback.controller?.clearUpcoming()}
-					onAutoplayChange={(isEnabled) => playback.controller?.setAutoplay(isEnabled)}
-					row={queueRow}
-				/>
+				<UpcomingSections {upcoming} visibleCount={visibleQueueCount} row={queueRow} />
 				<InfiniteScrollTrigger
-					hasMore={visibleQueueCount < upcomingTracks.length}
+					hasMore={visibleQueueCount < upcoming.tracks.length}
 					isLoading={false}
 					hasError={false}
 					onLoadMore={() => (visibleQueueCount += VISIBLE_QUEUE_BATCH_SIZE)}

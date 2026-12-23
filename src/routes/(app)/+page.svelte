@@ -1,14 +1,9 @@
 <script lang="ts">
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import { getContext } from 'svelte';
-	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 
-	import {
-		PLACEHOLDER_COLLECTIONS,
-		PLACEHOLDER_PLAYLISTS,
-		PLACEHOLDER_TRACKS
-	} from '#lib/data/placeholders';
+	import { PLACEHOLDER_COLLECTIONS, PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 	import LoadError from '#lib/components/ui/LoadError.svelte';
@@ -18,16 +13,12 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { loginHref } from '#lib/layout/navigation';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import type { PageProps } from '#route-types/(app)';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
-	const isNoLoginPreview = $derived(
-		!data.user || (data.isIllustrative && page.url.searchParams.get('homeState') === 'no-login')
-	);
+	const isSignedOut = $derived(!data.user);
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	const theme = $derived(resolveTheme(page.url));
 	const home = new Streamed(() => data.home);
 	const recentTracks = $derived(
 		home.value?.recentTracks ?? (home.isPending ? PLACEHOLDER_TRACKS.slice(0, 6) : [])
@@ -37,10 +28,7 @@
 			(home.isPending ? PLACEHOLDER_COLLECTIONS.map((mix) => ({ ...mix, tracks: [] })) : [])
 	);
 	const playlists = $derived(
-		home.value?.playlists ??
-			(home.isPending
-				? PLACEHOLDER_PLAYLISTS.map(({ id, name }) => ({ id, title: name, subtitle: '12 songs' }))
-				: [])
+		home.value?.playlists ?? (home.isPending ? PLACEHOLDER_COLLECTIONS : [])
 	);
 	const hasHomeContent = $derived(
 		recentTracks.length > 0 || mixes.length > 0 || playlists.length > 0
@@ -52,15 +40,13 @@
 	);
 
 	function selectTrack(trackId: string) {
-		playback.library?.cancelPlaylist();
 		const index = recentTracks.findIndex((track) => track.id === trackId);
 
 		if (index >= 0) {
-			if (data.isIllustrative) {
-				playback.controller?.prepareQueue(recentTracks, index);
-			} else {
-				void playback.controller?.playContext({ type: 'Track', id: trackId }, recentTracks[index]);
-			}
+			playback.playFrom(
+				{ type: 'Track', id: trackId },
+				{ tracks: recentTracks, index, isFiltered: false }
+			);
 		}
 	}
 </script>
@@ -72,7 +58,7 @@
 		<div class="hero-section" class:empty={!hasHomeContent && !home.isPending}>
 			<HomeHero
 				stats={homeStats}
-				anonymousPreview={isNoLoginPreview}
+				anonymousPreview={isSignedOut}
 				showStatistics={hasHomeContent || home.isPending}
 				isPending={home.isPending}
 			/>
@@ -87,20 +73,27 @@
 			<CollectionShelf
 				collections={mixes}
 				variant="mixes"
+				describeMenuItem={({ id, title, tracks }) => ({ kind: 'mix', id, name: title, tracks })}
 				onSelect={(mixId) => {
-					void goto(resolveHref(themeHref(`/mixes/${encodeURIComponent(mixId)}`, theme)));
+					void goto(resolveHref(`/mixes/${encodeURIComponent(mixId)}`));
 				}}
 			/>
 
 			<CollectionShelf
 				collections={playlists}
 				variant="playlists"
+				describeMenuItem={({ id, title, trackCount }) => ({
+					kind: 'playlist',
+					id,
+					name: title,
+					trackCount
+				})}
 				onSelect={(playlistId) => {
-					void goto(resolveHref(themeHref(`/playlists/${encodeURIComponent(playlistId)}`, theme)));
+					void goto(resolveHref(`/playlists/${encodeURIComponent(playlistId)}`));
 				}}
 			/>
 		{:else}
-			{#if isNoLoginPreview}
+			{#if isSignedOut}
 				<div class="home-no-login">
 					<EmptyState
 						title="We can't save your tastes"

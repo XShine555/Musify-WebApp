@@ -1,43 +1,43 @@
 const SUBMENU_CLOSE_DELAY_MS = 120;
 
 type DismissalOptions = {
+	/** The menu with its trigger, so pressing the trigger again is not a press outside. */
 	menu: () => HTMLElement | undefined;
 	onDismiss: (options: { restoreFocus: boolean }) => void;
 };
 
 /**
- * Dismisses an open menu on a pointer press or focus outside it, on Escape and on resize.
- * Returns the cleanup that removes the listeners.
+ * Dismisses an open menu on a pointer press or focus outside it, and on Escape. Returns the
+ * cleanup that removes the listeners. A native `popover="auto"` is not enough: it stays open when
+ * the focus leaves it.
  */
 export function watchMenuDismissal(options: DismissalOptions) {
 	const { menu, onDismiss } = options;
 
 	function dismissWhenOutside(event: Event) {
-		if (event.target instanceof Node && !menu()?.contains(event.target)) {
+		const element = menu();
+
+		// The path is read when the event starts: a clicked row can be redrawn before it bubbles up.
+		if (element && !event.composedPath().includes(element)) {
 			onDismiss({ restoreFocus: false });
 		}
 	}
 
 	function dismissOnEscape(event: KeyboardEvent) {
 		if (event.key === 'Escape' && !event.defaultPrevented) {
+			event.preventDefault();
 			onDismiss({ restoreFocus: true });
 		}
-	}
-
-	function dismissOnResize() {
-		onDismiss({ restoreFocus: false });
 	}
 
 	document.addEventListener('pointerdown', dismissWhenOutside);
 	document.addEventListener('keydown', dismissOnEscape);
 	document.addEventListener('focusin', dismissWhenOutside);
-	window.addEventListener('resize', dismissOnResize);
 
 	return () => {
 		document.removeEventListener('pointerdown', dismissWhenOutside);
 		document.removeEventListener('keydown', dismissOnEscape);
 		document.removeEventListener('focusin', dismissWhenOutside);
-		window.removeEventListener('resize', dismissOnResize);
 	};
 }
 

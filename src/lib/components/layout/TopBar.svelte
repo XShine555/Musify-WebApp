@@ -25,8 +25,6 @@
 		searchQuery?: string;
 		notifications: NotificationCenter;
 		notificationsHref: string;
-		searchLabel?: string;
-		searchPlaceholder?: string;
 		showNotifications?: boolean;
 		showActions?: boolean;
 		showSearchOnMobile?: boolean;
@@ -45,8 +43,6 @@
 		searchQuery = $bindable(''),
 		notifications,
 		notificationsHref,
-		searchLabel = 'Search the catalog',
-		searchPlaceholder = 'What do you want to listen to',
 		showNotifications = true,
 		showActions = true,
 		showSearchOnMobile = false,
@@ -121,10 +117,10 @@
 			onsubmit={submitSearch}
 		>
 			<SearchField
-				label={searchLabel}
+				label="Search the catalog"
 				icon={searchIcon}
 				name="query"
-				placeholder={searchPlaceholder}
+				placeholder="What do you want to listen to"
 				bind:value={searchQuery}
 				oninput={handleSearchInput}
 			/>

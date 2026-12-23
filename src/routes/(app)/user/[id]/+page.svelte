@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import libraryMusicIcon from '@iconify-icons/material-symbols/library-music-rounded';
 
+	import { toInitials } from '#lib/data/initials';
 	import { PLACEHOLDER_PROFILE } from '#lib/data/placeholders';
 	import { Streamed, waitForPageData } from '#lib/utils/streamed.svelte.ts';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
@@ -16,12 +16,10 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/user/[id]';
-	import { resolveTheme, themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	const theme = $derived(resolveTheme(page.url));
 	const loaded = new Streamed(() => data.profile);
 	const profile = $derived(loaded.value ?? (loaded.isPending ? PLACEHOLDER_PROFILE : undefined));
 	const isOwner = $derived(Boolean(profile) && data.user?.sub === profile?.user.id);
@@ -33,29 +31,16 @@
 			!profile?.tracks.length &&
 			!profile?.albums.length
 	);
-	const initials = $derived(
-		(profile?.user.name ?? '')
-			.trim()
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase()
-	);
+	const initials = $derived(toInitials(profile?.user.name ?? ''));
 	let isSaving = $state(false);
 
 	function selectTrack(trackId: string) {
-		if (data.isIllustrative || !profile) {
-			return;
-		}
+		const tracks = profile?.tracks ?? [];
+		const index = tracks.findIndex((track) => track.id === trackId);
 
-		const index = profile.tracks.findIndex((track) => track.id === trackId);
-		if (index < 0) {
-			return;
+		if (index >= 0) {
+			playback.playFrom(null, { tracks, index, isFiltered: false });
 		}
-
-		playback.library?.cancelPlaylist();
-		void playback.controller?.playQueue(profile.tracks, index);
 	}
 </script>
 
@@ -106,7 +91,7 @@
 					type="submit"
 					size="medium"
 					label={profile.user.isFollowing ? 'Unfollow' : 'Follow'}
-					disabled={data.isIllustrative || isOwner || isSaving}
+					disabled={isOwner || isSaving}
 				/>
 			</form>
 		</header>
@@ -141,7 +126,7 @@
 							type="submit"
 							size="medium"
 							label={profile.user.isFollowing ? 'Unfollow' : 'Follow'}
-							disabled={data.isIllustrative || isSaving}
+							disabled={isSaving}
 						/>
 					</form>
 				</div>
@@ -149,25 +134,19 @@
 		{:else}
 			<section>
 				<h3>Playlists</h3>
-				<PlaylistGallery playlists={profile.playlists} {theme} />
+				<PlaylistGallery playlists={profile.playlists} />
 			</section>
 			<section class="created">
 				<h3>Created songs</h3>
 				<a
 					class="see-all"
 					data-bone="text"
-					href={resolveHref(themeHref(`/user/${encodeURIComponent(profile.user.id)}/songs`, theme))}
-					>See all</a
-				><SongResults
-					tracks={profile.tracks}
-					playbackUnavailable={data.isIllustrative}
-					compactVisibleCount={1}
-					onSelect={selectTrack}
-				/>
+					href={resolveHref(`/user/${encodeURIComponent(profile.user.id)}/songs`)}>See all</a
+				><SongResults tracks={profile.tracks} compactVisibleCount={1} onSelect={selectTrack} />
 			</section>
 			<section>
 				<h3>Created albums</h3>
-				<AlbumGallery albums={profile.albums} isIllustrative={data.isIllustrative} />
+				<AlbumGallery albums={profile.albums} />
 			</section>
 		{/if}
 	</div>

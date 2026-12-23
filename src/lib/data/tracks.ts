@@ -75,6 +75,22 @@ export function formatCollectionDuration(durationSeconds: number): string {
 	return `${minutes} min ${seconds} s`;
 }
 
+/** The songs whose title or artist contains the text, ignoring case. */
+export function filterTracks(tracks: readonly CatalogTrack[], search: string): CatalogTrack[] {
+	const text = search.trim().toLowerCase();
+
+	return tracks.filter(({ title, artist }) => `${title} ${artist}`.toLowerCase().includes(text));
+}
+
+export function sumDurations(tracks: readonly CatalogTrack[]): number {
+	return tracks.reduce((total, track) => total + track.durationSeconds, 0);
+}
+
+/** A number of songs in words, such as `1 song` or `12 songs`. */
+export function formatSongCount(count: number): string {
+	return `${count} ${count === 1 ? 'song' : 'songs'}`;
+}
+
 const ADDED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
 	month: 'short',
 	day: 'numeric',

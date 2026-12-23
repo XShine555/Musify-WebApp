@@ -1,16 +1,8 @@
 # Development preview
 
-`npm run preview:layout` starts the real SvelteKit application at `http://127.0.0.1:5184` with `DEMO=true`. It uses the same routes, layout, components and playback as the product, so there is no separate preview page. `?theme=light` selects the light theme.
+`npm run preview:layout` starts the real SvelteKit application at `http://127.0.0.1:5184` with `DEMO=true`. It uses the same routes, layout, components and playback as the product, so there is no separate preview page.
 
-- Without a session, server-side fixtures keep the complete designed layout visible (Home, Music, CreatedSongs, Library, Search, discovery). Sample audio never plays, sample ids never request stream tickets or listening reports, and operations that need the API stay disabled.
-- With a valid session, the same pages load real API data. The illustrative featured section stays visible until its contract exists, with its actions disabled.
-- The flag is ignored in production. Compiled and container builds always require a session and never fall back to fixtures when a request fails.
-- The administration area (`/admin`, `/admin/songs`, `/admin/playlists`, `/admin/albums`, `/admin/users`, `/admin/activity-log`) reads `createAdminLayoutFixture()` in this preview. Outside the preview it reads the real `/admin/*` API and is only available to sessions whose access token carries the Zitadel `administrator` project role; everyone else gets 404. Edit dialogs open and accept input but never save, and deletion stays inactive.
-- Fixtures live in `src/lib/server/*-fixture.ts`. Make UI changes in the real route and components, not in the fixtures.
-- Callbacks must be registered on the existing Zitadel application: `http://127.0.0.1:5184/auth/callback` and `http://127.0.0.1:5184/`.
-- `/upload` in preview lets you review local files but cannot reserve storage or create tracks.
-
-Stop the server with Ctrl+C.
+Callbacks must be registered on the existing Zitadel application: `http://127.0.0.1:5184/auth/callback` and `http://127.0.0.1:5184/`. Stop the server with Ctrl+C.
 
 ## Demo mode
 
@@ -18,8 +10,21 @@ Stop the server with Ctrl+C.
 npm run dev -- --demo   # or: npm run dev:demo
 ```
 
-Starts the normal dev server (port 5174) with illustrative data and no session. Plain `npm run dev` never uses demo data. `scripts/dev.mjs` handles the flag: it sets `DEMO=true` for that process only and forwards other arguments to Vite (for example `--port 5199`).
+Starts the normal dev server (port 5174) with sample data and no backend. Plain `npm run dev` never uses it. `scripts/dev.mjs` handles the flag: it sets `DEMO=true` for that process only and forwards other arguments to Vite (for example `--port 5199`).
 
-To preview the same fixtures signed out, open any page with `?demoSession=signed-out`; `?demoSession=signed-in` switches back. The choice is kept in a `musify-demo-session` cookie, so it survives navigation and reloads (`isSignedOutDemo()` in `src/lib/server/demo-session.ts`). Signed out, the layout drops the sample user: the header and player show their anonymous state, Home shows its no-login layout (the same as `?homeState=no-login`), and the other pages keep their fixtures. It is a runtime switch rather than a launcher flag because two dev servers started from this folder share the generated environment in `.svelte-kit`. The parameter and cookie are ignored outside demo mode.
+The demo replaces the API, not the pages:
 
-Demo data applies only when all of these hold (`isDemoMode()` in `src/lib/server/config.ts`, plus `!locals.user` in each route): the Vite dev server is running (`dev`), the flag is set, and there is no valid session. Production builds ignore it.
+- `hooks.server.ts` signs in a sample administrator, and its `handleFetch` hands every API request to `server/demo-api.ts`. Loaders, endpoints and components run the code of the product and do not know they are in a demo.
+- `server/demo-catalog.ts` holds the sample content of the Figma screens, typed with the API contract. `tests/demo-api.test.ts` runs the real loaders against it.
+- Favorites, follows and read notifications last until the server restarts. Any other change answers 403, so forms and dialogs show their failure state.
+- Covers are empty pictures, so the pages draw their own placeholder.
+- What the API does not offer is not in the demo either, such as global playlist results in the search.
+- The player is `PreviewPlaybackController`: choosing a song shows it with its queue and sample devices, but nothing sounds.
+
+`?demoSession=signed-out` previews any page without a session and `?demoSession=signed-in` switches back; a `musify-demo-session` cookie keeps the choice. Pages that need an account redirect to the sign-in page, as in the product. `?homeState=empty` shows Home without content, also with a real session in development.
+
+Demo mode applies only when the Vite dev server is running (`dev`) and the flag is set (`isDemoMode()` in `src/lib/server/config.ts`). Production builds ignore it and never fall back to sample data.
+
+## Theme
+
+`?theme=light` or `?theme=dark` on any page changes the theme and a `musify_theme` cookie keeps it. It works in production too; no screen offers the choice yet.

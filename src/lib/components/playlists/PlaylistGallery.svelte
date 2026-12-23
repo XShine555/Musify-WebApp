@@ -1,18 +1,21 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
+
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
+	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { Playlist } from '#lib/data/playlists';
-	import { themeHref } from '#lib/theme/navigation';
+	import { formatSongCount } from '#lib/data/tracks';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
-		playlists: readonly (Playlist & { ownerLabel?: string })[];
-		theme: 'dark' | 'light';
-		ownerPrefix?: boolean;
+		playlists: readonly Playlist[];
 		coverSize?: ArtworkSize;
 	};
-	let { playlists, theme, ownerPrefix = false, coverSize = 'medium' }: Props = $props();
+	let { playlists, coverSize = 'medium' }: Props = $props();
+
+	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 </script>
 
 <div class="gallery" aria-label="Your playlists">
@@ -21,23 +24,15 @@
 			class="card"
 			class:musify-skeleton={isPlaceholder(playlist.id)}
 			inert={isPlaceholder(playlist.id)}
-			data-context-menu-kind="playlist"
-			data-playlist-id={playlist.id}
-			data-playlist-name={playlist.name}
-			data-playlist-track-count={playlist.trackCount}
-			href={resolveHref(themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme))}
+			href={resolveHref(`/playlists/${encodeURIComponent(playlist.id)}`)}
+			{@attach musicMenu.opens(() => ({ kind: 'playlist', ...playlist }))}
 		>
 			<span class="cover" data-bone="shape" aria-hidden="true">
 				<CoverImage src={coverSrcAtSize(playlist.coverSrc, coverSize)} type="playlist" />
 			</span>
 			<span class="details">
 				<span class="title" data-bone="text">{playlist.name}</span>
-				{#if playlist.ownerLabel}<span class="count" data-bone="text"
-						>{ownerPrefix ? `By ${playlist.ownerLabel}` : playlist.ownerLabel}</span
-					>{/if}
-				<span class="count" data-bone="text"
-					>{playlist.trackCount} {playlist.trackCount === 1 ? 'song' : 'songs'}</span
-				>
+				<span class="count" data-bone="text">{formatSongCount(playlist.trackCount)}</span>
 			</span>
 		</a>
 	{/each}

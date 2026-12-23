@@ -11,6 +11,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { AlbumSummary } from '#lib/data/albums';
 	import type { Playlist } from '#lib/data/playlists';
+	import type { SearchUser } from '#lib/data/search';
 	import type { CatalogTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -21,30 +22,22 @@
 		albumCount: number;
 		playlists: Playlist[];
 		playlistCount: number;
-		users: { id: string; name: string; subtitle: string }[];
+		users: SearchUser[];
 		userCount: number;
 		topResult: CatalogTrack | null;
 	};
 	let {
 		results,
-		theme,
 		categoryHref,
-		playbackUnavailable,
-		isIllustrative = false,
 		isTopResultPlaying = false,
 		onSelect,
-		onToggleTopResult,
-		showAdditionalSections = true
+		onToggleTopResult
 	}: {
 		results: Results;
-		theme: 'dark' | 'light';
 		categoryHref: (category: string) => string;
-		playbackUnavailable: boolean;
-		isIllustrative?: boolean;
 		isTopResultPlaying?: boolean;
 		onSelect: (id: string) => void;
 		onToggleTopResult: () => void;
-		showAdditionalSections?: boolean;
 	} = $props();
 
 	function formatResultCount(count: number, singular: string) {
@@ -73,82 +66,79 @@
 					data-bone="shape"
 					type="button"
 					aria-label={(isTopResultPlaying ? 'Pause ' : 'Play ') + results.topResult.title}
-					disabled={playbackUnavailable}
 					onclick={onToggleTopResult}
 				>
 					<Icon class="play-icon" icon={isTopResultPlaying ? pauseRoundedIcon : playArrowIcon} />
 				</button>
 			</div>
 		</section>{/if}
-	{#if showAdditionalSections}
-		{#if results.trackCount > 0}
-			<section class="result-section">
-				<div class="section-heading">
-					<div class="heading-copy">
-						<h3>Songs</h3>
-						<p class="result-count" data-bone="text">
-							{formatResultCount(results.trackCount + (results.topResult ? 1 : 0), 'song')}
-						</p>
-					</div>
-					{#if results.trackCount > results.tracks.length}<a
-							class="see-all"
-							href={resolveHref(categoryHref('songs'))}>See all</a
-						>{/if}
+	{#if results.trackCount > 0}
+		<section class="result-section">
+			<div class="section-heading">
+				<div class="heading-copy">
+					<h3>Songs</h3>
+					<p class="result-count" data-bone="text">
+						{formatResultCount(results.trackCount + (results.topResult ? 1 : 0), 'song')}
+					</p>
 				</div>
-				<SongResults tracks={results.tracks} {playbackUnavailable} {onSelect} />
-			</section>
-		{/if}
-		{#if results.albumCount > 0}
-			<section class="result-section">
-				<div class="section-heading">
-					<div class="heading-copy">
-						<h3>Albums</h3>
-						<p class="result-count" data-bone="text">
-							{formatResultCount(results.albumCount, 'album')}
-						</p>
-					</div>
-					{#if results.albumCount > results.albums.length}<a
-							class="see-all"
-							href={resolveHref(categoryHref('albums'))}>See all</a
-						>{/if}
+				{#if results.trackCount > results.tracks.length}<a
+						class="see-all"
+						href={resolveHref(categoryHref('songs'))}>See all</a
+					>{/if}
+			</div>
+			<SongResults tracks={results.tracks} {onSelect} />
+		</section>
+	{/if}
+	{#if results.albumCount > 0}
+		<section class="result-section">
+			<div class="section-heading">
+				<div class="heading-copy">
+					<h3>Albums</h3>
+					<p class="result-count" data-bone="text">
+						{formatResultCount(results.albumCount, 'album')}
+					</p>
 				</div>
-				<AlbumGallery albums={results.albums} {isIllustrative} />
-			</section>
-		{/if}
-		{#if results.playlistCount > 0}
-			<section class="result-section">
-				<div class="section-heading">
-					<div class="heading-copy">
-						<h3>Playlists</h3>
-						<p class="result-count" data-bone="text">
-							{formatResultCount(results.playlistCount, 'playlist')}
-						</p>
-					</div>
-					{#if results.playlistCount > results.playlists.length}<a
-							class="see-all"
-							href={resolveHref(categoryHref('playlists'))}>See all</a
-						>{/if}
+				{#if results.albumCount > results.albums.length}<a
+						class="see-all"
+						href={resolveHref(categoryHref('albums'))}>See all</a
+					>{/if}
+			</div>
+			<AlbumGallery albums={results.albums} />
+		</section>
+	{/if}
+	{#if results.playlistCount > 0}
+		<section class="result-section">
+			<div class="section-heading">
+				<div class="heading-copy">
+					<h3>Playlists</h3>
+					<p class="result-count" data-bone="text">
+						{formatResultCount(results.playlistCount, 'playlist')}
+					</p>
 				</div>
-				<PlaylistGallery playlists={results.playlists} {theme} ownerPrefix />
-			</section>
-		{/if}
-		{#if results.userCount > 0}
-			<section class="result-section">
-				<div class="section-heading">
-					<div class="heading-copy">
-						<h3>Users</h3>
-						<p class="result-count" data-bone="text">
-							{formatResultCount(results.userCount, 'user')}
-						</p>
-					</div>
-					{#if results.userCount > results.users.length}<a
-							class="see-all"
-							href={resolveHref(categoryHref('users'))}>See all</a
-						>{/if}
+				{#if results.playlistCount > results.playlists.length}<a
+						class="see-all"
+						href={resolveHref(categoryHref('playlists'))}>See all</a
+					>{/if}
+			</div>
+			<PlaylistGallery playlists={results.playlists} />
+		</section>
+	{/if}
+	{#if results.userCount > 0}
+		<section class="result-section">
+			<div class="section-heading">
+				<div class="heading-copy">
+					<h3>Users</h3>
+					<p class="result-count" data-bone="text">
+						{formatResultCount(results.userCount, 'user')}
+					</p>
 				</div>
-				<UserResults users={results.users} {theme} />
-			</section>
-		{/if}
+				{#if results.userCount > results.users.length}<a
+						class="see-all"
+						href={resolveHref(categoryHref('users'))}>See all</a
+					>{/if}
+			</div>
+			<UserResults users={results.users} />
+		</section>
 	{/if}
 </div>
 

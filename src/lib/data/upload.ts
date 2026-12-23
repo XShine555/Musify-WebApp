@@ -135,7 +135,7 @@ const PICTURE_TYPES: Record<string, string> = {
 };
 
 /** Accepts only an http(s) storage URL with no credentials or fragment. */
-export function isSafeUploadUrl(value: unknown): value is string {
+function isSafeUploadUrl(value: unknown): value is string {
 	if (typeof value !== 'string') {
 		return false;
 	}

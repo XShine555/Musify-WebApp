@@ -1,90 +1,40 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
-	filterAdminActivity,
-	filterAdminAlbums,
-	filterAdminPlaylists,
-	filterAdminSongs,
-	describeAdminCover,
-	filterAdminUsers,
 	formatActivityDate,
 	formatStorageSize,
 	isAdminSongPlayable,
 	listAddableCollectionSongs,
 	toAdminCoverSrc,
+	toAdminSong,
+	toAdminStorage,
 	toAdminPlaybackTrack,
 	toAdminCollectionCandidate,
 	summarizeStorage
 } from '#lib/data/admin';
-import { createAdminLayoutFixture } from '#lib/server/admin-layout-fixture';
-import { createTypedApiClient } from '#lib/server/api-client';
-import { hasAdministratorRole } from '#lib/server/roles';
-
-const configuration = vi.hoisted(() => ({ isDemoMode: true }));
-
-vi.mock('#lib/server/config', () => ({ isDemoMode: () => configuration.isDemoMode }));
-
-const {
-	loadAdminOverview,
-	loadAdminCollectionSongs,
-	loadAdminActivity,
-	loadAdminPlaylists,
-	loadAdminSongs,
-	loadAdminUserOption,
-	loadAdminUsers,
-	readAdminSongQuery,
-	resolveAdminSource
-} = await import('#lib/server/admin');
-const {
+import {
 	changeAdminAlbum,
 	changeAdminPlaylist,
 	changeAdminSong,
 	deleteAdminResource,
 	readAdminResource
-} = await import('#lib/server/admin-mutations');
-const { isIllustrativeRequest } = await import('#lib/server/demo-session');
+} from '#lib/server/admin-mutations';
+import {
+	loadAdminActivity,
+	loadAdminCollectionSongs,
+	loadAdminOverview,
+	loadAdminPlaylists,
+	loadAdminSongs,
+	loadAdminUserOption,
+	loadAdminUsers,
+	readAdminSongQuery,
+	requireAdminApi
+} from '#lib/server/admin';
+import { ADMIN_STORAGE, ADMIN_TRACKS } from '#lib/server/demo-catalog';
+import { createTypedApiClient } from '#lib/server/api-client';
+import { hasAdministratorRole } from '#lib/server/roles';
 
-describe('admin catalog filters', () => {
-	const catalog = createAdminLayoutFixture();
-
-	it('combines the owner, genre, status and text filters on songs', () => {
-		const noFilters = { query: '', owners: [], genre: null, status: null } as const;
-		const everything = filterAdminSongs(catalog.songs, noFilters);
-		const byOwner = filterAdminSongs(catalog.songs, { ...noFilters, owners: ['María Soler'] });
-		const byOwners = filterAdminSongs(catalog.songs, {
-			...noFilters,
-			owners: ['María Soler', 'Liam Park']
-		});
-		const byGenre = filterAdminSongs(catalog.songs, { ...noFilters, query: 'jazz' });
-		const byGenreFilter = filterAdminSongs(catalog.songs, { ...noFilters, genre: 'Jazz' });
-		const noDrafts = filterAdminSongs(catalog.songs, { ...noFilters, status: 'draft' });
-
-		expect(everything).toHaveLength(catalog.songs.length);
-		expect(byOwner.map((song) => song.title)).toEqual([
-			'Luz de la Ciudad',
-			'Costa Brava',
-			'Ciudad Dormida'
-		]);
-		expect(byOwners.length).toBeGreaterThan(byOwner.length);
-		expect(byOwners.every((song) => ['María Soler', 'Liam Park'].includes(song.owner))).toBe(true);
-		expect(byGenre.map((song) => song.title)).toEqual(['Nocturne', 'Blue Hour']);
-		expect(byGenreFilter.map((song) => song.title)).toEqual(['Nocturne', 'Blue Hour']);
-		expect(noDrafts).toEqual([]);
-	});
-
-	it('ignores case and surrounding whitespace in text searches', () => {
-		expect(
-			filterAdminPlaylists(catalog.playlists, '  SOFT focus ').map((playlist) => playlist.name)
-		).toEqual(['Soft Focus']);
-		expect(filterAdminAlbums(catalog.albums, 'iris').map((album) => album.title)).toEqual([
-			'Parallel Lines'
-		]);
-		expect(filterAdminUsers(catalog.users, 'zitadel-admin').map((user) => user.name)).toEqual([
-			'ZITADEL Admin'
-		]);
-		expect(filterAdminActivity(catalog.activity, 'corrected')).toHaveLength(1);
-	});
-});
+vi.mock('#lib/server/config', () => ({ getApiBaseUrl: () => 'https://api.example' }));
 
 describe('admin storage summary', () => {
 	it('formats decimal sizes with one fraction digit below one hundred units', () => {
@@ -96,7 +46,7 @@ describe('admin storage summary', () => {
 	});
 
 	it('reports used, free and per-category shares of the capacity', () => {
-		const summary = summarizeStorage(createAdminLayoutFixture().storage);
+		const summary = summarizeStorage(toAdminStorage(ADMIN_STORAGE));
 
 		expect(summary.usedLabel).toBe('46.1 GB');
 		expect(summary.freeLabel).toBe('53.9 GB');
@@ -133,45 +83,20 @@ describe('admin activity dates', () => {
 });
 
 describe('admin catalog access', () => {
-	const createApi = vi.fn(() => {
-		throw new Error('The API must not be called.');
-	});
+	it('answers 404 to visitors and to users without the administrator role', () => {
+		const user = { sub: '1', name: 'User', email: '', picture: '' };
+		const open = (locals: { user: typeof user | null; isAdministrator: boolean }) =>
+			requireAdminApi({ locals: { ...locals, accessToken: null }, fetch });
 
-	beforeEach(() => {
-		configuration.isDemoMode = true;
-		createApi.mockClear();
-	});
-
-	it('serves the illustrative catalog only in demo mode without a session', async () => {
-		const source = resolveAdminSource({ user: null, isAdministrator: false }, createApi);
-
-		expect(isIllustrativeRequest({ user: null })).toBe(true);
-		expect(source.kind === 'preview' && source.catalog.songs.length).toBeGreaterThan(0);
-		expect(createApi).not.toHaveBeenCalled();
-	});
-
-	it('answers 404 to a signed-in user without the administrator role', async () => {
-		configuration.isDemoMode = false;
-
-		expect(() =>
-			resolveAdminSource(
-				{ user: { sub: '1', name: 'User', email: '', picture: '' }, isAdministrator: false },
-				createApi
-			)
-		).toThrow(expect.objectContaining({ status: 404 }));
-		expect(createApi).not.toHaveBeenCalled();
-	});
-
-	it('answers 404 outside demo mode without a session so production never shows fixtures', async () => {
-		configuration.isDemoMode = false;
-
-		expect(() => resolveAdminSource({ user: null, isAdministrator: false }, createApi)).toThrow(
+		expect(() => open({ user, isAdministrator: false })).toThrow(
+			expect.objectContaining({ status: 404 })
+		);
+		expect(() => open({ user: null, isAdministrator: true })).toThrow(
 			expect.objectContaining({ status: 404 })
 		);
 	});
 
 	it('loads the real catalog for an administrator', async () => {
-		configuration.isDemoMode = false;
 		const page = <Item>(items: Item[]) => ({
 			items,
 			pageNumber: 1,
@@ -286,26 +211,21 @@ describe('admin catalog access', () => {
 			}
 		});
 
-		const source = resolveAdminSource({ user: { sub: '7' }, isAdministrator: true }, () => api);
-		if (source.kind !== 'api') {
-			throw new Error('Expected the API source.');
-		}
-
 		const [overview, songPage, playlistPage, playlistSongs, userPage] = await Promise.all([
-			loadAdminOverview(source.api),
-			loadAdminSongs(source, {
+			loadAdminOverview(api),
+			loadAdminSongs(api, {
 				search: '',
 				ownerUserIds: [],
 				genre: null,
 				status: null,
 				pageNumber: 1
 			}),
-			loadAdminPlaylists(source, { search: '', pageNumber: 1 }),
-			loadAdminCollectionSongs(source, {
+			loadAdminPlaylists(api, { search: '', pageNumber: 1 }),
+			loadAdminCollectionSongs(api, {
 				kind: 'playlist',
 				id: '0b9f5e1c-6a4d-4c1e-9f0a-3d2b7c8e9a10'
 			}),
-			loadAdminUsers(source, { search: '', pageNumber: 1 })
+			loadAdminUsers(api, { search: '', pageNumber: 1 })
 		]);
 
 		expect(overview.totals).toEqual({ songs: 1, playlists: 1, albums: 0 });
@@ -328,7 +248,6 @@ describe('admin catalog access', () => {
 	});
 
 	it('requests one filtered song page instead of the whole catalog', async () => {
-		configuration.isDemoMode = false;
 		const requests: URL[] = [];
 		const api = createTypedApiClient({
 			baseUrl: 'https://api.example',
@@ -354,7 +273,7 @@ describe('admin catalog access', () => {
 			)
 		);
 
-		const songPage = await loadAdminSongs({ kind: 'api', api }, query);
+		const songPage = await loadAdminSongs(api, query);
 
 		expect(requests).toHaveLength(1);
 		expect(requests[0]?.searchParams.getAll('ownerUserId')).toEqual(['7', '9']);
@@ -369,7 +288,7 @@ describe('admin catalog access', () => {
 		expect(songPage).toEqual({ items: [], pageNumber: 3, pageSize: 25, totalItemCount: 60 });
 	});
 
-	it.each(['page=0', 'page=abc', 'owner=a%20b', 'owner=../7', 'genre=Polka', 'status=Draft'])(
+	it.each(['page=0', 'page=abc', 'owner=not-a-user', 'owner=../7', 'genre=Polka', 'status=Draft'])(
 		'rejects the invalid song query %s',
 		(search) => {
 			expect(() =>
@@ -398,10 +317,6 @@ describe('admin users and activity', () => {
 		return { items, pageNumber: 1, pageSize: 25, totalItemCount: items.length };
 	}
 
-	beforeEach(() => {
-		configuration.isDemoMode = false;
-	});
-
 	it('requests one searched page of users', async () => {
 		const { api, requests } = createRecordingApi(
 			pageOf([
@@ -418,7 +333,7 @@ describe('admin users and activity', () => {
 			])
 		);
 
-		const userPage = await loadAdminUsers({ kind: 'api', api }, { search: 'an', pageNumber: 1 });
+		const userPage = await loadAdminUsers(api, { search: 'an', pageNumber: 1 });
 
 		expect(requests.map((url) => `${url.pathname}${url.search}`)).toEqual([
 			'/admin/users?pageNumber=1&pageSize=25&search=an'
@@ -442,55 +357,25 @@ describe('admin users and activity', () => {
 			pageOf([entry, { ...entry, id: 'activity-2', resourceKind: 'Unknown' }])
 		);
 
-		const activityPage = await loadAdminActivity(
-			{ kind: 'api', api },
-			{ search: 'song', pageNumber: 1 }
-		);
+		const activityPage = await loadAdminActivity(api, { search: 'song', pageNumber: 1 });
 
 		expect(requests[0]?.searchParams.get('search')).toBe('song');
 		expect(activityPage.items.map((item) => item.id)).toEqual(['activity-1']);
 		expect(activityPage.totalItemCount).toBe(2);
 	});
 
-	it('rejects a non-numeric song owner before calling the API', async () => {
-		const { api, requests } = createRecordingApi(pageOf([]));
-
-		await expect(
-			loadAdminSongs(
-				{ kind: 'api', api },
-				{
-					search: '',
-					ownerUserIds: ['illustrative-admin-user-1'],
-					genre: null,
-					status: null,
-					pageNumber: 1
-				}
-			)
-		).rejects.toMatchObject({ status: 400 });
-		expect(requests).toEqual([]);
-	});
-
 	it('rejects an owner lookup that returns a different account', async () => {
 		const { api } = createRecordingApi({ id: '8', name: 'Ben' });
 
-		await expect(loadAdminUserOption({ kind: 'api', api }, '7')).rejects.toMatchObject({
+		await expect(loadAdminUserOption(api, '7')).rejects.toMatchObject({
 			status: 502
 		});
 	});
 });
 
 describe('admin collection songs', () => {
-	const createApi = vi.fn(() => {
-		throw new Error('The API must not be called.');
-	});
-
-	beforeEach(() => {
-		configuration.isDemoMode = true;
-		createApi.mockClear();
-	});
-
 	it('offers only candidates that are not already in the collection', () => {
-		const candidates = createAdminLayoutFixture().songs.map(toAdminCollectionCandidate);
+		const candidates = ADMIN_TRACKS.map(toAdminSong).map(toAdminCollectionCandidate);
 		const current = candidates.slice(0, 3);
 		const addable = listAddableCollectionSongs(candidates, current);
 
@@ -498,26 +383,9 @@ describe('admin collection songs', () => {
 		expect(addable.some((song) => current.some((item) => item.id === song.id))).toBe(false);
 	});
 
-	it('serves illustrative collection songs only in the demo preview', async () => {
-		const catalog = createAdminLayoutFixture();
-		const playlist = catalog.playlists[0];
-		const source = resolveAdminSource({ user: null, isAdministrator: false }, createApi);
-
-		const songs = await loadAdminCollectionSongs(source, {
-			kind: 'playlist',
-			id: playlist?.id ?? ''
-		});
-
-		expect(songs).toHaveLength(playlist?.songCount ?? -1);
-		expect(createApi).not.toHaveBeenCalled();
-	});
-
 	it('rejects a collection id that is not a UUID before calling the API', async () => {
 		const fetch = vi.fn();
-		const source = {
-			kind: 'api' as const,
-			api: createTypedApiClient({ baseUrl: 'https://api.example', fetch })
-		};
+		const source = createTypedApiClient({ baseUrl: 'https://api.example', fetch });
 
 		await expect(
 			loadAdminCollectionSongs(source, { kind: 'album', id: '../users' })
@@ -538,10 +406,7 @@ describe('admin collection songs', () => {
 			}
 		});
 
-		const playlistPage = await loadAdminPlaylists(
-			{ kind: 'api', api },
-			{ search: 'mix', pageNumber: 2 }
-		);
+		const playlistPage = await loadAdminPlaylists(api, { search: 'mix', pageNumber: 2 });
 
 		expect(requests.map((url) => `${url.pathname}${url.search}`)).toEqual([
 			'/admin/playlists?pageNumber=2&pageSize=25&search=mix'
@@ -579,22 +444,14 @@ describe('hasAdministratorRole', () => {
 });
 
 describe('admin playback', () => {
-	const song = createAdminLayoutFixture().songs[0];
+	const song = toAdminSong(ADMIN_TRACKS[0]);
 
 	it('plays only published songs, the ones the API can stream', () => {
-		if (!song) {
-			throw new Error('The fixture has no songs.');
-		}
-
 		expect(isAdminSongPlayable({ ...song, status: 'published' })).toBe(true);
 		expect(isAdminSongPlayable({ ...song, status: 'draft' })).toBe(false);
 	});
 
 	it('hands the player the song with its owner as artist and its cover route', () => {
-		if (!song) {
-			throw new Error('The fixture has no songs.');
-		}
-
 		expect(toAdminPlaybackTrack({ ...song, id: 'track 1' })).toEqual({
 			id: 'track 1',
 			title: song.title,
@@ -602,15 +459,6 @@ describe('admin playback', () => {
 			coverSrc: '/api/tracks/track%201/cover?size=medium',
 			durationSeconds: song.durationSeconds
 		});
-	});
-});
-
-describe('describeAdminCover', () => {
-	it('keeps illustrative ids away from the artwork route', () => {
-		expect(describeAdminCover({ kind: 'song', id: 'x', isIllustrative: true })).toBeUndefined();
-		expect(describeAdminCover({ kind: 'song', id: 'id 1', isIllustrative: false })).toBe(
-			toAdminCoverSrc('song', 'id 1')
-		);
 	});
 });
 
@@ -650,7 +498,7 @@ describe('admin changes', () => {
 			}
 		});
 
-		return { source: { kind: 'api' as const, api }, requests };
+		return { source: api, requests };
 	}
 
 	const changedPlaylist = {
@@ -872,14 +720,6 @@ describe('admin changes', () => {
 			})
 		).rejects.toMatchObject({ status: 400 });
 		expect(requests).toHaveLength(0);
-	});
-
-	it('never saves illustrative changes', async () => {
-		const source = { kind: 'preview' as const, catalog: createAdminLayoutFixture() };
-
-		await expect(
-			deleteAdminResource(source, { kind: 'song', id: TRACK_ID }, { reason: 'Spam' })
-		).rejects.toMatchObject({ status: 403 });
 	});
 
 	it('records the deletion reason and reports the API failure status', async () => {

@@ -26,6 +26,7 @@ export const SEEK_KEYBOARD_STEP_SECONDS = 5;
 
 type PlaybackError = 'stream' | 'audio' | 'playback';
 
+/** Everything the player shows except the live position, which `positionSeconds` publishes apart. */
 export interface PlaybackState {
 	currentTrack: CatalogTrack | null;
 	queue: readonly CatalogTrack[];
@@ -37,7 +38,6 @@ export interface PlaybackState {
 	currentIndex: number;
 	isPlaying: boolean;
 	isLoading: boolean;
-	positionSeconds: number;
 	durationSeconds: number;
 	volume: number;
 	isMuted: boolean;
@@ -50,7 +50,7 @@ export interface PlaybackState {
 }
 
 export abstract class PlaybackController {
-	protected state: PlaybackState = {
+	#state = $state.raw<PlaybackState>({
 		currentTrack: null,
 		queue: [],
 		entryIds: [],
@@ -60,7 +60,6 @@ export abstract class PlaybackController {
 		currentIndex: -1,
 		isPlaying: false,
 		isLoading: false,
-		positionSeconds: 0,
 		durationSeconds: 0,
 		volume: 1,
 		isMuted: false,
@@ -70,8 +69,10 @@ export abstract class PlaybackController {
 		devices: [],
 		activeDeviceId: null,
 		thisDeviceId: null
-	};
-	private subscribers = new Set<(state: PlaybackState) => void>();
+	});
+	// The position changes several times per second. On its own it does not make every reader of the
+	// state (queues, song lists, buttons) run again on each audio tick.
+	#positionSeconds = $state(0);
 	private listeners = new Map<string, EventListener>();
 	private request: AbortController | null = null;
 	private generation = 0;
@@ -134,7 +135,18 @@ export abstract class PlaybackController {
 		});
 	}
 
+	get state(): PlaybackState {
+		return this.#state;
+	}
+
+	get positionSeconds(): number {
+		return this.#positionSeconds;
+	}
+
 	protected tracksListening = true;
+
+	/** Whether the controller can produce sound; the demo only displays its songs. */
+	readonly playsAudio: boolean = true;
 
 	/** Whether the controller manages a queue the UI can show and edit. */
 	readonly supportsQueue: boolean = false;
@@ -146,8 +158,12 @@ export abstract class PlaybackController {
 
 	abstract playQueue(tracks: readonly CatalogTrack[], index?: number): Promise<void>;
 
-	/** Plays a song and continues with the rest of its collection. */
-	abstract playContext(context: QueueContext, track: CatalogTrack): Promise<void>;
+	/** Plays one of the shown songs of a collection and continues with the rest of it. */
+	abstract playContext(
+		context: QueueContext,
+		tracks: readonly CatalogTrack[],
+		index: number
+	): Promise<void>;
 
 	/** Plays a whole collection from its start. Resolves to whether playback was accepted. */
 	async playCollection(_context: QueueContext): Promise<boolean> {
@@ -172,13 +188,6 @@ export abstract class PlaybackController {
 	removeEntry(_entryId: string): void {}
 	moveEntry(_entryId: string, _beforeEntryId: string | null): void {}
 	async transferPlayback(_deviceId: string): Promise<void> {}
-
-	subscribe(callback: (state: PlaybackState) => void): () => void {
-		this.subscribers.add(callback);
-		callback(this.state);
-
-		return () => this.subscribers.delete(callback);
-	}
 
 	prepareQueue(tracks: readonly CatalogTrack[], index = 0, positionSeconds = 0): void {
 		if (this.isDisposed || !tracks[index]) {
@@ -297,11 +306,7 @@ export abstract class PlaybackController {
 		}
 
 		if (!this.audio.src || this.state.error) {
-			await this.playTrack(
-				this.state.currentTrack,
-				this.state.currentIndex,
-				this.state.positionSeconds
-			);
+			await this.playTrack(this.state.currentTrack, this.state.currentIndex, this.positionSeconds);
 
 			return;
 		}
@@ -364,8 +369,6 @@ export abstract class PlaybackController {
 			this.audio.removeEventListener(event, listener);
 		}
 
-		this.subscribers.clear();
-
 		return this.listens.flush();
 	}
 
@@ -388,27 +391,31 @@ export abstract class PlaybackController {
 		this.audio.addEventListener(event, handler);
 	}
 
-	protected update(changes: Partial<PlaybackState>): void {
+	protected update(changes: Partial<PlaybackState> & { positionSeconds?: number }): void {
 		if (this.isDisposed) {
 			return;
 		}
 
+		const { positionSeconds = this.#positionSeconds, ...stateChanges } = changes;
+
+		this.#positionSeconds = positionSeconds;
+
 		if (
-			changes.currentTrack === undefined &&
-			(changes.queue !== undefined || changes.currentIndex !== undefined)
+			stateChanges.currentTrack === undefined &&
+			(stateChanges.queue !== undefined || stateChanges.currentIndex !== undefined)
 		) {
-			changes = {
-				...changes,
-				currentTrack:
-					(changes.queue ?? this.state.queue)[changes.currentIndex ?? this.state.currentIndex] ??
-					null
-			};
+			const { queue = this.#state.queue, currentIndex = this.#state.currentIndex } = stateChanges;
+			stateChanges.currentTrack = queue[currentIndex] ?? null;
 		}
 
-		this.state = Object.freeze({ ...this.state, ...changes });
-
-		for (const callback of this.subscribers) {
-			callback(this.state);
+		if (hasChanges(this.#state, stateChanges)) {
+			this.#state = Object.freeze({ ...this.#state, ...stateChanges });
 		}
 	}
+}
+
+function hasChanges(state: PlaybackState, changes: Partial<PlaybackState>): boolean {
+	return (Object.keys(changes) as (keyof PlaybackState)[]).some(
+		(key) => state[key] !== changes[key]
+	);
 }

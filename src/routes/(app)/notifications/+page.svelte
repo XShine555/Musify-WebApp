@@ -50,7 +50,7 @@
 		<button
 			class="mark-all"
 			type="button"
-			disabled={center.isBusy || center.isPreview}
+			disabled={center.isBusy}
 			onclick={() => center.markAllRead()}>Mark all as read</button
 		>
 	{/if}
