@@ -104,7 +104,8 @@ describe('Remote playback ownership', () => {
 					sourceItemId: null,
 					originalOrder: index,
 					origin: 'Selection',
-					isPriority: false
+					isPriority: false,
+					section: 'Context'
 				})),
 				currentEntryId: 'second-entry',
 				activeDeviceId: null,

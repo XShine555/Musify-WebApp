@@ -3,11 +3,18 @@
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import closeRoundedIcon from '@iconify-icons/material-symbols/close-rounded';
 
+	import UpcomingSections from '#lib/components/player/UpcomingSections.svelte';
 	import LikeButton from '#lib/components/player/LikeButton.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import { resolveQueueMove, type QueueMove } from '#lib/data/queue';
+	import {
+		resolveQueueMove,
+		type QueueContextSummary,
+		type QueueMove,
+		type QueueSection,
+		type UpcomingEntry
+	} from '#lib/data/queue';
 	import type { PlaybackTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -15,6 +22,10 @@
 		currentTrack: PlaybackTrack;
 		tracks: readonly PlaybackTrack[];
 		entryIds: readonly string[];
+		sections: readonly QueueSection[];
+		context: QueueContextSummary | null;
+		isAutoplayEnabled: boolean;
+		onAutoplayChange: (isEnabled: boolean) => void;
 		onClear: () => void;
 		onMove: (move: QueueMove) => void;
 		isIllustrative: boolean;
@@ -29,6 +40,10 @@
 		currentTrack,
 		tracks,
 		entryIds,
+		sections,
+		context,
+		isAutoplayEnabled,
+		onAutoplayChange,
 		onClear,
 		onMove,
 		isIllustrative,
@@ -46,8 +61,10 @@
 	let draggedEntryId = $state<string | null>(null);
 	let dropTarget = $state<{ move: QueueMove; lineTopPixels: number } | null>(null);
 
-	const visibleTracks = $derived(tracks.slice(0, visibleCount));
-	const queueSummary = $derived(`${tracks.length} song${tracks.length === 1 ? '' : 's'} up next`);
+	const manualCount = $derived(sections.filter((section) => section === 'Manual').length);
+	const queueSummary = $derived(
+		`${manualCount} song${manualCount === 1 ? '' : 's'} added to the queue`
+	);
 
 	function startDrag(event: DragEvent, entryId: string) {
 		if (!event.dataTransfer) {
@@ -114,10 +131,31 @@
 	}
 </script>
 
-{#snippet clearButton()}
-	{#if tracks.length > 0}
-		<button type="button" disabled={isIllustrative} onclick={onClear}>Clear</button>
-	{/if}
+{#snippet queueRow({ entryId, section, track }: UpcomingEntry)}
+	<div
+		class="queue-item"
+		class:is-dragged={draggedEntryId !== null && draggedEntryId === entryId}
+		role="listitem"
+		draggable={Boolean(entryId)}
+		ondragstart={(event) => entryId && startDrag(event, entryId)}
+		ondragend={endDrag}
+		data-context-menu-kind="track"
+		data-queue-entry-id={entryId}
+		data-queue-section={section}
+		data-track-id={track.id}
+		data-track-title={track.title}
+		data-track-artist={track.artist}
+		data-track-duration="0"
+		data-track-cover={track.coverSrc ?? ''}
+	>
+		<div class="cover">
+			<CoverImage src={track.coverSrc} />
+		</div>
+		<div class="track-details">
+			<span class="title">{track.title}</span>
+			<span class="artist">{track.artist}</span>
+		</div>
+	</div>
 {/snippet}
 
 <aside aria-label="Now playing queue">
@@ -167,47 +205,26 @@
 	</div>
 
 	<hr />
-	<div class="up-next">
-		<h4>UP NEXT</h4>
-		{@render clearButton()}
-	</div>
 	{#if tracks.length === 0}
 		<div class="empty-queue" aria-live="polite">
 			<p class="empty-title">Your queue is empty</p>
 			<p class="empty-description">Add songs to keep the music going.</p>
 		</div>
 	{/if}
-	<div class="mobile-up-next">
-		<h4>Up next</h4>
-		{@render clearButton()}
-	</div>
-	<div class="queue-list" role="list" ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
-		{#each visibleTracks as track, index (entryIds[index] ?? index)}
-			{@const entryId = entryIds[index]}
-			<div
-				class="queue-item"
-				class:is-dragged={draggedEntryId !== null && draggedEntryId === entryId}
-				role="listitem"
-				draggable={Boolean(entryId)}
-				ondragstart={(event) => startDrag(event, entryId)}
-				ondragend={endDrag}
-				data-context-menu-kind="track"
-				data-queue-entry-id={entryId}
-				data-track-id={track.id}
-				data-track-title={track.title}
-				data-track-artist={track.artist}
-				data-track-duration="0"
-				data-track-cover={track.coverSrc ?? ''}
-			>
-				<div class="cover">
-					<CoverImage src={track.coverSrc} />
-				</div>
-				<div class="track-details">
-					<span class="title">{track.title}</span>
-					<span class="artist">{track.artist}</span>
-				</div>
-			</div>
-		{/each}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="queue-list" ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
+		<UpcomingSections
+			{tracks}
+			{entryIds}
+			{sections}
+			{visibleCount}
+			{context}
+			{isAutoplayEnabled}
+			{isIllustrative}
+			{onClear}
+			{onAutoplayChange}
+			row={queueRow}
+		/>
 		{#if dropTarget}
 			<div class="drop-line" style:top="{dropTarget.lineTopPixels}px" aria-hidden="true"></div>
 		{/if}
@@ -258,8 +275,7 @@
 	}
 	.mobile-header,
 	.mobile-now-playing-label,
-	.mobile-current-track,
-	.mobile-up-next {
+	.mobile-current-track {
 		display: none;
 	}
 
@@ -273,7 +289,6 @@
 
 	h2,
 	h3,
-	h4,
 	p {
 		margin: 0;
 	}
@@ -335,29 +350,6 @@
 		background: var(--musify-color-border-subtle);
 	}
 
-	h4 {
-		color: var(--musify-color-text-secondary);
-		font-size: var(--musify-font-size-caption);
-		font-weight: var(--musify-font-weight-medium);
-		line-height: var(--musify-line-height-medium);
-		letter-spacing: var(--musify-letter-spacing-wide04);
-	}
-	.up-next {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	.up-next button {
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: var(--musify-color-accent-primary);
-		font: inherit;
-		font-size: var(--musify-font-size-caption);
-		font-weight: var(--musify-font-weight-medium);
-		line-height: var(--musify-line-height-medium);
-		letter-spacing: var(--musify-letter-spacing-wide04);
-	}
 	.empty-queue {
 		box-sizing: border-box;
 		display: flex;
@@ -463,8 +455,7 @@
 		.header,
 		.current-cover,
 		.current-details,
-		hr,
-		.up-next {
+		hr {
 			display: none;
 		}
 
@@ -587,37 +578,12 @@
 			line-height: var(--musify-queue-secondary-line-height);
 		}
 
-		.mobile-up-next {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			height: var(--musify-line-height-heading-medium);
-			margin-top: var(--musify-spacing-extra-large);
-			margin-bottom: var(--musify-spacing-compact);
-		}
-
-		.mobile-up-next h4 {
-			color: var(--musify-color-text-primary);
-			font-size: var(--musify-font-size-heading-small);
-			font-weight: var(--musify-font-weight-regular);
-			line-height: var(--musify-line-height-heading-medium);
-		}
-
-		.mobile-up-next button {
-			padding: 0;
-			border: 0;
-			background: transparent;
-			color: var(--musify-color-accent-primary);
-			font-size: var(--musify-font-size-small);
-			font-weight: var(--musify-font-weight-regular);
-			line-height: var(--musify-queue-secondary-line-height);
-		}
 		.empty-queue {
 			display: none;
 		}
 
 		.queue-list {
-			margin-block: 0;
+			margin-block: var(--musify-spacing-extra-large) 0;
 		}
 
 		.queue-item {

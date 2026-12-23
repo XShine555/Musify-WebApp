@@ -59,7 +59,7 @@
 			if (data.isIllustrative) {
 				playback.controller?.prepareQueue(recentTracks, index);
 			} else {
-				void playback.controller?.playQueue(recentTracks, index);
+				void playback.controller?.playContext({ type: 'Track', id: trackId }, recentTracks[index]);
 			}
 		}
 	}

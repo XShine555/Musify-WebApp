@@ -68,7 +68,8 @@ class SharedQueue {
 				sourceItemId: null,
 				originalOrder: index,
 				origin: 'Selection',
-				isPriority: false
+				isPriority: false,
+				section: 'Context'
 			})),
 			currentEntryId: 'one',
 			activeDeviceId: null,
@@ -76,11 +77,15 @@ class SharedQueue {
 			positionRevision: 0,
 			isPlaying: false,
 			repeat: 'Off',
-			shuffle: false
+			shuffle: false,
+			context: { type: 'Album', id: 'album' },
+			isAutoplayEnabled: true,
+			updatedAt: null
 		},
 		tracks: [
 			{ id: 'track', title: 'Track', artist: 'Artist', artistUserId: '1', durationSeconds: 120 }
-		]
+		],
+		contextTitle: 'Blue'
 	};
 	operations: QueueOperation[] = [];
 	onlineDeviceIds = new Set<string>();
@@ -142,8 +147,10 @@ class SharedQueue {
 				for (const change of op.changes) {
 					if (change.type === 'Repeat') {
 						state.repeat = change.repeat;
-					} else {
+					} else if (change.type === 'Shuffle') {
 						state.shuffle = change.shuffle;
+					} else {
+						state.isAutoplayEnabled = change.autoplay;
 					}
 				}
 
@@ -166,6 +173,11 @@ class SharedQueue {
 				break;
 			}
 
+			case 'Start':
+				state.context = op.context;
+				break;
+			case 'Insert':
+				break;
 			case 'Select':
 				state.currentEntryId = op.entryId;
 				state.positionSeconds = 0;
@@ -595,6 +607,55 @@ describe('Playback controls across tabs and SSE', () => {
 			expect(
 				c.server.operations.filter((op) => op.type === 'SetPlaying' && !op.isPlaying)
 			).toHaveLength(1);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('exposes the sections, the context and the autoplay setting of the queue', async () => {
+		const c = await setup();
+		try {
+			c.server.snapshot.state.items[2].section = 'Autoplay';
+			c.remote.player.setAutoplay(false);
+
+			await vi.waitFor(() => expect(c.owner.state.isAutoplayEnabled).toBe(false));
+			expect(c.owner.state.sections).toEqual(['Context', 'Context', 'Autoplay']);
+			expect(c.owner.state.context).toEqual({ type: 'Album', title: 'Blue' });
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('sends collections as their own context instead of a list of songs', async () => {
+		const c = await setup();
+		const song = { id: 'track', title: 'Track', artist: 'Artist', durationSeconds: 120 };
+		c.server.operations = [];
+		try {
+			await c.owner.player.playContext({ type: 'Album', id: 'album' }, song);
+			await c.owner.player.playContext(
+				{ type: 'Album', id: 'album' },
+				{ ...song, playbackAvailable: false }
+			);
+			await expect(c.owner.player.playCollection({ type: 'Mix', id: 'mix' })).resolves.toBe(true);
+			await expect(
+				c.owner.player.queueCollection({ type: 'Playlist', id: 'list' }, 'End')
+			).resolves.toBe(true);
+
+			expect(c.server.operations.filter((operation) => operation.type !== 'Checkpoint')).toEqual([
+				{
+					type: 'Start',
+					context: { type: 'Album', id: 'album' },
+					start: { type: 'Track', trackId: 'track' },
+					shuffle: false
+				},
+				{
+					type: 'Start',
+					context: { type: 'Mix', id: 'mix' },
+					start: { type: 'Beginning' },
+					shuffle: false
+				},
+				{ type: 'Insert', context: { type: 'Playlist', id: 'list' }, placement: 'End' }
+			]);
 		} finally {
 			await c.dispose();
 		}

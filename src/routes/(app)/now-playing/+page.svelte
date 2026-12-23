@@ -12,7 +12,9 @@
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import { coverPath, coverSrcAtSize } from '#lib/data/artwork';
+	import type { UpcomingEntry } from '#lib/data/queue';
 	import { formatTrackDuration } from '#lib/data/tracks';
+	import UpcomingSections from '#lib/components/player/UpcomingSections.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
@@ -45,7 +47,9 @@
 	const upcomingTracks = $derived(
 		snapshot?.queue.slice(snapshot.currentIndex + 1) ?? initialPlayback?.tracks.slice(1) ?? []
 	);
-	const visibleUpcomingTracks = $derived(upcomingTracks.slice(0, visibleQueueCount));
+	// The controller is not reactive: it is ready once it publishes its first snapshot.
+	const hasQueue = $derived(snapshot !== null && playback.controller?.supportsQueue === true);
+	const firstUpcomingIndex = $derived((snapshot?.currentIndex ?? 0) + 1);
 	const durationSeconds = $derived(snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0);
 	let positionSeconds = $derived(
 		snapshot ? playback.positionSeconds : (initialPlayback?.positionSeconds ?? 0)
@@ -98,6 +102,27 @@
 		>{currentTrack ? `${currentTrack.title} · ${currentTrack.artist}` : 'Now playing'} - Musify</title
 	>
 </svelte:head>
+
+{#snippet queueRow({ entryId, section, track }: UpcomingEntry)}
+	<div
+		class="queue-item"
+		data-context-menu-kind="track"
+		data-queue-entry-id={entryId}
+		data-queue-section={section}
+		role="listitem"
+		data-track-id={track.id}
+		data-track-title={track.title}
+		data-track-artist={track.artist}
+		data-track-duration="0"
+		data-track-cover={track.coverSrc ?? ''}
+	>
+		<div class="queue-cover"><CoverImage src={track.coverSrc} /></div>
+		<div class="queue-details">
+			<span class="queue-title">{track.title}</span>
+			<span class="queue-artist">{track.artist}</span>
+		</div>
+	</div>
+{/snippet}
 
 <section class="now-playing-screen" aria-label="Now playing">
 	<header class="back-navigation">
@@ -173,30 +198,22 @@
 		</section>
 
 		<section class="mobile-queue" aria-label="Up next">
-			<h2>Up next</h2>
 			{#if upcomingTracks.length === 0}
 				<p class="queue-empty">Your queue is empty</p>
-			{:else}
-				<div class="queue-list">
-					{#each visibleUpcomingTracks as track, index (snapshot?.entryIds[snapshot.currentIndex + 1 + index] ?? index)}
-						<div
-							class="queue-item"
-							data-context-menu-kind="track"
-							data-queue-entry-id={snapshot?.entryIds[snapshot.currentIndex + 1 + index]}
-							data-track-id={track.id}
-							data-track-title={track.title}
-							data-track-artist={track.artist}
-							data-track-duration="0"
-							data-track-cover={track.coverSrc ?? ''}
-						>
-							<div class="queue-cover"><CoverImage src={track.coverSrc} /></div>
-							<div class="queue-details">
-								<span class="queue-title">{track.title}</span>
-								<span class="queue-artist">{track.artist}</span>
-							</div>
-						</div>
-					{/each}
-				</div>
+			{/if}
+			{#if hasQueue}
+				<UpcomingSections
+					tracks={upcomingTracks}
+					entryIds={snapshot?.entryIds.slice(firstUpcomingIndex) ?? []}
+					sections={snapshot?.sections.slice(firstUpcomingIndex) ?? []}
+					visibleCount={visibleQueueCount}
+					context={snapshot?.context ?? null}
+					isAutoplayEnabled={snapshot?.isAutoplayEnabled ?? true}
+					isIllustrative={data.isIllustrative}
+					onClear={() => playback.controller?.clearUpcoming()}
+					onAutoplayChange={(isEnabled) => playback.controller?.setAutoplay(isEnabled)}
+					row={queueRow}
+				/>
 				<InfiniteScrollTrigger
 					hasMore={visibleQueueCount < upcomingTracks.length}
 					isLoading={false}
@@ -243,7 +260,6 @@
 		--musify-now-playing-transport-target-size: 48px;
 		--musify-now-playing-queue-margin-block-start: 32px;
 		--musify-now-playing-queue-padding-block-end: 12px;
-		--musify-now-playing-queue-heading-margin-block-end: 10px;
 		--musify-now-playing-queue-item-height: 72px;
 		--musify-now-playing-queue-cover-size: 48px;
 		--musify-now-playing-queue-artist-line-height: 17px;
@@ -448,19 +464,6 @@
 			flex: 0 0 auto;
 			margin-top: var(--musify-now-playing-queue-margin-block-start);
 			padding-bottom: var(--musify-now-playing-queue-padding-block-end);
-		}
-
-		.mobile-queue h2 {
-			margin: 0 0 var(--musify-now-playing-queue-heading-margin-block-end);
-			color: var(--musify-color-text-primary);
-			font-size: var(--musify-font-size-heading-small);
-			font-weight: var(--musify-font-weight-regular);
-			line-height: var(--musify-line-height-heading-medium);
-		}
-
-		.queue-list {
-			display: flex;
-			flex-direction: column;
 		}
 
 		/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */

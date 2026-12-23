@@ -6,6 +6,10 @@
 - `RemoteQueue` uses the authenticated `/api/playback/queue` and `/api/playback/events` endpoints. It serializes commands, retries a lost response with the same command id, and applies snapshots in version order. Reload restores the queue paused.
 - Any authenticated tab of the same user can pause, resume, seek, change repeat or shuffle, and edit the queue of the active audio device. Resuming claims ownership when none is assigned or when the active device is offline (an unknown device list counts as online). Ownership changes pause the previous device through SSE.
 - Queue entries are matched by occurrence id, including duplicate tracks.
+- Albums, mixes, playlists and favorites start as their own context (`playContext`, `playCollection`, `queueCollection`), so the API resolves their songs. A search inside a collection and the songs of a profile are sent as a `Selection`. A song from search, Home or a context menu is a `Track` context.
+- The queue shows three sections in order: songs added by the user ("Next in queue"), the rest of the context ("Next from: ...") and "Autoplay", with the switch that turns automatic continuation on or off. `UpcomingSections.svelte` renders them for the queue panel and the now playing page. "Clear" removes only the songs added by the user.
+- The queue has no fixed length, so the mobile header counts only the songs added by the user.
+- In the context menu of a queue row, "Play next" and "Move to end" move songs the user added. On other rows, "Play next" and "Add to queue" add the song to the user's section and leave the row in place.
 - A persisted `positionRevision` separates intentional seeks, restarts and play-state changes from progress-only updates. The owning audio element applies a changed revision, including same-entry resets after a reconnect. Observing tabs show the shared state without playing audio. Volume and mute stay local.
 - On a version conflict, explicit pause, resume, seek and settings retry once after a refresh. Queue edits retry only when the control state is unchanged and only progress advanced. Owner checkpoints and ended reports never retry against newer state.
 - Periodic checkpoints use the compact API response. The relay closes the SSE connection shortly before its access token expires, so the reconnect passes through a session refresh. The hub sends the current snapshot after each connection.
@@ -31,4 +35,4 @@
 - `npm run gen:playback-api` regenerates `src/lib/api/playback-schema.d.ts` (queue and stream contracts) from the API's OpenAPI document. Never edit generated types.
 - Playback tests: `npm test -- tests/remote-queue.test.ts tests/playback.test.ts tests/library.test.ts`. They simulate SSE; live gateway, broker and autoplay behavior need a deployed check with two authenticated tabs (paused restoration, takeover, queue edits, reconnect after token renewal, transfer, closing a tab, blocked autoplay).
 - Deploy the backend and the WebApp together: queue notifications and the compact checkpoint endpoint need both.
-- Radio recommendations and automatic continuation are not implemented.
+- The API chooses the songs of the autoplay section. The rules are in the backend's `playback-queue.md`.

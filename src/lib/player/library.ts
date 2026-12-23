@@ -22,8 +22,7 @@ export class LibraryController {
 
 	constructor(
 		private fetcher: typeof fetch,
-		private playTracks: (tracks: CatalogTrack[]) => void,
-		private queueTracks: (tracks: CatalogTrack[], placement: 'next' | 'end') => void
+		private playTracks: (tracks: CatalogTrack[]) => void
 	) {}
 
 	subscribe(listener: (state: LibraryState) => void) {
@@ -103,10 +102,6 @@ export class LibraryController {
 
 	async playPlaylist(playlistId: string) {
 		return this.loadPlaylistTracks(playlistId, (tracks) => this.playTracks(tracks));
-	}
-
-	async queuePlaylist(playlistId: string, placement: 'next' | 'end') {
-		return this.loadPlaylistTracks(playlistId, (tracks) => this.queueTracks(tracks, placement));
 	}
 
 	private async loadPlaylistTracks(

@@ -335,16 +335,15 @@
 
 		// The overview lists its top result apart from the other songs.
 		const topResult = data.category === 'all' ? overview?.topResult : null;
-		const queue: CatalogTrack[] = topResult ? [topResult, ...trackPages.items] : trackPages.items;
-		const playableTracks = queue.filter((track) => track.playbackAvailable !== false);
-		const index = playableTracks.findIndex((track) => track.id === trackId);
-		if (index < 0) {
+		const track =
+			topResult?.id === trackId ? topResult : trackPages.items.find((item) => item.id === trackId);
+		if (!track) {
 			return;
 		}
 
 		playback.library?.cancelPlaylist();
 
-		void playback.controller?.playQueue(playableTracks, index);
+		void playback.controller?.playContext({ type: 'Track', id: track.id }, track);
 	}
 </script>
 

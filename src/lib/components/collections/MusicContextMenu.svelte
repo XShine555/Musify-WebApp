@@ -177,6 +177,7 @@
 				},
 				playlistId: target.dataset.playlistId || undefined,
 				queueEntryId: target.dataset.queueEntryId || undefined,
+				queueSection: target.dataset.queueSection === 'Manual' ? 'Manual' : undefined,
 				canRemoveFromPlaylist: target.dataset.playlistRemovable === 'true'
 			};
 		} else if (kind === 'playlist') {
@@ -336,7 +337,9 @@
 					>
 						<Icon class="menu-icon" icon={queueIcon} aria-hidden="true" />
 						<span
-							>{item.kind === 'track' && item.queueEntryId ? 'Move to end' : 'Add to queue'}</span
+							>{item.kind === 'track' && item.queueSection === 'Manual'
+								? 'Move to end'
+								: 'Add to queue'}</span
 						>
 					</button>
 					<button
