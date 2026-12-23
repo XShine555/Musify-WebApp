@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RemoteQueue, type QueueSnapshot } from '#lib/player/remote-queue';
 
 class TestEvents {
+	static readonly CLOSED = 2;
 	static latest: TestEvents;
+	static count = 0;
+	readyState = 1;
+	onopen: (() => void) | null = null;
+	onerror: (() => void) | null = null;
 	onmessage: ((event: { data: string }) => void) | null = null;
 	closed = false;
 	url: string;
@@ -11,6 +16,7 @@ class TestEvents {
 	constructor(url: string) {
 		this.url = url;
 		TestEvents.latest = this;
+		TestEvents.count += 1;
 	}
 	addEventListener(type: string, listener: (event: { data: string }) => void) {
 		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
@@ -20,6 +26,10 @@ class TestEvents {
 	}
 	emit(snapshot: QueueSnapshot) {
 		this.onmessage?.({ data: JSON.stringify(snapshot) });
+	}
+	fail(readyState: number) {
+		this.readyState = readyState;
+		this.onerror?.();
 	}
 	emitDevices(payload: string) {
 		for (const listener of this.listeners.get('devices') ?? []) {
@@ -223,6 +233,49 @@ describe('Server queue synchronization', () => {
 		expect(onDevices).toHaveBeenCalledWith(devices);
 		expect(errors).not.toHaveBeenCalled();
 		queue.dispose();
+	});
+
+	it('reopens an event stream the browser gave up on, waiting longer after each failure', async () => {
+		vi.stubGlobal('EventSource', TestEvents);
+		vi.useFakeTimers();
+		TestEvents.count = 0;
+		const queue = new RemoteQueue({
+			fetcher: async () => Response.json(snapshot(1)),
+			onSnapshot: async () => {},
+			onError: vi.fn()
+		});
+
+		try {
+			await vi.waitFor(() => expect(TestEvents.count).toBe(1));
+
+			// The browser is already reconnecting by itself.
+			TestEvents.latest.fail(0);
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(TestEvents.count).toBe(1);
+
+			TestEvents.latest.fail(TestEvents.CLOSED);
+			await vi.advanceTimersByTimeAsync(3_000);
+			expect(TestEvents.count).toBe(2);
+
+			TestEvents.latest.fail(TestEvents.CLOSED);
+			await vi.advanceTimersByTimeAsync(3_000);
+			expect(TestEvents.count).toBe(2);
+			await vi.advanceTimersByTimeAsync(3_000);
+			expect(TestEvents.count).toBe(3);
+
+			TestEvents.latest.onopen?.();
+			TestEvents.latest.fail(TestEvents.CLOSED);
+			await vi.advanceTimersByTimeAsync(3_000);
+			expect(TestEvents.count).toBe(4);
+
+			TestEvents.latest.fail(TestEvents.CLOSED);
+			queue.dispose();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(TestEvents.count).toBe(4);
+		} finally {
+			queue.dispose();
+			vi.useRealTimers();
+		}
 	});
 
 	it('keeps the same device ID in every command and generates distinct IDs without storage', async () => {

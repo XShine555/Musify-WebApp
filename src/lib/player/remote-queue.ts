@@ -8,6 +8,9 @@ export type QueueContext = components['schemas']['PlayBackContextDto'];
 export type QueueOperation = components['schemas']['PlayBackOperationRequest'];
 type Command = components['schemas']['PlayBackCommandRequest'];
 
+const FIRST_RECONNECT_DELAY_MS = 3_000;
+const MAX_RECONNECT_DELAY_MS = 60_000;
+
 /** A snapshot to apply, with why it arrived. */
 export type SnapshotChange = {
 	snapshot: QueueSnapshot;
@@ -31,6 +34,8 @@ export class RemoteQueue {
 	snapshot: QueueSnapshot | null = null;
 	private pending: Promise<unknown> = Promise.resolve();
 	private events: EventSource | null = null;
+	private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+	private reconnectDelayMs = FIRST_RECONNECT_DELAY_MS;
 	private disposed = false;
 	private readonly ready: Promise<void>;
 	private readonly fetcher: typeof fetch;
@@ -59,6 +64,11 @@ export class RemoteQueue {
 		this.events = new EventSource(
 			`/api/playback/events?deviceId=${encodeURIComponent(this.deviceId)}`
 		);
+		this.events.onopen = () => {
+			this.reconnectDelayMs = FIRST_RECONNECT_DELAY_MS;
+		};
+
+		this.events.onerror = () => this.reconnectWhenClosed();
 		this.events.addEventListener('devices', (event) => {
 			let devices: PlaybackDevice[];
 
@@ -82,6 +92,18 @@ export class RemoteQueue {
 				this.onError();
 			}
 		};
+	}
+
+	// The browser reconnects a dropped stream by itself, but gives up for good when the server answers
+	// with an error status, such as a gateway error during a deployment.
+	private reconnectWhenClosed(): void {
+		if (this.disposed || this.events?.readyState !== EventSource.CLOSED) {
+			return;
+		}
+
+		clearTimeout(this.reconnectTimer);
+		this.reconnectTimer = setTimeout(() => this.connectEvents(), this.reconnectDelayMs);
+		this.reconnectDelayMs = Math.min(this.reconnectDelayMs * 2, MAX_RECONNECT_DELAY_MS);
 	}
 
 	private async reload(options: { isRestore: boolean }): Promise<void> {
@@ -213,6 +235,7 @@ export class RemoteQueue {
 
 	dispose(): void {
 		this.disposed = true;
+		clearTimeout(this.reconnectTimer);
 		this.events?.close();
 	}
 }

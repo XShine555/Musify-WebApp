@@ -12,6 +12,7 @@
 - In the context menu of a queue row, "Play next" and "Move to end" move songs the user added. On other rows, "Play next" and "Add to queue" add the song to the user's section and leave the row in place.
 - A persisted `positionRevision` separates intentional seeks, restarts and play-state changes from progress-only updates. The owning audio element applies a changed revision, including same-entry resets after a reconnect. Observing tabs show the shared state without playing audio. Volume and mute stay local.
 - On a version conflict, explicit pause, resume, seek and settings retry once after a refresh. Queue edits retry only when the control state is unchanged and only progress advanced. Owner checkpoints and ended reports never retry against newer state.
+- When the event stream ends with an error status the browser stops reconnecting, so `RemoteQueue` reopens it after 3 seconds, doubling the wait up to 60 seconds until a connection succeeds.
 - Periodic checkpoints use the compact API response. The relay closes the SSE connection shortly before its access token expires, so the reconnect passes through a session refresh. The hub sends the current snapshot after each connection.
 
 ## Play on other devices
