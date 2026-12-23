@@ -230,6 +230,10 @@
 			{currentTrack}
 			tracks={upcomingTracks}
 			entryIds={snapshot?.entryIds.slice(snapshot.currentIndex + 1) ?? []}
+			sections={snapshot?.sections.slice(snapshot.currentIndex + 1) ?? []}
+			context={snapshot?.context ?? null}
+			isAutoplayEnabled={snapshot?.isAutoplayEnabled ?? true}
+			onAutoplayChange={(isEnabled) => playback.controller?.setAutoplay(isEnabled)}
 			isIllustrative={data.isIllustrative}
 			nowPlayingHref={themeHref('/now-playing', theme)}
 			onClear={() => playback.controller?.clearUpcoming()}

@@ -1,4 +1,6 @@
 import { createStreamUrl, parseTrackStream } from '#lib/data/playback';
+import type { QueueContextSummary, QueueSection } from '#lib/data/queue';
+import type { QueueContext } from '#lib/player/remote-queue';
 import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
 import { clampVolume } from '#lib/player/audio-preferences';
 import { ListenTracker } from '#lib/player/listen-tracker';
@@ -25,6 +27,10 @@ export interface PlaybackState {
 	currentTrack: CatalogTrack | null;
 	queue: readonly CatalogTrack[];
 	entryIds: readonly string[];
+	/** The section of each queue entry, in queue order. */
+	sections: readonly QueueSection[];
+	context: QueueContextSummary | null;
+	isAutoplayEnabled: boolean;
 	currentIndex: number;
 	isPlaying: boolean;
 	isLoading: boolean;
@@ -45,6 +51,9 @@ export abstract class PlaybackController {
 		currentTrack: null,
 		queue: [],
 		entryIds: [],
+		sections: [],
+		context: null,
+		isAutoplayEnabled: true,
 		currentIndex: -1,
 		isPlaying: false,
 		isLoading: false,
@@ -134,6 +143,19 @@ export abstract class PlaybackController {
 
 	abstract playQueue(tracks: readonly CatalogTrack[], index?: number): Promise<void>;
 
+	/** Plays a song and continues with the rest of its collection. */
+	abstract playContext(context: QueueContext, track: CatalogTrack): Promise<void>;
+
+	/** Plays a whole collection from its start. Resolves to whether playback was accepted. */
+	async playCollection(_context: QueueContext): Promise<boolean> {
+		return false;
+	}
+
+	/** Adds a whole collection to the queue. Resolves to whether it was accepted. */
+	async queueCollection(_context: QueueContext, _placement: 'Next' | 'End'): Promise<boolean> {
+		return false;
+	}
+
 	// Queue and device operations do nothing until a controller supports them.
 	playNext(_tracks: readonly CatalogTrack[]): void {}
 	addToQueue(_tracks: readonly CatalogTrack[]): void {}
@@ -142,6 +164,7 @@ export abstract class PlaybackController {
 	async previous(): Promise<void> {}
 	setRepeat(_isRepeating: boolean): void {}
 	setShuffle(_isShuffling: boolean): void {}
+	setAutoplay(_isEnabled: boolean): void {}
 	clearUpcoming(): void {}
 	removeEntry(_entryId: string): void {}
 	moveEntry(_entryId: string, _beforeEntryId: string | null): void {}

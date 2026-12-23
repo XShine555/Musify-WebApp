@@ -7,7 +7,7 @@
 	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import CollectionDetail from '#lib/components/collections/CollectionDetail.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
-	import type { CatalogTrack } from '#lib/types/music';
+	import type { CollectionPlayRequest } from '#lib/types/music-interaction';
 	import type { PageProps } from '#route-types/(app)/mixes/[id]';
 
 	let { data }: PageProps = $props();
@@ -22,7 +22,7 @@
 			null
 	);
 
-	function playTracks(tracks: readonly CatalogTrack[], index: number) {
+	function playTracks({ tracks, index, isFiltered }: CollectionPlayRequest) {
 		playback.library?.cancelPlaylist();
 		if (data.isIllustrative) {
 			playback.controller?.prepareQueue(tracks, index);
@@ -30,7 +30,12 @@
 			return;
 		}
 
-		void playback.controller?.playQueue(tracks, index);
+		const mixId = mix.value?.id;
+		if (isFiltered || !mixId) {
+			void playback.controller?.playQueue(tracks, index);
+		} else {
+			void playback.controller?.playContext({ type: 'Mix', id: mixId }, tracks[index]);
+		}
 	}
 </script>
 

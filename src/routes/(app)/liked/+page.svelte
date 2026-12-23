@@ -75,7 +75,11 @@
 			return;
 		}
 
-		void playback.controller?.playQueue(filteredTracks, index);
+		if (query.trim()) {
+			void playback.controller?.playQueue(filteredTracks, index);
+		} else {
+			void playback.controller?.playContext({ type: 'Favorites' }, filteredTracks[index]);
+		}
 	}
 
 	function removeTrack(trackId: string) {

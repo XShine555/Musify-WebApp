@@ -1,4 +1,5 @@
 import { coverPath } from '#lib/data/artwork';
+import { parseQueueSection, type QueueSection } from '#lib/data/queue';
 import { PlaybackController, type PlaybackAudio } from '#lib/player/controller';
 import { RemoteQueue, type QueueContext, type SnapshotChange } from '#lib/player/remote-queue';
 import type { CatalogTrack, PlaybackDevice } from '#lib/types/music';
@@ -50,6 +51,7 @@ export class RemotePlaybackController extends PlaybackController {
 		const tracksById = new Map(snapshot.tracks.map((track) => [track.id, track]));
 		const tracks: CatalogTrack[] = [];
 		const entryIds: string[] = [];
+		const sections: QueueSection[] = [];
 
 		for (const entry of snapshot.state.items ?? []) {
 			const track = tracksById.get(entry.trackId);
@@ -58,6 +60,7 @@ export class RemotePlaybackController extends PlaybackController {
 			}
 
 			entryIds.push(entry.id);
+			sections.push(parseQueueSection(entry.section));
 			tracks.push({
 				id: track.id,
 				title: track.title,
@@ -99,6 +102,11 @@ export class RemotePlaybackController extends PlaybackController {
 
 		this.update({
 			entryIds,
+			sections,
+			context: snapshot.state.context
+				? { type: snapshot.state.context.type, title: snapshot.contextTitle }
+				: null,
+			isAutoplayEnabled: snapshot.state.isAutoplayEnabled,
 			activeDeviceId: snapshot.state.activeDeviceId ?? null,
 			isRepeating: snapshot.state.repeat === 'Track',
 			isShuffling: snapshot.state.shuffle === true
@@ -155,6 +163,32 @@ export class RemotePlaybackController extends PlaybackController {
 			start: { type: 'Track', trackId: track.id },
 			shuffle: this.state.isShuffling
 		});
+	}
+
+	override async playContext(context: QueueContext, track: CatalogTrack): Promise<void> {
+		if (track.playbackAvailable === false) {
+			return;
+		}
+
+		await this.remote.command({
+			type: 'Start',
+			context,
+			start: { type: 'Track', trackId: track.id },
+			shuffle: this.state.isShuffling
+		});
+	}
+
+	override playCollection(context: QueueContext): Promise<boolean> {
+		return this.remote.command({
+			type: 'Start',
+			context,
+			start: { type: 'Beginning' },
+			shuffle: this.state.isShuffling
+		});
+	}
+
+	override queueCollection(context: QueueContext, placement: 'Next' | 'End'): Promise<boolean> {
+		return this.remote.command({ type: 'Insert', context, placement });
 	}
 
 	override playNext(tracks: readonly CatalogTrack[]): void {
@@ -285,6 +319,13 @@ export class RemotePlaybackController extends PlaybackController {
 		void this.remote.command({
 			type: 'Settings',
 			changes: [{ type: 'Shuffle', shuffle: isShuffling }]
+		});
+	}
+
+	override setAutoplay(isEnabled: boolean): void {
+		void this.remote.command({
+			type: 'Settings',
+			changes: [{ type: 'Autoplay', autoplay: isEnabled }]
 		});
 	}
 

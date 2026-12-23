@@ -293,10 +293,18 @@ export interface components {
 			targetDeviceId: string;
 		};
 		/** @enum {unknown} */
+		PlayBackQueueSection: 'Unknown' | 'Context' | 'Manual' | 'Autoplay';
+		/** @enum {unknown} */
 		PlayBackRepeatMode: 'Off' | 'Track';
 		PlayBackSettingRequest:
 			| components['schemas']['PlayBackSettingRequestShufflePlayBackSettingRequest']
-			| components['schemas']['PlayBackSettingRequestRepeatPlayBackSettingRequest'];
+			| components['schemas']['PlayBackSettingRequestRepeatPlayBackSettingRequest']
+			| components['schemas']['PlayBackSettingRequestAutoplayPlayBackSettingRequest'];
+		PlayBackSettingRequestAutoplayPlayBackSettingRequest: {
+			/** @enum {string} */
+			type: 'Autoplay';
+			autoplay: boolean;
+		};
 		PlayBackSettingRequestRepeatPlayBackSettingRequest: {
 			/** @enum {string} */
 			type: 'Repeat';
@@ -312,6 +320,7 @@ export interface components {
 			version: number | string;
 			state: components['schemas']['PlayBackStateResponse'];
 			tracks: components['schemas']['QueueTrackResponse'][];
+			contextTitle: null | string;
 		};
 		PlayBackStartRequest:
 			| components['schemas']['PlayBackStartRequestBeginningPlayBackStartRequest']
@@ -340,6 +349,7 @@ export interface components {
 			context: null | components['schemas']['PlayBackContextDto'];
 			shuffle: boolean;
 			repeat: components['schemas']['PlayBackRepeatMode'];
+			isAutoplayEnabled: boolean;
 			/** Format: uuid */
 			activeDeviceId: null | string;
 			/** Format: date-time */
@@ -360,8 +370,8 @@ export interface components {
 			/** Format: int64 */
 			originalOrder: number | string;
 			origin: components['schemas']['PlayBackEntryOrigin'];
-			/** @default false */
 			isPriority: boolean;
+			section: components['schemas']['PlayBackQueueSection'];
 		};
 		/** @enum {unknown} */
 		QueuePlacement: 'None' | 'Next' | 'End';

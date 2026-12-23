@@ -8,6 +8,7 @@
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import type { CatalogTrack } from '#lib/types/music';
+	import type { CollectionPlayRequest } from '#lib/types/music-interaction';
 
 	type Props = {
 		title: string;
@@ -22,7 +23,7 @@
 		isPending?: boolean;
 		searchPlaceholder: string;
 		emptyState: { title: string; description: string };
-		onPlay: (tracks: readonly CatalogTrack[], index: number) => void;
+		onPlay: (request: CollectionPlayRequest) => void;
 	};
 
 	let {
@@ -50,6 +51,10 @@
 	const durationSeconds = $derived(
 		tracks.reduce((total, track) => total + track.durationSeconds, 0)
 	);
+
+	function play(index: number) {
+		onPlay({ tracks: filteredTracks, index, isFiltered: query.trim() !== '' });
+	}
 </script>
 
 <div data-page-content class="collection-detail">
@@ -76,7 +81,7 @@
 				type="button"
 				aria-label={`Play ${title}`}
 				disabled={isIllustrative}
-				onclick={() => onPlay(filteredTracks, 0)}><Icon icon={playArrowIcon} /></button
+				onclick={() => play(0)}><Icon icon={playArrowIcon} /></button
 			>
 		{/if}
 		{#if tracks.length}
@@ -106,7 +111,7 @@
 					{activeTrackId}
 					playbackUnavailable={isIllustrative}
 					removalPending
-					onSelect={(index) => onPlay(filteredTracks, index)}
+					onSelect={play}
 				/>
 			</div>
 		{:else}

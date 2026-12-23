@@ -138,7 +138,7 @@ export class MusicCommands {
 		if (
 			item.queueEntryId &&
 			!isIllustrative() &&
-			this.runQueueEntryAction(item.queueEntryId, action)
+			this.runQueueEntryAction(item, item.queueEntryId, action)
 		) {
 			return;
 		}
@@ -180,10 +180,18 @@ export class MusicCommands {
 		}
 	}
 
-	/** Returns whether the action targeted the queue entry itself and was handled. */
-	private runQueueEntryAction(entryId: string, action: MusicContextMenuAction): boolean {
+	/**
+	 * Returns whether the action targeted the queue entry itself and was handled. Entries that the
+	 * user did not add are queued like any other song instead of being moved.
+	 */
+	private runQueueEntryAction(
+		item: TrackItem,
+		entryId: string,
+		action: MusicContextMenuAction
+	): boolean {
 		const { controller, snapshot } = this.options.playback;
 		const entries = snapshot?.entryIds ?? [];
+		const isManualEntry = item.queueSection === 'Manual';
 
 		switch (action) {
 			case 'play':
@@ -191,6 +199,10 @@ export class MusicCommands {
 
 				return true;
 			case 'play-next': {
+				if (!isManualEntry) {
+					return false;
+				}
+
 				const nextEntryId = entries[(snapshot?.currentIndex ?? -1) + 1];
 				if (nextEntryId) {
 					controller?.moveEntry(entryId, nextEntryId);
@@ -200,6 +212,10 @@ export class MusicCommands {
 			}
 
 			case 'queue':
+				if (!isManualEntry) {
+					return false;
+				}
+
 				controller?.moveEntry(entryId, null);
 
 				return true;
@@ -222,16 +238,26 @@ export class MusicCommands {
 
 		if (action === 'play') {
 			playback.library?.cancelPlaylist();
-			void playback.controller?.playQueue(item.tracks);
+			this.playMix(item);
 		} else if (action === 'play-next') {
-			playback.controller?.playNext(item.tracks);
+			void playback.controller?.queueCollection({ type: 'Mix', id: item.id }, 'Next');
 		} else if (action === 'queue') {
-			playback.controller?.addToQueue(item.tracks);
+			void playback.controller?.queueCollection({ type: 'Mix', id: item.id }, 'End');
+		}
+	}
+
+	private playMix(item: MixItem): void {
+		const { controller } = this.options.playback;
+
+		if (controller?.supportsQueue) {
+			void controller.playCollection({ type: 'Mix', id: item.id });
+		} else {
+			void controller?.playQueue(item.tracks);
 		}
 	}
 
 	private runPlaylistAction(item: PlaylistItem, action: MusicContextMenuAction): void {
-		const { playback, isIllustrative } = this.options;
+		const { isIllustrative } = this.options;
 
 		if (action === 'play-next' || action === 'queue') {
 			void this.queuePlaylist(item, action === 'play-next' ? 'next' : 'end');
@@ -241,7 +267,17 @@ export class MusicCommands {
 			item.trackCount !== null &&
 			item.trackCount > 0
 		) {
-			void playback.library?.playPlaylist(item.id);
+			this.playPlaylist(item);
+		}
+	}
+
+	private playPlaylist(item: PlaylistItem): void {
+		const { controller, library } = this.options.playback;
+
+		if (controller?.supportsQueue) {
+			void controller.playCollection({ type: 'Playlist', id: item.id });
+		} else {
+			void library?.playPlaylist(item.id);
 		}
 	}
 
@@ -251,14 +287,22 @@ export class MusicCommands {
 			return;
 		}
 
-		const added = await playback.library?.queuePlaylist(item.id, placement);
+		if (item.trackCount === 0) {
+			this.message = `${item.name} has no songs to queue.`;
+
+			return;
+		}
+
+		const added = await playback.controller?.queueCollection(
+			{ type: 'Playlist', id: item.id },
+			placement === 'next' ? 'Next' : 'End'
+		);
+
 		if (added) {
 			this.message =
 				placement === 'next'
 					? `Added ${item.name} to play next.`
 					: `Added ${item.name} to the queue.`;
-		} else if (playback.librarySnapshot?.error === 'empty-playlist') {
-			this.message = `${item.name} has no songs to queue.`;
 		} else {
 			this.message = `Could not add ${item.name} to the queue. Try again.`;
 		}

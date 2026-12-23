@@ -46,19 +46,9 @@ export class PlaybackSession {
 		controller.setVolume(initialAudioPreferences.volume);
 		controller.setMuted(initialAudioPreferences.isMuted);
 		let lastSavedAudioPreferences = initialAudioPreferences;
-		const library = new LibraryController(
-			fetch,
-			(tracks) => {
-				void controller.playQueue(tracks);
-			},
-			(tracks, placement) => {
-				if (placement === 'next') {
-					controller.playNext(tracks);
-				} else {
-					controller.addToQueue(tracks);
-				}
-			}
-		);
+		const library = new LibraryController(fetch, (tracks) => {
+			void controller.playQueue(tracks);
+		});
 		this.library = library;
 		const unsubscribeLibrary = library.subscribe((state) => {
 			this.librarySnapshot = state;
