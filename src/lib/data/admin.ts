@@ -37,6 +37,9 @@ const ACTIVITY_TIME_FORMATTER = new Intl.DateTimeFormat(ACTIVITY_DATE_LOCALE, {
 	hour12: false
 });
 
+/** The administration contracts have no cover field. */
+export const ADMIN_COVER_UNAVAILABLE_REASON = 'Administrators cannot change covers yet.';
+
 type AdminSongFilters = {
 	query: string;
 	/** Owner names; an empty list keeps every owner. */

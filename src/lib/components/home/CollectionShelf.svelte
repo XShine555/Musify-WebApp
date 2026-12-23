@@ -38,7 +38,6 @@
 					data-playlist-id={variant === 'playlists' ? collection.id : undefined}
 					data-playlist-name={variant === 'playlists' ? collection.title : undefined}
 					data-playlist-track-count={variant === 'playlists' ? collection.trackCount : undefined}
-					data-playlist-owned={variant === 'playlists' ? 'true' : undefined}
 					data-mix-id={variant === 'mixes' ? collection.id : undefined}
 					data-mix-title={variant === 'mixes' ? collection.title : undefined}
 					{disabled}

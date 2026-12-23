@@ -2,7 +2,7 @@ import type { PageServerLoad } from '#route-types/(app)/albums/create';
 import { createApiClient, requireSignedInUser } from '#lib/server/api';
 import { streamData } from '#lib/server/stream';
 import { isIllustrativeRequest } from '#lib/server/demo-session';
-import { loadUserMusic } from '#lib/server/music';
+import { loadCompletedSongs } from '#lib/server/music';
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	if (isIllustrativeRequest(locals)) {
@@ -26,10 +26,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	}
 
 	const user = requireSignedInUser(locals, url);
-	const tracks = loadUserMusic(
-		createApiClient({ fetch, accessToken: locals.accessToken }),
-		user.sub
-	).then((uploaded) => uploaded.filter((track) => track.audioStatus === 'Completed'));
+	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 
-	return { tracks: streamData(tracks) };
+	return { tracks: streamData(loadCompletedSongs(api, user.sub)) };
 };

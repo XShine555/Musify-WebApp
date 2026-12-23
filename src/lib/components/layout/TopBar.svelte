@@ -56,7 +56,7 @@
 	}: Props = $props();
 	const searchLater = debounce((query: string) => onSearch?.(query), SEARCH_NAVIGATION_DEBOUNCE_MS);
 
-	function scheduleSearch(inputValue = searchQuery) {
+	function scheduleSearch(inputValue: string) {
 		if (!onSearch) {
 			return;
 		}
@@ -75,9 +75,16 @@
 	}
 
 	function submitSearch(event: SubmitEvent) {
-		if (onSearch) {
-			event.preventDefault();
-			scheduleSearch();
+		if (!onSearch) {
+			return;
+		}
+
+		event.preventDefault();
+		searchLater.cancel();
+
+		const query = searchQuery.trim();
+		if (query) {
+			onSearch(query);
 		}
 	}
 

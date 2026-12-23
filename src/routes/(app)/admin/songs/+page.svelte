@@ -30,9 +30,9 @@
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
-	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import {
+		ADMIN_COVER_UNAVAILABLE_REASON,
 		describePublicationStatus,
 		isAdminSong,
 		isAdminSongPlayable,
@@ -109,10 +109,6 @@
 	let invitedCoAuthors = $state<AdminUserOption[]>([]);
 	const invitedCoAuthorIds = $derived(invitedCoAuthors.map(({ id }) => id));
 	const contributorTags = $derived(describeContributorTags(editedSong));
-	let isEditedExplicit = $state(false);
-	// The chosen file only previews: the admin contracts have no cover field, so it is never
-	// saved. The object URL is released when the editor closes and when the page is destroyed.
-	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 	const saveAction = new AdminAction();
 
@@ -131,19 +127,16 @@
 	}
 
 	function openEditor(song: AdminSong) {
-		coverPreview.release();
 		editedSong = song;
 		editedTitle = song.title;
 		editedOwner = { id: song.ownerUserId, name: song.owner };
 		editedGenres = song.genres.filter(isGenre);
 		removedCoAuthorIds = [];
 		invitedCoAuthors = [];
-		isEditedExplicit = song.isExplicit;
 		changeReason = '';
 	}
 
 	function closeEditor() {
-		coverPreview.release();
 		editedSong = null;
 	}
 
@@ -398,17 +391,15 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ??
-				coverSrcAtSize(
-					describeAdminCover({
-						kind: 'song',
-						id: song.id,
-						isIllustrative: data.isIllustrative
-					}),
-					'medium'
-				)}
-			accept="image/jpeg,image/png,image/webp"
-			onSelect={(file) => coverPreview.show(file)}
+			src={coverSrcAtSize(
+				describeAdminCover({
+					kind: 'song',
+					id: song.id,
+					isIllustrative: data.isIllustrative
+				}),
+				'medium'
+			)}
+			unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
 		/>
 		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
 		<AdminUserPicker
@@ -440,8 +431,9 @@
 		/>
 		<SwitchField
 			label="Explicit content"
-			description="Mark the song when it contains explicit language or content."
-			bind:checked={isEditedExplicit}
+			description="Chosen when the song is uploaded. Administrators cannot see or change it yet."
+			checked={song.isExplicit}
+			isDisabled
 		/>
 	</AdminEditDialog>
 {/if}

@@ -4,7 +4,7 @@
  * The texts only set the length of each shape.
  */
 import type { AlbumSummary } from '#lib/data/albums';
-import type { PlaylistSummary } from '#lib/data/playlists';
+import type { Playlist } from '#lib/data/playlists';
 import type { SearchUser } from '#lib/data/search';
 import type {
 	AdminActivityEntry,
@@ -61,12 +61,13 @@ export const PLACEHOLDER_TRACKS: ManagedTrack[] = createList(8, (id, title, name
 	createdAt: PLACEHOLDER_DATE
 }));
 
-export const PLACEHOLDER_PLAYLISTS: PlaylistSummary[] = createList(6, (id, title) => ({
+export const PLACEHOLDER_PLAYLISTS: Playlist[] = createList(6, (id, title) => ({
 	id,
 	name: title,
 	description: 'A short description of the playlist',
 	visibility: 'Private',
 	updatedAt: PLACEHOLDER_DATE,
+	role: 'Owner',
 	trackCount: 12
 }));
 

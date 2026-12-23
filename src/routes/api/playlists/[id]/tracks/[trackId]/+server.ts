@@ -4,11 +4,11 @@ import { noContent, requireSameOrigin, requireUser } from '#lib/server/endpoint'
 import { removePlaylistTrack } from '#lib/server/playlists';
 
 export const DELETE: RequestHandler = async ({ locals, request, url, fetch, params }) => {
-	const user = requireUser(locals, 'Sign in to change playlists.');
+	requireUser(locals, 'Sign in to change playlists.');
 	requireSameOrigin({ request, url });
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	await removePlaylistTrack(api, user.sub, params.id, params.trackId, request.signal);
+	await removePlaylistTrack(api, params.id, params.trackId, request.signal);
 
 	return noContent();
 };

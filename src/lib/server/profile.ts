@@ -5,8 +5,12 @@ import { isApiUserId } from '#lib/data/ids';
 import { loadUserAlbums } from '#lib/server/albums';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { toUpstreamStatus } from '#lib/server/endpoint';
-import { loadUserMusic } from '#lib/server/music';
-import { loadPlaylistLibrary } from '#lib/server/playlists';
+import { loadCompletedSongs } from '#lib/server/music';
+import { loadUserPlaylists } from '#lib/server/playlists';
+
+const PROFILE_PLAYLIST_COUNT = 5;
+const PROFILE_SONG_COUNT = 4;
+const PROFILE_ALBUM_COUNT = 4;
 
 function validateUserId(userId: string) {
 	if (!isApiUserId(userId)) {
@@ -29,18 +33,17 @@ export async function loadProfile(api: ApiClient, userId: string, viewerId: stri
 		error(502, 'Musify returned an invalid profile.');
 	}
 
-	const [playlists, songs, albums] = await Promise.all([
-		loadPlaylistLibrary(api, { userId, onlyPublic: userId !== viewerId }),
-		loadUserMusic(api, userId),
-		loadUserAlbums(api, userId, user.name)
+	const [playlists, tracks, albums] = await Promise.all([
+		loadUserPlaylists(api, {
+			userId,
+			onlyPublic: userId !== viewerId,
+			limit: PROFILE_PLAYLIST_COUNT
+		}),
+		loadCompletedSongs(api, userId, { limit: PROFILE_SONG_COUNT }),
+		loadUserAlbums(api, { userId, ownerName: user.name, limit: PROFILE_ALBUM_COUNT })
 	]);
 
-	return {
-		user,
-		playlists: playlists.slice(0, 5),
-		tracks: songs.filter((track) => track.audioStatus === 'Completed').slice(0, 4),
-		albums: albums.slice(0, 4)
-	};
+	return { user, playlists, tracks, albums };
 }
 
 export async function setFollowing(

@@ -5,9 +5,9 @@ import { isIllustrativeRequest, isSignedOutDemo } from '#lib/server/demo-session
 import { createLibraryLayoutFixture } from '#lib/server/library-layout-fixture';
 import { layoutUser, createHomeLayoutFixture } from '#lib/server/home-layout-fixture';
 import { SIDEBAR_COLLAPSED_VALUE, SIDEBAR_COOKIE } from '#lib/layout/sidebar';
-import type { PlaylistSummary } from '#lib/data/playlists';
+import type { Playlist } from '#lib/data/playlists';
 import { createNotificationsLayoutFixture } from '#lib/server/notifications-layout-fixture';
-import { loadPlaylistLibrary } from '#lib/server/playlists';
+import { loadUserPlaylists } from '#lib/server/playlists';
 
 export const load: LayoutServerLoad = async ({
 	locals,
@@ -27,12 +27,12 @@ export const load: LayoutServerLoad = async ({
 
 	setHeaders({ 'Cache-Control': 'private, no-store' });
 	const fixture = isIllustrative ? createHomeLayoutFixture() : null;
-	let playlists: PlaylistSummary[] | Promise<PlaylistSummary[]> = [];
+	let playlists: Playlist[] | Promise<Playlist[]> = [];
 	if (isIllustrative) {
 		playlists = createLibraryLayoutFixture();
 	} else if (user) {
 		const api = createApiClient({ fetch, accessToken: locals.accessToken });
-		playlists = streamData(loadPlaylistLibrary(api, { userId: user.sub }));
+		playlists = streamData(loadUserPlaylists(api, { userId: user.sub }));
 	}
 
 	return {

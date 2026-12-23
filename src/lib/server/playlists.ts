@@ -5,8 +5,7 @@ import {
 	parsePlaylist,
 	validatePlaylistMetadata
 } from '#lib/data/playlists';
-import type { Playlist, PlaylistSummary } from '#lib/data/playlists';
-import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
+import type { Playlist } from '#lib/data/playlists';
 import { isUuid } from '#lib/data/ids';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { parseCoverReservation, readCoverReservationRequest } from '#lib/server/cover-upload';
@@ -17,8 +16,6 @@ import {
 	loadPlaylistTracks
 } from '#lib/server/library';
 
-const COUNT_CONCURRENCY = 5;
-
 function readPlaylist(value: unknown) {
 	try {
 		return parsePlaylist(value);
@@ -27,29 +24,30 @@ function readPlaylist(value: unknown) {
 	}
 }
 
-export async function loadOwnedPlaylists(
+/** The playlists a user owns or co-authors; `role` tells them apart for the viewer. */
+export async function loadUserPlaylists(
 	api: ApiClient,
-	options: { userId: string; onlyPublic?: boolean }
-) {
-	const { userId, onlyPublic = false } = options;
-	const items = await collectLibraryItems(async (pageNumber) =>
-		unwrapApiResponse(
-			await api.GET('/playlists/users/{userId}', {
-				params: {
-					path: { userId },
-					query: {
-						pageNumber,
-						pageSize: COLLECT_PAGE_SIZE_ITEMS,
-						...(onlyPublic ? { onlyPublic: true } : {})
-					}
-				},
-				cache: 'no-store'
-			})
-		)
+	options: { userId: string; onlyPublic?: boolean; limit?: number }
+): Promise<Playlist[]> {
+	const { userId, onlyPublic = false, limit } = options;
+	const items = await collectLibraryItems(
+		async (pageNumber) =>
+			unwrapApiResponse(
+				await api.GET('/playlists/users/{userId}', {
+					params: {
+						path: { userId },
+						query: {
+							pageNumber,
+							pageSize: limit ?? COLLECT_PAGE_SIZE_ITEMS,
+							...(onlyPublic ? { onlyPublic: true } : {})
+						}
+					},
+					cache: 'no-store'
+				})
+			),
+		{ limit, accept: (playlist) => !onlyPublic || playlist.visibility === 'Public' }
 	);
-	const playlists = items
-		.map(readPlaylist)
-		.filter((playlist) => !onlyPublic || playlist.visibility === 'Public');
+	const playlists = items.map(readPlaylist);
 
 	if (new Set(playlists.map((playlist) => playlist.id)).size !== playlists.length) {
 		error(502, 'Musify returned duplicate library playlists.');
@@ -58,48 +56,13 @@ export async function loadOwnedPlaylists(
 	return playlists;
 }
 
-export async function loadPlaylistLibrary(
-	api: ApiClient,
-	options: { userId: string; onlyPublic?: boolean }
-): Promise<PlaylistSummary[]> {
-	const playlists = await loadOwnedPlaylists(api, options);
-	const summaries: PlaylistSummary[] = [];
-
-	for (let index = 0; index < playlists.length; index += COUNT_CONCURRENCY) {
-		const batch = await Promise.all(
-			playlists.slice(index, index + COUNT_CONCURRENCY).map(async (playlist) => {
-				const page = unwrapApiResponse(
-					await api.GET('/playlists/{playlistId}/tracks', {
-						params: { path: { playlistId: playlist.id }, query: { pageNumber: 1, pageSize: 1 } },
-						cache: 'no-store'
-					})
-				);
-
-				if (!isNonnegativeInteger(page?.totalItemCount)) {
-					error(502, 'Musify returned an invalid playlist song count.');
-				}
-
-				return { ...playlist, trackCount: parseCount(page.totalItemCount) };
-			})
-		);
-		summaries.push(...batch);
-	}
-
-	return summaries;
-}
-
-export async function loadPlaylistDetails(
-	api: ApiClient,
-	userId: string | null,
-	playlistId: string
-) {
+export async function loadPlaylistDetails(api: ApiClient, playlistId: string) {
 	if (!isUuid(playlistId)) {
 		error(404, 'Playlist not found.');
 	}
 
-	const [response, ownedPlaylists, tracks] = await Promise.all([
+	const [response, tracks] = await Promise.all([
 		api.GET('/playlists/{id}', { params: { path: { id: playlistId } }, cache: 'no-store' }),
-		userId ? loadOwnedPlaylists(api, { userId }) : Promise.resolve([]),
 		loadPlaylistTracks(api, playlistId)
 	]);
 	const playlist = readPlaylist(unwrapApiResponse(response));
@@ -108,7 +71,7 @@ export async function loadPlaylistDetails(
 		error(502, 'Musify returned a different playlist.');
 	}
 
-	return { playlist, tracks, isOwned: ownedPlaylists.some((owned) => owned.id === playlistId) };
+	return { playlist, tracks };
 }
 
 function readDetails(value: unknown) {
@@ -166,19 +129,12 @@ export async function createPlaylist(api: ApiClient, value: unknown) {
 	return readPlaylist(unwrapApiResponse(await api.POST('/playlists', { body, cache: 'no-store' })));
 }
 
-export async function changePlaylist(
-	api: ApiClient,
-	userId: string,
-	playlistId: string,
-	value: unknown
-) {
+export async function changePlaylist(api: ApiClient, playlistId: string, value: unknown) {
 	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
 	const details = readDetails(value);
-	await requireOwnedPlaylist(api, userId, playlistId);
-
 	// The change contract replaces every editable field, so each call sends the full metadata.
 	const response = unwrapApiResponse(
 		await api.PUT('/playlists/{playlistId}', {
@@ -191,19 +147,12 @@ export async function changePlaylist(
 	return readChangedPlaylist(response, playlistId);
 }
 
-export async function changePlaylistImage(
-	api: ApiClient,
-	userId: string,
-	playlistId: string,
-	value: unknown
-) {
+export async function changePlaylistImage(api: ApiClient, playlistId: string, value: unknown) {
 	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
 	const imageIntentId = readImageIntentId(value);
-	await requireOwnedPlaylist(api, userId, playlistId);
-
 	const response = unwrapApiResponse(
 		await api.PATCH('/playlists/{playlistId}/image', {
 			params: { path: { playlistId } },
@@ -225,17 +174,11 @@ function readChangedPlaylist(response: unknown, playlistId: string) {
 	return changed;
 }
 
-export async function deletePlaylist(
-	api: ApiClient,
-	userId: string,
-	playlistId: string,
-	signal?: AbortSignal
-) {
+export async function deletePlaylist(api: ApiClient, playlistId: string, signal?: AbortSignal) {
 	if (!isUuid(playlistId)) {
 		error(400, 'Invalid playlist ID.');
 	}
 
-	await requireOwnedPlaylist(api, userId, playlistId);
 	const result = await api.DELETE('/playlists/{playlistId}', {
 		params: { path: { playlistId } },
 		cache: 'no-store',
@@ -275,33 +218,16 @@ export async function addPlaylistTracks(
 	return addedCount;
 }
 
-async function requireOwnedPlaylist(api: ApiClient, userId: string, playlistId: string) {
-	if (!isUuid(playlistId)) {
-		error(400, 'Invalid playlist ID.');
-	}
-
-	const ownedPlaylists = await loadOwnedPlaylists(api, { userId });
-	const playlist = ownedPlaylists.find((item) => item.id === playlistId);
-
-	if (!playlist) {
-		error(403, 'Only your own playlists can be changed.');
-	}
-
-	return playlist;
-}
-
 export async function removePlaylistTrack(
 	api: ApiClient,
-	userId: string,
 	playlistId: string,
 	trackId: string,
 	signal?: AbortSignal
 ) {
-	if (!isUuid(trackId)) {
-		error(400, 'Invalid track ID.');
+	if (!isUuid(playlistId) || !isUuid(trackId)) {
+		error(400, 'Invalid playlist or track ID.');
 	}
 
-	await requireOwnedPlaylist(api, userId, playlistId);
 	const result = await api.DELETE('/playlists/{playlistId}/tracks/{trackId}', {
 		params: { path: { playlistId, trackId } },
 		cache: 'no-store',

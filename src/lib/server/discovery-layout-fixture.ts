@@ -41,7 +41,8 @@ export function createProfileLayoutFixture(userId: string) {
 			trackCount,
 			description: null,
 			visibility: 'Public' as const,
-			updatedAt: '2026-10-09T00:00:00Z'
+			updatedAt: '2026-10-09T00:00:00Z',
+			role: 'None' as const
 		})),
 		tracks: ['Tide', 'Breeze', 'Vertigo', 'On the Other Side'].map((title, index) => ({
 			id: 'profile-song-sample-' + index,
@@ -81,7 +82,8 @@ export function createSearchOverviewFixture(
 			trackCount,
 			description: null,
 			visibility: 'Public' as const,
-			updatedAt: '2026-10-09T00:00:00Z'
+			updatedAt: '2026-10-09T00:00:00Z',
+			role: 'None' as const
 		})),
 		playlistCount: 3,
 		users: SEARCH_USER_SAMPLES.map(({ name, subtitle }, index) => ({

@@ -33,6 +33,8 @@
 		selectedValues?: readonly string[];
 		/** Trigger text; defaults to the label of the selected option. */
 		displayLabel?: string;
+		/** Bind it to load the options only once the menu is open. */
+		isOpen?: boolean;
 		onSelect?: (value: string) => void;
 	};
 
@@ -47,6 +49,7 @@
 		searchText = $bindable(''),
 		selectedValues,
 		displayLabel,
+		isOpen = $bindable(false),
 		onSelect
 	}: Props = $props();
 	let rootElement = $state<HTMLDivElement>();
@@ -55,7 +58,6 @@
 	let popoverElement = $state<HTMLDivElement>();
 	let searchElement = $state<HTMLDivElement>();
 	let activeOptionIndex = $state(-1);
-	let isOpen = $state(false);
 	const menuId = $props.id();
 	const isMultiple = $derived(selectedValues !== undefined);
 	const selectedOptionIndex = $derived(options.findIndex((option) => isSelected(option)));

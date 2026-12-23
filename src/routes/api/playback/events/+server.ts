@@ -237,7 +237,12 @@ export const GET: RequestHandler = async ({ locals, request, fetch }) => {
 				// Queue synchronization does not depend on the registry: the heartbeat retries a failure.
 				void registerAndPublishDevices().catch(() => undefined);
 			},
-			() => closeStream()
+			(cause: unknown) => {
+				console.warn(
+					`Connecting device ${deviceId} to the playback hub failed: ${cause instanceof Error ? cause.message : 'unknown error'}`
+				);
+				closeStream();
+			}
 		);
 	}
 

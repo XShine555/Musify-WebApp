@@ -2,12 +2,12 @@
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import { coverSrcAtSize, type ArtworkSize } from '#lib/data/artwork';
-	import type { PlaylistSummary } from '#lib/data/playlists';
+	import type { Playlist } from '#lib/data/playlists';
 	import { themeHref } from '#lib/theme/navigation';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	type Props = {
-		playlists: readonly (PlaylistSummary & { ownerLabel?: string })[];
+		playlists: readonly (Playlist & { ownerLabel?: string })[];
 		theme: 'dark' | 'light';
 		ownerPrefix?: boolean;
 		coverSize?: ArtworkSize;
@@ -25,7 +25,6 @@
 			data-playlist-id={playlist.id}
 			data-playlist-name={playlist.name}
 			data-playlist-track-count={playlist.trackCount}
-			data-playlist-owned={!playlist.ownerLabel}
 			href={resolveHref(themeHref(`/playlists/${encodeURIComponent(playlist.id)}`, theme))}
 		>
 			<span class="cover" data-bone="shape" aria-hidden="true">

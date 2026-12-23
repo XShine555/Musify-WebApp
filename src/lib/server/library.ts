@@ -9,11 +9,18 @@ type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
 export const COLLECT_PAGE_SIZE_ITEMS = 100;
 const MAX_PAGE_COUNT = 1000;
 
+type CollectOptions<Item> = {
+	/** Stops reading pages once this many items have been accepted. */
+	limit?: number;
+	accept?: (item: Item) => boolean;
+};
+
 export async function collectLibraryItems<Item>(
 	loadPage: (
 		pageNumber: number
-	) => Promise<{ items: Item[]; pageNumber: number | string; hasNextPage: boolean }>
-) {
+	) => Promise<{ items: Item[]; pageNumber: number | string; hasNextPage: boolean }>,
+	{ limit = Infinity, accept = () => true }: CollectOptions<Item> = {}
+): Promise<Item[]> {
 	const items: Item[] = [];
 
 	for (let pageNumber = 1; pageNumber <= MAX_PAGE_COUNT; pageNumber += 1) {
@@ -28,10 +35,10 @@ export async function collectLibraryItems<Item>(
 			error(502, 'Musify returned invalid library pagination.');
 		}
 
-		items.push(...page.items);
+		items.push(...page.items.filter(accept));
 
-		if (!page.hasNextPage) {
-			return items;
+		if (!page.hasNextPage || items.length >= limit) {
+			return items.slice(0, limit);
 		}
 	}
 

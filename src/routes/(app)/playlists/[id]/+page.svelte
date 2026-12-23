@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+
 	import { PLACEHOLDER_PLAYLISTS, PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
 	import PlaylistView from '#lib/components/playlists/PlaylistView.svelte';
@@ -19,15 +21,17 @@
 	{#if details.isPending}
 		<LoadingStatus label="Loading playlist" />
 	{/if}
-	<PlaylistView
-		data={{
-			details: details.value ?? {
-				playlist: PLACEHOLDER_PLAYLISTS[0],
-				tracks: PLACEHOLDER_TRACKS,
-				isOwned: true
-			},
-			isIllustrative: data.isIllustrative
-		}}
-		isPending={details.isPending}
-	/>
+	<!-- Another playlist starts with its own search, edits and save state. -->
+	{#key page.params.id}
+		<PlaylistView
+			data={{
+				details: details.value ?? {
+					playlist: PLACEHOLDER_PLAYLISTS[0],
+					tracks: PLACEHOLDER_TRACKS
+				},
+				isIllustrative: data.isIllustrative
+			}}
+			isPending={details.isPending}
+		/>
+	{/key}
 {/if}

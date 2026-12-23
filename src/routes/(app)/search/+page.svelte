@@ -12,6 +12,7 @@
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 	import LoadError from '#lib/components/ui/LoadError.svelte';
+	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
@@ -19,7 +20,13 @@
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import UserResults from '#lib/components/search/UserResults.svelte';
-	import { isSearchUser, parseSearchPage, type SearchUser } from '#lib/data/search';
+	import { isAlbumSummary, type AlbumSummary } from '#lib/data/albums';
+	import {
+		isSearchUser,
+		parseSearchPage,
+		type SearchCounts,
+		type SearchUser
+	} from '#lib/data/search';
 	import { isCatalogTrack } from '#lib/data/tracks';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -31,6 +38,10 @@
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	const ILLUSTRATIVE_LOADING_DURATION_MS = 6000;
+	const LOADING_PLACEHOLDER_COUNT = 2;
+	const RESULT_LABELS = { songs: 'song', albums: 'album', users: 'user' };
+	// Every category stays in place, as a placeholder, until its count is known.
+	const PENDING_COUNTS: SearchCounts = { songs: 1, albums: 1, playlists: 1, users: 1 };
 
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -51,44 +62,26 @@
 	}
 
 	const results = new Streamed(() => data.results);
-	const search = $derived(
-		results.value?.search ?? {
-			query: data.query,
-			genre: data.genre,
-			pageNumber: 1,
-			totalItemCount: 0,
-			hasNextPage: false,
-			tracks: results.isPending && data.category === 'songs' ? PLACEHOLDER_TRACKS : []
-		}
-	);
 	const overview = $derived(
 		results.value?.overview ??
 			(results.isPending && data.category === 'all' ? createPlaceholderOverview() : null)
 	);
-	const userSearch = $derived(
-		results.value?.userSearch ??
-			(results.isPending && data.category === 'users'
-				? {
-						query: data.query,
-						pageNumber: 1,
-						totalItemCount: PLACEHOLDER_USERS.length,
-						hasNextPage: false,
-						users: PLACEHOLDER_USERS
-					}
-				: null)
-	);
+	const search = $derived(results.value?.search ?? null);
+	const albumSearch = $derived(results.value?.albumSearch ?? null);
+	const userSearch = $derived(results.value?.userSearch ?? null);
+	const counts = $derived(results.value?.counts ?? (results.isPending ? PENDING_COUNTS : null));
 	const trackPages = createResultPages<CatalogTrack>({
 		endpoint: '/api/search',
 		itemsKey: 'tracks',
 		isItem: isCatalogTrack,
 		readKey: (track) => track.id,
 		readFirstPage: () => ({
-			items: search.tracks,
-			pageNumber: search.pageNumber,
-			totalItemCount: search.totalItemCount,
-			hasNextPage: search.hasNextPage
+			items: search?.tracks ?? [],
+			pageNumber: search?.pageNumber ?? 1,
+			totalItemCount: search?.totalItemCount ?? 0,
+			hasNextPage: search?.hasNextPage ?? false
 		}),
-		readGenre: () => search.genre
+		readGenre: () => data.genre
 	});
 	const userPages = createResultPages<SearchUser>({
 		endpoint: '/api/search/users',
@@ -103,12 +96,30 @@
 		}),
 		readGenre: () => undefined
 	});
-	const albumSearch = $derived(results.value?.albumSearch ?? null);
-	const resultPages = $derived(data.category === 'users' ? userPages : trackPages);
-	let scrollRegion = $state<HTMLDivElement>();
-	let endMarker = $state<HTMLDivElement>();
-	const userCount = $derived(userSearch?.totalItemCount ?? overview?.userCount ?? 0);
-	const albumCount = $derived(albumSearch?.totalItemCount ?? overview?.albumCount ?? 0);
+	const albumPages = createResultPages<AlbumSummary>({
+		endpoint: '/api/search/albums',
+		itemsKey: 'albums',
+		isItem: isAlbumSummary,
+		readKey: (album) => album.id,
+		readFirstPage: () => ({
+			items: albumSearch?.albums ?? [],
+			pageNumber: albumSearch?.pageNumber ?? 1,
+			totalItemCount: albumSearch?.totalItemCount ?? 0,
+			hasNextPage: albumSearch?.hasNextPage ?? false
+		}),
+		readGenre: () => undefined
+	});
+	const resultPages = $derived.by(() => {
+		switch (data.category) {
+			case 'users':
+				return userPages;
+			case 'albums':
+				return albumPages;
+			case 'all':
+			case 'songs':
+				return trackPages;
+		}
+	});
 	const theme = $derived(resolveTheme(page.url));
 	const categoryTitle = $derived.by(() => {
 		switch (data.category) {
@@ -118,88 +129,65 @@
 				return 'Users';
 			case 'albums':
 				return 'Albums';
-			default:
+			case 'songs':
 				return 'Songs';
 		}
 	});
 	const categoryResultSubtitle = $derived.by(() => {
 		if (results.isPending) {
-			return search.query ? `Searching for “${search.query}”…` : 'Searching…';
+			return data.query ? `Searching for “${data.query}”…` : 'Searching…';
 		}
 
 		if (data.category === 'all') {
-			return search.query
-				? `Results for “${search.query}”`
+			return data.query
+				? `Results for “${data.query}”`
 				: 'Find songs, albums, playlists and users.';
 		}
 
-		const label =
-			data.category === 'users' ? 'user' : data.category === 'albums' ? 'album' : 'song';
-		const count =
-			data.category === 'users'
-				? userCount
-				: data.category === 'albums'
-					? albumCount
-					: search.totalItemCount;
+		const label = RESULT_LABELS[data.category];
+		const count = resultPages.totalItemCount;
 		const resultsLabel = `${count} ${count === 1 ? label : `${label}s`} found`;
 
-		if (search.query) {
-			return `${resultsLabel} for “${search.query}”`;
+		if (data.query) {
+			return `${resultsLabel} for “${data.query}”`;
 		}
 
-		return search.genre ? `${resultsLabel} in ${genreDisplayName(search.genre)}` : resultsLabel;
+		return data.genre ? `${resultsLabel} in ${genreDisplayName(data.genre)}` : resultsLabel;
 	});
 	const resultCounts = $derived({
-		all: overview
-			? (overview.topResult ? 1 : 0) +
-				overview.trackCount +
-				overview.albumCount +
-				overview.playlistCount +
-				overview.userCount
-			: (userSearch?.totalItemCount ?? search.totalItemCount),
-		songs: overview
-			? overview.trackCount + (overview.topResult ? 1 : 0)
-			: data.category === 'users'
-				? 0
-				: search.totalItemCount,
-		albums: albumSearch?.totalItemCount ?? overview?.albumCount ?? 0,
-		playlists: overview?.playlistCount ?? 0,
-		users: userSearch?.totalItemCount ?? overview?.userCount ?? 0
+		songs: counts?.songs ?? 0,
+		albums: counts?.albums ?? 0,
+		playlists: counts?.playlists ?? 0,
+		users: counts?.users ?? 0,
+		all: counts ? counts.songs + counts.albums + counts.playlists + counts.users : 0
 	});
 	const hasNoResults = $derived.by(() => {
 		if (!results.value) {
 			return false;
 		}
 
-		if (data.category === 'songs' && Boolean(search.genre) && search.totalItemCount === 0) {
+		if (hasNoGenreResults) {
 			return true;
 		}
 
-		if (!search.query.trim()) {
+		if (!data.query.trim()) {
 			return false;
 		}
 
-		if (data.category === 'all') {
-			return resultCounts.all === 0;
-		}
-
-		if (data.category === 'users') {
-			return userCount === 0;
-		}
-
-		if (data.category === 'albums') {
-			return albumCount === 0;
-		}
-
-		return resultCounts.all === 0;
+		return data.category === 'users' || data.category === 'albums'
+			? resultPages.totalItemCount === 0
+			: resultCounts.all === 0;
 	});
 	const hasNoGenreResults = $derived(
-		data.category === 'songs' && Boolean(search.genre) && search.totalItemCount === 0
+		Boolean(results.value) &&
+			data.category === 'songs' &&
+			Boolean(data.genre) &&
+			trackPages.totalItemCount === 0
 	);
 	function categoryHref(category: string) {
-		const parameters = new URLSearchParams({ query: search.query, category });
-		if (search.genre && category === 'songs') {
-			parameters.set('genre', search.genre);
+		const parameters = new URLSearchParams({ query: data.query, category });
+		if (data.genre && category === 'songs') {
+			parameters.set('genre', data.genre);
 		}
 
 		if (theme === 'light') {
@@ -226,30 +214,6 @@
 		)
 	);
 
-	$effect(() => {
-		if (
-			!scrollRegion ||
-			!endMarker ||
-			!resultPages.hasMore ||
-			resultPages.isLoading ||
-			resultPages.hasError
-		) {
-			return;
-		}
-
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
-					void resultPages.loadMore();
-				}
-			},
-			{ root: scrollRegion }
-		);
-		observer.observe(endMarker);
-
-		return () => observer.disconnect();
-	});
-
 	/** Appends the later pages of one search list, which reports `hasNextPage` instead of a page size. */
 	function createResultPages<Item>(options: {
 		endpoint: string;
@@ -275,7 +239,7 @@
 					};
 				}
 
-				const query = search.query;
+				const query = data.query;
 				const genre = options.readGenre();
 				const parameters = new URLSearchParams({ query, page: String(pageNumber) });
 
@@ -308,6 +272,17 @@
 		return pages;
 	}
 
+	/** The loaded items, with placeholder rows while the first or the next page is on the way. */
+	function listRows<Item>(pages: InfinitePages<Item>, placeholders: Item[]): Item[] {
+		if (results.isPending) {
+			return placeholders;
+		}
+
+		return pages.isLoading
+			? [...pages.items, ...placeholders.slice(0, LOADING_PLACEHOLDER_COUNT)]
+			: pages.items;
+	}
+
 	const isTopResultCurrent = $derived(
 		Boolean(overview?.topResult) && playback.snapshot?.currentTrack?.id === overview?.topResult?.id
 	);
@@ -334,9 +309,10 @@
 		}
 
 		// The overview lists its top result apart from the other songs.
-		const topResult = data.category === 'all' ? overview?.topResult : null;
+		const topResult = overview?.topResult;
+		const tracks = overview?.tracks ?? trackPages.items;
 		const track =
-			topResult?.id === trackId ? topResult : trackPages.items.find((item) => item.id === trackId);
+			topResult?.id === trackId ? topResult : tracks.find((item) => item.id === trackId);
 		if (!track) {
 			return;
 		}
@@ -348,11 +324,11 @@
 </script>
 
 <svelte:head
-	><title>{search.query.trim() ? `“${search.query.trim()}” - Search` : 'Search'} - Musify</title
+	><title>{data.query.trim() ? `“${data.query.trim()}” - Search` : 'Search'} - Musify</title
 	></svelte:head
 >
 
-<div data-page-content class="search-page" data-category={data.category} bind:this={scrollRegion}>
+<div data-page-content class="search-page" data-category={data.category}>
 	<div class="content" class:empty-results={hasNoResults}>
 		<PageHeader title={categoryTitle} description={categoryResultSubtitle} />
 
@@ -390,7 +366,7 @@
 		{:else if hasNoResults}
 			<EmptyState
 				title={hasNoGenreResults
-					? `No songs found for ${genreDisplayName(search.genre ?? '')}`
+					? `No songs found for ${genreDisplayName(data.genre ?? '')}`
 					: 'No results found'}
 				description={hasNoGenreResults
 					? 'Try another genre or remove the genre filter.'
@@ -401,20 +377,12 @@
 		{:else}
 			{#if data.category === 'users'}
 				<section class="results" aria-label="User results" aria-busy={resultPages.isLoading}>
-					<UserResults
-						users={results.isPending
-							? PLACEHOLDER_USERS
-							: userPages.isLoading
-								? [...userPages.items, ...PLACEHOLDER_USERS.slice(0, 2)]
-								: userPages.items}
-						{theme}
-					/>
-					<div class="end-marker" bind:this={endMarker} aria-hidden="true"></div>
+					<UserResults users={listRows(userPages, PLACEHOLDER_USERS)} {theme} />
 				</section>
 			{:else if data.category === 'albums'}
-				<section class="results" aria-label="Album results">
+				<section class="results" aria-label="Album results" aria-busy={resultPages.isLoading}>
 					<AlbumGallery
-						albums={albumSearch?.albums ?? overview?.albums ?? []}
+						albums={listRows(albumPages, PLACEHOLDER_ALBUMS)}
 						isIllustrative={data.isIllustrative}
 					/>
 				</section>
@@ -435,23 +403,22 @@
 					aria-busy={resultPages.isLoading}
 				>
 					<SongResults
-						tracks={trackPages.isLoading
-							? [...trackPages.items, ...PLACEHOLDER_TRACKS.slice(0, 2)]
-							: trackPages.items}
+						tracks={listRows(trackPages, PLACEHOLDER_TRACKS)}
 						playbackUnavailable={data.isIllustrative}
 						onSelect={selectTrack}
 					/>
-					{#if resultPages.hasMore}<div
-							class="end-marker"
-							bind:this={endMarker}
-							aria-hidden="true"
-						></div>{/if}
 				</section>
 			{/if}
 		{/if}
 
-		{#if resultPages.isLoading}
-			<LoadingStatus label="Loading more results" />
+		{#if data.category !== 'all' && !results.errorMessage}
+			<InfiniteScrollTrigger
+				hasMore={resultPages.hasMore}
+				isLoading={resultPages.isLoading}
+				hasError={resultPages.hasError}
+				onLoadMore={() => void resultPages.loadMore()}
+				onRetry={() => void resultPages.retry()}
+			/>
 		{/if}
 	</div>
 </div>
@@ -527,9 +494,6 @@
 		--musify-song-results-grid-template-columns: repeat(auto-fit, minmax(min(100%, 389px), 1fr));
 		--musify-empty-cover-icon-display: none;
 		--musify-empty-cover-radius: var(--musify-radius-small);
-	}
-	.end-marker {
-		height: 1px;
 	}
 
 	@container application (max-width: 1024px) {

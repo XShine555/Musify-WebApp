@@ -12,7 +12,7 @@
 	import PlaylistPicker from '#lib/components/playlists/PlaylistPicker.svelte';
 	import ContextMenuSurface from '#lib/components/ui/ContextMenuSurface.svelte';
 	import { CONTEXT_MENU_GAP_PX } from '#lib/utils/context-menu-position';
-	import type { PlaylistSummary } from '#lib/data/playlists';
+	import type { Playlist } from '#lib/data/playlists';
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
 	import type { CatalogTrack, MusicCollection } from '#lib/types/music';
@@ -20,13 +20,12 @@
 
 	type MixWithTracks = MusicCollection & { tracks: readonly CatalogTrack[] };
 	type Props = {
-		playlists: readonly PlaylistSummary[];
+		playlists: readonly Playlist[];
 		mixes: readonly MixWithTracks[];
 		playback: PlaybackSession;
 		playlistMutations: PlaylistMutationCoordinator;
 		theme: 'dark' | 'light';
 		isIllustrative: boolean;
-		isFavorites: boolean;
 		pendingPlaylistId: string | null;
 		pendingTrackId: string | null;
 		message?: string;
@@ -42,7 +41,6 @@
 		playlistMutations,
 		theme,
 		isIllustrative,
-		isFavorites,
 		pendingPlaylistId,
 		pendingTrackId,
 		message = $bindable(''),
@@ -186,15 +184,15 @@
 				return false;
 			}
 
-			const ownedPlaylist = playlists.find((playlist) => playlist.id === playlistId);
-			const parsedTrackCount = Number(playlistTrackCount ?? ownedPlaylist?.trackCount);
+			const userPlaylist = playlists.find((playlist) => playlist.id === playlistId);
+			const parsedTrackCount = Number(playlistTrackCount ?? userPlaylist?.trackCount);
 			contextMenuItem = {
 				kind: 'playlist',
 				id: playlistId,
 				name: playlistName,
 				trackCount:
 					Number.isSafeInteger(parsedTrackCount) && parsedTrackCount >= 0 ? parsedTrackCount : null,
-				isOwned: Boolean(ownedPlaylist)
+				isOwned: userPlaylist?.role === 'Owner'
 			};
 		} else if (kind === 'mix') {
 			const { mixId, mixTitle } = target.dataset;
@@ -353,11 +351,7 @@
 						onclick={() => dispatchAction('favorite')}
 					>
 						<Icon class="menu-icon" icon={heartIcon} aria-hidden="true" />
-						<span
-							>{isFavorites || isContextTrackLiked
-								? 'Remove from favorites'
-								: 'Add to favorites'}</span
-						>
+						<span>{isContextTrackLiked ? 'Remove from favorites' : 'Add to favorites'}</span>
 					</button>
 					<button
 						class="menu-action"
@@ -444,7 +438,8 @@
 						role="menuitem"
 						tabindex="-1"
 						type="button"
-						onclick={() => dispatchAction('share')}
+						disabled
+						title="Sharing is not available yet."
 					>
 						<Icon class="menu-icon" icon={shareIcon} aria-hidden="true" />
 						<span>Share playlist</span>

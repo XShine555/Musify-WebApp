@@ -23,9 +23,13 @@
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import { formatSongCount, isAdminAlbum, describeAdminCover } from '#lib/data/admin';
+	import {
+		ADMIN_COVER_UNAVAILABLE_REASON,
+		formatSongCount,
+		isAdminAlbum,
+		describeAdminCover
+	} from '#lib/data/admin';
 	import { coverSrcAtSize } from '#lib/data/artwork';
-	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import type { AdminAlbum, AdminUserOption } from '#lib/types/admin';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import { resolveTheme, themeHref } from '#lib/theme/navigation';
@@ -64,15 +68,11 @@
 	let editedDescription = $state('');
 	let changeReason = $state('');
 	let editedTrackIds = $state<string[] | null>(null);
-	// The chosen file only previews: the admin contracts have no cover field, so it is never
-	// saved. The object URL is released when the editor closes and when the page is destroyed.
-	const coverPreview = new ObjectUrlPreview();
 	const saveAction = new AdminAction();
 
 	const deletion = new AdminDeletion<AdminAlbum>({ kind: 'album', readId: (album) => album.id });
 
 	function openEditor(album: AdminAlbum) {
-		coverPreview.release();
 		editedAlbum = album;
 		editedTitle = album.title;
 		editedOwner = { id: album.ownerUserId, name: album.owner };
@@ -82,7 +82,6 @@
 	}
 
 	function closeEditor() {
-		coverPreview.release();
 		editedAlbum = null;
 	}
 
@@ -233,17 +232,15 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ??
-				coverSrcAtSize(
-					describeAdminCover({
-						kind: 'album',
-						id: editedAlbum.id,
-						isIllustrative: data.isIllustrative
-					}),
-					'medium'
-				)}
-			accept="image/jpeg,image/png,image/webp"
-			onSelect={(file) => coverPreview.show(file)}
+			src={coverSrcAtSize(
+				describeAdminCover({
+					kind: 'album',
+					id: editedAlbum.id,
+					isIllustrative: data.isIllustrative
+				}),
+				'medium'
+			)}
+			unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
 		/>
 		<TextField label="Title" isDisabled={saveAction.isBusy} bind:value={editedTitle} />
 		<AdminUserPicker

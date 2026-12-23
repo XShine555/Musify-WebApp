@@ -106,7 +106,6 @@
 					tracks={filteredTracks}
 					coverSize="small"
 					collectionKind="mix"
-					showToolbar={false}
 					showRemove={false}
 					{activeTrackId}
 					playbackUnavailable={isIllustrative}

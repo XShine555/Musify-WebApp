@@ -24,9 +24,9 @@
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import CoverField from '#lib/components/ui/CoverField.svelte';
-	import { ObjectUrlPreview } from '#lib/utils/object-url-preview.svelte.ts';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import {
+		ADMIN_COVER_UNAVAILABLE_REASON,
 		describePlaylistVisibility,
 		formatSongCount,
 		describeAdminCover,
@@ -71,9 +71,6 @@
 	let editedDescription = $state('');
 	let isEditedPublic = $state(true);
 	let editedOwner = $state<AdminUserOption | null>(null);
-	// The chosen file only previews: the admin contracts have no cover field, so it is never
-	// saved. The object URL is released when the editor closes and when the page is destroyed.
-	const coverPreview = new ObjectUrlPreview();
 	let changeReason = $state('');
 	let editedTrackIds = $state<string[] | null>(null);
 	let removedCoAuthorIds = $state<string[]>([]);
@@ -96,7 +93,6 @@
 	});
 
 	function openEditor(playlist: AdminPlaylist) {
-		coverPreview.release();
 		editedPlaylist = playlist;
 		editedName = playlist.name;
 		editedDescription = playlist.description;
@@ -108,7 +104,6 @@
 	}
 
 	function closeEditor() {
-		coverPreview.release();
 		editedPlaylist = null;
 	}
 
@@ -262,17 +257,15 @@
 	>
 		<CoverField
 			label="Cover"
-			src={coverPreview.url ??
-				coverSrcAtSize(
-					describeAdminCover({
-						kind: 'playlist',
-						id: editedPlaylist.id,
-						isIllustrative: data.isIllustrative
-					}),
-					'medium'
-				)}
-			accept="image/jpeg,image/png,image/webp"
-			onSelect={(file) => coverPreview.show(file)}
+			src={coverSrcAtSize(
+				describeAdminCover({
+					kind: 'playlist',
+					id: editedPlaylist.id,
+					isIllustrative: data.isIllustrative
+				}),
+				'medium'
+			)}
+			unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
 		/>
 		<AdminUserPicker
 			label="Owner"

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import ChipRemoveButton from '#lib/components/ui/ChipRemoveButton.svelte';
-	import { genreDisplayName } from '#lib/data/genre-display';
 
 	let {
 		label,
@@ -17,7 +16,6 @@
 		variant?: 'default' | 'neutral' | 'neutral-rounded';
 		disabled?: boolean;
 	} = $props();
-	const displayLabel = $derived(genreDisplayName(label));
 	type GenreTone =
 		'purple' | 'mint' | 'pink' | 'red' | 'blue' | 'amber' | 'teal' | 'orange' | 'green' | 'yellow';
 	const colors: Record<string, GenreTone> = {
@@ -63,8 +61,8 @@
 </script>
 
 <span class="genre-pill" class:removable={onRemove} data-tone={tone} data-variant={variant}
-	>{displayLabel}{#if onRemove}<ChipRemoveButton
-			label={removeLabel ?? `Remove ${displayLabel} genre`}
+	>{label}{#if onRemove}<ChipRemoveButton
+			label={removeLabel ?? `Remove ${label} genre`}
 			isDisabled={disabled}
 			{onRemove}
 		/>{/if}</span

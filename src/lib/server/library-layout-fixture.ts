@@ -1,7 +1,7 @@
-import type { PlaylistSummary } from '#lib/data/playlists';
+import type { Playlist } from '#lib/data/playlists';
 import type { CatalogTrack } from '#lib/types/music';
 
-export function createLibraryLayoutFixture(): PlaylistSummary[] {
+export function createLibraryLayoutFixture(): Playlist[] {
 	return [
 		{
 			id: 'playlist-0',
@@ -9,6 +9,7 @@ export function createLibraryLayoutFixture(): PlaylistSummary[] {
 			description: null,
 			visibility: 'Private',
 			updatedAt: '2026-10-09T00:00:00Z',
+			role: 'Owner',
 			trackCount: 2
 		}
 	];

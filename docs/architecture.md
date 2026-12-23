@@ -74,7 +74,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - `utils/` holds the generic helpers: `debounce.ts` (search inputs), `context-menu-position.ts` and `context-menu-dismissal.ts` (geometry and dismissal used by `ui/ContextMenuSurface.svelte`), `route-case.ts` (case-insensitive routes for `reroute`; a test keeps its list in step with `src/routes`).
 - `layout/` holds shared shell state: `navigation.ts` (links and route metadata), `sidebar.ts` (the sidebar cookie) and `route-heading.ts` (the context a page uses to set its subtitle).
 - `collections/music-commands.svelte.ts` (`MusicCommands`) dispatches playback and context-menu actions for the layout. `playlists/deletion-flow.svelte.ts` and `removal-flow.svelte.ts` own the delete-playlist and remove-song flows, shared by the layout and `PlaylistView`, on top of `PlaylistMutationCoordinator`.
-- `admin/admin-list.svelte.ts` (URL search, streamed first page and infinite pages) and `admin/admin-deletion.svelte.ts` (target, reason and request state) back the administration list pages.
+- `admin/admin-list.svelte.ts` (URL search, streamed first page and infinite pages) and `admin/admin-deletion.svelte.ts` (target, reason and request state) back the administration list pages. `utils/remote-search.svelte.ts` (`RemoteSearch`) searches the server for the administration pickers, only while their menu is open.
 - `player/audio-preferences.ts` stores volume and mute in `localStorage` and clamps the volume; `PlaybackSession` uses it.
 - Design tokens added for shared behavior: `--musify-z-index-*` (the stacking order of dropdowns and menus; modals use the top layer), `--musify-disabled-opacity` and `--musify-disabled-opacity-low`, and `--musify-switch-*` (the switch track and thumb). Components use them instead of literals.
 - `docs/design-references/` keeps the original Figma icon and brand exports. They are not imported by the app; `src/lib/assets/` holds only the favicon fallback and the fonts.
@@ -97,13 +97,15 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - The stream endpoint returns a single AAC `.m4a` served with HTTP range requests (the field is still called `manifestUrl`). Native audio is enough; no HLS. Media bytes flow from the gateway to the browser, and only the scoped media ticket reaches the browser.
 - Treat media URLs as credentials: never persist or log them.
 - The audio device owns progress and completion reports. Other tabs control it through typed commands and observe snapshots through the SignalR-to-SSE relay. Explicit transfer uses `DevicePicker` and the `Transfer` command. Position revisions recover same-entry seeks and restarts. See [playback-queue.md](playback-queue.md).
+- `ui/RangeSlider` with `onCommit` keeps a draft while the user drags or holds an arrow key and reports one value per gesture, so a seek is one `Seek` command. The volume slider has no `onCommit` and applies every movement.
 - Queue entries carry occurrence ids separately from track ids; queue actions use occurrence ids.
 - `player/library.ts` coordinates favorites separately from audio. Both hearts derive from one liked-id collection, controls stay disabled until the state is known or while a toggle is pending, and the server-returned boolean is applied to the original track. A lost toggle triggers a fresh read, never a retry.
 
 ## Library and playlist management
 
-- Favorites, playlists and tracks are read with complete pagination and fail rather than return a partial result.
-- Playlist ownership is membership in the user's complete personal collection, since the DTO has no owner id. Public visibility never grants edit permission. The backend is the final authority.
+- Favorites, playlists and tracks are read with complete pagination and fail rather than return a partial result. A view that shows a few items (a profile) passes `limit` to `collectLibraryItems`, which stops reading pages once it has them.
+- Playlist counts come from `trackCount` in the list response. The BFF does not look a playlist up before changing it: the API checks the permission and its refusal is passed on.
+- `Playlist.role` (`Owner`, `CoAuthor` or `None`) decides what the viewer may do: owners and co-authors edit the details, cover and songs; only the owner deletes the playlist or changes its visibility. A user's playlist collection also lists the ones they co-author, so being in it is not ownership. An unknown role grants nothing. The backend is the final authority.
 - Cover uploads reserve exact byte size, upload directly to storage without credentials, then confirm. Quotas and expiry stay backend-owned.
 - A lost mutation confirmation is uncertain: do one authoritative read, never repeat the mutation, and lock the control until refreshed. Creating an album and adding songs are separate backend operations, so a partial result locks creation.
 - `app:playlists` is the shared invalidation dependency for the library and sidebar.
@@ -128,11 +130,12 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 ## Search, music and discovery
 
-- Song search requests 24 results per page and appends pages as the user scrolls. Selecting a song queues only the loaded results. Categories without an inspected screen stay inactive. No album or user result is synthesized from tracks.
+- Song, album and user search request 24 results per page and append pages as the user scrolls (`InfinitePages` with `ui/InfiniteScrollTrigger`, which also offers the retry). Selecting a song queues only the loaded results. Categories without an inspected screen stay inactive. No album or user result is synthesized from tracks.
 - The user's songs come from an endpoint that lists associations, so filter by the exact string `ownerUserId`. Pending, processing, failed and illustrative songs never request playback.
 - `/music` lists songs read-only. The Edit action, or tapping a song on compact widths, opens `SongEditDialog`, which saves the title, genres and cover through `saveTrackDraft`. Illustrative songs can be edited but not saved.
 - Coauthors are invitations: `GET /tracks/users/{userId}` returns accepted coauthors and every invitation with its status, merged by `toTrackCoauthors()`. In the dialog, `music/CoauthorField` looks users up through `/api/search/users`. On save, `syncTrackCoauthors()` removes each coauthor taken off the list (`DELETE /api/tracks/{id}/coauthors/{userId}`) and invites the new ones in one `POST /api/tracks/{id}/coauthors`; users kept on the list, including pending and declined invitations, are left unchanged.
 - The explicit flag is shown read-only: the API only accepts it when the song is created (`ChangeTrackRequest` has title and genres only).
+- A search category loads its own page and asks only for the counts of the others (`loadSearchResults` in `server/discovery-search.ts`). The mixed results load only for "All".
 - Mixed discovery results use the real album and username filters, bounded full pagination, and local matching of public playlist names. Private playlist metadata is never exposed.
 - A public profile validates the subject id, uses only public collections and filters visibility again. Follow and unfollow require authentication and origin and refuse self-follow.
 - Fixtures exist only behind the development-only preview flag and never become real-service fallbacks. Missing metadata (artist, role, counts, ranking, album association, added date) stays blank.
@@ -147,7 +150,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 ## Layout
 
-- On desktop, `AppShell` owns the fixed panel, top bar, sidebar, player and independent queue. Each designed route marks its outer element `data-page-content`, which is the scroll owner (search's observer relies on it). Tables grow with their rows.
+- On desktop, `AppShell` owns the fixed panel, top bar, sidebar, player and independent queue. Each designed route marks its outer element `data-page-content`, which is the scroll owner. Tables grow with their rows.
 - Scrollbars are hidden globally (`theme/scrollbars.css`); native scrolling is kept.
 - The tablet threshold is 1024 px, supported by the two inspected sidebar variants. Smaller widths have no design.
 - Menus own their geometry, submenu state, dismissal and focus restoration. Playlist mutation locks are shared per layout instance, never module state.

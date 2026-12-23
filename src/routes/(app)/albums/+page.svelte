@@ -18,9 +18,14 @@
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	let { data }: PageProps = $props();
-	const content = new Streamed(() => data.content);
-	const albums = $derived(content.value?.albums ?? (content.isPending ? PLACEHOLDER_ALBUMS : []));
-	const playlists = $derived(content.value?.playlists ?? []);
+	const content = new Streamed(() => data.albums);
+	const albums = $derived(content.value ?? (content.isPending ? PLACEHOLDER_ALBUMS : []));
+	// The layout already loads the playlists for the sidebar.
+	const library = new Streamed(
+		() => data.playlists,
+		() => data.user?.sub ?? ''
+	);
+	const playlists = $derived(library.value ?? []);
 	const createHref = $derived(themeHref('/albums/create', resolveTheme(page.url)));
 </script>
 

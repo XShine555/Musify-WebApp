@@ -113,7 +113,7 @@ export class RemotePlaybackController extends PlaybackController {
 		});
 
 		if ((positionChanged || operation?.type === 'Seek') && index >= 0 && isOwner) {
-			super.seek(position);
+			this.applyPosition(position);
 		}
 
 		if (isRestore || !isOwner || index < 0 || !snapshot.state.isPlaying) {
@@ -298,9 +298,9 @@ export class RemotePlaybackController extends PlaybackController {
 		await this.remote.command({ type: 'Previous' });
 	}
 
-	override seek(positionSeconds: number): void {
+	override async seek(positionSeconds: number): Promise<void> {
 		if (this.currentEntryId && Number.isFinite(positionSeconds) && positionSeconds >= 0) {
-			void this.remote.command({
+			await this.remote.command({
 				type: 'Seek',
 				expectedEntryId: this.currentEntryId,
 				positionSeconds

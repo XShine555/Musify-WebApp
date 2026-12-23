@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTypedApiClient } from '#lib/server/api-client';
 import { createAlbumWithTracks, loadUserAlbums } from '#lib/server/albums';
 import { loadProfile, setFollowing } from '#lib/server/profile';
-import { loadDiscoverySearch } from '#lib/server/discovery-search';
+import { loadDiscoverySearch, loadSearchResults } from '#lib/server/discovery-search';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
 import { saveAlbum } from '#lib/albums/save';
 import { parseSearchPage } from '#lib/data/search';
@@ -91,15 +91,13 @@ describe('Discovery and album creation', () => {
 					hasNextPage: pageNumber === 1
 				});
 			}),
-			ownerId,
-			'Creator'
+			{ userId: ownerId, ownerName: 'Creator' }
 		);
 		expect(albums).toHaveLength(2);
 		await expect(
 			loadUserAlbums(
 				client(() => Response.json(page([{ ...album, ownerUserId: '42' }]))),
-				ownerId,
-				'Creator'
+				{ userId: ownerId, ownerName: 'Creator' }
 			)
 		).rejects.toMatchObject({ status: 502 });
 	});
@@ -152,7 +150,7 @@ describe('Discovery and album creation', () => {
 		expect(operations.filter((operation) => operation === 'POST /albums')).toHaveLength(1);
 	});
 
-	it('filters other profiles to public playlists before reading memberships', async () => {
+	it('shows only public playlists on other profiles and reads one page of each list', async () => {
 		const api = client((request) => {
 			const url = new URL(request.url);
 			if (url.pathname.endsWith('/profile')) {
@@ -191,6 +189,41 @@ describe('Discovery and album creation', () => {
 		const profile = await loadProfile(api, ownerId, '42');
 		expect(profile.playlists).toEqual([]);
 		expect(profile.user.id).toBe(ownerId);
+	});
+
+	it('asks once for each category when it opens a search category', async () => {
+		const requests: string[] = [];
+		const api = client((request) => {
+			const url = new URL(request.url);
+			requests.push(`${url.pathname}?pageSize=${url.searchParams.get('pageSize')}`);
+			const items = { '/tracks': [{ track }], '/albums': [{ album }] }[url.pathname] ?? [
+				{ id: ownerId, name: 'Creator' }
+			];
+
+			return Response.json({ ...page(items), totalItemCount: 7 });
+		});
+		const search = { query: 'night', pageNumber: 1 };
+
+		const songs = await loadSearchResults(api, { ...search, category: 'songs' });
+		expect(requests.splice(0).sort()).toEqual([
+			'/albums?pageSize=1',
+			'/tracks?pageSize=24',
+			'/users?pageSize=1'
+		]);
+		expect(songs.counts).toEqual({ songs: 7, albums: 7, playlists: 0, users: 7 });
+		expect(songs.search?.tracks).toHaveLength(1);
+
+		// The genre narrows the list, so the category count needs its own request.
+		await loadSearchResults(api, { ...search, category: 'songs', genre: 'Indie' });
+		expect(requests.splice(0).filter((path) => path.startsWith('/tracks'))).toHaveLength(2);
+
+		const users = await loadSearchResults(api, { ...search, category: 'users' });
+		expect(requests.splice(0).sort()).toEqual([
+			'/albums?pageSize=1',
+			'/tracks?pageSize=1',
+			'/users?pageSize=24'
+		]);
+		expect(users).toMatchObject({ overview: null, search: null, counts: { users: 7 } });
 	});
 
 	it('uses explicit follow and unfollow operations and refuses self-follow', async () => {

@@ -168,6 +168,8 @@ let managedPlaylist = {
 	description: 'Real description',
 	visibility: 'Private',
 	updatedAt: '2026-10-09T10:00:00Z',
+	role: 'Owner',
+	trackCount: 0,
 	coverTrackIds: []
 };
 const uploadReservation = {
@@ -306,6 +308,13 @@ const api = createServer((request, response) => {
 			`/playlists/${managedPlaylistId}/tracks/66666666-6666-4666-8666-666666666666`
 	) {
 		response.writeHead(204);
+		response.end();
+
+		return;
+	}
+
+	if (requestUrl.pathname.startsWith('/playlists/55555555-5555-4555-8555-555555555555')) {
+		response.writeHead(403);
 		response.end();
 
 		return;

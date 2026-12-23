@@ -16,6 +16,7 @@
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
 	import { formatTrackDuration } from '#lib/data/tracks';
+	import { SEEK_KEYBOARD_STEP_SECONDS } from '#lib/player/controller';
 	import type { PlaybackDevice, PlaybackTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -28,7 +29,7 @@
 		onLike: () => void;
 		onTransfer: (deviceId: string) => void;
 		onQueue: () => void;
-		onSeek: (seconds: number) => void;
+		onSeek: (seconds: number) => Promise<void>;
 		onVolume: (volume: number) => void;
 		onMute: () => void;
 	};
@@ -59,7 +60,7 @@
 		track,
 		isAuthenticated,
 		durationSeconds,
-		positionSeconds = $bindable(0),
+		positionSeconds = 0,
 		volume = $bindable(1),
 		isLiked,
 		actions,
@@ -76,6 +77,8 @@
 		thisDeviceId = null,
 		nowPlayingHref = '/now-playing'
 	}: Props = $props();
+
+	let seekDraftSeconds = $state<number | null>(null);
 
 	const volumeIcon = $derived.by(() => {
 		if (isMuted || volume <= 0) {
@@ -183,15 +186,17 @@
 			class="progress"
 			style:--time-width={`${Math.max(4, formatTrackDuration(durationSeconds).length)}ch`}
 		>
-			<span>{formatTrackDuration(positionSeconds)}</span>
+			<span>{formatTrackDuration(seekDraftSeconds ?? positionSeconds)}</span>
 			<div class="progress-range">
 				<RangeSlider
 					label="Playback position"
 					max={durationSeconds}
 					step={0.1}
+					keyboardStep={SEEK_KEYBOARD_STEP_SECONDS}
 					disabled={!track}
-					bind:value={positionSeconds}
-					oninput={(event) => actions.onSeek(event.currentTarget.valueAsNumber)}
+					value={positionSeconds}
+					bind:draftValue={seekDraftSeconds}
+					onCommit={actions.onSeek}
 				/>
 			</div>
 			<span>{formatTrackDuration(durationSeconds)}</span>

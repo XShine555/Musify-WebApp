@@ -38,7 +38,6 @@ export function createSearchLayoutFixture(query: string) {
 
 	return {
 		query,
-		genre: undefined as string | undefined,
 		pageNumber: 1,
 		totalItemCount: tracks.length,
 		// Keeps the infinite-scroll sentinel so the illustrative page can show its loading state.

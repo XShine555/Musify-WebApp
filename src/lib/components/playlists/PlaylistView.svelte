@@ -83,17 +83,17 @@
 		data.details.tracks.reduce((total, track) => total + track.durationSeconds, 0)
 	);
 	const busy = $derived(isSaving || trackRemoval.isBusy || deletion.isRequestPending);
-	const canEdit = $derived(
-		!busy && !isSaveUncertain && !data.isIllustrative && data.details.isOwned
-	);
+	const isOwner = $derived(data.details.playlist.role === 'Owner');
+	const isEditor = $derived(isOwner || data.details.playlist.role === 'CoAuthor');
+	const canEdit = $derived(!busy && !isSaveUncertain && !data.isIllustrative && isEditor);
 	const removalPending = $derived(
 		busy ||
 			playlistMutations.hasOperationLock('remove', data.details.playlist.id) ||
 			data.isIllustrative ||
-			!data.details.isOwned
+			!isEditor
 	);
-	const canOpenEditor = $derived(!busy && (data.details.isOwned || data.isIllustrative));
-	const canOpenDeletion = $derived(!busy && !data.isIllustrative && data.details.isOwned);
+	const canOpenEditor = $derived(!busy && (isEditor || data.isIllustrative));
+	const canOpenDeletion = $derived(!busy && !data.isIllustrative && isOwner);
 	const canDelete = $derived(
 		canOpenDeletion && !playlistMutations.isLocked('delete', data.details.playlist.id)
 	);
@@ -206,7 +206,7 @@
 	}
 
 	async function saveText(field: 'name' | 'description') {
-		if (busy || !data.details.isOwned || data.isIllustrative) {
+		if (busy || !isEditor || data.isIllustrative) {
 			return;
 		}
 
@@ -394,7 +394,6 @@
 				<SongTable
 					tracks={filteredTracks}
 					collectionKind="playlist"
-					showToolbar={false}
 					playlistId={data.details.playlist.id}
 					canRemoveFromPlaylist={canEdit}
 					{removalPending}

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTypedApiClient } from '#lib/server/api-client';
 import {
 	loadCreatedSongs,
-	loadUserMusic,
+	loadCompletedSongs,
 	loadUserMusicPage,
 	readUserMusicFilters
 } from '#lib/server/music';
@@ -42,7 +42,7 @@ describe('Uploaded and published songs', () => {
 					})
 			});
 
-			const [track] = await loadUserMusic(api, userId);
+			const [track] = await loadCompletedSongs(api, userId);
 
 			expect(track.createdAt).toBe(createdAt === '2026-10-28T23:45:00Z' ? createdAt : undefined);
 		}
@@ -62,21 +62,17 @@ describe('Uploaded and published songs', () => {
 					pageNumber,
 					hasNextPage: pageNumber === 1,
 					items: [
-						{
-							...song,
-							id: `owned-${pageNumber}`,
-							audioStatus: pageNumber === 1 ? 'Pending' : 'Completed'
-						},
+						{ ...song, id: `owned-${pageNumber}` },
 						{ ...song, id: `foreign-${pageNumber}`, ownerUserId: '42' }
 					]
 				});
 			}
 		});
-		const tracks = await loadUserMusic(api, userId);
+		const tracks = await loadCompletedSongs(api, userId);
 
 		expect(tracks.map((track) => track.id)).toEqual(['owned-1', 'owned-2']);
 		expect(tracks[0]).toMatchObject({
-			audioStatus: 'Pending',
+			audioStatus: 'Completed',
 			genres: ['Indie'],
 			durationSeconds: 120
 		});
@@ -86,9 +82,36 @@ describe('Uploaded and published songs', () => {
 				(request) =>
 					request.cache === 'no-store' &&
 					request.headers.get('authorization') === 'Bearer private-token' &&
-					new URL(request.url).pathname === `/tracks/users/${userId}`
+					new URL(request.url).pathname === `/tracks/users/${userId}` &&
+					new URL(request.url).searchParams.get('audioStatus') === 'Completed'
 			)
 		).toBe(true);
+	});
+
+	it('stops reading pages once it has the songs it was asked for', async () => {
+		const pages: string[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				const pageNumber = new URL((input as Request).url).searchParams.get('pageNumber') ?? '';
+				pages.push(pageNumber);
+
+				return Response.json({
+					pageNumber: Number(pageNumber),
+					hasNextPage: true,
+					items: [
+						{ ...song, id: `foreign-${pageNumber}`, ownerUserId: '42' },
+						{ ...song, id: `first-${pageNumber}` },
+						{ ...song, id: `second-${pageNumber}` }
+					]
+				});
+			}
+		});
+
+		const tracks = await loadCompletedSongs(api, userId, { limit: 3 });
+
+		expect(tracks.map((track) => track.id)).toEqual(['first-1', 'second-1', 'first-2']);
+		expect(pages).toEqual(['1', '2']);
 	});
 
 	it('requests one filtered page and keeps co-authored songs with their owner', async () => {
@@ -149,7 +172,7 @@ describe('Uploaded and published songs', () => {
 			}
 		});
 
-		await expect(loadUserMusic(api, userId)).rejects.toMatchObject({ status: 503 });
+		await expect(loadCompletedSongs(api, userId)).rejects.toMatchObject({ status: 503 });
 	});
 
 	it.each([{ ownerUserId: null }, { audioStatus: 'unknown' }, { duration: -1 }, { tags: [''] }])(
@@ -161,7 +184,7 @@ describe('Uploaded and published songs', () => {
 					Response.json({ pageNumber: 1, hasNextPage: false, items: [{ ...song, ...changes }] })
 			});
 
-			await expect(loadUserMusic(api, userId)).rejects.toMatchObject({ status: 502 });
+			await expect(loadCompletedSongs(api, userId)).rejects.toMatchObject({ status: 502 });
 		}
 	);
 

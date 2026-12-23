@@ -12,6 +12,7 @@
 	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
+	import { formatCollectionDuration } from '#lib/data/tracks';
 	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -20,23 +21,20 @@
 	let { data }: PageProps = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	let query = $state('');
-	let previousMembership: string | null = null;
+	let knownLikedTrackIds: readonly string[] | null = null;
 
+	const likedTrackIds = $derived(playback.librarySnapshot?.likedTrackIds ?? null);
+	const likedTrackIdSet = $derived(likedTrackIds && new Set(likedTrackIds));
 	const favorites = new Streamed(() => data.favorites);
 	const tracks = $derived(
 		favorites.isPending
 			? PLACEHOLDER_TRACKS
 			: (favorites.value?.tracks ?? []).filter(
-					(track) =>
-						data.isIllustrative ||
-						!playback.librarySnapshot?.likedTrackIds ||
-						playback.librarySnapshot.likedTrackIds.includes(track.id)
+					(track) => data.isIllustrative || !likedTrackIdSet || likedTrackIdSet.has(track.id)
 				)
 	);
 	const activeTrackId = $derived(
-		playback.snapshot?.queue[playback.snapshot.currentIndex]?.id ??
-			data.illustrativePlayback?.tracks[0]?.id ??
-			null
+		playback.snapshot?.currentTrack?.id ?? data.illustrativePlayback?.tracks[0]?.id ?? null
 	);
 	const filteredTracks = $derived(
 		tracks.filter((track) =>
@@ -47,23 +45,21 @@
 		tracks.reduce((total, track) => total + track.durationSeconds, 0)
 	);
 	const removalPending = $derived(
-		data.isIllustrative ||
-			!playback.librarySnapshot?.likedTrackIds ||
-			Boolean(playback.librarySnapshot.pendingLikeId)
+		data.isIllustrative || !likedTrackIds || Boolean(playback.librarySnapshot?.pendingLikeId)
 	);
 
+	// A song that stops being a favorite is filtered out above; only a new one has to be loaded.
 	$effect(() => {
-		const likedTrackIds = playback.librarySnapshot?.likedTrackIds;
 		if (!likedTrackIds || data.isIllustrative) {
 			return;
 		}
 
-		const membership = JSON.stringify([...likedTrackIds].sort());
-		if (previousMembership !== null && previousMembership !== membership) {
+		const previousTrackIds = knownLikedTrackIds && new Set(knownLikedTrackIds);
+		knownLikedTrackIds = likedTrackIds;
+
+		if (previousTrackIds && likedTrackIds.some((trackId) => !previousTrackIds.has(trackId))) {
 			void invalidate('app:favorites');
 		}
-
-		previousMembership = membership;
 	});
 
 	function selectTrack(index: number) {
@@ -82,7 +78,7 @@
 	}
 
 	function removeTrack(trackId: string) {
-		if (removalPending || !playback.librarySnapshot?.likedTrackIds?.includes(trackId)) {
+		if (removalPending || !likedTrackIdSet?.has(trackId)) {
 			return;
 		}
 
@@ -93,75 +89,23 @@
 <svelte:head><title>Favorites - Musify</title></svelte:head>
 
 <div data-page-content class="favorites">
-	<div class="mobile-favorites">
-		<header class="mobile-header">
-			<div class="mobile-art"><Icon icon={favoriteIcon} /></div>
-			<div class="mobile-info" class:musify-skeleton={favorites.isPending}>
-				<span class="mobile-label">PLAYLIST</span>
-				<h1>Favorites</h1>
-				<p>Your favorite songs in one playlist</p>
-				<span class="mobile-meta" data-bone="text"
-					>{tracks.length}
-					{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length}
-						&nbsp;· {Math.floor(durationSeconds / 60)} min {durationSeconds % 60} s · Public{/if}</span
-				>
-			</div>
-		</header>
-		{#if tracks.length}
-			<div
-				class="mobile-controls"
-				class:musify-skeleton={favorites.isPending}
-				inert={favorites.isPending}
-			>
-				<button
-					class="mobile-play"
-					data-bone="shape"
-					type="button"
-					aria-label="Play favorites"
-					disabled={data.isIllustrative}
-					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
-				>
-				<div class="mobile-search" data-bone="shape">
-					<SearchField
-						label="Search liked songs"
-						placeholder="Search liked songs"
-						icon={searchIcon}
-						variant="table"
-						style="--musify-search-field-height: var(--musify-favorites-mobile-search-height); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
-						bind:value={query}
-					/>
-				</div>
-			</div>
-			<SongTable
-				tracks={filteredTracks}
-				coverSize="small"
-				collectionKind="favorites"
-				showToolbar={false}
-				{activeTrackId}
-				playbackAvailable={!data.isIllustrative}
-				{removalPending}
-				onSelect={selectTrack}
-				onRemove={removeTrack}
-			/>
-		{:else if favorites.errorMessage}
-			<LoadError message={favorites.errorMessage} />
-		{:else}
-			<section class="mobile-empty-panel" aria-label="No favorite songs">
-				<EmptyState
-					title="No favorites yet"
-					description="Save the songs you love and they’ll show up here."
-					icon={favoriteIcon}
-					contentSized
-					centered
-					badgeTone="raised"
-				/>
-			</section>
-		{/if}
-	</div>
 	{#if favorites.isPending}
 		<LoadingStatus label="Loading favorite songs" />
 	{/if}
-	<div class="desktop-favorites">
+	<header class="mobile-header">
+		<div class="mobile-art"><Icon icon={favoriteIcon} /></div>
+		<div class="mobile-info" class:musify-skeleton={favorites.isPending}>
+			<span class="mobile-label">PLAYLIST</span>
+			<h1>Favorites</h1>
+			<p>Your favorite songs in one playlist</p>
+			<span class="mobile-meta" data-bone="text"
+				>{tracks.length}
+				{tracks.length === 1 ? 'song' : 'songs'}{#if tracks.length}
+					&nbsp;· {formatCollectionDuration(durationSeconds)} · Public{/if}</span
+			>
+		</div>
+	</header>
+	<div class="desktop-header">
 		<CollectionHeader
 			title="Favorites"
 			description="Your favorite songs in one playlist"
@@ -171,76 +115,68 @@
 			visibility="Public"
 			isPending={favorites.isPending}
 		/>
-		{#if tracks.length}
-			<div
-				class="desktop-controls"
-				class:musify-skeleton={favorites.isPending}
-				inert={favorites.isPending}
+	</div>
+	{#if tracks.length}
+		<div class="controls" class:musify-skeleton={favorites.isPending} inert={favorites.isPending}>
+			<button
+				class="play"
+				data-bone="shape"
+				type="button"
+				aria-label="Play favorites"
+				disabled={data.isIllustrative}
+				onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 			>
-				<button
-					class="desktop-play"
-					data-bone="shape"
-					type="button"
-					aria-label="Play favorites"
-					disabled={data.isIllustrative}
-					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
-				>
-				<div class="desktop-search" data-bone="shape">
-					<SearchField
-						label="Search favorite songs"
-						placeholder="Search your liked songs"
-						icon={searchIcon}
-						variant="table"
-						style="--musify-search-field-height: var(--musify-collection-controls-height); --musify-search-field-gap: var(--musify-spacing-small); --musify-search-field-padding-block: var(--musify-spacing-none); --musify-search-field-background: var(--musify-control-background, var(--musify-color-bg-surface));"
-						textSize="small"
-						bind:value={query}
-					/>
-				</div>
+			<div class="search" data-bone="shape">
+				<SearchField
+					label="Search favorite songs"
+					placeholder="Search your liked songs"
+					icon={searchIcon}
+					variant="table"
+					bind:value={query}
+				/>
+			</div>
+		</div>
+	{/if}
+
+	<section class="songs" class:empty={!tracks.length} aria-label="Favorite songs">
+		{#if tracks.length}
+			<div class="song-list">
+				<SongTable
+					tracks={filteredTracks}
+					coverSize="small"
+					collectionKind="favorites"
+					{activeTrackId}
+					playbackUnavailable={data.isIllustrative}
+					{removalPending}
+					onSelect={selectTrack}
+					onRemove={removeTrack}
+				/>
+			</div>
+		{:else if favorites.errorMessage}
+			<LoadError message={favorites.errorMessage} />
+		{:else}
+			<div class="empty-area">
+				<EmptyState
+					title="No favorites yet"
+					description="Save the songs you love and they’ll show up here."
+					icon={favoriteIcon}
+					contentSized
+					centered
+					badgeTone="raised"
+				/>
 			</div>
 		{/if}
-
-		<section class="songs" class:empty={!tracks.length} aria-label="Favorite songs">
-			{#if tracks.length}
-				<div class="song-list">
-					<SongTable
-						tracks={filteredTracks}
-						coverSize="small"
-						collectionKind="favorites"
-						showToolbar={false}
-						{activeTrackId}
-						playbackUnavailable={data.isIllustrative}
-						{removalPending}
-						onSelect={selectTrack}
-						onRemove={removeTrack}
-					/>
-				</div>
-			{:else if favorites.errorMessage}
-				<LoadError message={favorites.errorMessage} />
-			{:else}
-				<div class="empty-area">
-					<EmptyState
-						title="No favorites yet"
-						description="Save the songs you love and they’ll show up here."
-						icon={searchIcon}
-						contentSized
-						centered
-						badgeTone="raised"
-					/>
-				</div>
-			{/if}
-		</section>
-	</div>
+	</section>
 </div>
 
 <style>
 	.favorites {
-		--musify-favorites-desktop-controls-height: var(--musify-collection-controls-height);
+		--musify-favorites-control-height: var(--musify-collection-controls-height);
 		--musify-favorites-desktop-search-width: 420px;
 		--musify-favorites-desktop-empty-min-height: 320px;
 		--musify-favorites-mobile-empty-panel-height: 452px;
 		--musify-favorites-mobile-art-size: 112px;
 		--musify-favorites-mobile-art-icon-size: 40px;
-		--musify-favorites-mobile-search-height: var(--musify-field-height-compact);
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
 		box-sizing: border-box;
@@ -249,39 +185,53 @@
 		overflow-y: auto;
 		padding: 0 var(--musify-page-gutter);
 	}
-	.desktop-favorites {
+	.desktop-header {
 		display: contents;
 	}
-	.mobile-favorites {
+	.mobile-header {
 		display: none;
 	}
-	.desktop-controls {
+	.controls {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		flex: 0 0 var(--musify-favorites-desktop-controls-height);
-		min-height: var(--musify-favorites-desktop-controls-height);
+		flex: 0 0 auto;
+		min-height: var(--musify-favorites-control-height);
 		gap: var(--musify-spacing-medium);
 	}
-	.desktop-search {
+	.search {
+		--musify-search-field-height: var(--musify-favorites-control-height);
+		--musify-search-field-gap: var(--musify-spacing-small);
+		--musify-search-field-padding-block: var(--musify-spacing-none);
+		--musify-search-field-background: var(
+			--musify-control-background,
+			var(--musify-color-bg-surface)
+		);
+		--musify-search-field-font-size: var(--musify-font-size-small);
+		--musify-search-field-line-height: var(--musify-line-height-large);
 		flex: 0 0 var(--musify-favorites-desktop-search-width);
 		min-width: 0;
 	}
-	.desktop-play {
+	.play {
 		display: grid;
 		place-items: center;
-		width: var(--musify-collection-controls-height);
-		height: var(--musify-collection-controls-height);
+		flex: none;
+		width: var(--musify-favorites-control-height);
+		height: var(--musify-favorites-control-height);
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 	}
-	.desktop-play:disabled {
+	.play:disabled {
 		cursor: not-allowed;
 		opacity: 0.5;
+	}
+	.play :global(svg) {
+		width: var(--musify-icon-size-default);
+		height: var(--musify-icon-size-default);
 	}
 	.songs {
 		flex-shrink: 0;
@@ -304,11 +254,6 @@
 		place-items: center;
 		padding: 0;
 	}
-	.desktop-play :global(svg),
-	.mobile-play :global(svg) {
-		width: var(--musify-icon-size-default);
-		height: var(--musify-icon-size-default);
-	}
 	@container application (min-width: 1025px) {
 		:global([data-app-shell] .content-panel) > .favorites[data-page-content] {
 			display: flex;
@@ -329,41 +274,32 @@
 
 	@container application (max-width: 1024px) {
 		.favorites {
+			--musify-favorites-control-height: var(--musify-field-height-compact);
 			display: flex;
 			flex-direction: column;
+			gap: var(--musify-spacing-large);
 			padding: var(--musify-spacing-medium) var(--musify-page-gutter) var(--musify-spacing-large);
 		}
-		.desktop-favorites {
+		.desktop-header {
 			display: none;
 		}
-		.mobile-favorites {
-			display: flex;
-			flex-direction: column;
+		.search {
+			--musify-search-field-gap: var(--musify-spacing-extra-small);
+			--musify-search-field-font-size: var(--musify-font-size-label);
+			--musify-search-field-line-height: var(--musify-line-height-heading-small);
 			flex: 1;
-			min-height: 0;
-			gap: var(--musify-spacing-large);
-			min-width: 0;
 		}
-		.mobile-empty-panel {
-			--musify-empty-state-height: 100%;
+		.songs.empty {
+			flex: 0 0 var(--musify-favorites-mobile-empty-panel-height);
+		}
+		.empty-area {
 			--musify-empty-state-padding: var(--musify-spacing-large);
 			--musify-empty-state-gap: var(--musify-spacing-medium);
 			--musify-empty-state-justify-content: center;
-			box-sizing: border-box;
-			display: grid;
-			place-items: center;
-			flex: 0 0 var(--musify-favorites-mobile-empty-panel-height);
-			height: var(--musify-favorites-mobile-empty-panel-height);
-			border-radius: var(--musify-radius-large);
-			background: var(--musify-section-background, var(--musify-color-bg-surface));
 		}
-		.mobile-header,
-		.mobile-controls {
+		.mobile-header {
 			display: flex;
 			align-items: center;
-		}
-		.mobile-header,
-		.mobile-controls {
 			gap: var(--musify-spacing-medium);
 		}
 		.mobile-art {
@@ -409,21 +345,6 @@
 		.mobile-art :global(svg) {
 			width: var(--musify-favorites-mobile-art-icon-size);
 			height: var(--musify-favorites-mobile-art-icon-size);
-		}
-		.mobile-play {
-			display: grid;
-			place-items: center;
-			flex: 0 0 var(--musify-icon-button-size-collection-play);
-			height: var(--musify-icon-button-size-collection-play);
-			border: 0;
-			border-radius: var(--musify-radius-fully-rounded);
-			background: var(--musify-color-accent-primary);
-			color: var(--musify-color-text-on-accent);
-		}
-		.mobile-search {
-			flex: 1;
-			min-width: 0;
-			height: var(--musify-favorites-mobile-search-height);
 		}
 	}
 </style>

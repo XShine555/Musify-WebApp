@@ -7,17 +7,26 @@ import { isUuid } from '#lib/data/ids';
 import { MAX_DESCRIPTION_LENGTH_CHARACTERS, MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 import { parseCoverReservation, readCoverReservationRequest } from '#lib/server/cover-upload';
 import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
-import { loadUserMusic } from '#lib/server/music';
+import { loadCompletedSongs } from '#lib/server/music';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
-export async function loadUserAlbums(api: ApiClient, userId: string, ownerName: string) {
-	const albums = await collectLibraryItems(async (pageNumber) =>
-		unwrapApiResponse(
-			await api.GET('/albums/users/{userId}', {
-				params: { path: { userId }, query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
-				cache: 'no-store'
-			})
-		)
+export async function loadUserAlbums(
+	api: ApiClient,
+	options: { userId: string; ownerName: string; limit?: number }
+) {
+	const { userId, ownerName, limit } = options;
+	const albums = await collectLibraryItems(
+		async (pageNumber) =>
+			unwrapApiResponse(
+				await api.GET('/albums/users/{userId}', {
+					params: {
+						path: { userId },
+						query: { pageNumber, pageSize: limit ?? COLLECT_PAGE_SIZE_ITEMS }
+					},
+					cache: 'no-store'
+				})
+			),
+		{ limit }
 	);
 	try {
 		if (albums.some((album) => album.ownerUserId !== userId)) {
@@ -65,12 +74,9 @@ export async function createAlbumWithTracks(api: ApiClient, userId: string, valu
 		error(400, 'Invalid album details or songs.');
 	}
 
-	const ownedTracks = await loadUserMusic(api, userId);
-	if (
-		request.trackIds.some(
-			(id) => !ownedTracks.some((track) => track.id === id && track.audioStatus === 'Completed')
-		)
-	) {
+	const completedSongs = await loadCompletedSongs(api, userId);
+	const completedSongIds = new Set(completedSongs.map((song) => song.id));
+	if (request.trackIds.some((id) => !completedSongIds.has(id))) {
 		error(403, 'Only your completed uploaded songs can be added.');
 	}
 

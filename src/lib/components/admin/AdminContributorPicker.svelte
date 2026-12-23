@@ -3,6 +3,7 @@
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import { loadTrackCoauthorIds } from '#lib/tracks/coauthors';
 	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
+	import { RemoteSearch } from '#lib/utils/remote-search.svelte.ts';
 
 	type Props = {
 		song: AdminSong;
@@ -14,18 +15,21 @@
 		onSelect: (user: AdminUserOption) => void;
 	};
 
-	const SEARCH_DELAY_MS = 250;
 	const STATUS_OPTION_VALUE = 'contributor-search-status';
 
 	let { song, viewerId, removedIds, invitedIds, isIllustrative, isDisabled, onSelect }: Props =
 		$props();
 	let search = $state('');
-	let results = $state<AdminUserOption[]>([]);
+	let isOpen = $state(false);
 	let existingIds = $state<string[] | 'loading' | 'failed'>('loading');
-	let searchState = $state<'loading' | 'ready' | 'failed'>('loading');
 
 	const songId = $derived(song.id);
 	const canInvite = $derived(isIllustrative || viewerId === song.ownerUserId);
+	const users = new RemoteSearch({
+		isActive: () => isOpen && canInvite,
+		readText: () => search,
+		search: searchAdminUserOptions
+	});
 	const hasMemberIds = $derived(isIllustrative || Array.isArray(existingIds));
 	const restorableUsers = $derived(
 		song.coAuthors.filter(
@@ -45,7 +49,9 @@
 		])
 	);
 	const eligibleUsers = $derived(
-		hasMemberIds && searchState === 'ready' ? results.filter(({ id }) => !excludedIds.has(id)) : []
+		hasMemberIds && users.status === 'ready'
+			? users.items.filter(({ id }) => !excludedIds.has(id))
+			: []
 	);
 	const options = $derived([
 		...restorableUsers.map(({ userId, name }) => ({ value: userId, label: `Restore ${name}` })),
@@ -58,7 +64,7 @@
 	);
 
 	$effect(() => {
-		if (!canInvite || isIllustrative) {
+		if (!isOpen || !canInvite || isIllustrative) {
 			return;
 		}
 
@@ -80,46 +86,16 @@
 		return () => request.abort();
 	});
 
-	$effect(() => {
-		if (!canInvite) {
-			return;
-		}
-
-		const text = search.trim();
-		const request = new AbortController();
-		searchState = 'loading';
-		const timer = setTimeout(() => {
-			void searchAdminUserOptions(text, request.signal).then(
-				(users) => {
-					if (!request.signal.aborted) {
-						results = users;
-						searchState = 'ready';
-					}
-				},
-				() => {
-					if (!request.signal.aborted) {
-						searchState = 'failed';
-					}
-				}
-			);
-		}, SEARCH_DELAY_MS);
-
-		return () => {
-			clearTimeout(timer);
-			request.abort();
-		};
-	});
-
 	function describeStatus() {
 		if (!canInvite) {
 			return 'Only the song owner can invite contributors.';
 		}
 
-		if (existingIds === 'failed' || searchState === 'failed') {
+		if (existingIds === 'failed' || users.status === 'failed') {
 			return 'Users could not be loaded';
 		}
 
-		return hasMemberIds && searchState === 'ready'
+		return hasMemberIds && users.status === 'ready'
 			? 'No users match this search'
 			: 'Searching users…';
 	}
@@ -147,6 +123,7 @@
 	disabled={isDisabled}
 	search={{ label: 'Search users', placeholder: 'Search users' }}
 	bind:searchText={search}
+	bind:isOpen
 	onSelect={selectUser}
 >
 	{#snippet trigger()}

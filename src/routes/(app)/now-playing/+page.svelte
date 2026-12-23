@@ -18,6 +18,7 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import RangeSlider from '#lib/components/ui/RangeSlider.svelte';
+	import { SEEK_KEYBOARD_STEP_SECONDS } from '#lib/player/controller';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/now-playing';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -51,7 +52,8 @@
 	const hasQueue = $derived(snapshot !== null && playback.controller?.supportsQueue === true);
 	const firstUpcomingIndex = $derived((snapshot?.currentIndex ?? 0) + 1);
 	const durationSeconds = $derived(snapshot?.durationSeconds ?? currentTrack?.durationSeconds ?? 0);
-	let positionSeconds = $derived(
+	let seekDraftSeconds = $state<number | null>(null);
+	const positionSeconds = $derived(
 		snapshot ? playback.positionSeconds : (initialPlayback?.positionSeconds ?? 0)
 	);
 
@@ -88,11 +90,11 @@
 		}
 	}
 
-	function seek(seconds: number) {
+	async function seek(seconds: number) {
 		if (data.isIllustrative && snapshot) {
 			playback.controller?.prepareQueue(snapshot.queue, snapshot.currentIndex, seconds);
 		} else {
-			playback.controller?.seek(seconds);
+			await playback.controller?.seek(seconds);
 		}
 	}
 </script>
@@ -146,15 +148,17 @@
 	{#if currentTrack}
 		<section class="mobile-controls" aria-label="Playback controls">
 			<div class="song-progress">
-				<span>{formatTrackDuration(positionSeconds)}</span>
+				<span>{formatTrackDuration(seekDraftSeconds ?? positionSeconds)}</span>
 				<div class="progress-range">
 					<RangeSlider
 						label="Playback position"
 						max={Math.max(1, durationSeconds)}
 						step={0.1}
+						keyboardStep={SEEK_KEYBOARD_STEP_SECONDS}
 						disabled={!currentTrack}
-						bind:value={positionSeconds}
-						oninput={(event) => seek(event.currentTarget.valueAsNumber)}
+						value={positionSeconds}
+						bind:draftValue={seekDraftSeconds}
+						onCommit={seek}
 					/>
 				</div>
 				<span>{formatTrackDuration(durationSeconds)}</span>

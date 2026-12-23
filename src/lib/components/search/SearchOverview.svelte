@@ -10,7 +10,7 @@
 	import UserResults from '#lib/components/search/UserResults.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { AlbumSummary } from '#lib/data/albums';
-	import type { PlaylistSummary } from '#lib/data/playlists';
+	import type { Playlist } from '#lib/data/playlists';
 	import type { CatalogTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -19,7 +19,7 @@
 		trackCount: number;
 		albums: AlbumSummary[];
 		albumCount: number;
-		playlists: PlaylistSummary[];
+		playlists: Playlist[];
 		playlistCount: number;
 		users: { id: string; name: string; subtitle: string }[];
 		userCount: number;

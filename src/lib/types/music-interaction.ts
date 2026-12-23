@@ -23,10 +23,4 @@ export type CollectionPlayRequest = {
 };
 
 export type MusicContextMenuAction =
-	| 'play'
-	| 'favorite'
-	| 'share'
-	| 'play-next'
-	| 'queue'
-	| 'remove-from-playlist'
-	| 'remove-from-queue';
+	'play' | 'favorite' | 'play-next' | 'queue' | 'remove-from-playlist' | 'remove-from-queue';

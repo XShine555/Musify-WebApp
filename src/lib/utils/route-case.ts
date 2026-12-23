@@ -57,6 +57,7 @@ export const ROUTE_PATTERNS: readonly RoutePattern[] = [
 	['api', 'playlists', null, 'tracks'],
 	['api', 'playlists', null, 'tracks', null],
 	['api', 'search'],
+	['api', 'search', 'albums'],
 	['api', 'search', 'users'],
 	['api', 'tracks'],
 	['api', 'tracks', 'upload-picture'],

@@ -21,14 +21,12 @@ export const load: PageServerLoad = async ({ locals, fetch, params, depends }) =
 		return {
 			details: {
 				playlist,
-				tracks: params.id === 'playlist-0' ? createPlaylistLayoutTracks() : [],
-				isOwned: false
+				tracks: params.id === 'playlist-0' ? createPlaylistLayoutTracks() : []
 			}
 		};
 	}
 
-	const user = locals.user;
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
 
-	return { details: streamData(loadPlaylistDetails(api, user?.sub ?? null, params.id)) };
+	return { details: streamData(loadPlaylistDetails(api, params.id)) };
 };

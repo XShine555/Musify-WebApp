@@ -42,7 +42,7 @@
 	<div class="tags">
 		{#each selected as genre (genre)}
 			<GenrePill
-				label={genre}
+				label={genreDisplayName(genre)}
 				variant="neutral-rounded"
 				disabled={isDisabled}
 				onRemove={() => onChange(selected.filter((item) => item !== genre))}

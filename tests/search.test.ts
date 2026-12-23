@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { isAlbumSummary } from '#lib/data/albums';
+import { loadAlbumSearchPage } from '#lib/server/album-search';
 import { createTypedApiClient } from '#lib/server/api-client';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
 import { parseSearchPage } from '#lib/data/search';
@@ -51,6 +53,40 @@ describe('Catalog search', () => {
 		expect(() =>
 			readSearchParameters(new URL(`https://app.example/search?page=${page}`))
 		).toThrow();
+	});
+
+	it('loads later album pages and reports whether more follow', async () => {
+		let requested = new URLSearchParams();
+		const id = '11111111-1111-4111-8111-111111111111';
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				requested = new URL((input as Request).url).searchParams;
+
+				return Response.json({
+					items: [{ album: { id, title: 'Album', ownerUserId: '42', trackCount: '3' } }],
+					pageNumber: 2,
+					totalItemCount: 60,
+					hasPreviousPage: true,
+					hasNextPage: true
+				});
+			}
+		});
+
+		const page = await loadAlbumSearchPage({ api, query: 'night', pageNumber: 2 });
+
+		expect(Object.fromEntries(requested)).toEqual({
+			title: 'night',
+			pageNumber: '2',
+			pageSize: '24'
+		});
+		expect(page).toMatchObject({ pageNumber: 2, totalItemCount: 60, hasNextPage: true });
+		expect(
+			parseSearchPage(page, { itemsKey: 'albums', isItem: isAlbumSummary }).items
+		).toMatchObject([{ id, title: 'Album', trackCount: 3 }]);
+		await expect(loadAlbumSearchPage({ api, query: 'night', pageNumber: 1 })).rejects.toMatchObject(
+			{ status: 502 }
+		);
 	});
 
 	it('trims input without losing special characters', () => {

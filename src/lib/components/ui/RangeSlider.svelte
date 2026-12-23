@@ -11,23 +11,47 @@
 		max?: number;
 		step?: number;
 		variant?: 'progress' | 'volume';
+		/** The value being chosen while the slider has not been released; `null` the rest of the time. */
+		draftValue?: number | null;
+		/** Distance of an arrow key press, when `step` is too fine for the keyboard. */
+		keyboardStep?: number;
+		/**
+		 * Runs once per drag or key press with the chosen value, instead of on every movement. The
+		 * slider keeps showing that value until the result settles.
+		 */
+		onCommit?: (value: number) => Promise<unknown>;
 	};
 
 	let {
 		label,
-		value = $bindable(0),
+		value = 0,
 		min = 0,
 		max = 100,
 		step = 1,
 		variant = 'progress',
+		draftValue = $bindable(null),
+		keyboardStep,
+		onCommit,
+		oninput,
 		...attributes
 	}: Props = $props();
 
 	// Pointer travel that turns a press into a drag.
 	const DRAG_THRESHOLD_PX = 3;
+	const KEY_DIRECTIONS: Record<string, 1 | -1> = {
+		ArrowRight: 1,
+		ArrowUp: 1,
+		ArrowLeft: -1,
+		ArrowDown: -1
+	};
 
 	let pointerStartX = $state<number | null>(null);
 	let isDragging = $state(false);
+	let hasUncommittedDraft = false;
+	// A commit that settles must not clear the draft of a later interaction.
+	let interactionCount = 0;
+
+	const shownValue = $derived(draftValue ?? value);
 
 	function startPointerInteraction(event: PointerEvent) {
 		pointerStartX = event.clientX;
@@ -43,10 +67,55 @@
 	function endPointerInteraction() {
 		pointerStartX = null;
 		isDragging = false;
+		void commitDraft();
+	}
+
+	function setDraft(nextValue: number) {
+		interactionCount += 1;
+		hasUncommittedDraft = true;
+		draftValue = nextValue;
+	}
+
+	// Several events can end one interaction, and the browser skips `change` when a drag returns to
+	// where it started, so each of them commits whatever is still waiting.
+	async function commitDraft() {
+		if (!onCommit || draftValue === null || !hasUncommittedDraft) {
+			return;
+		}
+
+		const interaction = interactionCount;
+		hasUncommittedDraft = false;
+
+		try {
+			await onCommit(draftValue);
+		} finally {
+			if (interaction === interactionCount) {
+				draftValue = null;
+			}
+		}
+	}
+
+	function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		if (onCommit) {
+			setDraft(event.currentTarget.valueAsNumber);
+		}
+
+		oninput?.(event);
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		const direction = KEY_DIRECTIONS[event.key];
+		if (!onCommit || !keyboardStep || !direction) {
+			return;
+		}
+
+		// Holding the key moves the draft; releasing it, or leaving the slider, commits it once.
+		event.preventDefault();
+		setDraft(Math.min(max, Math.max(min, shownValue + direction * keyboardStep)));
 	}
 
 	const fillPercentage = $derived(
-		max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0
+		max > min ? Math.min(100, Math.max(0, ((shownValue - min) / (max - min)) * 100)) : 0
 	);
 </script>
 
@@ -69,7 +138,12 @@
 		{min}
 		{max}
 		{step}
-		bind:value
+		value={shownValue}
+		oninput={handleInput}
+		onchange={() => void commitDraft()}
+		onkeydown={handleKeydown}
+		onkeyup={() => void commitDraft()}
+		onblur={() => void commitDraft()}
 		onpointerdown={startPointerInteraction}
 		onpointermove={movePointerInteraction}
 		onpointerup={endPointerInteraction}

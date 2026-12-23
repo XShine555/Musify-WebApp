@@ -21,6 +21,9 @@ export type PlaybackAudio = Pick<
 	| 'removeEventListener'
 >;
 
+/** How far one arrow key press moves the playback position. */
+export const SEEK_KEYBOARD_STEP_SECONDS = 5;
+
 type PlaybackError = 'stream' | 'audio' | 'playback';
 
 export interface PlaybackState {
@@ -315,7 +318,12 @@ export abstract class PlaybackController {
 		}
 	}
 
-	seek(positionSeconds: number): void {
+	/** Resolves once the position has been applied. */
+	async seek(positionSeconds: number): Promise<void> {
+		this.applyPosition(positionSeconds);
+	}
+
+	protected applyPosition(positionSeconds: number): void {
 		if (this.isDisposed || !Number.isFinite(positionSeconds) || !this.state.currentTrack) {
 			return;
 		}

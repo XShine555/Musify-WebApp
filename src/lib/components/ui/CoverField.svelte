@@ -4,12 +4,14 @@
 	type Props = {
 		label: string;
 		src: string | null | undefined;
-		accept: string;
+		accept?: string;
 		isDisabled?: boolean;
-		onSelect: (file: File) => void;
+		/** Why the cover cannot be changed; the field then only shows it. */
+		unavailableReason?: string;
+		onSelect?: (file: File) => void;
 	};
 
-	let { label, src, accept, isDisabled = false, onSelect }: Props = $props();
+	let { label, src, accept, isDisabled = false, unavailableReason, onSelect }: Props = $props();
 	let fileInput: HTMLInputElement;
 	const labelId = $props.id();
 
@@ -17,7 +19,7 @@
 		const file = event.currentTarget.files?.[0];
 		event.currentTarget.value = '';
 		if (file) {
-			onSelect(file);
+			onSelect?.(file);
 		}
 	}
 </script>
@@ -29,7 +31,8 @@
 		type="button"
 		class="cover"
 		aria-label={src ? 'Change cover' : 'Add cover'}
-		disabled={isDisabled}
+		disabled={isDisabled || Boolean(unavailableReason)}
+		title={unavailableReason}
 		onclick={() => fileInput.click()}
 	>
 		{#if src}<CoverImage {src} />{:else}<span>Add cover</span>{/if}

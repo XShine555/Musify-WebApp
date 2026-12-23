@@ -14,6 +14,7 @@
 	import { listAddableCollectionSongs } from '#lib/data/admin';
 	import { formatTrackDuration } from '#lib/data/tracks';
 	import type { AdminCollectionKind, AdminCollectionSong } from '#lib/types/admin';
+	import { RemoteSearch } from '#lib/utils/remote-search.svelte.ts';
 
 	type Props = {
 		collection: { kind: AdminCollectionKind; id: string };
@@ -23,7 +24,6 @@
 
 	type LoadState = 'loading' | 'ready' | 'failed';
 
-	const SEARCH_DELAY_MS = 300;
 	const STATUS_OPTION_VALUE = 'song-search-status';
 
 	let { collection, trackIds = $bindable(null) }: Props = $props();
@@ -34,14 +34,18 @@
 	let songFilter = $state('');
 	let listElement = $state<HTMLUListElement>();
 	let candidateSearch = $state('');
-	let candidates = $state<AdminCollectionSong[]>([]);
-	let candidatesState = $state<LoadState>('loading');
+	let isAddMenuOpen = $state(false);
+	const candidates = new RemoteSearch({
+		isActive: () => isAddMenuOpen,
+		readText: () => candidateSearch,
+		search: searchAdminCollectionCandidates
+	});
 
 	const visibleSongs = $derived(filterByTitle(songs, songFilter));
-	const addableSongs = $derived(listAddableCollectionSongs(candidates, songs));
+	const addableSongs = $derived(listAddableCollectionSongs(candidates.items, songs));
 	// Results of a previous search stay hidden until the current one answers.
 	const addOptions = $derived(
-		candidatesState === 'ready' && addableSongs.length
+		candidates.status === 'ready' && addableSongs.length
 			? addableSongs.map((song) => ({ value: song.id, label: `${song.title}, ${song.artist}` }))
 			: [{ value: STATUS_OPTION_VALUE, label: describeAddStatus(), disabled: true }]
 	);
@@ -67,32 +71,8 @@
 		return () => request.abort();
 	});
 
-	$effect(() => {
-		const search = candidateSearch.trim();
-		const request = new AbortController();
-		candidatesState = 'loading';
-		const timer = setTimeout(() => {
-			void searchAdminCollectionCandidates(search, request.signal).then(
-				(loaded) => {
-					candidates = loaded;
-					candidatesState = 'ready';
-				},
-				() => {
-					if (!request.signal.aborted) {
-						candidatesState = 'failed';
-					}
-				}
-			);
-		}, SEARCH_DELAY_MS);
-
-		return () => {
-			clearTimeout(timer);
-			request.abort();
-		};
-	});
-
 	function describeAddStatus() {
-		switch (candidatesState) {
+		switch (candidates.status) {
 			case 'loading':
 				return 'Searching songs…';
 			case 'failed':
@@ -190,6 +170,7 @@
 		disabled={songsState !== 'ready'}
 		search={{ label: 'Search songs to add', placeholder: 'Search songs to add' }}
 		bind:searchText={candidateSearch}
+		bind:isOpen={isAddMenuOpen}
 		onSelect={addSong}
 	/>
 </section>

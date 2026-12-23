@@ -41,6 +41,7 @@
 	const editorWidth = $derived(
 		isCompactLayout.current ? COMPACT_EDITOR_WIDTH : DESKTOP_EDITOR_WIDTH
 	);
+	const canChangeVisibility = $derived(!original || original.role === 'Owner');
 	const heading = $derived(original ? 'Edit playlist' : 'Create playlist');
 	const coverSrc = $derived(coverPreview.url ?? original?.coverSrc);
 
@@ -170,14 +171,18 @@
 				role="switch"
 				aria-label="Public playlist"
 				aria-checked={isPublic}
-				disabled={busy}
+				disabled={busy || !canChangeVisibility}
 				onclick={() => {
 					isPublic = !isPublic;
 				}}><span></span></button
 			>
 			<div>
 				<p class="visibility-label">Public playlist</p>
-				<p>Public playlists are visible to everyone.</p>
+				<p>
+					{canChangeVisibility
+						? 'Public playlists are visible to everyone.'
+						: 'Only the owner can change who sees this playlist.'}
+				</p>
 			</div>
 		</div>
 

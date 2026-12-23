@@ -2,6 +2,7 @@
 	import { searchAdminUserOptions } from '#lib/admin/users';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import type { AdminUserOption } from '#lib/types/admin';
+	import { RemoteSearch } from '#lib/utils/remote-search.svelte.ts';
 
 	type SingleSelection = {
 		selection: 'single';
@@ -21,26 +22,28 @@
 		layout: 'filter' | 'field';
 	} & (SingleSelection | MultipleSelection);
 
-	type LoadState = 'loading' | 'ready' | 'failed';
-
-	const SEARCH_DELAY_MS = 300;
 	const STATUS_OPTION_VALUE = 'search-status';
 
 	// Kept whole so the selection mode narrows the rest of the props.
 	const props: Props = $props();
 
 	let search = $state('');
-	let results = $state<AdminUserOption[]>([]);
-	let loadState = $state<LoadState>('loading');
+	let isOpen = $state(false);
+	// Accounts are searched on the server one page at a time instead of listing every user.
+	const users = new RemoteSearch({
+		isActive: () => isOpen,
+		readText: () => search,
+		search: searchAdminUserOptions
+	});
 
 	const selectedUsers = $derived(readSelectedUsers());
 	const statusLabel = $derived(describeStatus());
 	// Chosen users stay listed even when the current search does not return them.
 	const options = $derived([
 		...selectedUsers
-			.filter((selected) => !results.some((user) => user.id === selected.id))
+			.filter((selected) => !users.items.some((user) => user.id === selected.id))
 			.map((user) => ({ value: user.id, label: user.name })),
-		...results.map((user) => ({ value: user.id, label: user.name })),
+		...users.items.map((user) => ({ value: user.id, label: user.name })),
 		...(statusLabel ? [{ value: STATUS_OPTION_VALUE, label: statusLabel, disabled: true }] : [])
 	]);
 	const multipleSelection = $derived(
@@ -52,31 +55,6 @@
 			: null
 	);
 
-	// Accounts are searched on the server one page at a time instead of listing every user.
-	$effect(() => {
-		const text = search.trim();
-		const request = new AbortController();
-		const timer = setTimeout(() => {
-			loadState = 'loading';
-			void searchAdminUserOptions(text, request.signal).then(
-				(users) => {
-					results = users;
-					loadState = 'ready';
-				},
-				() => {
-					if (!request.signal.aborted) {
-						loadState = 'failed';
-					}
-				}
-			);
-		}, SEARCH_DELAY_MS);
-
-		return () => {
-			clearTimeout(timer);
-			request.abort();
-		};
-	});
-
 	function readSelectedUsers(): readonly AdminUserOption[] {
 		if (props.selection === 'multiple') {
 			return props.selected;
@@ -85,24 +63,24 @@
 		return props.selected ? [props.selected] : [];
 	}
 
-	function describeMultipleSelection(users: readonly AdminUserOption[], placeholder: string) {
+	function describeMultipleSelection(chosen: readonly AdminUserOption[], placeholder: string) {
 		// The trigger ends a list that does not fit with an ellipsis.
-		return users.length ? users.map((user) => user.name).join(', ') : placeholder;
+		return chosen.length ? chosen.map((user) => user.name).join(', ') : placeholder;
 	}
 
 	function describeStatus() {
-		switch (loadState) {
+		switch (users.status) {
 			case 'loading':
 				return 'Searching users…';
 			case 'failed':
 				return 'Users could not be loaded';
 			case 'ready':
-				return results.length ? '' : 'No users match this search';
+				return users.items.length ? '' : 'No users match this search';
 		}
 	}
 
 	function selectUser(userId: string) {
-		const user = [...selectedUsers, ...results].find((candidate) => candidate.id === userId);
+		const user = [...selectedUsers, ...users.items].find((candidate) => candidate.id === userId);
 
 		if (!user) {
 			return;
@@ -137,6 +115,7 @@
 		displayLabel={multipleSelection?.label}
 		search={{ label: 'Search users', placeholder: 'Search users' }}
 		bind:searchText={search}
+		bind:isOpen
 		onSelect={selectUser}
 	/>
 </div>

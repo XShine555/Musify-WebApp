@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import { page } from '$app/state';
 
 	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
@@ -16,9 +17,7 @@
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 
-	const activeTrackId = $derived(
-		playback.snapshot?.queue[playback.snapshot.currentIndex]?.id ?? null
-	);
+	const activeTrackId = $derived(playback.snapshot?.currentTrack?.id ?? null);
 
 	function playTracks({ tracks, index, isFiltered }: CollectionPlayRequest) {
 		playback.library?.cancelPlaylist();
@@ -50,21 +49,24 @@
 	{#if details.isPending}
 		<LoadingStatus label="Loading songs" />
 	{/if}
-	<CollectionDetail
-		title={loaded?.album.title ?? 'Album title'}
-		subtitle={loaded?.description ?? 'A short description'}
-		coverSrc={loaded?.album.coverSrc}
-		categoryLabel="ALBUM"
-		visibility={loaded?.album.artist ?? 'Artist name'}
-		tracks={loaded?.tracks ?? PLACEHOLDER_TRACKS}
-		{activeTrackId}
-		isIllustrative={data.isIllustrative}
-		isPending={details.isPending}
-		searchPlaceholder="Search this album"
-		emptyState={{
-			title: 'No songs in this album',
-			description: 'Songs in this album will appear here.'
-		}}
-		onPlay={playTracks}
-	/>
+	<!-- Another collection starts with its own search. -->
+	{#key page.params.id}
+		<CollectionDetail
+			title={loaded?.album.title ?? 'Album title'}
+			subtitle={loaded?.description ?? 'A short description'}
+			coverSrc={loaded?.album.coverSrc}
+			categoryLabel="ALBUM"
+			visibility={loaded?.album.artist ?? 'Artist name'}
+			tracks={loaded?.tracks ?? PLACEHOLDER_TRACKS}
+			{activeTrackId}
+			isIllustrative={data.isIllustrative}
+			isPending={details.isPending}
+			searchPlaceholder="Search this album"
+			emptyState={{
+				title: 'No songs in this album',
+				description: 'Songs in this album will appear here.'
+			}}
+			onPlay={playTracks}
+		/>
+	{/key}
 {/if}

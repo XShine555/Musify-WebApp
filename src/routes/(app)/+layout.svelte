@@ -43,6 +43,7 @@
 	import { themeHref } from '#lib/theme/navigation';
 	import type { LayoutProps } from '#route-types/(app)';
 	import { resolveHref } from '#lib/utils/resolve-href';
+	import { resolveRouteCase } from '#lib/utils/route-case';
 
 	// The API has no push delivery yet, so the unread badge is polled.
 	const NOTIFICATION_POLL_MS = 30_000;
@@ -80,7 +81,7 @@
 		signal: lifetime.signal,
 		isIllustrative: () => data.isIllustrative,
 		onDeleted: async (target) => {
-			if (page.params.id === target.id && page.url.pathname.startsWith('/playlists/')) {
+			if (routeMetadata.activePlaylistId === target.id) {
 				await goto(resolveHref(themeHref('/library', theme)), { invalidateAll: true });
 			} else {
 				await refreshData('app:playlists');
@@ -111,9 +112,11 @@
 	const playbackIdentity = $derived(
 		data.isIllustrative ? 'illustrative' : (data.user?.sub ?? 'anonymous')
 	);
+	// The address keeps the letter case it was typed with, while routes match without regard to it.
+	const pathname = $derived(resolveRouteCase(page.url.pathname) ?? page.url.pathname);
 	const routeMetadata = $derived(
 		resolveAppRouteMetadata({
-			url: page.url,
+			url: { pathname, searchParams: page.url.searchParams },
 			hasUser: Boolean(data.user),
 			userId: data.user?.sub ?? null,
 			isIllustrative: data.isIllustrative,
@@ -263,7 +266,6 @@
 	{playback}
 	{theme}
 	isIllustrative={data.isIllustrative}
-	isFavorites={routeMetadata.isFavorites}
 	pendingPlaylistId={commands.pendingPlaylistId}
 	pendingTrackId={commands.pendingTrackId}
 	bind:message={commands.message}
@@ -279,11 +281,11 @@
 	{theme}
 	scrollMode={routeMetadata.isNowPlaying ? 'page' : 'regions'}
 	hasPlayer={Boolean(currentTrack) && !routeMetadata.isEmptyHomePreview}
-	isHome={page.url.pathname === '/'}
+	isHome={routeMetadata.isHome}
 	sidebarCollapsed={isSidebarCollapsed}
 	nowPlaying={routeMetadata.isNowPlaying}
-	compactFullScreen={page.url.pathname === '/notifications'}
-	hidePlayerAtCompact={page.url.pathname === '/albums/create'}
+	compactFullScreen={pathname === '/notifications'}
+	hidePlayerAtCompact={pathname === '/albums/create'}
 >
 	{#snippet sidebar()}
 		{#if routeMetadata.isAdmin}

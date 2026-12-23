@@ -1,6 +1,5 @@
 import { error, isHttpError } from '@sveltejs/kit';
 
-import type { components } from '#lib/api/schema';
 import { isApiUserId } from '#lib/data/ids';
 import { AUDIO_STATUSES, toManagedTrack } from '#lib/data/music';
 import { isGenre, type Genre } from '#lib/data/upload';
@@ -11,28 +10,48 @@ import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import type { ManagedTrack } from '#lib/types/music';
 import type { ItemPage } from '#lib/types/pagination';
 
-type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
-
 const MUSIC_PAGE_SIZE = 25;
+// Leaves room for co-authored songs, which are skipped, without a second request most of the time.
+const LIMITED_PAGE_SIZE = 20;
 
-export async function loadUserMusic(api: ApiClient, userId: string) {
-	const tracks = await collectLibraryItems(async (pageNumber): Promise<TrackPage> =>
-		unwrapApiResponse(
-			await api.GET('/tracks/users/{userId}', {
-				params: { path: { userId }, query: { pageNumber, pageSize: COLLECT_PAGE_SIZE_ITEMS } },
-				cache: 'no-store'
-			})
-		)
-	);
+/** The processed songs a user owns, reading only as many pages as `limit` needs. */
+export async function loadCompletedSongs(
+	api: ApiClient,
+	userId: string,
+	options: { limit?: number } = {}
+): Promise<ManagedTrack[]> {
+	const { limit } = options;
 
 	try {
-		if (tracks.some((track) => typeof track?.ownerUserId !== 'string' || !track.ownerUserId)) {
-			throw new Error('Missing song owner.');
+		return await collectLibraryItems(
+			async (pageNumber) => {
+				const page = unwrapApiResponse(
+					await api.GET('/tracks/users/{userId}', {
+						params: {
+							path: { userId },
+							query: {
+								pageNumber,
+								pageSize: limit === undefined ? COLLECT_PAGE_SIZE_ITEMS : LIMITED_PAGE_SIZE,
+								audioStatus: 'Completed'
+							}
+						},
+						cache: 'no-store'
+					})
+				);
+
+				return { ...page, items: page.items.map(toManagedTrack) };
+			},
+			{
+				limit,
+				// This endpoint lists user associations, which can include someone else's songs.
+				accept: (track) => track.ownerUserId === userId && track.audioStatus === 'Completed'
+			}
+		);
+	} catch (cause) {
+		if (isHttpError(cause)) {
+			throw cause;
 		}
 
-		// This endpoint lists user associations, which can include someone else's songs.
-		return tracks.filter((track) => track.ownerUserId === userId).map(toManagedTrack);
-	} catch {
 		error(502, 'Musify returned invalid uploaded songs.');
 	}
 }
@@ -120,15 +139,12 @@ export async function loadCreatedSongs(api: ApiClient, userId: string) {
 		api
 			.GET('/users/{id}', { params: { path: { id: userId } }, cache: 'no-store' })
 			.then(unwrapApiResponse),
-		loadUserMusic(api, userId)
+		loadCompletedSongs(api, userId)
 	]);
 
 	if (creator?.id !== userId || typeof creator.name !== 'string' || !creator.name.trim()) {
 		error(502, 'Musify returned an invalid song creator.');
 	}
 
-	return {
-		creatorName: creator.name,
-		tracks: tracks.filter((track) => track.audioStatus === 'Completed')
-	};
+	return { creatorName: creator.name, tracks };
 }

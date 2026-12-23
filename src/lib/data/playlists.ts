@@ -1,5 +1,6 @@
 import type { components } from '#lib/api/schema';
 import { coverPath } from '#lib/data/artwork';
+import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 import {
 	MAX_DESCRIPTION_LENGTH_CHARACTERS,
@@ -8,18 +9,26 @@ import {
 import { describeUploadFile, type UploadFileDescription } from '#lib/data/upload';
 
 type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
+/** What the viewer may do: co-authors edit a playlist, only its owner deletes it or changes who sees it. */
+export type PlaylistRole = 'Owner' | 'CoAuthor' | 'None';
 export type Playlist = Pick<
 	ApiPlaylist,
 	'id' | 'name' | 'description' | 'visibility' | 'updatedAt'
 > & {
+	role: PlaylistRole;
+	trackCount: number;
 	coverSrc?: string;
 };
-export type PlaylistSummary = Playlist & { trackCount: number };
 export type PlaylistDraft = Pick<Playlist, 'name' | 'description' | 'visibility'> & {
 	cover: File | null;
 };
 
 const MAX_COVER_SIZE_BYTES = 10 * 1024 * 1024;
+
+// An unknown role grants nothing.
+function toPlaylistRole(role: unknown): PlaylistRole {
+	return role === 'Owner' || role === 'CoAuthor' ? role : 'None';
+}
 
 export function parsePlaylist(value: unknown): Playlist {
 	if (!value || typeof value !== 'object') {
@@ -37,7 +46,8 @@ export function parsePlaylist(value: unknown): Playlist {
 		typeof playlist.updatedAt !== 'string' ||
 		!Number.isFinite(Date.parse(playlist.updatedAt)) ||
 		!Array.isArray(playlist.coverTrackIds) ||
-		!playlist.coverTrackIds.every(isUuid)
+		!playlist.coverTrackIds.every(isUuid) ||
+		!isNonnegativeInteger(playlist.trackCount)
 	) {
 		throw new Error('Invalid playlist response.');
 	}
@@ -55,6 +65,8 @@ export function parsePlaylist(value: unknown): Playlist {
 		description: playlist.description,
 		visibility: playlist.visibility as Playlist['visibility'],
 		updatedAt: playlist.updatedAt,
+		role: toPlaylistRole(playlist.role),
+		trackCount: parseCount(playlist.trackCount),
 		coverSrc: hasCover
 			? coverPath({
 					kind: 'playlists',

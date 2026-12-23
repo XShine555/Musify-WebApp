@@ -5,7 +5,7 @@
 
 	import { PLACEHOLDER_PLAYLISTS } from '#lib/data/placeholders';
 	import NavigationItem from '#lib/components/layout/NavigationItem.svelte';
-	import type { PlaylistSummary } from '#lib/data/playlists';
+	import type { Playlist } from '#lib/data/playlists';
 	import type { NavigationLink } from '#lib/layout/navigation';
 	import { themeHref } from '#lib/theme/navigation';
 
@@ -16,7 +16,7 @@
 		links: readonly NavigationLink[];
 		/** Listed below the links, after a divider. */
 		secondaryLinks?: readonly NavigationLink[];
-		playlists?: readonly PlaylistSummary[];
+		playlists?: readonly Playlist[];
 		playlistsPending?: boolean;
 		/** Pinned to the bottom of the panel. */
 		footerLink?: NavigationLink;
@@ -99,7 +99,6 @@
 						data-playlist-id={playlist.id}
 						data-playlist-name={playlist.name}
 						data-playlist-track-count={playlist.trackCount}
-						data-playlist-owned="true"
 					/>
 				{/each}
 			</div>

@@ -1,4 +1,4 @@
-import type { PlaylistSummary } from '#lib/data/playlists';
+import type { Playlist } from '#lib/data/playlists';
 import type { PlaybackSession } from '#lib/player/session.svelte.ts';
 import { addPlaylistTracks } from '#lib/playlists/membership';
 import type { PlaylistTrackRemovalFlow } from '#lib/playlists/removal-flow.svelte.ts';
@@ -16,7 +16,7 @@ type MusicCommandsOptions = {
 	removal: PlaylistTrackRemovalFlow;
 	isIllustrative: () => boolean;
 	isSignedIn: () => boolean;
-	playlists: () => readonly PlaylistSummary[];
+	playlists: () => readonly Playlist[];
 	refreshPlaylists: () => Promise<void>;
 	/** Called when a signed-out visitor picks an action that needs an account. */
 	onSignInRequired: () => void;
@@ -64,13 +64,13 @@ export class MusicCommands {
 		}
 	}
 
-	seek(seconds: number): void {
+	async seek(seconds: number): Promise<void> {
 		const { controller, snapshot } = this.options.playback;
 
 		if (this.options.isIllustrative() && snapshot) {
 			controller?.prepareQueue(snapshot.queue, snapshot.currentIndex, seconds);
 		} else {
-			controller?.seek(seconds);
+			await controller?.seek(seconds);
 		}
 	}
 
@@ -174,7 +174,6 @@ export class MusicCommands {
 				}
 
 				break;
-			case 'share':
 			case 'remove-from-queue':
 				break;
 		}
@@ -224,7 +223,6 @@ export class MusicCommands {
 
 				return true;
 			case 'favorite':
-			case 'share':
 			case 'remove-from-playlist':
 				return false;
 		}

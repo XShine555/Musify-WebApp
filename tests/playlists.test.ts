@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { createTypedApiClient } from '#lib/server/api-client';
 import {
 	createPlaylist,
+	deletePlaylist,
 	removePlaylistTrack,
-	loadPlaylistLibrary,
+	loadUserPlaylists,
 	reservePlaylistCover,
 	changePlaylist,
 	changePlaylistImage
 } from '#lib/server/playlists';
+import { parsePlaylist } from '#lib/data/playlists';
 import { savePlaylistDraft } from '#lib/playlists/save';
 import { removePlaylistSong } from '#lib/playlists/membership';
 import {
@@ -25,6 +27,8 @@ const playlist = {
 	description: 'Original description',
 	visibility: 'Private' as const,
 	updatedAt: '2026-10-09T10:00:00Z',
+	role: 'Owner' as const,
+	trackCount: 0,
 	coverTrackIds: []
 };
 const metadata = {
@@ -72,34 +76,62 @@ describe('Playlist mutation coordination', () => {
 });
 
 describe('Playlist services', () => {
-	it('removes only from an owned playlist and accepts the empty 204 response', async () => {
+	it('sends one removal and accepts the empty 204 response', async () => {
 		const requests: Request[] = [];
 		const api = createTypedApiClient({
 			baseUrl: 'https://api.example',
 			accessToken: 'private-token',
 			fetch: async (input) => {
-				const request = input as Request;
-				requests.push(request);
+				requests.push(input as Request);
 
-				return request.method === 'DELETE'
-					? new Response(null, { status: 204 })
-					: Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
+				return new Response(null, { status: 204 });
 			}
 		});
 
-		await removePlaylistTrack(api, 'owner', playlistId, secondId);
-		expect(requests.at(-1)?.url).toBe(
-			`https://api.example/playlists/${playlistId}/tracks/${secondId}`
-		);
-		expect(requests.at(-1)?.headers.get('authorization')).toBe('Bearer private-token');
-		expect(requests.at(-1)?.cache).toBe('no-store');
-		await expect(removePlaylistTrack(api, 'owner', intentId, secondId)).rejects.toMatchObject({
-			status: 403
-		});
-		await expect(removePlaylistTrack(api, 'owner', playlistId, 'sample')).rejects.toMatchObject({
+		await removePlaylistTrack(api, playlistId, secondId);
+		await expect(removePlaylistTrack(api, playlistId, 'sample')).rejects.toMatchObject({
 			status: 400
 		});
-		expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);
+		await expect(removePlaylistTrack(api, 'sample', secondId)).rejects.toMatchObject({
+			status: 400
+		});
+
+		expect(requests).toHaveLength(1);
+		expect(requests[0]).toMatchObject({
+			method: 'DELETE',
+			url: `https://api.example/playlists/${playlistId}/tracks/${secondId}`,
+			cache: 'no-store'
+		});
+		expect(requests[0]?.headers.get('authorization')).toBe('Bearer private-token');
+	});
+
+	it('leaves permissions to the API and passes on its refusals', async () => {
+		const methods: string[] = [];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) => {
+				methods.push((input as Request).method);
+
+				return Response.json({ title: 'Forbidden' }, { status: 403 });
+			}
+		});
+
+		for (const operation of [
+			() => changePlaylist(api, playlistId, metadata),
+			() => changePlaylistImage(api, playlistId, { imageIntentId: intentId }),
+			() => removePlaylistTrack(api, playlistId, secondId),
+			() => deletePlaylist(api, playlistId)
+		]) {
+			await expect(operation()).rejects.toMatchObject({ status: 403 });
+		}
+
+		expect(methods).toEqual(['PUT', 'PATCH', 'DELETE', 'DELETE']);
+	});
+
+	it('grants no permission for a role it does not know', () => {
+		expect(parsePlaylist({ ...playlist, role: 'CoAuthor' }).role).toBe('CoAuthor');
+		expect(parsePlaylist({ ...playlist, role: 'Unknown' }).role).toBe('None');
+		expect(parsePlaylist({ ...playlist, role: undefined }).role).toBe('None');
 	});
 
 	it('retains an upstream removal failure instead of reporting success', async () => {
@@ -111,11 +143,11 @@ describe('Playlist services', () => {
 					: Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] })
 		});
 
-		await expect(removePlaylistTrack(api, 'owner', playlistId, secondId)).rejects.toMatchObject({
+		await expect(removePlaylistTrack(api, playlistId, secondId)).rejects.toMatchObject({
 			status: 503
 		});
 	});
-	it('loads all personal pages and authoritative counts without exposing storage keys', async () => {
+	it('loads all personal pages with their counts in one request each', async () => {
 		const requests: Request[] = [];
 		const subject = '987654321098765432';
 		const api = createTypedApiClient({
@@ -125,34 +157,27 @@ describe('Playlist services', () => {
 				const request = input as Request;
 				requests.push(request);
 				const url = new URL(request.url);
-				if (url.pathname.includes('/users/')) {
-					expect(url.pathname).toBe(`/playlists/users/${subject}`);
-					const pageNumber = Number(url.searchParams.get('pageNumber'));
-
-					return Response.json({
-						pageNumber,
-						hasNextPage: pageNumber === 1,
-						items: [
-							{
-								...playlist,
-								id: pageNumber === 1 ? playlistId : secondId,
-								mediumImageKeyName: 'private-bucket-key'
-							}
-						]
-					});
-				}
+				expect(url.pathname).toBe(`/playlists/users/${subject}`);
+				const pageNumber = Number(url.searchParams.get('pageNumber'));
 
 				return Response.json({
-					totalItemCount: '17',
-					pageNumber: 1,
-					hasNextPage: true,
-					items: [{ id: intentId }]
+					pageNumber,
+					hasNextPage: pageNumber === 1,
+					items: [
+						{
+							...playlist,
+							id: pageNumber === 1 ? playlistId : secondId,
+							trackCount: '17',
+							mediumImageKeyName: 'private-bucket-key'
+						}
+					]
 				});
 			}
 		});
 
-		const results = await loadPlaylistLibrary(api, { userId: subject });
+		const results = await loadUserPlaylists(api, { userId: subject });
 		expect(results.map((item) => item.trackCount)).toEqual([17, 17]);
+		expect(requests).toHaveLength(2);
 		expect(JSON.stringify(results)).not.toContain('private-bucket-key');
 		expect(
 			requests.every(
@@ -180,16 +205,12 @@ describe('Playlist services', () => {
 		);
 	});
 
-	it('authorizes editing from the complete personal collection and sends the full metadata', async () => {
+	it('sends the full metadata of an edit', async () => {
 		let updates = 0;
 		const api = createTypedApiClient({
 			baseUrl: 'https://api.example',
 			fetch: async (input) => {
 				const request = input as Request;
-				if (request.method === 'GET') {
-					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
-				}
-
 				updates += 1;
 				expect(request.method).toBe('PUT');
 				expect(new URL(request.url).pathname).toBe(`/playlists/${playlistId}`);
@@ -208,13 +229,10 @@ describe('Playlist services', () => {
 			}
 		});
 
-		expect((await changePlaylist(api, 'owner', playlistId, metadata)).name).toBe(metadata.name);
-		await expect(changePlaylist(api, 'owner', secondId, metadata)).rejects.toMatchObject({
-			status: 403
-		});
-		await expect(
-			changePlaylist(api, 'owner', playlistId, { ...metadata, name: ' ' })
-		).rejects.toMatchObject({ status: 400 });
+		expect((await changePlaylist(api, playlistId, metadata)).name).toBe(metadata.name);
+		await expect(changePlaylist(api, playlistId, { ...metadata, name: ' ' })).rejects.toMatchObject(
+			{ status: 400 }
+		);
 		expect(updates).toBe(1);
 	});
 
@@ -224,17 +242,13 @@ describe('Playlist services', () => {
 			baseUrl: 'https://api.example',
 			fetch: async (input) => {
 				const request = input as Request;
-				if (request.method === 'GET') {
-					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
-				}
-
 				bodies.push(await request.json());
 
 				return Response.json({ ...playlist, description: null });
 			}
 		});
 
-		await changePlaylist(api, 'owner', playlistId, { ...metadata, description: '' });
+		await changePlaylist(api, playlistId, { ...metadata, description: '' });
 
 		expect(bodies).toEqual([{ name: metadata.name, description: null, visibility: 'Public' }]);
 	});
@@ -245,10 +259,6 @@ describe('Playlist services', () => {
 			baseUrl: 'https://api.example',
 			fetch: async (input) => {
 				const request = input as Request;
-				if (request.method === 'GET') {
-					return Response.json({ pageNumber: 1, hasNextPage: false, items: [playlist] });
-				}
-
 				sent.push({
 					method: request.method,
 					path: new URL(request.url).pathname,
@@ -259,13 +269,10 @@ describe('Playlist services', () => {
 			}
 		});
 
-		await changePlaylistImage(api, 'owner', playlistId, { imageIntentId: intentId });
+		await changePlaylistImage(api, playlistId, { imageIntentId: intentId });
 		await expect(
-			changePlaylistImage(api, 'owner', playlistId, { imageIntentId: 'not-a-guid' })
+			changePlaylistImage(api, playlistId, { imageIntentId: 'not-a-guid' })
 		).rejects.toMatchObject({ status: 400 });
-		await expect(
-			changePlaylistImage(api, 'owner', secondId, { imageIntentId: intentId })
-		).rejects.toMatchObject({ status: 403 });
 
 		expect(sent).toEqual([
 			{

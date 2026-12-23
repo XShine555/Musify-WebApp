@@ -6,8 +6,7 @@ import { createApiClient } from '#lib/server/api';
 import { unwrapApiResponse } from '#lib/server/api-client';
 import { privateJson, requireSameOrigin, requireUser } from '#lib/server/endpoint';
 import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
-import { loadUserAlbums } from '#lib/server/albums';
-import { addPlaylistTracks, loadOwnedPlaylists } from '#lib/server/playlists';
+import { addPlaylistTracks } from '#lib/server/playlists';
 
 export const POST: RequestHandler = async ({ locals, params, fetch, request, url }) => {
 	const user = requireUser(locals, 'Sign in to manage playlists.');
@@ -18,14 +17,15 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const [playlists, albums] = await Promise.all([
-		loadOwnedPlaylists(api, { userId: user.sub }),
-		loadUserAlbums(api, user.sub, user.name || user.email)
-	]);
-	if (
-		!playlists.some((playlist) => playlist.id === params.id) ||
-		!albums.some((album) => album.id === params.albumId)
-	) {
+	const album = unwrapApiResponse(
+		await api.GET('/albums/{id}', {
+			params: { path: { id: params.albumId } },
+			cache: 'no-store',
+			signal: request.signal
+		})
+	);
+
+	if (album?.ownerUserId !== user.sub) {
 		error(404, 'Playlist or album not found.');
 	}
 

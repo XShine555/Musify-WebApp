@@ -12,7 +12,7 @@ import {
 	requireUser
 } from '#lib/server/endpoint';
 import { loadPlaylistTracks } from '#lib/server/library';
-import { addPlaylistTracks, loadOwnedPlaylists } from '#lib/server/playlists';
+import { addPlaylistTracks } from '#lib/server/playlists';
 
 export const GET: RequestHandler = async ({ locals, params, fetch, request }) => {
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
@@ -22,7 +22,7 @@ export const GET: RequestHandler = async ({ locals, params, fetch, request }) =>
 };
 
 export const POST: RequestHandler = async ({ locals, params, fetch, request, url }) => {
-	const user = requireUser(locals, 'Sign in to change playlists.');
+	requireUser(locals, 'Sign in to change playlists.');
 	requireSameOrigin({ request, url });
 
 	if (!isUuid(params.id)) {
@@ -41,11 +41,6 @@ export const POST: RequestHandler = async ({ locals, params, fetch, request, url
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const playlists = await loadOwnedPlaylists(api, { userId: user.sub });
-	if (!playlists.some((playlist) => playlist.id === params.id)) {
-		error(404, 'Playlist not found.');
-	}
-
 	await addPlaylistTracks(api, params.id, body.trackIds);
 
 	return noContent();

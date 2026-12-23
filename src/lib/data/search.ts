@@ -4,6 +4,14 @@ export type SearchPage<Item> = HasNextItemPage<Item> & {
 	query: string;
 };
 
+/** How many results each category has for one search. */
+export type SearchCounts = {
+	songs: number;
+	albums: number;
+	playlists: number;
+	users: number;
+};
+
 export type SearchUser = {
 	id: string;
 	name: string;
@@ -11,8 +19,8 @@ export type SearchUser = {
 };
 
 /**
- * Validates a search page returned by one of this app's API routes. The song and user endpoints
- * share the pagination fields and name their list differently, so the caller gives the list key.
+ * Validates a search page returned by one of this app's API routes. The song, album and user
+ * endpoints share the pagination fields and name their list differently, so the caller gives the list key.
  */
 export function parseSearchPage<Item>(
 	value: unknown,

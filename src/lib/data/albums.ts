@@ -1,6 +1,6 @@
 import type { components } from '#lib/api/schema';
 import { coverPath } from '#lib/data/artwork';
-import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
+import { isNonnegativeInteger, isRecord, parseCount } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 
 export type AlbumSummary = {
@@ -11,6 +11,19 @@ export type AlbumSummary = {
 	trackCount: number;
 	coverSrc?: string;
 };
+
+/** Checks an album sent by this app's own routes. */
+export function isAlbumSummary(value: unknown): value is AlbumSummary {
+	return (
+		isRecord(value) &&
+		isUuid(value.id) &&
+		typeof value.title === 'string' &&
+		typeof value.ownerUserId === 'string' &&
+		typeof value.artist === 'string' &&
+		typeof value.trackCount === 'number' &&
+		(value.coverSrc === undefined || typeof value.coverSrc === 'string')
+	);
+}
 
 export function toAlbumSummary(
 	album: components['schemas']['AlbumResponse'],

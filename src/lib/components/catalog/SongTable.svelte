@@ -2,12 +2,9 @@
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close';
-	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
-	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import type { ArtworkSize } from '#lib/data/artwork';
 	import { formatTrackDuration } from '#lib/data/tracks';
@@ -20,12 +17,10 @@
 		removalPending: boolean;
 		collectionKind?: 'favorites' | 'playlist' | 'mix';
 		showRemove?: boolean;
-		showToolbar?: boolean;
 		coverSize?: ArtworkSize;
 		playlistId?: string;
 		canRemoveFromPlaylist?: boolean;
 		activeTrackId?: string | null;
-		playbackAvailable?: boolean;
 		playbackUnavailable?: boolean;
 		onSelect: (index: number) => void;
 		onRemove?: (trackId: string) => void;
@@ -38,65 +33,25 @@
 		removalPending,
 		collectionKind = 'favorites',
 		showRemove = true,
-		showToolbar = true,
 		coverSize = 'medium',
 		playlistId,
 		canRemoveFromPlaylist = false,
 		activeTrackId = null,
-		playbackAvailable = true,
 		playbackUnavailable = false,
 		onSelect,
 		onRemove = () => {}
 	}: Props = $props();
-	let query = $state('');
-	const SORT_OPTIONS = [
-		{ value: 'recent', label: 'Most recent' },
-		{ value: 'title', label: 'Title A-Z' },
-		{ value: 'duration', label: 'Duration' }
-	];
-	let sort = $state('recent');
 	let visibleCount = $state(VISIBLE_BATCH_SIZE);
 
-	const orderedTracks = $derived.by(() => {
-		const normalizedQuery = query.trim().toLocaleLowerCase();
-		const items = tracks
-			.map((track, index) => ({ track, index }))
-			.filter(({ track }) =>
-				`${track.title} ${track.artist}`.toLocaleLowerCase().includes(normalizedQuery)
-			);
-		if (sort === 'title') {
-			items.sort((first, second) => first.track.title.localeCompare(second.track.title));
-		}
-
-		if (sort === 'duration') {
-			items.sort((first, second) => first.track.durationSeconds - second.track.durationSeconds);
-		}
-
-		return items;
-	});
 	// The whole collection is already loaded; rows are drawn in batches as the reader scrolls, in
 	// both the mobile list and the desktop table, so a long collection never mounts every row at once.
-	const visibleTracks = $derived(orderedTracks.slice(0, visibleCount));
+	const visibleTracks = $derived(tracks.slice(0, visibleCount));
 </script>
 
 <div class="collection-table">
 	<div class="mobile-list">
-		{#if showToolbar}
-			<SearchField
-				label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
-				placeholder={collectionKind === 'favorites'
-					? 'Search liked songs'
-					: collectionKind === 'mix'
-						? 'Search this mix'
-						: 'Search this playlist'}
-				icon={searchIcon}
-				variant="table"
-				bind:value={query}
-				oninput={() => (visibleCount = VISIBLE_BATCH_SIZE)}
-			/>
-		{/if}
 		<div class="mobile-items">
-			{#each visibleTracks as { track, index }, rowIndex (track.id)}
+			{#each visibleTracks as track, index (track.id)}
 				<div class="mobile-row">
 					<button
 						class:active={track.id === activeTrackId}
@@ -113,7 +68,7 @@
 						data-track-artist={track.artist}
 						data-track-duration={track.durationSeconds}
 						data-track-cover={track.coverSrc ?? ''}
-						data-playback-available={playbackAvailable && !playbackUnavailable}
+						data-playback-available={!playbackUnavailable}
 						aria-disabled={playbackUnavailable}
 						onclick={() => {
 							if (!playbackUnavailable) {
@@ -121,7 +76,7 @@
 							}
 						}}
 					>
-						<span class="mobile-number" data-bone="text">{rowIndex + 1}</span>
+						<span class="mobile-number" data-bone="text">{index + 1}</span>
 						<TrackIdentity {track} density="compact" {coverSize} />
 						<span class="mobile-duration" data-bone="text"
 							>{formatTrackDuration(track.durationSeconds)}</span
@@ -132,31 +87,6 @@
 		</div>
 	</div>
 	<div class="desktop-table">
-		{#if showToolbar}
-			<div class="toolbar">
-				<SearchField
-					label={collectionKind === 'mix' ? 'Search songs in this mix' : 'Search collection songs'}
-					placeholder={collectionKind === 'favorites'
-						? 'Search your favorite songs'
-						: collectionKind === 'mix'
-							? 'Search songs in this mix'
-							: 'Search songs in this playlist'}
-					icon={searchIcon}
-					variant="table"
-					bind:value={query}
-					oninput={() => (visibleCount = VISIBLE_BATCH_SIZE)}
-				/>
-				<Dropdown
-					label="Sort songs"
-					options={SORT_OPTIONS}
-					value={sort}
-					onSelect={(selected) => {
-						sort = selected;
-						visibleCount = VISIBLE_BATCH_SIZE;
-					}}
-				/>
-			</div>
-		{/if}
 		<div class="table-scroll">
 			<table
 				class="musify-data-table"
@@ -182,7 +112,7 @@
 					></thead
 				>
 				<tbody>
-					{#each visibleTracks as { track, index }, rowIndex (track.id)}
+					{#each visibleTracks as track, index (track.id)}
 						<tr
 							class:active={track.id === activeTrackId}
 							class:musify-skeleton={isPlaceholder(track.id)}
@@ -197,9 +127,9 @@
 							data-track-artist={track.artist}
 							data-track-duration={track.durationSeconds}
 							data-track-cover={track.coverSrc ?? ''}
-							data-playback-available={playbackAvailable && !playbackUnavailable}
+							data-playback-available={!playbackUnavailable}
 						>
-							<td><span data-bone="text">{rowIndex + 1}</span></td>
+							<td><span data-bone="text">{index + 1}</span></td>
 							<td class="title">
 								<button
 									class="song"
@@ -255,7 +185,7 @@
 	</div>
 	<!-- Both layouts draw the same batch, so one trigger outside them works at every width. -->
 	<InfiniteScrollTrigger
-		hasMore={visibleCount < orderedTracks.length}
+		hasMore={visibleCount < tracks.length}
 		isLoading={false}
 		hasError={false}
 		onLoadMore={() => (visibleCount += VISIBLE_BATCH_SIZE)}
@@ -337,21 +267,10 @@
 		--musify-song-table-mobile-number-width: 28px;
 		--musify-song-table-remove-button-size: var(--musify-icon-action-size);
 		--musify-song-table-remove-icon-size: 16px;
-		--musify-song-table-search-min-width: 240px;
-		--musify-song-table-sort-min-width: 140px;
 
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-	}
-	.toolbar {
-		display: grid;
-		grid-template-columns:
-			minmax(var(--musify-song-table-search-min-width), 1fr)
-			minmax(var(--musify-song-table-sort-min-width), 284fr);
-		align-items: center;
-		gap: var(--musify-spacing-medium);
-		margin-block-end: var(--musify-spacing-medium);
 	}
 	.table-scroll {
 		align-self: stretch;
