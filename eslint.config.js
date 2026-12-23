@@ -47,8 +47,7 @@ export default defineConfig(
 		'build/',
 		'node_modules/',
 		'static/',
-		'src/lib/api/schema.d.ts',
-		'src/lib/api/playback-schema.d.ts'
+		'src/lib/api/schema.d.ts'
 	]),
 
 	tseslint.configs.base,

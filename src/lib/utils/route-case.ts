@@ -46,7 +46,6 @@ export const ROUTE_PATTERNS: readonly RoutePattern[] = [
 	['api', 'notifications', 'invitations'],
 	['api', 'notifications', 'read-all'],
 	['api', 'notifications', 'unread-count'],
-	['api', 'playback', 'devices'],
 	['api', 'playback', 'events'],
 	['api', 'playback', 'queue'],
 	['api', 'playlists'],

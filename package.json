@@ -22,7 +22,6 @@
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
 		"gen:api": "node scripts/generate-api.mjs",
-		"gen:playback-api": "node scripts/generate-playback-api.mjs",
 		"test:discovery": "vite build --mode test && node scripts/discovery-smoke.mjs"
 	},
 	"devDependencies": {
@@ -45,7 +44,6 @@
 	},
 	"imports": {
 		"#lib/api/schema": "./src/lib/api/schema.d.ts",
-		"#lib/api/playback-schema": "./src/lib/api/playback-schema.d.ts",
 		"#lib/assets/*": "./src/lib/assets/*",
 		"#lib/*.svelte": "./src/lib/*.svelte",
 		"#lib/*.svelte.ts": "./src/lib/*.svelte.ts",

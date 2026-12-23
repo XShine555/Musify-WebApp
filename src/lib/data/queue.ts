@@ -1,4 +1,4 @@
-import type { components } from '#lib/api/playback-schema';
+import type { components } from '#lib/api/schema';
 import type { PlaybackTrack } from '#lib/types/music';
 
 export type QueueSection = Exclude<components['schemas']['PlayBackQueueSection'], 'Unknown'>;

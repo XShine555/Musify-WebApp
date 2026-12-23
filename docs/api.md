@@ -12,4 +12,4 @@ Set `API_BASE_URL` (normally `http://localhost:5111`). Server code creates an AP
 npm run gen:api
 ```
 
-It reads `API_BASE_URL` and requests `/openapi/v1.json`. OpenAPI TypeScript 7 needs TypeScript 5, so the script runs through `npm exec` with its own TypeScript 5.9.3 while the app keeps TypeScript 6. The first regeneration needs npm access and a running API. For the playback contract see [playback-queue.md](playback-queue.md).
+It reads `API_BASE_URL` and requests `/openapi/v1.json`. OpenAPI TypeScript 7 needs TypeScript 5, so the script runs through `npm exec` with its own TypeScript 5.9.3 while the app keeps TypeScript 6. The first regeneration needs npm access and a running API.

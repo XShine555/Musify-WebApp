@@ -1,5 +1,5 @@
 import { isRecord } from '#lib/data/guards';
-import type { components } from '#lib/api/playback-schema';
+import type { components } from '#lib/api/schema';
 import { isUuid } from '#lib/data/ids';
 import type { PlaybackDevice, PlaybackDeviceType } from '#lib/types/music';
 

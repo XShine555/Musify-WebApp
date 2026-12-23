@@ -2,7 +2,7 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { error } from '@sveltejs/kit';
 
 import type { RequestHandler } from '#route-types/api/playback/events';
-import type { components } from '#lib/api/playback-schema';
+import type { components } from '#lib/api/schema';
 import { describeDevice } from '#lib/data/device-name';
 import { isUuid } from '#lib/data/ids';
 import { getApiBaseUrl } from '#lib/server/config';

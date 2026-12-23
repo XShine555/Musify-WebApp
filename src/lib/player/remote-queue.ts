@@ -1,4 +1,4 @@
-import type { components } from '#lib/api/playback-schema';
+import type { components } from '#lib/api/schema';
 import { parsePlaybackDevices } from '#lib/data/playback';
 import { resolveDeviceId } from '#lib/player/device-identity';
 import type { PlaybackDevice } from '#lib/types/music';

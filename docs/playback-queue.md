@@ -33,7 +33,7 @@
 
 ## Contract and checks
 
-- `npm run gen:playback-api` regenerates `src/lib/api/playback-schema.d.ts` (queue and stream contracts) from the API's OpenAPI document. Never edit generated types.
+- The queue and stream types come from `src/lib/api/schema.d.ts` like every other contract ([api.md](api.md)). Never edit generated types.
 - Playback tests: `npm test -- tests/remote-queue.test.ts tests/playback.test.ts tests/library.test.ts`. They simulate SSE; live gateway, broker and autoplay behavior need a deployed check with two authenticated tabs (paused restoration, takeover, queue edits, reconnect after token renewal, transfer, closing a tab, blocked autoplay).
 - Deploy the backend and the WebApp together: queue notifications and the compact checkpoint endpoint need both.
 - The API chooses the songs of the autoplay section. The rules are in the backend's `playback-queue.md`.

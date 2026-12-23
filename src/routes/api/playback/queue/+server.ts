@@ -1,10 +1,9 @@
 import { error } from '@sveltejs/kit';
-import createClient from 'openapi-fetch';
 
 import type { RequestHandler } from '#route-types/api/playback/queue';
-import type { components, paths } from '#lib/api/playback-schema';
+import type { components } from '#lib/api/schema';
 import { isRecord } from '#lib/data/guards';
-import { getApiBaseUrl } from '#lib/server/config';
+import { createApiClient } from '#lib/server/api';
 import {
 	noContent,
 	privateJson,
@@ -12,14 +11,6 @@ import {
 	requireSameOrigin,
 	requireUser
 } from '#lib/server/endpoint';
-
-function createApiClient(options: { fetch: typeof fetch; accessToken?: string | null }) {
-	return createClient<paths>({
-		...options,
-		baseUrl: getApiBaseUrl(),
-		headers: { Authorization: `Bearer ${options.accessToken}` }
-	});
-}
 
 export const GET: RequestHandler = async ({ locals, fetch }) => {
 	requireUser(locals, 'Sign in to use the playback queue.');
