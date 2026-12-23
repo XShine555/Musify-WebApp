@@ -6,6 +6,8 @@ import type { Session, SessionUser } from '#lib/types/auth';
 
 /** Access token lifetime assumed when the provider omits `expires_in`. */
 const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 3600;
+/** How long a refresh result answers requests that still carry the replaced refresh token. */
+const REFRESH_REUSE_WINDOW_MS = 60_000;
 
 export const FLOW_COOKIES = {
 	state: 'musify_web_app_oidc_state',
@@ -70,36 +72,45 @@ export function toSessionUser(
 	};
 }
 
-const pendingRefreshes = new Map<string, Promise<Session | null>>();
+/** `rejected` ends the session; `unavailable` is a temporary failure that must not end it. */
+type SessionRefresh =
+	{ status: 'refreshed'; session: Session } | { status: 'rejected' } | { status: 'unavailable' };
 
-export async function refreshSession(session: Session): Promise<Session | null> {
+const refreshesByToken = new Map<string, Promise<SessionRefresh>>();
+
+// Zitadel accepts each refresh token once. Requests that left the browser before it stored the
+// renewed cookie still carry the old token, so they share the result of the first refresh.
+export async function refreshSession(session: Session): Promise<SessionRefresh> {
 	const refreshToken = session.refreshToken;
 	if (!refreshToken) {
-		return null;
+		return { status: 'rejected' };
 	}
 
-	const pending = pendingRefreshes.get(refreshToken);
-	if (pending) {
-		return pending;
+	const known = refreshesByToken.get(refreshToken);
+	if (known) {
+		return known;
 	}
 
 	const refresh = requestRefreshedSession(session, refreshToken);
-	pendingRefreshes.set(refreshToken, refresh);
-	try {
-		return await refresh;
-	} finally {
-		pendingRefreshes.delete(refreshToken);
+	refreshesByToken.set(refreshToken, refresh);
+
+	const { status } = await refresh;
+	if (status === 'refreshed') {
+		setTimeout(() => refreshesByToken.delete(refreshToken), REFRESH_REUSE_WINDOW_MS).unref();
+	} else {
+		refreshesByToken.delete(refreshToken);
 	}
+
+	return refresh;
 }
 
 async function requestRefreshedSession(
 	session: Session,
 	refreshToken: string
-): Promise<Session | null> {
+): Promise<SessionRefresh> {
 	try {
 		const tokens = await oidc.refreshTokenGrant(await getOidcConfig(), refreshToken);
-
-		return {
+		const refreshed: Session = {
 			user: toSessionUser(tokens.claims() ?? {}, session.user),
 			accessToken: tokens.access_token,
 			refreshToken: tokens.refresh_token ?? refreshToken,
@@ -107,13 +118,19 @@ async function requestRefreshedSession(
 			expiresAt:
 				Math.floor(Date.now() / 1000) + (tokens.expires_in ?? DEFAULT_ACCESS_TOKEN_TTL_SECONDS)
 		};
+
+		return { status: 'refreshed', session: refreshed };
 	} catch (error) {
 		console.warn(
 			`Refreshing the session of user ${session.user.sub} failed: ${error instanceof Error ? error.message : 'unknown error'}`
 		);
 
-		return null;
+		return { status: isInvalidGrant(error) ? 'rejected' : 'unavailable' };
 	}
+}
+
+function isInvalidGrant(error: unknown): boolean {
+	return error instanceof oidc.ResponseBodyError && error.error === 'invalid_grant';
 }
 
 export async function createAuthorizationUrl(

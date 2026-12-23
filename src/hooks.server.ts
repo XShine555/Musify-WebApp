@@ -30,21 +30,31 @@ async function restoreSession(event: RequestEvent): Promise<void> {
 	const codec = getSessionCodec(getAuthSettings().sessionSecret);
 	let session = await codec.decode(token);
 
-	if (
-		session &&
-		session.expiresAt <= Math.floor(Date.now() / 1000) + TOKEN_REFRESH_MARGIN_SECONDS
-	) {
-		session = await refreshSession(session);
-
-		if (session) {
-			writeSessionCookie(event.cookies, await codec.encode(session), event.url);
-		}
-	}
-
 	if (!session) {
 		clearSessionCookie(event.cookies);
 
 		return;
+	}
+
+	const nowSeconds = Math.floor(Date.now() / 1000);
+
+	if (session.expiresAt <= nowSeconds + TOKEN_REFRESH_MARGIN_SECONDS) {
+		const refresh = await refreshSession(session);
+
+		if (refresh.status === 'rejected') {
+			clearSessionCookie(event.cookies);
+
+			return;
+		}
+
+		if (refresh.status === 'refreshed') {
+			session = refresh.session;
+			writeSessionCookie(event.cookies, await codec.encode(session), event.url);
+		} else if (session.expiresAt <= nowSeconds) {
+			// The provider is unreachable: this request goes without a session, but the cookie stays so
+			// a later request can refresh it.
+			return;
+		}
 	}
 
 	event.locals.user = session.user;

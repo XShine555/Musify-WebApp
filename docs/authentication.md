@@ -18,6 +18,8 @@ The app reuses the existing Web OIDC application in the Musify project: issuer, 
 
 - Tokens live encrypted in HttpOnly cookies named `musify_web_app_*`, which do not overwrite the previous client's `mf_*` cookies.
 - `hooks.server.ts` restores or refreshes the session and fills `locals.user` and `locals.accessToken`; the layout returns only the user.
+- Zitadel accepts each refresh token once. The result of a refresh is reused for 60 seconds in this process, so requests that left with the previous cookie do not end the session.
+- Only an `invalid_grant` answer ends the session. While the provider is unreachable the access token is used until it expires, and after that requests go without a session but keep the cookie.
 - Never return tokens from `load`, store them in `localStorage`, or import them into components.
 
 `src/env.ts` validates the settings when the server starts: URLs must be HTTP or HTTPS without credentials, `DEMO` and `AUTH_ALLOW_INSECURE_HTTP` must be `true` or `false`, and an empty value counts as unset. An invalid value stops the server with an `env_invalid` error naming the variable; unset values keep OIDC unconfigured, as before.
