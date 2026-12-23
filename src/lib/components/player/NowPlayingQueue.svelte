@@ -319,11 +319,7 @@
 		--musify-focus-ring-offset-current: var(--musify-focus-ring-offset-artwork);
 	}
 
-	.current-text {
-		flex-shrink: 0;
-		margin-inline-start: auto;
-	}
-
+	.current-text,
 	.track-details {
 		display: flex;
 		flex-direction: column;
