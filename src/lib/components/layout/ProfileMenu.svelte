@@ -1,9 +1,11 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import logoutIcon from '@iconify-icons/material-symbols/logout-rounded';
-	import personOutlineIcon from '@iconify-icons/material-symbols/person-outline-rounded';
+	import personIcon from '@iconify-icons/material-symbols/person-rounded';
 
 	import { menuTransition } from '#lib/utils/menu-transition';
+	import { createPhoneViewport } from '#lib/utils/phone-viewport.svelte.ts';
+	import { swipeToDismiss } from '#lib/utils/swipe-to-dismiss';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import { resolveHref } from '#lib/utils/resolve-href';
 
@@ -16,6 +18,7 @@
 
 	let { displayName, initials, profileHref, isAuthenticated }: Props = $props();
 	const menuId = $props.id();
+	const viewport = createPhoneViewport();
 	let isOpen = $state(false);
 	let rootElement: HTMLDivElement;
 	let triggerElement = $state<HTMLButtonElement | null>(null);
@@ -65,9 +68,36 @@
 			<span class="name">{displayName}</span>
 		</button>
 		{#if isOpen}
-			<nav class="menu" in:menuTransition out:menuTransition id={menuId} aria-label="Account">
+			{#if viewport.isPhone}
+				<button
+					class="scrim"
+					type="button"
+					aria-label="Close menu"
+					tabindex="-1"
+					onclick={() => (isOpen = false)}
+				></button>
+			{/if}
+			<nav
+				class="menu"
+				class:sheet={viewport.isPhone}
+				in:menuTransition={{ sheet: viewport.isPhone }}
+				out:menuTransition={{ sheet: viewport.isPhone }}
+				id={menuId}
+				aria-label="Account"
+				use:swipeToDismiss={{
+					handleSelector: '.sheet-handle',
+					isEnabled: viewport.isPhone,
+					onDismiss: () => (isOpen = false)
+				}}
+			>
+				{#if viewport.isPhone}
+					<div class="sheet-handle">
+						<div class="sheet-grab" aria-hidden="true"></div>
+						<span class="sheet-title musify-truncate">{displayName}</span>
+					</div>
+				{/if}
 				<a href={resolveHref(profileHref)} onclick={() => (isOpen = false)}>
-					<Icon icon={personOutlineIcon} aria-hidden="true" />
+					<Icon icon={personIcon} aria-hidden="true" />
 					<span>View profile</span>
 				</a>
 				<form method="POST" action="/auth/logout">
@@ -160,6 +190,50 @@
 	}
 	form {
 		margin: 0;
+	}
+	.scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 4;
+		padding: 0;
+		border: 0;
+		background: rgb(0 0 0 / 0.6);
+	}
+	.menu.sheet {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 5;
+		width: 100%;
+		padding: var(--musify-spacing-medium) var(--musify-spacing-small)
+			calc(var(--musify-spacing-medium) + env(safe-area-inset-bottom));
+		border-radius: 20px 20px 0 0;
+	}
+	.menu.sheet a,
+	.menu.sheet button {
+		min-height: 56px;
+		padding-inline: var(--musify-spacing-medium);
+		border-radius: var(--musify-radius-medium);
+		font-size: var(--musify-font-size-medium);
+	}
+	.sheet-handle {
+		display: flex;
+		flex-direction: column;
+		gap: var(--musify-spacing-small);
+	}
+	.sheet-grab {
+		flex: 0 0 4px;
+		width: 36px;
+		margin: 0 auto;
+		border-radius: 2px;
+		background: var(--musify-color-text-secondary);
+		opacity: 0.5;
+	}
+	.sheet-title {
+		padding: 0 var(--musify-spacing-medium);
+		color: var(--musify-color-text-primary);
+		font-size: var(--musify-font-size-medium);
+		font-weight: var(--musify-font-weight-semibold, 600);
+		line-height: var(--musify-line-height-large);
 	}
 	/* Narrow headers keep only the avatar; the name stays available to screen readers. */
 	@container application (max-width: 1024px) {

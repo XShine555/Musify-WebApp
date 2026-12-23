@@ -4,6 +4,7 @@
 		MENU_VIEWPORT_GUTTER_PX
 	} from '#lib/utils/context-menu-position';
 	import { menuTransition } from '#lib/utils/menu-transition';
+	import { createPhoneViewport } from '#lib/utils/phone-viewport.svelte.ts';
 	import type { Playlist } from '#lib/data/playlists';
 
 	type AnchorPosition = { left: number; top: number };
@@ -33,6 +34,7 @@
 		onSelect
 	}: Props = $props();
 
+	const viewport = createPhoneViewport();
 	let pickerElement = $state<HTMLDivElement>();
 	let pickerPosition = $state({ left: 0, top: 0 });
 
@@ -75,13 +77,14 @@
 
 <div
 	class="picker"
-	in:menuTransition|global={{ offsetY: 0 }}
-	out:menuTransition|global={{ offsetY: 0 }}
+	class:sheet={viewport.isPhone}
+	in:menuTransition|global={{ offsetY: 0, sheet: viewport.isPhone }}
+	out:menuTransition|global={{ offsetY: 0, sheet: viewport.isPhone }}
 	role="menu"
 	tabindex="-1"
 	aria-label={ariaLabel}
-	style:left="{pickerPosition.left}px"
-	style:top="{pickerPosition.top}px"
+	style:left={viewport.isPhone ? undefined : `${pickerPosition.left}px`}
+	style:top={viewport.isPhone ? undefined : `${pickerPosition.top}px`}
 	style:--musify-menu-viewport-gutter="{MENU_VIEWPORT_GUTTER_PX}px"
 	bind:this={pickerElement}
 	onpointerenter={onPointerEnter}
@@ -131,6 +134,20 @@
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-dropdown);
 		box-shadow: none;
+	}
+	.picker.sheet {
+		--musify-playlist-picker-row-height: 56px;
+
+		inset: auto 0 0;
+		z-index: 2;
+		width: 100%;
+		max-width: none;
+		max-height: 72dvh;
+		padding: var(--musify-spacing-medium) var(--musify-spacing-small)
+			calc(var(--musify-spacing-medium) + env(safe-area-inset-bottom));
+		border-radius: 20px 20px 0 0;
+		font-size: var(--musify-font-size-medium);
+		overscroll-behavior: contain;
 	}
 	.playlist-row {
 		box-sizing: border-box;

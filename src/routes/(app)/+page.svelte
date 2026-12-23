@@ -1,5 +1,5 @@
 <script lang="ts">
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 	import { getContext } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import rightIcon from '@iconify-icons/ant-design/right-outlined';
+	import rightIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
 	import playNextIcon from '@iconify-icons/material-symbols/format-list-bulleted-add';
 	import queueIcon from '@iconify-icons/material-symbols/playlist-add';
 

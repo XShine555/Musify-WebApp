@@ -3,10 +3,10 @@
 	import { getContext, onDestroy, tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
-	import deleteOutlineRoundedIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
-	import editOutlineRoundedIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
+	import deleteRoundedIcon from '@iconify-icons/material-symbols/delete-rounded';
+	import editRoundedIcon from '@iconify-icons/material-symbols/edit-rounded';
 
 	import { refreshData } from '#lib/utils/streamed.svelte.ts';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -351,7 +351,7 @@
 				type="button"
 				aria-label="Edit playlist"
 				disabled={!canOpenEditor}
-				onclick={openEditor}><Icon icon={editOutlineRoundedIcon} /></button
+				onclick={openEditor}><Icon icon={editRoundedIcon} /></button
 			>
 			<button
 				class="control-delete"
@@ -359,7 +359,7 @@
 				type="button"
 				aria-label="Delete playlist"
 				disabled={!canOpenDeletion}
-				onclick={openDeletion}><Icon icon={deleteOutlineRoundedIcon} /></button
+				onclick={openDeletion}><Icon icon={deleteRoundedIcon} /></button
 			>
 		</div>
 		{#if data.details.tracks.length}

@@ -2,11 +2,11 @@
 	import { tick } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import type { IconifyIcon } from '@iconify/svelte';
-	import desktopWindowsOutlineRoundedIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
-	import computerOutlineRoundedIcon from '@iconify-icons/material-symbols/computer-outline-rounded';
+	import desktopWindowsRoundedIcon from '@iconify-icons/material-symbols/desktop-windows-rounded';
+	import computerRoundedIcon from '@iconify-icons/material-symbols/computer-rounded';
 	import graphicEqRoundedIcon from '@iconify-icons/material-symbols/graphic-eq-rounded';
 	import languageIcon from '@iconify-icons/material-symbols/language';
-	import phoneAndroidOutlineRoundedIcon from '@iconify-icons/material-symbols/phone-android-outline-rounded';
+	import phoneAndroidRoundedIcon from '@iconify-icons/material-symbols/phone-android-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { menuTransition } from '#lib/utils/menu-transition';
@@ -26,8 +26,8 @@
 
 	const DEVICE_ICONS: Record<PlaybackDeviceType, IconifyIcon> = {
 		Web: languageIcon,
-		Desktop: computerOutlineRoundedIcon,
-		Mobile: phoneAndroidOutlineRoundedIcon
+		Desktop: computerRoundedIcon,
+		Mobile: phoneAndroidRoundedIcon
 	};
 	const DEVICE_TYPE_LABELS: Record<PlaybackDeviceType, string> = {
 		Web: 'Web player',
@@ -159,7 +159,7 @@
 <div class="device-picker" bind:this={rootElement}>
 	<IconButton
 		label={TRIGGER_LABEL}
-		icon={desktopWindowsOutlineRoundedIcon}
+		icon={desktopWindowsRoundedIcon}
 		tone={isOpen || isActiveHere || isPlayingElsewhere ? 'accent' : 'secondary'}
 		aria-haspopup="dialog"
 		aria-expanded={isOpen}
@@ -184,7 +184,7 @@
 
 			<div class="current">
 				<span class="device-icon accent" aria-hidden="true">
-					<Icon icon={activeDevice ? graphicEqRoundedIcon : desktopWindowsOutlineRoundedIcon} />
+					<Icon icon={activeDevice ? graphicEqRoundedIcon : desktopWindowsRoundedIcon} />
 				</span>
 				<span class="text">
 					<span class="caption">Current device</span>

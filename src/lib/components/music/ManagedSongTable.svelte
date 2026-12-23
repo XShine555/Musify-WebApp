@@ -1,12 +1,11 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
-	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
+	import deleteIcon from '@iconify-icons/material-symbols/delete-rounded';
+	import editIcon from '@iconify-icons/material-symbols/edit-rounded';
 
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import StatusBadge from '#lib/components/catalog/StatusBadge.svelte';
-	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { describeProcessingStatus } from '#lib/data/music';
@@ -166,7 +165,6 @@
 					<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
 					<td>
 						<div class="actions">
-							<TrackMenuButton title={track.title} />
 							{@render rowActions(track)}
 						</div>
 					</td>

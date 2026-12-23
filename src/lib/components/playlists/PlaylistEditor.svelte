@@ -101,6 +101,7 @@
 	labelledBy={headingId}
 	initialFocusSelector="input:not([hidden]), textarea"
 	isBusy={busy}
+	isFullscreenOnCompact
 	width={editorWidth}
 	onRequestClose={onClose}
 >

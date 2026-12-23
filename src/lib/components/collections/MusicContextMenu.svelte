@@ -1,17 +1,16 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import playIcon from '@iconify-icons/ant-design/caret-right-outlined';
-	import deleteIcon from '@iconify-icons/ant-design/delete-outlined';
-	import rightIcon from '@iconify-icons/ant-design/right-outlined';
-	import shareIcon from '@iconify-icons/ant-design/share-alt-outlined';
+	import playIcon from '@iconify-icons/material-symbols/play-arrow';
+	import deleteIcon from '@iconify-icons/material-symbols/delete-rounded';
+	import rightIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
+	import shareIcon from '@iconify-icons/material-symbols/share-rounded';
 	import playNextIcon from '@iconify-icons/material-symbols/format-list-bulleted-add';
 	import addToPlaylistIcon from '@iconify-icons/material-symbols/playlist-add';
 	import queueIcon from '@iconify-icons/material-symbols/playlist-play';
-	import heartIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
+	import heartIcon from '@iconify-icons/material-symbols/favorite-rounded';
 
 	import PlaylistPicker from '#lib/components/playlists/PlaylistPicker.svelte';
 	import ContextMenuSurface from '#lib/components/ui/ContextMenuSurface.svelte';
-	import { CONTEXT_MENU_CLOSED_EVENT } from '#lib/utils/context-menu-dismissal';
 	import { CONTEXT_MENU_GAP_PX } from '#lib/utils/context-menu-position';
 	import type { PlaylistSummary } from '#lib/data/playlists';
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -63,23 +62,93 @@
 		);
 	});
 
-	async function handleContextMenu(event: MouseEvent) {
-		if (!(event.target instanceof Element)) {
+	// A touch opens the menu with a long press; the browser's own long-press menu is not used.
+	const LONG_PRESS_MS = 450;
+	const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+	let longPress: { timer: number; x: number; y: number } | null = null;
+	const SUPPRESS_CLICK_AFTER_LONG_PRESS_MS = 800;
+	let suppressClicksUntilMs = 0;
+
+	function cancelLongPress() {
+		if (longPress) {
+			window.clearTimeout(longPress.timer);
+			longPress = null;
+		}
+	}
+
+	function handlePointerDown(event: PointerEvent) {
+		cancelLongPress();
+		suppressClicksUntilMs = 0;
+		if (
+			event.pointerType !== 'touch' ||
+			!(event.target instanceof Element) ||
+			!event.target.closest('[data-context-menu-kind]')
+		) {
 			return;
 		}
 
-		const target = event.target.closest<HTMLElement>('[data-context-menu-kind]');
-		if (!target) {
+		const { target, clientX, clientY } = event;
+		longPress = {
+			x: clientX,
+			y: clientY,
+			timer: window.setTimeout(() => {
+				longPress = null;
+				if (openMenu(target, clientX, clientY)) {
+					suppressClicksUntilMs = performance.now() + SUPPRESS_CLICK_AFTER_LONG_PRESS_MS;
+				}
+			}, LONG_PRESS_MS)
+		};
+	}
+
+	function handlePointerMove(event: PointerEvent) {
+		if (
+			longPress &&
+			Math.hypot(event.clientX - longPress.x, event.clientY - longPress.y) >
+				LONG_PRESS_MOVE_TOLERANCE_PX
+		) {
+			cancelLongPress();
+		}
+	}
+
+	function handleClickCapture(event: MouseEvent) {
+		if (performance.now() < suppressClicksUntilMs) {
+			suppressClicksUntilMs = 0;
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}
+
+	function handleContextMenu(event: MouseEvent) {
+		if ((event as PointerEvent).pointerType === 'touch') {
+			if (event.target instanceof Element && event.target.closest('[data-context-menu-kind]')) {
+				event.preventDefault();
+			}
+
 			return;
+		}
+
+		if (openMenu(event.target, event.clientX, event.clientY)) {
+			event.preventDefault();
+		}
+	}
+
+	function openMenu(eventTarget: EventTarget | null, clientX: number, clientY: number): boolean {
+		if (!(eventTarget instanceof Element)) {
+			return false;
+		}
+
+		const target = eventTarget.closest<HTMLElement>('[data-context-menu-kind]');
+		if (!target) {
+			return false;
 		}
 
 		const targetRectangle = target.getBoundingClientRect();
-		const anchorX = event.clientX || targetRectangle.left;
-		const anchorY = event.clientY || targetRectangle.bottom;
+		const anchorX = clientX || targetRectangle.left;
+		const anchorY = clientY || targetRectangle.bottom;
 		const focusableSelector =
 			'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 		menuTrigger =
-			event.target.closest<HTMLElement>(focusableSelector) ??
+			eventTarget.closest<HTMLElement>(focusableSelector) ??
 			target.querySelector<HTMLElement>(focusableSelector) ??
 			(target.tabIndex >= 0 ? target : null);
 
@@ -88,12 +157,12 @@
 			const { trackId, trackTitle, trackArtist, trackDuration, trackCover, playbackAvailable } =
 				target.dataset;
 			if (!trackId || !trackTitle || !trackArtist || !trackDuration) {
-				return;
+				return false;
 			}
 
 			const durationSeconds = Number(trackDuration);
 			if (!Number.isFinite(durationSeconds) || durationSeconds < 0) {
-				return;
+				return false;
 			}
 
 			contextMenuItem = {
@@ -113,7 +182,7 @@
 		} else if (kind === 'playlist') {
 			const { playlistId, playlistName, playlistTrackCount } = target.dataset;
 			if (!playlistId || !playlistName) {
-				return;
+				return false;
 			}
 
 			const ownedPlaylist = playlists.find((playlist) => playlist.id === playlistId);
@@ -129,7 +198,7 @@
 		} else if (kind === 'mix') {
 			const { mixId, mixTitle } = target.dataset;
 			if (!mixId || !mixTitle) {
-				return;
+				return false;
 			}
 
 			const mix = mixes.find((item) => item.id === mixId);
@@ -140,11 +209,12 @@
 				tracks: mix?.tracks ?? []
 			};
 		} else {
-			return;
+			return false;
 		}
 
-		event.preventDefault();
 		contextMenuAnchor = { x: anchorX, y: anchorY };
+
+		return true;
 	}
 
 	function closeContextMenu({ restoreFocus }: { restoreFocus: boolean }) {
@@ -152,7 +222,6 @@
 		contextMenuItem = null;
 		const trigger = menuTrigger;
 		menuTrigger = null;
-		window.dispatchEvent(new Event(CONTEXT_MENU_CLOSED_EVENT));
 		if (restoreFocus && trigger?.isConnected) {
 			trigger.focus();
 		}
@@ -204,7 +273,14 @@
 	}
 </script>
 
-<svelte:window oncontextmenu={handleContextMenu} />
+<svelte:window
+	oncontextmenu={handleContextMenu}
+	onpointerdown={handlePointerDown}
+	onpointermove={handlePointerMove}
+	onpointerup={cancelLongPress}
+	onpointercancel={cancelLongPress}
+	onclickcapture={handleClickCapture}
+/>
 
 {#key contextMenuAnchor}
 	{#if contextMenuAnchor && contextMenuItem}

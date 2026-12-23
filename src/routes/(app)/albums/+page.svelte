@@ -3,7 +3,7 @@
 	import Icon from '@iconify/svelte';
 	import { page } from '$app/state';
 	import addRoundedIcon from '@iconify-icons/material-symbols/add-rounded';
-	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
+	import plusIcon from '@iconify-icons/material-symbols/add-rounded';
 
 	import { PLACEHOLDER_ALBUMS } from '#lib/data/placeholders';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';

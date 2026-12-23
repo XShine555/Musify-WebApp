@@ -14,10 +14,18 @@ function resolveDurationMs(isClosing: boolean): number {
 
 export function menuTransition(
 	_node: Element,
-	{ offsetY = -4 }: { offsetY?: number } = {},
+	{ offsetY = -4, sheet = false }: { offsetY?: number; sheet?: boolean } = {},
 	{ direction }: { direction: 'in' | 'out' | 'both' }
 ): TransitionConfig {
 	const isClosing = direction === 'out';
+	if (sheet) {
+		// A bottom sheet slides up from the screen edge instead of fading in place.
+		return {
+			duration: resolveDurationMs(isClosing) * 1.5,
+			easing: isClosing ? cubicIn : cubicOut,
+			css: (progress) => `transform: translateY(${(1 - progress) * 100}%);`
+		};
+	}
 
 	return {
 		duration: resolveDurationMs(isClosing),

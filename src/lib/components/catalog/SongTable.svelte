@@ -2,13 +2,12 @@
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
 	import closeIcon from '@iconify-icons/material-symbols/close';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
-	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import SelectField from '#lib/components/ui/SelectField.svelte';
+	import Dropdown from '#lib/components/ui/Dropdown.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
 	import type { ArtworkSize } from '#lib/data/artwork';
 	import { formatTrackDuration } from '#lib/data/tracks';
@@ -50,6 +49,11 @@
 		onRemove = () => {}
 	}: Props = $props();
 	let query = $state('');
+	const SORT_OPTIONS = [
+		{ value: 'recent', label: 'Most recent' },
+		{ value: 'title', label: 'Title A-Z' },
+		{ value: 'duration', label: 'Duration' }
+	];
 	let sort = $state('recent');
 	let visibleCount = $state(VISIBLE_BATCH_SIZE);
 
@@ -123,9 +127,6 @@
 							>{formatTrackDuration(track.durationSeconds)}</span
 						>
 					</button>
-					{#if !isPlaceholder(track.id)}
-						<span class="menu"><TrackMenuButton title={track.title} /></span>
-					{/if}
 				</div>
 			{/each}
 		</div>
@@ -145,13 +146,15 @@
 					bind:value={query}
 					oninput={() => (visibleCount = VISIBLE_BATCH_SIZE)}
 				/>
-				<SelectField
+				<Dropdown
 					label="Sort songs"
-					bind:value={sort}
-					onchange={() => (visibleCount = VISIBLE_BATCH_SIZE)}
-					><option value="recent">Most recent</option><option value="title">Title A-Z</option
-					><option value="duration">Duration</option></SelectField
-				>
+					options={SORT_OPTIONS}
+					value={sort}
+					onSelect={(selected) => {
+						sort = selected;
+						visibleCount = VISIBLE_BATCH_SIZE;
+					}}
+				/>
 			</div>
 		{/if}
 		<div class="table-scroll">
@@ -230,9 +233,6 @@
 							<td><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td>
 							<td>
 								<span class="row-actions">
-									{#if !isPlaceholder(track.id)}
-										<TrackMenuButton title={track.title} />
-									{/if}
 									{#if showRemove}
 										<button
 											class="remove"
@@ -289,13 +289,6 @@
 		.mobile-row {
 			position: relative;
 			min-width: 0;
-		}
-		.menu {
-			position: absolute;
-			inset-inline-end: var(--musify-spacing-small);
-			top: 50%;
-			display: flex;
-			transform: translateY(-50%);
 		}
 		.mobile-items button {
 			box-sizing: border-box;

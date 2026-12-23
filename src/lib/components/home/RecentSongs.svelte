@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import TrackIdentity from '#lib/components/catalog/TrackIdentity.svelte';
-	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import type { PlaybackTrack } from '#lib/types/music';
 
 	type Props = {
@@ -44,9 +43,6 @@
 					>
 						<TrackIdentity {track} coverSize="small" />
 					</button>
-					{#if !isPlaceholder(track.id)}
-						<span class="menu"><TrackMenuButton title={track.title} /></span>
-					{/if}
 				</div>
 			{/each}
 		</div>
@@ -108,14 +104,6 @@
 	.row {
 		position: relative;
 		min-width: 0;
-	}
-
-	.menu {
-		position: absolute;
-		inset-inline-end: var(--musify-spacing-small);
-		top: 50%;
-		display: flex;
-		transform: translateY(-50%);
 	}
 
 	button {

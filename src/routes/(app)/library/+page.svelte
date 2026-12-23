@@ -2,7 +2,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
-	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
+	import plusIcon from '@iconify-icons/material-symbols/add-rounded';
 
 	import { PLACEHOLDER_PLAYLISTS } from '#lib/data/placeholders';
 	import { refreshData, Streamed } from '#lib/utils/streamed.svelte.ts';
@@ -164,7 +164,7 @@
 			place-items: center;
 			height: var(--musify-library-mobile-shortcut-height);
 			border-radius: var(--musify-radius-fully-rounded);
-			background: var(--musify-section-background, var(--musify-color-bg-surface));
+			background: var(--musify-color-bg-raised);
 			color: var(--musify-color-text-secondary);
 			font-size: var(--musify-font-size-label);
 			font-weight: var(--musify-font-weight-medium);

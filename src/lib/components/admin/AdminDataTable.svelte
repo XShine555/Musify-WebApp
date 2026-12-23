@@ -144,6 +144,14 @@
 		min-width: 0;
 		border-radius: var(--musify-radius-medium);
 		background: var(--musify-color-bg-raised);
+		transition: background-color var(--musify-motion-duration-fast)
+			var(--musify-motion-ease-standard);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.compact-list li:hover {
+			background: var(--musify-color-bg-hover);
+		}
 	}
 
 	.empty {

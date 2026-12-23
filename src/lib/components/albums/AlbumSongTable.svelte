@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
 	import addIcon from '@iconify-icons/material-symbols/add';
-	import closeIcon from '@iconify-icons/ant-design/close-outlined';
+	import closeIcon from '@iconify-icons/material-symbols/close-rounded';
 
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';

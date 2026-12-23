@@ -291,13 +291,15 @@
 		action={describePlayAction(song)}
 	>
 		{#snippet meta()}
-			<span>{song.owner},</span>
+			<span class="authors"
+				>{[song.owner, ...song.coAuthors.map(({ name }) => name)].join(', ')}</span
+			>
 			<span class="status-item">
 				<StatusBadge
 					label={describePublicationStatus(song.status)}
 					tone={tone(song)}
 					variant="plain"
-				/>,
+				/>
 			</span>
 			<span>{formatTrackDuration(song.durationSeconds)}</span>
 		{/snippet}

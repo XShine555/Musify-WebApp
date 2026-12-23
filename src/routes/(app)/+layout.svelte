@@ -58,6 +58,13 @@
 		onPlaylistJoined: () => refreshData('app:playlists')
 	});
 	const routeHeading = $state<RouteHeading>({ subtitle: null });
+
+	let searchText = $state('');
+
+	// Navigating anywhere resets the input to the URL query, so leaving search clears it.
+	$effect(() => {
+		searchText = page.url.searchParams.get('query') ?? '';
+	});
 	const library = new Streamed(
 		() => data.playlists,
 		() => data.user?.sub ?? ''
@@ -328,7 +335,7 @@
 			showSearch={!routeMetadata.isAdmin}
 			variant={routeMetadata.isAdmin ? 'admin' : 'default'}
 			showSearchOnMobile={routeMetadata.isCreatedSongs}
-			searchQuery={page.url.searchParams.get('query') ?? ''}
+			bind:searchQuery={searchText}
 			onSearch={(query) => {
 				void goto(resolveHref(`/search?${new URLSearchParams({ query, theme })}`));
 			}}

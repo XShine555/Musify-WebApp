@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import plusIcon from '@iconify-icons/ant-design/plus-outlined';
+	import plusIcon from '@iconify-icons/material-symbols/add-rounded';
 
 	import AlbumCard from '#lib/components/albums/AlbumCard.svelte';
 	import type { AlbumSummary } from '#lib/data/albums';

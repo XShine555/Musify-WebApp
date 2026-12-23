@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import { isPlaceholder } from '#lib/data/placeholders';
 	import type { CatalogTrack } from '#lib/types/music';

@@ -16,6 +16,7 @@
 	import GenrePill from '#lib/components/catalog/GenrePill.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import SearchOverview from '#lib/components/search/SearchOverview.svelte';
+	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import UserResults from '#lib/components/search/UserResults.svelte';
 	import { isSearchUser, parseSearchPage, type SearchUser } from '#lib/data/search';
@@ -102,10 +103,12 @@
 		}),
 		readGenre: () => undefined
 	});
+	const albumSearch = $derived(results.value?.albumSearch ?? null);
 	const resultPages = $derived(data.category === 'users' ? userPages : trackPages);
 	let scrollRegion = $state<HTMLDivElement>();
 	let endMarker = $state<HTMLDivElement>();
 	const userCount = $derived(userSearch?.totalItemCount ?? overview?.userCount ?? 0);
+	const albumCount = $derived(albumSearch?.totalItemCount ?? overview?.albumCount ?? 0);
 	const theme = $derived(resolveTheme(page.url));
 	const categoryTitle = $derived.by(() => {
 		switch (data.category) {
@@ -113,6 +116,8 @@
 				return 'Search';
 			case 'users':
 				return 'Users';
+			case 'albums':
+				return 'Albums';
 			default:
 				return 'Songs';
 		}
@@ -128,8 +133,14 @@
 				: 'Find songs, albums, playlists and users.';
 		}
 
-		const label = data.category === 'users' ? 'user' : 'song';
-		const count = data.category === 'users' ? userCount : search.totalItemCount;
+		const label =
+			data.category === 'users' ? 'user' : data.category === 'albums' ? 'album' : 'song';
+		const count =
+			data.category === 'users'
+				? userCount
+				: data.category === 'albums'
+					? albumCount
+					: search.totalItemCount;
 		const resultsLabel = `${count} ${count === 1 ? label : `${label}s`} found`;
 
 		if (search.query) {
@@ -151,7 +162,7 @@
 			: data.category === 'users'
 				? 0
 				: search.totalItemCount,
-		albums: overview?.albumCount ?? 0,
+		albums: albumSearch?.totalItemCount ?? overview?.albumCount ?? 0,
 		playlists: overview?.playlistCount ?? 0,
 		users: userSearch?.totalItemCount ?? overview?.userCount ?? 0
 	});
@@ -176,6 +187,10 @@
 			return userCount === 0;
 		}
 
+		if (data.category === 'albums') {
+			return albumCount === 0;
+		}
+
 		return resultCounts.all === 0;
 	});
 	const hasNoGenreResults = $derived(
@@ -194,7 +209,9 @@
 		return '/search?' + parameters;
 	}
 	function canNavigateToCategory(category: string) {
-		return category === 'all' || category === 'songs' || category === 'users';
+		return (
+			category === 'all' || category === 'songs' || category === 'albums' || category === 'users'
+		);
 	}
 	const filters = [
 		{ label: 'All', category: 'all' },
@@ -203,7 +220,11 @@
 		{ label: 'Playlists', category: 'playlists' },
 		{ label: 'Users', category: 'users' }
 	] as const;
-	const availableFilters = $derived(filters.filter((filter) => resultCounts[filter.category] > 0));
+	const availableFilters = $derived(
+		filters.filter(
+			(filter) => resultCounts[filter.category] > 0 && !(filter.category === 'all' && hasNoResults)
+		)
+	);
 
 	$effect(() => {
 		if (
@@ -391,6 +412,13 @@
 					/>
 					<div class="end-marker" bind:this={endMarker} aria-hidden="true"></div>
 				</section>
+			{:else if data.category === 'albums'}
+				<section class="results" aria-label="Album results">
+					<AlbumGallery
+						albums={albumSearch?.albums ?? overview?.albums ?? []}
+						isIllustrative={data.isIllustrative}
+					/>
+				</section>
 			{:else if data.category === 'all' && overview}<SearchOverview
 					results={overview}
 					{theme}
@@ -433,9 +461,8 @@
 	.search-page {
 		--musify-search-page-padding-inline-desktop: var(--musify-page-gutter-desktop);
 		--musify-search-page-padding-block-end-desktop: 13px;
-		--musify-search-filters-min-height-songs-compact: 84px;
 		--musify-search-filter-height: 32px;
-		--musify-search-filter-height-songs-compact: 38px;
+		--musify-search-filter-min-width: 72px;
 		--musify-search-empty-state-height-compact: 304px;
 		--musify-scrollbar-top-inset: 0px;
 		margin-top: var(--musify-page-top-inset);
@@ -454,6 +481,7 @@
 	}
 	.filters {
 		--musify-genre-pill-height: var(--musify-search-filter-height);
+		--musify-genre-pill-min-width: var(--musify-search-filter-min-width);
 		--musify-genre-pill-box-sizing: border-box;
 		--musify-genre-pill-padding-block: 6px;
 		--musify-genre-pill-padding-inline: var(--musify-spacing-small);
@@ -516,10 +544,6 @@
 			align-content: flex-start;
 			flex-wrap: wrap;
 			gap: var(--musify-spacing-extra-small) var(--musify-spacing-small);
-		}
-		.search-page[data-category='songs'] .filters {
-			min-height: var(--musify-search-filters-min-height-songs-compact);
-			--musify-genre-pill-height: var(--musify-search-filter-height-songs-compact);
 		}
 		.content.empty-results {
 			gap: var(--musify-spacing-large);

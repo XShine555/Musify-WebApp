@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import notificationsOutlineRoundedIcon from '@iconify-icons/material-symbols/notifications-outline-rounded';
+	import notificationsRoundedIcon from '@iconify-icons/material-symbols/notifications-rounded';
 
 	import Button from '#lib/components/ui/Button.svelte';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
@@ -48,7 +48,7 @@
 	</ul>
 {:else if isEmpty}
 	<div class="state">
-		<Icon icon={notificationsOutlineRoundedIcon} aria-hidden="true" />
+		<Icon icon={notificationsRoundedIcon} aria-hidden="true" />
 		<p>No notifications yet.</p>
 	</div>
 {:else if center.items.length > 0}

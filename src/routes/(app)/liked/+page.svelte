@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { invalidate } from '$app/navigation';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 	import Icon from '@iconify/svelte';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
 	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
-	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
@@ -147,7 +146,7 @@
 				<EmptyState
 					title="No favorites yet"
 					description="Save the songs you love and they’ll show up here."
-					icon={favoriteOutlineIcon}
+					icon={favoriteIcon}
 					contentSized
 					centered
 					badgeTone="raised"

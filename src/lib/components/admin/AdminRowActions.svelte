@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import deleteIcon from '@iconify-icons/material-symbols/delete-outline-rounded';
-	import editIcon from '@iconify-icons/material-symbols/edit-outline-rounded';
+	import deleteIcon from '@iconify-icons/material-symbols/delete-rounded';
+	import editIcon from '@iconify-icons/material-symbols/edit-rounded';
 
 	type Props = {
 		name: string;

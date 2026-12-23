@@ -2,7 +2,7 @@
 	import { getContext, onMount } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
+	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
 
 	import { Streamed } from '#lib/utils/streamed.svelte.ts';
 	import LoadError from '#lib/components/ui/LoadError.svelte';
@@ -256,7 +256,7 @@
 		min-height: 0;
 		padding: var(--musify-spacing-large);
 		border-radius: var(--musify-radius-large);
-		background: var(--musify-color-bg-raised);
+		background: var(--musify-section-background, var(--musify-color-bg-surface));
 	}
 	.empty-area {
 		--musify-empty-state-height: 100%;

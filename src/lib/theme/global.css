@@ -51,3 +51,12 @@
 	outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 	outline-offset: var(--musify-focus-ring-offset-current, var(--musify-focus-ring-offset));
 }
+
+/* A long press opens the track menu on a touch screen, so the browser's own press menu and text
+   selection stay off the rows that have one. */
+@media (hover: none) {
+	[data-context-menu-kind] {
+		-webkit-touch-callout: none;
+		user-select: none;
+	}
+}

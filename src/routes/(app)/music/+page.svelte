@@ -420,7 +420,7 @@
 			min-height: var(--musify-data-table-compact-row-min-height);
 			padding: var(--musify-data-table-compact-row-padding);
 			border-radius: var(--musify-radius-medium);
-			background: var(--musify-color-bg-raised);
+			background: var(--musify-card-background, var(--musify-color-bg-surface));
 		}
 		.mobile-song-row {
 			cursor: pointer;

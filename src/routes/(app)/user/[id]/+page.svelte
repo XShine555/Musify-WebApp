@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import Icon from '@iconify/svelte';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
 	import libraryMusicIcon from '@iconify-icons/material-symbols/library-music-rounded';
 
 	import { PLACEHOLDER_PROFILE } from '#lib/data/placeholders';

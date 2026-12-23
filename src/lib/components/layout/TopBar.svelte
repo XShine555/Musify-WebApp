@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import Icon from '@iconify/svelte';
-	import monitorIcon from '@iconify-icons/material-symbols/desktop-windows-outline-rounded';
+	import monitorIcon from '@iconify-icons/material-symbols/desktop-windows-rounded';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import NotificationsMenu from '#lib/components/layout/NotificationsMenu.svelte';

@@ -7,7 +7,6 @@
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import InfiniteScrollTrigger from '#lib/components/ui/InfiniteScrollTrigger.svelte';
-	import TrackMenuButton from '#lib/components/catalog/TrackMenuButton.svelte';
 	import { resolveQueueMove, type QueueMove } from '#lib/data/queue';
 	import type { PlaybackTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -207,7 +206,6 @@
 					<span class="title">{track.title}</span>
 					<span class="artist">{track.artist}</span>
 				</div>
-				<span class="item-menu"><TrackMenuButton title={track.title} /></span>
 			</div>
 		{/each}
 		{#if dropTarget}
@@ -306,8 +304,7 @@
 		--musify-focus-ring-offset-current: var(--musify-focus-ring-offset-artwork);
 	}
 
-	.current-text,
-	.item-menu {
+	.current-text {
 		flex-shrink: 0;
 		margin-inline-start: auto;
 	}

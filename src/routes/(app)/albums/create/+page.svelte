@@ -2,10 +2,9 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte';
-	import cloudUploadOutlineRoundedIcon from '@iconify-icons/material-symbols/cloud-upload-outline-rounded';
 	import chevronRightRoundedIcon from '@iconify-icons/material-symbols/chevron-right-rounded';
-	import searchIcon from '@iconify-icons/ant-design/search-outlined';
-	import uploadIcon from '@iconify-icons/ant-design/cloud-upload-outlined';
+	import searchIcon from '@iconify-icons/material-symbols/search';
+	import uploadIcon from '@iconify-icons/material-symbols/cloud-upload-rounded';
 	import { onDestroy } from 'svelte';
 
 	import { PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
@@ -299,7 +298,7 @@
 							disabled={isSaving || isLocked}
 						/>
 						{#if coverPreview}<img src={coverPreview} alt="Selected album cover" />{:else}<Icon
-								icon={cloudUploadOutlineRoundedIcon}
+								icon={uploadIcon}
 								class="mobile-cover-icon"
 								aria-hidden="true"
 							/><span>Add cover</span><small>JPG/PNG · 10 MB</small>{/if}

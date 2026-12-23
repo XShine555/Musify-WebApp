@@ -7,7 +7,7 @@
 		role?: 'dialog' | 'alertdialog';
 		labelledBy: string;
 		describedBy?: string;
-		/** Selector of the control that receives focus when the modal opens. */
+		/** Selector of the control that receives focus when the modal opens. Touch devices focus the dialog itself so no keyboard opens. */
 		initialFocusSelector: string;
 		/** A busy modal ignores Escape and backdrop clicks so a save in flight stays visible. */
 		isBusy?: boolean;
@@ -31,6 +31,7 @@
 		children
 	}: Props = $props();
 	let dialogElement: HTMLDialogElement;
+	let isTouchPrimary = $state(false);
 
 	function requestClose() {
 		if (!isBusy) {
@@ -40,11 +41,20 @@
 
 	onMount(() => {
 		const trigger = document.activeElement;
-		dialogElement.showModal();
-		dialogElement.querySelector<HTMLElement>(initialFocusSelector)?.focus();
+		isTouchPrimary = window.matchMedia('(pointer: coarse)').matches;
+
+		void tick().then(() => {
+			dialogElement.showModal();
+
+			if (!isTouchPrimary) {
+				dialogElement.querySelector<HTMLElement>(initialFocusSelector)?.focus();
+			}
+		});
 
 		return () => {
-			dialogElement.close();
+			if (dialogElement.open) {
+				dialogElement.close();
+			}
 
 			void tick().then(() => restoreFocus(trigger));
 		};
@@ -54,6 +64,8 @@
 <!-- showModal() gives the top layer, inert background, focus containment and stacking order. -->
 <dialog
 	bind:this={dialogElement}
+	tabindex={isTouchPrimary ? -1 : undefined}
+	autofocus={isTouchPrimary}
 	{role}
 	aria-labelledby={labelledBy}
 	aria-describedby={describedBy}

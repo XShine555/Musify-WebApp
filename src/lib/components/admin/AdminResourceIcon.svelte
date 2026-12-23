@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import personIcon from '@iconify-icons/material-symbols/person-outline-rounded';
+	import personIcon from '@iconify-icons/material-symbols/person-rounded';
 
 	import CoverImage from '#lib/components/ui/CoverImage.svelte';
 	import type { AdminResourceKind } from '#lib/types/admin';

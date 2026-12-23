@@ -79,12 +79,24 @@
 		--musify-status-badge-plain-padding-block: 0;
 		--musify-status-badge-plain-padding-inline: 0;
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		column-gap: var(--musify-spacing-extra-small);
+		column-gap: var(--musify-spacing-small);
 		color: var(--musify-color-text-secondary);
 		font-size: var(--musify-font-size-extra-small);
 		line-height: var(--musify-line-height-medium);
+	}
+
+	/* One line, so a row keeps its height; the first item gives way and ends with an ellipsis. */
+	.meta > :global(*) {
+		flex-shrink: 0;
+	}
+
+	.meta > :global(:first-child) {
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.trailing {

@@ -6,6 +6,7 @@ import { streamData } from '#lib/server/stream';
 import { isIllustrativeRequest } from '#lib/server/demo-session';
 import { createSearchLayoutFixture } from '#lib/server/search-layout-fixture';
 import { createSearchOverviewFixture } from '#lib/server/discovery-layout-fixture';
+import { loadAlbumSearchPage } from '#lib/server/album-search';
 import { loadDiscoverySearch } from '#lib/server/discovery-search';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
 import { loadUserSearchPage } from '#lib/server/user-search';
@@ -13,7 +14,7 @@ import { loadUserSearchPage } from '#lib/server/user-search';
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	const parameters = readSearchParameters(url);
 	const category = url.searchParams.get('category') ?? (parameters.genre ? 'songs' : 'all');
-	if (category !== 'songs' && category !== 'all' && category !== 'users') {
+	if (category !== 'songs' && category !== 'all' && category !== 'users' && category !== 'albums') {
 		error(400, 'This search category is not implemented.');
 	}
 
@@ -42,7 +43,12 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			};
 		}
 
-		return { category, query, genre, results: { search, overview, userSearch: null } };
+		const albumSearch =
+			category === 'albums'
+				? { albums: overview.albums, totalItemCount: overview.albumCount }
+				: null;
+
+		return { category, query, genre, results: { search, overview, userSearch: null, albumSearch } };
 	}
 
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
@@ -64,6 +70,23 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			return { search, overview, userSearch };
 		}
 
+		if (category === 'albums') {
+			const [overview, albumSearch] = await Promise.all([
+				loadDiscoverySearch(api, query),
+				loadAlbumSearchPage({ api, query })
+			]);
+			const search = {
+				query,
+				genre: undefined,
+				pageNumber: 1,
+				totalItemCount: 0,
+				hasNextPage: false,
+				tracks: []
+			};
+
+			return { search, overview, userSearch: null, albumSearch };
+		}
+
 		if (category === 'all') {
 			const overview = await loadDiscoverySearch(api, query);
 			const search = {
@@ -75,7 +98,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 				tracks: overview.tracks
 			};
 
-			return { search, overview, userSearch: null };
+			return { search, overview, userSearch: null, albumSearch: null };
 		}
 
 		const [search, overview] = await Promise.all([
@@ -83,7 +106,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 			loadDiscoverySearch(api, query)
 		]);
 
-		return { search, overview, userSearch: null };
+		return { search, overview, userSearch: null, albumSearch: null };
 	};
 
 	return { category, query, genre, results: streamData(loadResults()) };

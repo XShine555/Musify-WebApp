@@ -1,6 +1,5 @@
 <script lang="ts">
 	import favoriteIcon from '@iconify-icons/material-symbols/favorite';
-	import favoriteOutlineIcon from '@iconify-icons/material-symbols/favorite-outline-rounded';
 
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 
@@ -59,7 +58,7 @@
 <IconButton
 	class={heartAnimation ? `like-button animate-${heartAnimation}` : 'like-button'}
 	{label}
-	icon={isLiked ? favoriteIcon : favoriteOutlineIcon}
+	icon={favoriteIcon}
 	tone={isLiked ? 'accent' : 'secondary'}
 	{presentation}
 	aria-pressed={isLiked}

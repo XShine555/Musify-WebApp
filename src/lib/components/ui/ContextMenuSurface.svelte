@@ -24,6 +24,8 @@
 	import { computeContextMenuPosition } from '#lib/utils/context-menu-position';
 	import { navigateMenuItems } from '#lib/utils/menu-navigation';
 	import { menuTransition } from '#lib/utils/menu-transition';
+	import { createPhoneViewport } from '#lib/utils/phone-viewport.svelte.ts';
+	import { swipeToDismiss } from '#lib/utils/swipe-to-dismiss';
 
 	type Props = {
 		ariaLabel: string;
@@ -57,6 +59,7 @@
 	const SUBMENU_TRIGGER_SELECTOR = '[aria-haspopup="menu"]';
 	const ENABLED_ITEM_SELECTOR = '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])';
 	const closeTimer = new SubmenuCloseTimer();
+	const viewport = createPhoneViewport();
 
 	let position = $state(
 		untrack(() => ({ left: anchor.x + anchorOffsetPx, top: anchor.y + anchorOffsetPx }))
@@ -195,24 +198,38 @@
 	}
 </script>
 
+{#if viewport.isPhone}
+	<div class="scrim" aria-hidden="true"></div>
+{/if}
+
 <div
 	bind:this={menuElement}
 	id={menuId}
 	class="surface"
+	class:sheet={viewport.isPhone}
 	data-appearance={appearance}
 	data-theme={theme}
-	in:menuTransition|global={{ offsetY: 0 }}
-	out:menuTransition|global={{ offsetY: 0 }}
+	in:menuTransition|global={{ offsetY: 0, sheet: viewport.isPhone }}
+	out:menuTransition|global={{ offsetY: 0, sheet: viewport.isPhone }}
 	role="menu"
 	tabindex="-1"
 	aria-label={ariaLabel}
-	style:left="{position.left}px"
-	style:top="{position.top}px"
+	style:left={viewport.isPhone ? undefined : `${position.left}px`}
+	style:top={viewport.isPhone ? undefined : `${position.top}px`}
 	style:visibility={isPositioning ? 'hidden' : 'visible'}
+	use:swipeToDismiss={{
+		handleSelector: '.sheet-handle',
+		isEnabled: viewport.isPhone,
+		onDismiss: () => onClose({ restoreFocus: false })
+	}}
 	onpointerenter={() => closeTimer.cancel()}
 	onpointerleave={scheduleSubmenuClose}
 	onkeydown={handleKeydown}
 >
+	{#if viewport.isPhone}
+		<div class="sheet-handle"><div class="sheet-grab" aria-hidden="true"></div></div>
+	{/if}
+
 	{@render children(controller)}
 
 	{#if isSubmenuOpen && submenu}
@@ -242,6 +259,43 @@
 		background-color: var(--musify-color-bg-dropdown);
 		box-shadow: none;
 		font-family: var(--musify-font-family-dm-sans), sans-serif;
+	}
+
+	.scrim {
+		position: fixed;
+		inset: 0;
+		z-index: var(--musify-z-index-context-menu);
+		background: rgb(0 0 0 / 0.6);
+	}
+
+	.surface.sheet {
+		inset: auto 0 0;
+		width: 100%;
+		max-height: 72dvh;
+		padding: var(--musify-spacing-medium) var(--musify-spacing-small)
+			calc(var(--musify-spacing-medium) + env(safe-area-inset-bottom));
+		overflow-y: auto;
+		border-radius: 20px 20px 0 0;
+		overscroll-behavior: contain;
+	}
+
+	.surface.sheet :global([role='menuitem']) {
+		min-height: 56px;
+		font-size: var(--musify-font-size-medium);
+	}
+
+	.sheet-handle {
+		display: flex;
+		justify-content: center;
+		padding-bottom: var(--musify-spacing-small);
+	}
+
+	.sheet-grab {
+		width: 36px;
+		height: 4px;
+		border-radius: 2px;
+		background: var(--musify-color-text-secondary);
+		opacity: 0.5;
 	}
 
 	.surface[data-appearance='roomy'] {

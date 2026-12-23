@@ -110,10 +110,14 @@
 		{:else}
 			<div class="cover"></div>
 		{/if}
-		<div class="details">
-			<span class="title">{track?.title ?? ''}</span>
-			<span class="artist">{track?.artist ?? ''}</span>
-		</div>
+		{#if track}
+			<a class="details" href={resolveHref(nowPlayingHref)} aria-label="Open now playing">
+				<span class="title">{track.title}</span>
+				<span class="artist">{track.artist}</span>
+			</a>
+		{:else}
+			<div class="details"></div>
+		{/if}
 		{#if isAuthenticated}
 			<LikeButton
 				trackId={track?.id}
@@ -306,6 +310,16 @@
 		cursor: pointer;
 	}
 	.cover[href]:focus-visible {
+		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
+		outline-offset: var(--musify-focus-ring-offset-artwork);
+	}
+
+	a.details {
+		color: inherit;
+		cursor: pointer;
+		text-decoration: none;
+	}
+	a.details:focus-visible {
 		outline: var(--musify-focus-ring-width) solid var(--musify-color-accent-primary);
 		outline-offset: var(--musify-focus-ring-offset-artwork);
 	}
