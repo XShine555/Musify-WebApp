@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 
 import { readAdminResourceKind, toAdminAlbum, toAdminPlaylist, toAdminSong } from '#lib/data/admin';
 import { isRecord } from '#lib/data/guards';
-import { isGenre, type Genre } from '#lib/data/upload';
+import { isGenreName, type Genre } from '#lib/data/upload';
 import { readApiUserId, readUuid, transformApiData, type AdminSource } from '#lib/server/admin';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { toUpstreamStatus } from '#lib/server/endpoint';
@@ -115,7 +115,7 @@ function requireRemoved(result: { response: Response }, resource: string): void 
 }
 
 function readGenres(value: unknown): Genre[] {
-	if (!Array.isArray(value) || !value.every(isGenre)) {
+	if (!Array.isArray(value) || !value.every(isGenreName)) {
 		error(400, 'Invalid song genres.');
 	}
 

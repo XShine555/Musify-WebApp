@@ -1,4 +1,5 @@
 import type { components } from '#lib/api/schema';
+import { createGuard, isListOf, isText } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 
@@ -19,96 +20,100 @@ type UploadReservation = Pick<
 	pictureContentType: string;
 };
 
-// The order of the original catalog first; the backend added the rest with its music classifier genres.
-export const GENRES = [
-	'Pop',
-	'Rock',
-	'HipHop',
-	'RnB',
-	'Jazz',
-	'Blues',
-	'Classical',
-	'Electronic',
-	'House',
-	'Techno',
-	'Trance',
-	'Dubstep',
-	'DrumAndBass',
-	'Metal',
-	'Punk',
-	'Reggae',
-	'Reggaeton',
-	'Country',
-	'Folk',
-	'Indie',
-	'KPop',
-	'Latin',
-	'Soul',
-	'Funk',
-	'Ambient',
-	'Lofi',
-	'AcidJazz',
-	'Alternative',
-	'AlternativeRock',
-	'Atmospheric',
-	'BluesRock',
-	'BossaNova',
-	'Breakbeat',
-	'Celtic',
-	'Chanson',
-	'Chillout',
-	'Choir',
-	'ClassicRock',
-	'Club',
-	'Contemporary',
-	'Dance',
-	'DarkAmbient',
-	'Darkwave',
-	'DeepHouse',
-	'Disco',
-	'Downtempo',
-	'Dub',
-	'EasyListening',
-	'Edm',
-	'Electronica',
-	'Electropop',
-	'Ethno',
-	'Eurodance',
-	'Experimental',
-	'Fusion',
-	'Groove',
-	'Grunge',
-	'Hard',
-	'HardRock',
-	'Idm',
-	'Improvisation',
-	'Industrial',
-	'InstrumentalPop',
-	'InstrumentalRock',
-	'JazzFusion',
-	'Lounge',
-	'Medieval',
-	'Minimal',
-	'NewAge',
-	'NewWave',
-	'Orchestral',
-	'PopFolk',
-	'PopRock',
-	'PostRock',
-	'Progressive',
-	'Psychedelic',
-	'PunkRock',
-	'Rap',
-	'RockAndRoll',
-	'SingerSongwriter',
-	'Soundtrack',
-	'Swing',
-	'Symphonic',
-	'Synthpop',
-	'TripHop',
-	'World',
-	'WorldFusion'
-] as const satisfies readonly Genre[];
+// Every genre of the contract, in its order: the compiler rejects a missing or unknown one.
+const GENRE_SET: Record<Genre, true> = {
+	Pop: true,
+	Rock: true,
+	HipHop: true,
+	RnB: true,
+	Jazz: true,
+	Blues: true,
+	Classical: true,
+	Electronic: true,
+	House: true,
+	Techno: true,
+	Trance: true,
+	Dubstep: true,
+	DrumAndBass: true,
+	Metal: true,
+	Punk: true,
+	Reggae: true,
+	Reggaeton: true,
+	Country: true,
+	Folk: true,
+	Indie: true,
+	KPop: true,
+	Latin: true,
+	Soul: true,
+	Funk: true,
+	Ambient: true,
+	Lofi: true,
+	AcidJazz: true,
+	Alternative: true,
+	AlternativeRock: true,
+	Atmospheric: true,
+	BluesRock: true,
+	BossaNova: true,
+	Breakbeat: true,
+	Celtic: true,
+	Chanson: true,
+	Chillout: true,
+	Choir: true,
+	ClassicRock: true,
+	Club: true,
+	Contemporary: true,
+	Dance: true,
+	DarkAmbient: true,
+	Darkwave: true,
+	DeepHouse: true,
+	Disco: true,
+	Downtempo: true,
+	Dub: true,
+	EasyListening: true,
+	Edm: true,
+	Electronica: true,
+	Electropop: true,
+	Ethno: true,
+	Eurodance: true,
+	Experimental: true,
+	Fusion: true,
+	Groove: true,
+	Grunge: true,
+	Hard: true,
+	HardRock: true,
+	Idm: true,
+	Improvisation: true,
+	Industrial: true,
+	InstrumentalPop: true,
+	InstrumentalRock: true,
+	JazzFusion: true,
+	Lounge: true,
+	Medieval: true,
+	Minimal: true,
+	NewAge: true,
+	NewWave: true,
+	Orchestral: true,
+	PopFolk: true,
+	PopRock: true,
+	PostRock: true,
+	Progressive: true,
+	Psychedelic: true,
+	PunkRock: true,
+	Rap: true,
+	RockAndRoll: true,
+	SingerSongwriter: true,
+	Soundtrack: true,
+	Swing: true,
+	Symphonic: true,
+	Synthpop: true,
+	TripHop: true,
+	World: true,
+	WorldFusion: true
+};
+
+/** The genres of the contract this app was built with, for filters. */
+export const GENRES = Object.keys(GENRE_SET).filter(isGenre);
+
 const AUDIO_TYPES: Record<string, string> = {
 	mp3: 'audio/mpeg',
 	m4a: 'audio/mp4',
@@ -172,26 +177,28 @@ export function describeUploadFile(
 }
 
 export function isGenre(value: unknown): value is Genre {
-	return typeof value === 'string' && GENRES.some((genre) => genre === value);
+	return typeof value === 'string' && Object.hasOwn(GENRE_SET, value);
 }
 
+/**
+ * Accepts any genre name. The API decides which genres exist, so one added after this build can
+ * still be offered and saved; `validateUploadGenres` checks the names against the API's list.
+ */
+export function isGenreName(value: unknown): value is Genre {
+	return isText(value);
+}
+
+const isGenreOption = createGuard<GenreOption>({
+	genre: isGenreName,
+	incompatibleWith: isListOf(isGenreName)
+});
+
 export function parseGenreOptions(value: unknown): GenreOption[] {
-	if (!Array.isArray(value)) {
+	if (!isListOf(isGenreOption)(value)) {
 		throw new Error('Invalid available genres.');
 	}
 
-	return value.map((option) => {
-		if (
-			!option ||
-			!isGenre(option.genre) ||
-			!Array.isArray(option.incompatibleWith) ||
-			!option.incompatibleWith.every(isGenre)
-		) {
-			throw new Error('Invalid available genres.');
-		}
-
-		return { genre: option.genre, incompatibleWith: [...option.incompatibleWith] };
-	});
+	return value;
 }
 
 export function validateUploadMetadata(

@@ -20,7 +20,7 @@ describe('song albums', () => {
 
 	it('rejects an album without a title', () => {
 		expect(() => toCatalogTrack({ ...track, albums: [{ id: 'album-1', title: ' ' }] })).toThrow(
-			'album title'
+			'albums'
 		);
 	});
 });

@@ -4,7 +4,7 @@ import { isApiUserId, isUuid } from '#lib/data/ids';
 import { toTrackCoauthorMembers } from '#lib/data/music';
 import {
 	describeUploadFile,
-	isGenre,
+	isGenreName,
 	parseGenreOptions,
 	validateUploadMetadata
 } from '#lib/data/upload';
@@ -36,7 +36,7 @@ export async function changeTrack(api: ApiClient, trackId: string, value: unknow
 	if (
 		typeof request.title !== 'string' ||
 		!Array.isArray(request.tags) ||
-		!request.tags.every(isGenre)
+		!request.tags.every(isGenreName)
 	) {
 		error(400, 'Invalid song details.');
 	}

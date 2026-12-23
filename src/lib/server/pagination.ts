@@ -40,28 +40,18 @@ export function readSearchText(
 	return (value ?? '').trim();
 }
 
-type SearchPage = {
-	items: unknown[];
+type SearchPage<Item> = {
+	items: Item[];
 	totalItemCount: number;
 	hasNextPage: boolean;
 };
 
 /** Checks the pagination of a search response against the page that was requested. */
-export function readSearchPage(
-	result: unknown,
+export function readSearchPage<Item>(
+	result: { items: Item[] },
 	options: { pageNumber: number; message: string }
-): SearchPage {
-	if (
-		!isRecord(result) ||
-		!Array.isArray(result.items) ||
-		!isNonnegativeInteger(result.pageNumber) ||
-		Number(result.pageNumber) !== options.pageNumber ||
-		!isNonnegativeInteger(result.totalItemCount) ||
-		Number(result.totalItemCount) < result.items.length ||
-		typeof result.hasNextPage !== 'boolean' ||
-		typeof result.hasPreviousPage !== 'boolean' ||
-		(result.hasNextPage && !result.items.length)
-	) {
+): SearchPage<Item> {
+	if (!isSearchPageInfo(result, options.pageNumber)) {
 		error(502, options.message);
 	}
 
@@ -70,6 +60,56 @@ export function readSearchPage(
 		totalItemCount: Number(result.totalItemCount),
 		hasNextPage: result.hasNextPage
 	};
+}
+
+function isSearchPageInfo(
+	result: unknown,
+	pageNumber: number
+): result is { totalItemCount: number | string; hasNextPage: boolean } {
+	return (
+		isRecord(result) &&
+		Array.isArray(result.items) &&
+		isNonnegativeInteger(result.pageNumber) &&
+		Number(result.pageNumber) === pageNumber &&
+		isNonnegativeInteger(result.totalItemCount) &&
+		Number(result.totalItemCount) >= result.items.length &&
+		typeof result.hasNextPage === 'boolean' &&
+		typeof result.hasPreviousPage === 'boolean' &&
+		(!result.hasNextPage || result.items.length > 0)
+	);
+}
+
+/**
+ * Converts the items of an API list. An item the API sent broken is left out and logged, so it
+ * does not take the whole page down; a list with no valid item at all is a failure.
+ */
+export function convertItems<Item, Result>(
+	items: readonly Item[],
+	convert: (item: Item) => Result
+): Result[] {
+	const results: Result[] = [];
+	let failure: unknown;
+
+	for (const item of items) {
+		try {
+			results.push(convert(item));
+		} catch (cause) {
+			failure = cause;
+		}
+	}
+
+	if (!results.length && items.length) {
+		throw failure;
+	}
+
+	if (results.length < items.length) {
+		console.warn(
+			`Left out ${items.length - results.length} of ${items.length} API items.`,
+			failure
+		);
+	}
+
+	return results;
 }
 
 export function toItemPage<Item, Result>(
@@ -92,7 +132,7 @@ export function toItemPage<Item, Result>(
 		error(502, 'Musify returned invalid pagination.');
 	}
 
-	return { items: page.items.map(transform), pageNumber, pageSize, totalItemCount };
+	return { items: convertItems(page.items, transform), pageNumber, pageSize, totalItemCount };
 }
 
 // Pages an in-memory list the same way the API pages its results, for illustrative fixtures.

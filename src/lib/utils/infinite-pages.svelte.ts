@@ -1,3 +1,10 @@
+import {
+	createGuard,
+	isListOf,
+	isNonnegativeNumber,
+	isPositiveInteger,
+	type Guard
+} from '#lib/data/guards';
 import type { HasNextItemPage, ItemPage } from '#lib/types/pagination';
 
 /** A page that reports its size, or one that only reports whether another page follows. */
@@ -123,38 +130,19 @@ function hasPageAfter(page: AnyItemPage<unknown>): boolean {
 }
 
 /** Validates an item page returned by one of this app's API routes. */
-export function parseItemPage<Item>(
-	value: unknown,
-	isItem: (item: unknown) => item is Item
-): ItemPage<Item> {
-	if (
-		typeof value !== 'object' ||
-		value === null ||
-		!('items' in value) ||
-		!Array.isArray(value.items) ||
-		!value.items.every(isItem) ||
-		!('pageNumber' in value) ||
-		!isCount(value.pageNumber) ||
-		value.pageNumber < 1 ||
-		!('pageSize' in value) ||
-		!isCount(value.pageSize) ||
-		value.pageSize < 1 ||
-		!('totalItemCount' in value) ||
-		!isCount(value.totalItemCount)
-	) {
+export function parseItemPage<Item>(value: unknown, isItem: Guard<Item>): ItemPage<Item> {
+	const isPage = createGuard<ItemPage<Item>>({
+		items: isListOf(isItem),
+		pageNumber: isPositiveInteger,
+		pageSize: isPositiveInteger,
+		totalItemCount: isNonnegativeNumber
+	});
+
+	if (!isPage(value)) {
 		throw new Error('Invalid page response.');
 	}
 
-	return {
-		items: value.items,
-		pageNumber: value.pageNumber,
-		pageSize: value.pageSize,
-		totalItemCount: value.totalItemCount
-	};
-}
-
-function isCount(value: unknown): value is number {
-	return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+	return value;
 }
 
 /** Fetches the given page of the list at `url`, keeping the list's current filters. */
@@ -163,7 +151,7 @@ export async function fetchItemPage<Item>(options: {
 	endpoint: string;
 	pageNumber: number;
 	signal: AbortSignal;
-	isItem: (item: unknown) => item is Item;
+	isItem: Guard<Item>;
 }): Promise<ItemPage<Item>> {
 	const parameters = new URL(options.url.href).searchParams;
 

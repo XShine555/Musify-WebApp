@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 
-import { isApiUserId } from '#lib/data/ids';
+import { toSearchUser } from '#lib/data/search';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
-import { isApiPageNumber, readSearchPage } from '#lib/server/pagination';
+import { convertItems, isApiPageNumber, readSearchPage } from '#lib/server/pagination';
 
 const USER_SEARCH_PAGE_SIZE = 24;
 
@@ -42,30 +42,9 @@ export async function loadUserSearchPage(options: {
 			pageNumber,
 			totalItemCount: page.totalItemCount,
 			hasNextPage: page.hasNextPage,
-			users: page.items.map((user) => {
-				const userSummary = readUserSummary(user);
-
-				return { id: userSummary.id, name: userSummary.name, subtitle: '' };
-			})
+			users: convertItems(page.items, toSearchUser)
 		};
 	} catch {
 		error(502, 'Musify returned invalid search users.');
 	}
-}
-
-function readUserSummary(value: unknown): { id: string; name: string } {
-	if (
-		typeof value !== 'object' ||
-		value === null ||
-		!('id' in value) ||
-		typeof value.id !== 'string' ||
-		!isApiUserId(value.id) ||
-		!('name' in value) ||
-		typeof value.name !== 'string' ||
-		!value.name.trim()
-	) {
-		throw new Error('Musify returned an invalid user summary.');
-	}
-
-	return { id: value.id, name: value.name };
 }

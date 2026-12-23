@@ -8,6 +8,7 @@ import { MAX_DESCRIPTION_LENGTH_CHARACTERS, MAX_TITLE_LENGTH_CHARACTERS } from '
 import { parseCoverReservation, readCoverReservationRequest } from '#lib/server/cover-upload';
 import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
 import { loadCompletedSongs } from '#lib/server/music';
+import { convertItems } from '#lib/server/pagination';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
 export async function loadUserAlbums(
@@ -29,11 +30,13 @@ export async function loadUserAlbums(
 		{ limit }
 	);
 	try {
-		if (albums.some((album) => album.ownerUserId !== userId)) {
-			throw new Error('Unexpected album owner.');
-		}
+		return convertItems(albums, (album) => {
+			if (album.ownerUserId !== userId) {
+				throw new Error('Unexpected album owner.');
+			}
 
-		return albums.map((album) => toAlbumSummary(album, ownerName));
+			return toAlbumSummary(album, ownerName);
+		});
 	} catch {
 		error(502, 'Musify returned invalid owned albums.');
 	}
@@ -147,7 +150,7 @@ export async function loadAlbumDetails(api: ApiClient, albumId: string) {
 		return {
 			album: toAlbumSummary(album, typeof owner?.name === 'string' ? owner.name : ''),
 			description: typeof album.description === 'string' ? album.description : null,
-			tracks: tracks.map(toCatalogTrack)
+			tracks: convertItems(tracks, toCatalogTrack)
 		};
 	} catch {
 		error(502, 'Musify returned an invalid album.');

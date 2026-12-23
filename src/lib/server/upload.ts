@@ -4,6 +4,7 @@ import type { components } from '#lib/api/schema';
 import { isUuid } from '#lib/data/ids';
 import {
 	describeUploadFile,
+	isGenreName,
 	parseGenreOptions,
 	parseUploadReservation,
 	validateUploadMetadata
@@ -98,7 +99,7 @@ export async function createUploadedTrack(api: ApiClient, value: unknown) {
 	if (
 		typeof request.title !== 'string' ||
 		!Array.isArray(request.tags) ||
-		!request.tags.every((tag) => typeof tag === 'string') ||
+		!request.tags.every(isGenreName) ||
 		typeof request.isExplicit !== 'boolean' ||
 		!isUuid(request.audioIntentId) ||
 		!isUuid(request.pictureIntentId)

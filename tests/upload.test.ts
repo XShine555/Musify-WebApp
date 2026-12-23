@@ -86,7 +86,10 @@ describe('Upload validation and server integration', () => {
 	});
 
 	it('validates genres, asymmetric incompatibilities and the backend title limit', () => {
-		expect(() => parseGenreOptions([{ genre: 'Invented', incompatibleWith: [] }])).toThrow();
+		// The API may add a genre after this build; upload and editing must keep working.
+		expect(parseGenreOptions([{ genre: 'Invented', incompatibleWith: [] }])).toHaveLength(1);
+		expect(() => parseGenreOptions([{ genre: '', incompatibleWith: [] }])).toThrow();
+		expect(() => parseGenreOptions([{ genre: 'Pop' }])).toThrow();
 		expect(() => validateUploadMetadata('Song', ['Rock', 'Ambient'], genres)).toThrow();
 		expect(() => validateUploadMetadata('Song', [], genres)).toThrow();
 		expect(() => validateUploadMetadata('a'.repeat(201), ['Indie'], genres)).toThrow();

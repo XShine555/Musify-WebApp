@@ -5,7 +5,13 @@ import { AUDIO_STATUSES, toManagedTrack } from '#lib/data/music';
 import { isGenre, type Genre } from '#lib/data/upload';
 import { COLLECT_PAGE_SIZE_ITEMS, collectLibraryItems } from '#lib/server/library';
 import { createMusicLayoutFixture } from '#lib/server/music-layout-fixture';
-import { readPageNumber, readSearchText, sliceItemPage, toItemPage } from '#lib/server/pagination';
+import {
+	convertItems,
+	readPageNumber,
+	readSearchText,
+	sliceItemPage,
+	toItemPage
+} from '#lib/server/pagination';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import type { ManagedTrack } from '#lib/types/music';
 import type { ItemPage } from '#lib/types/pagination';
@@ -39,7 +45,7 @@ export async function loadCompletedSongs(
 					})
 				);
 
-				return { ...page, items: page.items.map(toManagedTrack) };
+				return { ...page, items: convertItems(page.items, toManagedTrack) };
 			},
 			{
 				limit,

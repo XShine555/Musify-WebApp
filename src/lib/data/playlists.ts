@@ -1,6 +1,16 @@
 import type { components } from '#lib/api/schema';
 import { coverPath } from '#lib/data/artwork';
-import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
+import {
+	createGuard,
+	isNonnegativeNumber,
+	isNullable,
+	isOneOf,
+	isOptional,
+	isString,
+	isText,
+	parseCount,
+	requireValid
+} from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 import {
 	MAX_DESCRIPTION_LENGTH_CHARACTERS,
@@ -25,33 +35,24 @@ export type PlaylistDraft = Pick<Playlist, 'name' | 'description' | 'visibility'
 
 const MAX_COVER_SIZE_BYTES = 10 * 1024 * 1024;
 
+const isPlaylist = createGuard<Playlist>({
+	id: isUuid,
+	name: isText,
+	description: isNullable(isString),
+	visibility: isOneOf(['Private', 'Public']),
+	updatedAt: (value): value is string => isString(value) && Number.isFinite(Date.parse(value)),
+	role: isOneOf(['Owner', 'CoAuthor', 'None']),
+	trackCount: isNonnegativeNumber,
+	coverSrc: isOptional(isString)
+});
+
 // An unknown role grants nothing.
-function toPlaylistRole(role: unknown): PlaylistRole {
+function toPlaylistRole(role: string): PlaylistRole {
 	return role === 'Owner' || role === 'CoAuthor' ? role : 'None';
 }
 
-export function parsePlaylist(value: unknown): Playlist {
-	if (!value || typeof value !== 'object') {
-		throw new Error('Invalid playlist response.');
-	}
-
-	const playlist = value as Partial<ApiPlaylist>;
-
-	if (
-		!isUuid(playlist.id) ||
-		typeof playlist.name !== 'string' ||
-		!playlist.name.trim() ||
-		(playlist.description !== null && typeof playlist.description !== 'string') ||
-		(playlist.visibility !== 'Private' && playlist.visibility !== 'Public') ||
-		typeof playlist.updatedAt !== 'string' ||
-		!Number.isFinite(Date.parse(playlist.updatedAt)) ||
-		!Array.isArray(playlist.coverTrackIds) ||
-		!playlist.coverTrackIds.every(isUuid) ||
-		!isNonnegativeInteger(playlist.trackCount)
-	) {
-		throw new Error('Invalid playlist response.');
-	}
-
+export function toPlaylist(playlist: ApiPlaylist): Playlist {
+	const { id, name, description, visibility, updatedAt } = playlist;
 	const hasCover = Boolean(
 		playlist.smallImageKeyName ||
 		playlist.mediumImageKeyName ||
@@ -59,23 +60,22 @@ export function parsePlaylist(value: unknown): Playlist {
 		playlist.coverTrackIds.length
 	);
 
-	return {
-		id: playlist.id,
-		name: playlist.name,
-		description: playlist.description,
-		visibility: playlist.visibility as Playlist['visibility'],
-		updatedAt: playlist.updatedAt,
-		role: toPlaylistRole(playlist.role),
-		trackCount: parseCount(playlist.trackCount),
-		coverSrc: hasCover
-			? coverPath({
-					kind: 'playlists',
-					id: playlist.id,
-					size: 'medium',
-					revision: playlist.updatedAt
-				})
-			: undefined
-	};
+	return requireValid(
+		isPlaylist,
+		{
+			id,
+			name,
+			description,
+			visibility,
+			updatedAt,
+			role: toPlaylistRole(playlist.role),
+			trackCount: parseCount(playlist.trackCount),
+			coverSrc: hasCover
+				? coverPath({ kind: 'playlists', id, size: 'medium', revision: updatedAt })
+				: undefined
+		},
+		'playlist'
+	);
 }
 
 export function validatePlaylistMetadata(name: string, description: string | null): void {

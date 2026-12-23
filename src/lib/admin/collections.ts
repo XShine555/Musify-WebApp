@@ -1,9 +1,10 @@
 import {
 	ADMIN_RESOURCE_ROUTE_SEGMENTS,
+	isAdminCollectionSong,
 	isAdminSong,
-	parseAdminCollectionSongs,
 	toAdminCollectionCandidate
 } from '#lib/data/admin';
+import { isListOf } from '#lib/data/guards';
 import type { AdminCollectionKind, AdminCollectionSong } from '#lib/types/admin';
 import { parseItemPage } from '#lib/utils/infinite-pages.svelte.ts';
 
@@ -19,7 +20,13 @@ export async function fetchAdminCollectionSongs(
 		throw new Error(`The songs could not be loaded (${response.status}).`);
 	}
 
-	return parseAdminCollectionSongs(await response.json());
+	const songs: unknown = await response.json();
+
+	if (!isListOf(isAdminCollectionSong)(songs)) {
+		throw new Error('Musify returned invalid collection songs.');
+	}
+
+	return songs;
 }
 
 /** First page of catalog songs matching the text, offered as songs to add to a collection. */

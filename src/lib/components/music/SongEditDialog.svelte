@@ -11,7 +11,7 @@
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
-	import { isGenre, type Genre, type GenreOption } from '#lib/data/upload';
+	import { isGenreName, type Genre, type GenreOption } from '#lib/data/upload';
 	import {
 		diffCoauthors,
 		loadTrackCoauthors,
@@ -34,7 +34,7 @@
 		$props();
 
 	let title = $state(untrack(() => track.title));
-	let genres = $state<Genre[]>(untrack(() => track.genres.filter(isGenre)));
+	let genres = $state<Genre[]>(untrack(() => track.genres.filter(isGenreName)));
 	// Song lists carry only accepted coauthors; pending invitations are loaded when the dialog opens.
 	let savedCoauthors = $state<TrackCoauthor[]>(untrack(() => [...track.coauthors]));
 	let coauthors = $state<TrackCoauthor[]>(untrack(() => [...track.coauthors]));

@@ -1,7 +1,18 @@
 import type { components } from '#lib/api/schema';
 import { coverPath } from '#lib/data/artwork';
+import {
+	createGuard,
+	isNonnegativeNumber,
+	isNullable,
+	isOptional,
+	isString,
+	isText,
+	parseCount,
+	requireValid,
+	toNumber
+} from '#lib/data/guards';
+import { toCatalogTrack } from '#lib/data/tracks';
 import type { CatalogTrack, MusicCollection } from '#lib/types/music';
-import { requireMusicText, requireNonnegativeMusicNumber } from '#lib/data/tracks';
 
 type ApiSchemas = components['schemas'];
 
@@ -10,12 +21,12 @@ type WeeklyListeningSummary = { newSongs: string; listeningTime: string; streak:
 export function formatWeeklyListeningStats(
 	stats: ApiSchemas['ListeningStatsResponse']
 ): WeeklyListeningSummary {
-	const newSongs = requireNonnegativeMusicNumber(stats.tracksThisWeek, 'tracksThisWeek');
-	const seconds = requireNonnegativeMusicNumber(stats.secondsThisWeek, 'secondsThisWeek');
-	const streakDays = requireNonnegativeMusicNumber(stats.streakDays, 'streakDays');
+	const newSongs = parseCount(stats.tracksThisWeek);
+	const seconds = toNumber(stats.secondsThisWeek);
+	const streakDays = parseCount(stats.streakDays);
 
-	if (!Number.isInteger(newSongs) || !Number.isInteger(streakDays)) {
-		throw new Error('Musify returned a non-integer listening count.');
+	if (!isNonnegativeNumber(seconds)) {
+		throw new Error('Musify returned an invalid listening time.');
 	}
 
 	const hours = Math.floor(seconds / 3600);
@@ -28,46 +39,51 @@ export function formatWeeklyListeningStats(
 	};
 }
 
+const isMusicCollection = createGuard<MusicCollection>({
+	id: isText,
+	title: isText,
+	subtitle: isNullable(isString),
+	coverSrc: isOptional(isString),
+	trackCount: isOptional(isNonnegativeNumber)
+});
+
 export function toMixCollection(mix: ApiSchemas['MixApplicationResponse']): MusicCollection {
 	const coverTrack = mix.items[0];
 
-	return {
-		id: requireMusicText(mix.id, 'mix ID'),
-		title: requireMusicText(mix.title, 'mix title'),
-		subtitle: mix.subtitle ?? null,
-		coverSrc: coverTrack
-			? coverPath({
-					kind: 'tracks',
-					id: requireMusicText(coverTrack.trackId, 'mix track ID'),
-					size: 'medium'
-				})
-			: undefined
-	};
+	return requireValid(
+		isMusicCollection,
+		{
+			id: mix.id,
+			title: mix.title,
+			subtitle: mix.subtitle ?? null,
+			coverSrc: coverTrack
+				? coverPath({ kind: 'tracks', id: coverTrack.trackId, size: 'medium' })
+				: undefined
+		},
+		'mix'
+	);
 }
 
 export function toMixTracks(mix: ApiSchemas['MixApplicationResponse']): CatalogTrack[] {
-	return mix.items.map((track) => ({
-		id: requireMusicText(track.trackId, 'mix track ID'),
-		title: requireMusicText(track.title, 'mix track title'),
-		artist: requireMusicText(track.artist ?? '', 'mix track artist', {
-			allowEmpty: true
-		}),
-		durationSeconds: requireNonnegativeMusicNumber(track.durationSeconds, 'mix track duration'),
-		coverSrc: coverPath({ kind: 'tracks', id: track.trackId, size: 'medium' })
-	}));
+	return mix.items.map((track) =>
+		toCatalogTrack({ ...track, id: track.trackId, duration: track.durationSeconds })
+	);
 }
 
 export function toPlaylistCollection(
 	playlist: ApiSchemas['PlayListApplicationResponse']
 ): MusicCollection {
-	const id = requireMusicText(playlist.id, 'playlist ID');
-	const trackCount = Number(playlist.trackCount);
+	const trackCount = toNumber(playlist.trackCount);
 
-	return {
-		id,
-		title: requireMusicText(playlist.name, 'playlist name'),
-		subtitle: 'Your playlist',
-		...(Number.isSafeInteger(trackCount) && trackCount >= 0 ? { trackCount } : {}),
-		coverSrc: coverPath({ kind: 'playlists', id, size: 'medium' })
-	};
+	return requireValid(
+		isMusicCollection,
+		{
+			id: playlist.id,
+			title: playlist.name,
+			subtitle: 'Your playlist',
+			...(isNonnegativeNumber(trackCount) ? { trackCount } : {}),
+			coverSrc: coverPath({ kind: 'playlists', id: playlist.id, size: 'medium' })
+		},
+		'playlist'
+	);
 }

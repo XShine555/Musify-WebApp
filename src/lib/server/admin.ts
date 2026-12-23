@@ -20,7 +20,13 @@ import { GENRES, isGenre, type Genre, type GenreOption } from '#lib/data/upload'
 import { createAdminLayoutFixture } from '#lib/server/admin-layout-fixture';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { isIllustrativeRequest } from '#lib/server/demo-session';
-import { readPageNumber, readSearchText, sliceItemPage, toItemPage } from '#lib/server/pagination';
+import {
+	convertItems,
+	readPageNumber,
+	readSearchText,
+	sliceItemPage,
+	toItemPage
+} from '#lib/server/pagination';
 import { loadUploadGenres } from '#lib/server/upload';
 import type {
 	AdminActivityEntry,
@@ -304,9 +310,9 @@ export async function loadAdminOverview(api: ApiClient): Promise<AdminOverview> 
 				playlists: Number(overview.playListCount),
 				albums: Number(overview.albumCount)
 			},
-			activity: overview.recentActivity
-				.map(toAdminActivityEntry)
-				.filter((entry): entry is AdminActivityEntry => entry !== null),
+			activity: convertItems(overview.recentActivity, toAdminActivityEntry).filter(
+				(entry): entry is AdminActivityEntry => entry !== null
+			),
 			storage: toAdminStorage(storage)
 		}),
 		'Musify returned an invalid administration overview.'
@@ -350,7 +356,7 @@ export async function loadAdminCollectionSongs(
 	const response = unwrapApiResponse(result);
 
 	return transformApiData(
-		() => response.tracks.map(toAdminCollectionSong),
+		() => convertItems(response.tracks, toAdminCollectionSong),
 		'Musify returned invalid collection songs.'
 	);
 }

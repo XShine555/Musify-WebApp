@@ -758,7 +758,7 @@ describe('admin changes', () => {
 			changeAdminSong(source, TRACK_ID, {
 				ownerUserId: '5',
 				title: 'Night drive',
-				genres: ['NotAGenre'],
+				genres: [''],
 				removedCoAuthorUserIds: [],
 				reason: 'Spam'
 			})

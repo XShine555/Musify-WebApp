@@ -1,6 +1,17 @@
 import type { components } from '#lib/api/schema';
 import { coverPath, type CoverKind } from '#lib/data/artwork';
-import { isRecord } from '#lib/data/guards';
+import {
+	createGuard,
+	isBoolean,
+	isListOf,
+	isNonnegativeNumber,
+	isNullable,
+	isOneOf,
+	isString,
+	isText,
+	requireValid,
+	toNumber
+} from '#lib/data/guards';
 import { toCatalogTrack } from '#lib/data/tracks';
 import type { Genre } from '#lib/data/upload';
 import type { CatalogTrack } from '#lib/types/music';
@@ -211,32 +222,70 @@ export function toAdminCollectionCandidate(song: AdminSong): AdminCollectionSong
 	};
 }
 
-/** Validates the collection songs returned by the administration API routes. */
-export function parseAdminCollectionSongs(value: unknown): AdminCollectionSong[] {
-	if (!Array.isArray(value)) {
-		throw new Error('Musify returned invalid collection songs.');
-	}
+const isCoAuthorList = isListOf(createGuard<AdminCoAuthor>({ userId: isString, name: isString }));
 
-	return value.map((song: unknown) => {
-		if (
-			typeof song !== 'object' ||
-			song === null ||
-			!('id' in song && typeof song.id === 'string' && song.id) ||
-			!('title' in song && typeof song.title === 'string') ||
-			!('artist' in song && typeof song.artist === 'string') ||
-			!('durationSeconds' in song && typeof song.durationSeconds === 'number')
-		) {
-			throw new Error('Musify returned an invalid collection song.');
-		}
+export const isPublicationStatus = isOneOf<AdminPublicationStatus>(['published', 'draft']);
 
-		return {
-			id: song.id,
-			title: song.title,
-			artist: song.artist,
-			durationSeconds: song.durationSeconds
-		};
-	});
-}
+export const isAdminSong = createGuard<AdminSong>({
+	id: isString,
+	title: isString,
+	owner: isString,
+	ownerUserId: isString,
+	contributors: isListOf(isString),
+	coAuthors: isCoAuthorList,
+	genres: isListOf(isString),
+	status: isPublicationStatus,
+	isExplicit: isBoolean,
+	createdAt: isString,
+	durationSeconds: isNonnegativeNumber
+});
+
+export const isAdminCollectionSong = createGuard<AdminCollectionSong>({
+	id: isText,
+	title: isString,
+	artist: isString,
+	durationSeconds: isNonnegativeNumber
+});
+
+export const isAdminPlaylist = createGuard<AdminPlaylist>({
+	id: isString,
+	name: isString,
+	owner: isString,
+	ownerUserId: isString,
+	description: isString,
+	songCount: isNonnegativeNumber,
+	visibility: isOneOf(['public', 'private']),
+	coAuthors: isCoAuthorList
+});
+
+export const isAdminAlbum = createGuard<AdminAlbum>({
+	id: isString,
+	title: isString,
+	owner: isString,
+	ownerUserId: isString,
+	contributors: isListOf(isString),
+	description: isString,
+	releaseYear: isNullable(isNonnegativeNumber),
+	songCount: isNonnegativeNumber,
+	status: isPublicationStatus
+});
+
+export const isAdminUser = createGuard<AdminUser>({
+	id: isString,
+	name: isString,
+	account: isString,
+	role: isOneOf(['listener', 'administrator'])
+});
+
+export const isAdminActivityEntry = createGuard<AdminActivityEntry>({
+	id: isString,
+	change: isString,
+	resourceKind: isOneOf(['song', 'playlist', 'album']),
+	resourceName: isString,
+	actor: isString,
+	reason: isString,
+	occurredAtUtc: isString
+});
 
 type AdminTrackResponse = components['schemas']['AdminTrackResponse'];
 type AdminPlayListResponse = components['schemas']['AdminPlayListResponse'];
@@ -249,8 +298,9 @@ type AdminResourceKindResponse = components['schemas']['AdminResourceKind'];
 type StorageUsageResponse = components['schemas']['StorageUsageResponse'];
 
 function toCount(value: number | string): number {
-	const count = Number(value);
-	if (!Number.isFinite(count) || count < 0) {
+	const count = toNumber(value);
+
+	if (!isNonnegativeNumber(count)) {
 		throw new Error(`Invalid count: ${String(value)}.`);
 	}
 
@@ -334,66 +384,86 @@ function toAdminCoAuthor(coAuthor: { userId: string; name: string }): AdminCoAut
 }
 
 export function toAdminSong(track: AdminTrackResponse): AdminSong {
-	return {
-		id: track.id,
-		title: track.title,
-		owner: track.ownerName,
-		ownerUserId: track.ownerUserId,
-		contributors: [track.ownerName, ...track.coAuthors.map((coAuthor) => coAuthor.name)],
-		coAuthors: track.coAuthors.map(toAdminCoAuthor),
-		genres: [...track.tags],
-		status: toPublicationStatus(track),
-		// The API has no explicit-content flag yet.
-		isExplicit: false,
-		createdAt: track.createdAt,
-		durationSeconds: toCount(track.duration)
-	};
+	return requireValid(
+		isAdminSong,
+		{
+			id: track.id,
+			title: track.title,
+			owner: track.ownerName,
+			ownerUserId: track.ownerUserId,
+			contributors: [track.ownerName, ...track.coAuthors.map((coAuthor) => coAuthor.name)],
+			coAuthors: track.coAuthors.map(toAdminCoAuthor),
+			genres: [...track.tags],
+			status: toPublicationStatus(track),
+			// The API has no explicit-content flag yet.
+			isExplicit: false,
+			createdAt: track.createdAt,
+			durationSeconds: toCount(track.duration)
+		},
+		'song'
+	);
 }
 
 export function toAdminCollectionSong(track: AdminCollectionTrackResponse): AdminCollectionSong {
-	return {
-		id: track.id,
-		title: track.title,
-		artist: track.ownerName,
-		durationSeconds: toCount(track.duration)
-	};
+	return requireValid(
+		isAdminCollectionSong,
+		{
+			id: track.id,
+			title: track.title,
+			artist: track.ownerName,
+			durationSeconds: toCount(track.duration)
+		},
+		'collection song'
+	);
 }
 
 export function toAdminPlaylist(playlist: AdminPlayListResponse): AdminPlaylist {
-	return {
-		id: playlist.id,
-		name: playlist.name,
-		owner: playlist.ownerName,
-		ownerUserId: playlist.ownerUserId,
-		description: playlist.description ?? '',
-		songCount: toCount(playlist.trackCount),
-		visibility: toPlaylistVisibility(playlist.visibility),
-		coAuthors: playlist.coAuthors.map(toAdminCoAuthor)
-	};
+	return requireValid(
+		isAdminPlaylist,
+		{
+			id: playlist.id,
+			name: playlist.name,
+			owner: playlist.ownerName,
+			ownerUserId: playlist.ownerUserId,
+			description: playlist.description ?? '',
+			songCount: toCount(playlist.trackCount),
+			visibility: toPlaylistVisibility(playlist.visibility),
+			coAuthors: playlist.coAuthors.map(toAdminCoAuthor)
+		},
+		'playlist'
+	);
 }
 
 export function toAdminAlbum(album: AdminAlbumResponse): AdminAlbum {
-	return {
-		id: album.id,
-		title: album.title,
-		owner: album.ownerName,
-		ownerUserId: album.ownerUserId,
-		contributors: [album.ownerName],
-		description: album.description ?? '',
-		releaseYear: album.releaseYear === null ? null : toCount(album.releaseYear),
-		songCount: toCount(album.trackCount),
-		status: album.lifeCycleStatus === 'Active' ? 'published' : 'draft'
-	};
+	return requireValid(
+		isAdminAlbum,
+		{
+			id: album.id,
+			title: album.title,
+			owner: album.ownerName,
+			ownerUserId: album.ownerUserId,
+			contributors: [album.ownerName],
+			description: album.description ?? '',
+			releaseYear: album.releaseYear === null ? null : toCount(album.releaseYear),
+			songCount: toCount(album.trackCount),
+			status: album.lifeCycleStatus === 'Active' ? 'published' : 'draft'
+		},
+		'album'
+	);
 }
 
 export function toAdminUser(user: AdminUserResponse): AdminUser {
-	return {
-		id: user.id,
-		name: user.name,
-		// Users have no public handle; the account column shows the Zitadel user id.
-		account: user.id,
-		role: toUserRole(user.role)
-	};
+	return requireValid(
+		isAdminUser,
+		{
+			id: user.id,
+			name: user.name,
+			// Users have no public handle; the account column shows the Zitadel user id.
+			account: user.id,
+			role: toUserRole(user.role)
+		},
+		'user'
+	);
 }
 
 export function toAdminActivityEntry(entry: AdminActivityResponse): AdminActivityEntry | null {
@@ -402,15 +472,19 @@ export function toAdminActivityEntry(entry: AdminActivityResponse): AdminActivit
 		return null;
 	}
 
-	return {
-		id: entry.id,
-		change: `${describeResourceKind(resourceKind)} ${describeChange(entry.change)}`,
-		resourceKind,
-		resourceName: entry.resourceName,
-		actor: entry.actorName,
-		reason: entry.reason,
-		occurredAtUtc: entry.occurredAt
-	};
+	return requireValid(
+		isAdminActivityEntry,
+		{
+			id: entry.id,
+			change: `${describeResourceKind(resourceKind)} ${describeChange(entry.change)}`,
+			resourceKind,
+			resourceName: entry.resourceName,
+			actor: entry.actorName,
+			reason: entry.reason,
+			occurredAtUtc: entry.occurredAt
+		},
+		'activity entry'
+	);
 }
 
 export function toAdminStorage(usage: StorageUsageResponse): AdminStorage {
@@ -440,81 +514,6 @@ export function toAdminStorage(usage: StorageUsageResponse): AdminStorage {
 			}
 		]
 	};
-}
-
-function hasStrings(value: Record<string, unknown>, keys: readonly string[]): boolean {
-	return keys.every((key) => typeof value[key] === 'string');
-}
-
-function isStringList(value: unknown): value is string[] {
-	return Array.isArray(value) && value.every((item) => typeof item === 'string');
-}
-
-function isCoAuthorList(value: unknown): value is AdminCoAuthor[] {
-	return (
-		Array.isArray(value) &&
-		value.every((item: unknown) => isRecord(item) && hasStrings(item, ['userId', 'name']))
-	);
-}
-
-function isCountValue(value: unknown): value is number {
-	return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-}
-
-export function isPublicationStatus(value: unknown): value is AdminPublicationStatus {
-	return value === 'published' || value === 'draft';
-}
-
-export function isAdminSong(value: unknown): value is AdminSong {
-	return (
-		isRecord(value) &&
-		hasStrings(value, ['id', 'title', 'owner', 'ownerUserId', 'createdAt']) &&
-		isStringList(value.contributors) &&
-		isCoAuthorList(value.coAuthors) &&
-		isStringList(value.genres) &&
-		isPublicationStatus(value.status) &&
-		typeof value.isExplicit === 'boolean' &&
-		isCountValue(value.durationSeconds)
-	);
-}
-
-export function isAdminPlaylist(value: unknown): value is AdminPlaylist {
-	return (
-		isRecord(value) &&
-		hasStrings(value, ['id', 'name', 'owner', 'ownerUserId', 'description']) &&
-		isCoAuthorList(value.coAuthors) &&
-		isCountValue(value.songCount) &&
-		(value.visibility === 'public' || value.visibility === 'private')
-	);
-}
-
-export function isAdminAlbum(value: unknown): value is AdminAlbum {
-	return (
-		isRecord(value) &&
-		hasStrings(value, ['id', 'title', 'owner', 'ownerUserId', 'description']) &&
-		isStringList(value.contributors) &&
-		(value.releaseYear === null || isCountValue(value.releaseYear)) &&
-		isCountValue(value.songCount) &&
-		isPublicationStatus(value.status)
-	);
-}
-
-export function isAdminUser(value: unknown): value is AdminUser {
-	return (
-		isRecord(value) &&
-		hasStrings(value, ['id', 'name', 'account']) &&
-		(value.role === 'listener' || value.role === 'administrator')
-	);
-}
-
-export function isAdminActivityEntry(value: unknown): value is AdminActivityEntry {
-	return (
-		isRecord(value) &&
-		hasStrings(value, ['id', 'change', 'resourceName', 'actor', 'reason', 'occurredAtUtc']) &&
-		(value.resourceKind === 'song' ||
-			value.resourceKind === 'playlist' ||
-			value.resourceKind === 'album')
-	);
 }
 
 // The API streams only active, processed songs, which is what "published" means here.

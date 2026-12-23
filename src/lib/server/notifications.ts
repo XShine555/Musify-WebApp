@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 
-import { isRecord } from '#lib/data/guards';
+import { isRecord, parseCount } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
-import { parseNotificationPage, parseUnreadCount } from '#lib/data/notifications';
+import { parseUnreadCount, toNotification } from '#lib/data/notifications';
 import type {
 	InvitationDecision,
 	NotificationPage,
@@ -10,6 +10,7 @@ import type {
 } from '#lib/data/notifications';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { toUpstreamStatus } from '#lib/server/endpoint';
+import { convertItems } from '#lib/server/pagination';
 
 type InvitationTarget = {
 	resourceKind: Exclude<NotificationResourceKind, 'Unknown'>;
@@ -22,14 +23,6 @@ const PAGE_SIZE = 10;
 function requireSuccess(response: Response) {
 	if (!response.ok) {
 		error(toUpstreamStatus(response.status), 'The notification request failed.');
-	}
-}
-
-function parseOrFail<T>(parse: (value: unknown) => T, value: unknown): T {
-	try {
-		return parse(value);
-	} catch {
-		error(502, 'Musify returned invalid notifications.');
 	}
 }
 
@@ -69,7 +62,15 @@ export async function loadNotificationPage(
 		})
 	);
 
-	return parseOrFail(parseNotificationPage, page);
+	try {
+		return {
+			items: convertItems(page.items, toNotification),
+			pageNumber: parseCount(page.pageNumber),
+			hasNextPage: page.hasNextPage
+		};
+	} catch {
+		error(502, 'Musify returned invalid notifications.');
+	}
 }
 
 export async function loadUnreadCount(api: ApiClient, signal: AbortSignal): Promise<number> {
@@ -77,7 +78,11 @@ export async function loadUnreadCount(api: ApiClient, signal: AbortSignal): Prom
 		await api.GET('/notifications/unread-count', { cache: 'no-store', signal })
 	);
 
-	return parseOrFail(parseUnreadCount, count);
+	try {
+		return parseUnreadCount(count);
+	} catch {
+		error(502, 'Musify returned invalid notifications.');
+	}
 }
 
 export async function markNotificationRead(api: ApiClient, notificationId: string) {

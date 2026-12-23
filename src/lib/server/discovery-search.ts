@@ -2,10 +2,10 @@ import { error } from '@sveltejs/kit';
 
 import { toAlbumSummary } from '#lib/data/albums';
 import { isNonnegativeInteger, parseCount } from '#lib/data/guards';
-import { isApiUserId } from '#lib/data/ids';
-import type { SearchCounts } from '#lib/data/search';
+import { toSearchUser, type SearchCounts } from '#lib/data/search';
 import type { Genre } from '#lib/data/upload';
 import { loadAlbumSearchPage } from '#lib/server/album-search';
+import { convertItems } from '#lib/server/pagination';
 import { loadUserSearchPage } from '#lib/server/user-search';
 import { loadSearchPage } from '#lib/server/search';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
@@ -152,26 +152,16 @@ export async function loadDiscoverySearch(api: ApiClient, query: string) {
 			.then(unwrapApiResponse)
 	]);
 	try {
-		if (
-			!Array.isArray(albums?.items) ||
-			!Array.isArray(users?.items) ||
-			users.items.some(
-				(user) => !isApiUserId(user?.id) || typeof user.name !== 'string' || !user.name.trim()
-			)
-		) {
-			throw new Error('Invalid search results.');
-		}
-
 		const topResult = songs.tracks[0] ?? null;
 
 		return {
 			tracks: songs.tracks.slice(1, 9),
 			trackCount: Math.max(0, songs.totalItemCount - (topResult ? 1 : 0)),
-			albums: albums.items.map((item) => toAlbumSummary(item.album)),
+			albums: convertItems(albums.items, (item) => toAlbumSummary(item.album)),
 			albumCount: Number(albums.totalItemCount ?? albums.items.length),
 			playlists: [],
 			playlistCount: 0,
-			users: users.items.map((user) => ({ id: user.id, name: user.name, subtitle: '' })),
+			users: convertItems(users.items, toSearchUser),
 			userCount: Number(users.totalItemCount ?? users.items.length),
 			topResult
 		};

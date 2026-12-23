@@ -1,10 +1,7 @@
 import { error } from '@sveltejs/kit';
 
-import {
-	describeCollectionCover,
-	parsePlaylist,
-	validatePlaylistMetadata
-} from '#lib/data/playlists';
+import type { components } from '#lib/api/schema';
+import { describeCollectionCover, toPlaylist, validatePlaylistMetadata } from '#lib/data/playlists';
 import type { Playlist } from '#lib/data/playlists';
 import { isUuid } from '#lib/data/ids';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
@@ -15,10 +12,13 @@ import {
 	collectLibraryItems,
 	loadPlaylistTracks
 } from '#lib/server/library';
+import { convertItems } from '#lib/server/pagination';
 
-function readPlaylist(value: unknown) {
+type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
+
+function readPlaylist(value: ApiPlaylist): Playlist {
 	try {
-		return parsePlaylist(value);
+		return toPlaylist(value);
 	} catch {
 		error(502, 'Musify returned an invalid playlist.');
 	}
@@ -47,7 +47,7 @@ export async function loadUserPlaylists(
 			),
 		{ limit, accept: (playlist) => !onlyPublic || playlist.visibility === 'Public' }
 	);
-	const playlists = items.map(readPlaylist);
+	const playlists = convertItems(items, readPlaylist);
 
 	if (new Set(playlists.map((playlist) => playlist.id)).size !== playlists.length) {
 		error(502, 'Musify returned duplicate library playlists.');
@@ -164,7 +164,7 @@ export async function changePlaylistImage(api: ApiClient, playlistId: string, va
 	return readChangedPlaylist(response, playlistId);
 }
 
-function readChangedPlaylist(response: unknown, playlistId: string) {
+function readChangedPlaylist(response: ApiPlaylist, playlistId: string) {
 	const changed = readPlaylist(response);
 
 	if (changed.id !== playlistId) {

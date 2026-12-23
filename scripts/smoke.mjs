@@ -82,7 +82,6 @@ await withApp({ DEMO: 'true' }, async (origin) => {
 	assert.equal((await appFetch(`${origin}/auth`)).status, 200);
 	assert.equal((await appFetch(`${origin}/auth/login`)).status, 503);
 	assert.equal((await appFetch(`${origin}/auth/callback`)).status, 400);
-	assert.equal((await appFetch(`${origin}/api/tracks`)).status, 503);
 	assert.equal((await appFetch(`${origin}/api/likes`)).status, 401);
 	assert.equal((await appFetch(`${origin}/api/search?query=song`)).status, 503);
 	assert.equal((await appFetch(`${origin}/search?query=song`, { redirect: 'manual' })).status, 503);
@@ -566,8 +565,8 @@ try {
 			const anonymousHome = await appFetch(origin);
 			assert.equal(anonymousHome.status, 200);
 			assert.equal(requests.length, 0, 'Anonymous Home must not load private collections.');
-			const anonymousTracks = await appFetch(origin + '/api/tracks');
-			assert.equal(anonymousTracks.status, 200);
+			const anonymousSearch = await appFetch(origin + '/api/search?query=verified-search');
+			assert.equal(anonymousSearch.status, 200);
 			const anonymousStream = await appFetch(origin + '/api/tracks/first/stream');
 			assert.equal(anonymousStream.status, 200);
 			const preview = await anonymousStream.json();
@@ -593,15 +592,15 @@ try {
 				expiresAt: Math.floor(Date.now() / 1000) + 3600
 			};
 			const cookie = `${SESSION_COOKIE}=${await codec.encode(session)}`;
-			const result = await appFetch(`${origin}/api/tracks?q=indie&page=2`, {
+			const result = await appFetch(`${origin}/api/search?query=verified-search&page=2`, {
 				headers: { Cookie: cookie }
 			});
 			assert.equal(result.status, 200);
-			assert.deepEqual(await result.json(), { items: [], totalItemCount: 0 });
+			assert.equal((await result.json()).pageNumber, 2);
 			assert.equal(result.headers.get('cache-control'), 'private, no-store');
 			assert.equal(requests[0].authorization, 'Bearer private-smoke-token');
 			const query = new URL(requests[0].url, 'https://api.example').searchParams;
-			assert.equal(query.get('name'), 'indie');
+			assert.equal(query.get('name'), 'verified-search');
 			assert.equal(query.get('pageNumber'), '2');
 
 			const stream = await appFetch(`${origin}/api/tracks/first/stream`, {
@@ -934,7 +933,7 @@ try {
 			assert.equal(await unchangedArtwork.text(), '');
 			assert.ok((await artwork.arrayBuffer()).byteLength > 0);
 			assert.equal(requests.at(-1).authorization, 'Bearer private-smoke-token');
-			const damaged = await appFetch(`${origin}/api/tracks`, {
+			const damaged = await appFetch(`${origin}/api/search?query=verified-search`, {
 				headers: { Cookie: `${SESSION_COOKIE}=invalid-cookie` }
 			});
 			assert.equal(damaged.status, 200);

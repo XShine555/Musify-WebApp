@@ -1,4 +1,14 @@
-import { isRecord } from '#lib/data/guards';
+import {
+	createGuard,
+	isBoolean,
+	isListOf,
+	isPositiveInteger,
+	isNullable,
+	isOneOf,
+	isRecord,
+	isString,
+	requireValid
+} from '#lib/data/guards';
 import type { components } from '#lib/api/schema';
 
 export type AppNotification = components['schemas']['NotificationResponse'];
@@ -28,41 +38,44 @@ const NOTIFICATION_TYPES: readonly NotificationType[] = [
 ];
 const RESOURCE_KINDS: readonly NotificationResourceKind[] = ['Unknown', 'Track', 'PlayList'];
 
-function isNotification(value: unknown): value is AppNotification {
-	if (!isRecord(value)) {
-		return false;
-	}
+const isNotification = createGuard<AppNotification>({
+	id: isString,
+	type: isOneOf(NOTIFICATION_TYPES),
+	actorUserId: isString,
+	actorName: isString,
+	resourceKind: isOneOf(RESOURCE_KINDS),
+	resourceId: isString,
+	resourceName: isString,
+	createdAt: isString,
+	readAt: isNullable(isString)
+});
 
-	const item = value;
-
-	return (
-		typeof item.id === 'string' &&
-		NOTIFICATION_TYPES.includes(item.type as NotificationType) &&
-		typeof item.actorUserId === 'string' &&
-		typeof item.actorName === 'string' &&
-		RESOURCE_KINDS.includes(item.resourceKind as NotificationResourceKind) &&
-		typeof item.resourceId === 'string' &&
-		typeof item.resourceName === 'string' &&
-		typeof item.createdAt === 'string' &&
-		(item.readAt === null || typeof item.readAt === 'string')
+// A type or kind added to the API after this build is shown as a plain notice.
+export function toNotification(value: AppNotification): AppNotification {
+	return requireValid(
+		isNotification,
+		{
+			...value,
+			type: isOneOf(NOTIFICATION_TYPES)(value.type) ? value.type : 'Unknown',
+			resourceKind: isOneOf(RESOURCE_KINDS)(value.resourceKind) ? value.resourceKind : 'Unknown'
+		},
+		'notification'
 	);
 }
 
-export function parseNotificationPage(value: unknown): NotificationPage {
-	const page: Record<string, unknown> = isRecord(value) ? value : {};
-	const pageNumber = Number(page.pageNumber);
+const isNotificationPage = createGuard<NotificationPage>({
+	items: isListOf(isNotification),
+	pageNumber: isPositiveInteger,
+	hasNextPage: isBoolean
+});
 
-	if (
-		!Array.isArray(page.items) ||
-		!page.items.every(isNotification) ||
-		!Number.isSafeInteger(pageNumber) ||
-		pageNumber < 1 ||
-		typeof page.hasNextPage !== 'boolean'
-	) {
+/** Checks a page of notifications sent by this app's own route. */
+export function parseNotificationPage(value: unknown): NotificationPage {
+	if (!isNotificationPage(value)) {
 		throw new Error('Invalid notification page.');
 	}
 
-	return { items: page.items, pageNumber, hasNextPage: page.hasNextPage };
+	return value;
 }
 
 export function parseUnreadCount(value: unknown): number {

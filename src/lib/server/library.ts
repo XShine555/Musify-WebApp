@@ -3,6 +3,7 @@ import { error } from '@sveltejs/kit';
 import type { components } from '#lib/api/schema';
 import { toCatalogTrack } from '#lib/data/tracks';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
+import { convertItems } from '#lib/server/pagination';
 
 type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
 /** Page size used when a whole collection is read page by page. */
@@ -61,7 +62,7 @@ export async function loadLikedTracks(api: ApiClient, signal?: AbortSignal) {
 	const tracks = await collectLikedTracks(api, signal);
 
 	try {
-		return tracks.map(toCatalogTrack);
+		return convertItems(tracks, toCatalogTrack);
 	} catch {
 		error(502, 'Musify returned invalid favorite tracks.');
 	}
@@ -91,7 +92,7 @@ export async function loadPlaylistTracks(api: ApiClient, playlistId: string, sig
 	);
 
 	try {
-		return tracks.map(toCatalogTrack);
+		return convertItems(tracks, toCatalogTrack);
 	} catch {
 		error(502, 'Musify returned invalid playlist tracks.');
 	}

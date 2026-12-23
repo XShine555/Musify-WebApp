@@ -10,7 +10,7 @@ import {
 	changePlaylist,
 	changePlaylistImage
 } from '#lib/server/playlists';
-import { parsePlaylist } from '#lib/data/playlists';
+import { toPlaylist } from '#lib/data/playlists';
 import { savePlaylistDraft } from '#lib/playlists/save';
 import { removePlaylistSong } from '#lib/playlists/membership';
 import {
@@ -129,9 +129,9 @@ describe('Playlist services', () => {
 	});
 
 	it('grants no permission for a role it does not know', () => {
-		expect(parsePlaylist({ ...playlist, role: 'CoAuthor' }).role).toBe('CoAuthor');
-		expect(parsePlaylist({ ...playlist, role: 'Unknown' }).role).toBe('None');
-		expect(parsePlaylist({ ...playlist, role: undefined }).role).toBe('None');
+		expect(toPlaylist({ ...playlist, role: 'CoAuthor' }).role).toBe('CoAuthor');
+		expect(toPlaylist({ ...playlist, role: 'Unknown' }).role).toBe('None');
+		expect(toPlaylist({ ...playlist, role: undefined }).role).toBe('None');
 	});
 
 	it('retains an upstream removal failure instead of reporting success', async () => {
