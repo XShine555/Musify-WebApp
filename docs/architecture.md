@@ -86,6 +86,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - `server/endpoint.ts` holds the shared endpoint steps: `requireUser`, `requireSameOrigin`, `readJsonBody`, `privateJson`, `noContent` and `toUpstreamStatus`. Each endpoint calls them explicitly, so a mutation without `requireSameOrigin` is visible in review.
 - Rebuild supported request fields; never forward arbitrary paths, user ids or storage details from the caller.
 - Subject ids are strings and are never converted to JavaScript numbers.
+- Covers are private and fresh for 5 minutes. After that the browser shows its copy while it checks the entity tag in the background (`stale-while-revalidate`), and an unchanged cover answers 304. They cannot use a permanent versioned URL: the API does not change `updatedAt` when a new picture finishes processing.
 - Server-side artwork endpoints stream validated raster images from the cover routes, so storage keys and tokens never appear in browser URLs.
 
 ## Playback ownership and protocol

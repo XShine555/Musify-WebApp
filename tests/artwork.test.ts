@@ -12,7 +12,7 @@ describe('Artwork delivery', () => {
 			accessToken: 'private-token',
 			kind: 'tracks',
 			id: 'track-one',
-			size: 'invalid',
+			request: new Request('https://app.example/api/tracks/track-one/cover?size=invalid'),
 			fetch: async (input, options) => {
 				requestedUrl = String(input);
 				requestOptions = options;
@@ -26,9 +26,31 @@ describe('Artwork delivery', () => {
 		expect(requestedUrl).toBe('https://api.example/prefix/tracks/track-one/cover?size=medium');
 		expect(new Headers(requestOptions?.headers).get('authorization')).toBe('Bearer private-token');
 		expect(requestOptions?.redirect).toBe('error');
-		expect(result.headers.get('cache-control')).toBe('private, max-age=300');
+		expect(result.headers.get('cache-control')).toBe(
+			'private, max-age=300, stale-while-revalidate=86400'
+		);
 		expect(result.headers.get('authorization')).toBeNull();
 		expect([...new Uint8Array(await result.arrayBuffer())]).toEqual([1, 2, 3]);
+	});
+
+	it('identifies an image by its content, so an unchanged cover is not sent again', async () => {
+		const readTag = async (bytes: number[]) => {
+			const cover = await proxyArtwork({
+				baseUrl: 'https://api.example',
+				accessToken: null,
+				kind: 'albums',
+				id: 'album-one',
+				request: new Request('https://app.example/api/albums/album-one/cover'),
+				fetch: async () =>
+					new Response(new Uint8Array(bytes), { headers: { 'Content-Type': 'image/webp' } })
+			});
+
+			return cover.headers.get('etag');
+		};
+
+		expect(await readTag([1, 2])).toMatch(/^"[\w-]+"$/);
+		expect(await readTag([1, 2])).toBe(await readTag([1, 2]));
+		expect(await readTag([1, 3])).not.toBe(await readTag([1, 2]));
 	});
 
 	it('preserves missing-artwork responses and rejects active document content', async () => {
@@ -37,7 +59,7 @@ describe('Artwork delivery', () => {
 			accessToken: null,
 			kind: 'playlists' as const,
 			id: 'playlist-one',
-			size: 'small'
+			request: new Request('https://app.example/api/playlists/playlist-one/cover?size=small')
 		};
 		const missing = await proxyArtwork({
 			...options,

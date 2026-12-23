@@ -914,7 +914,15 @@ try {
 			});
 			assert.equal(artwork.status, 200);
 			assert.equal(artwork.headers.get('content-type'), 'image/png');
-			assert.equal(artwork.headers.get('cache-control'), 'private, max-age=300');
+			assert.equal(
+				artwork.headers.get('cache-control'),
+				'private, max-age=300, stale-while-revalidate=86400'
+			);
+			const unchangedArtwork = await appFetch(`${origin}/api/tracks/first/cover?size=small`, {
+				headers: { Cookie: cookie, 'If-None-Match': artwork.headers.get('etag') }
+			});
+			assert.equal(unchangedArtwork.status, 304);
+			assert.equal(await unchangedArtwork.text(), '');
 			assert.ok((await artwork.arrayBuffer()).byteLength > 0);
 			assert.equal(requests.at(-1).authorization, 'Bearer private-smoke-token');
 			const damaged = await appFetch(`${origin}/api/tracks`, {
