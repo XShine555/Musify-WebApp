@@ -22,6 +22,9 @@ export type UploadDraft = {
 	isCreationUncertain?: boolean;
 };
 
+/** The server answered that it did not perform the operation, so nothing was created. */
+class UploadRejectedError extends Error {}
+
 type DraftChanges = Pick<UploadDraft, 'title' | 'cover' | 'tags' | 'isExplicit'>;
 type UploadState = { drafts: readonly UploadDraft[]; isUploading: boolean };
 
@@ -181,7 +184,9 @@ export class UploadController {
 			cache: 'no-store'
 		});
 		if (!response.ok) {
-			throw new Error(`The upload operation failed (${response.status}).`);
+			const message = `The upload operation failed (${response.status}).`;
+
+			throw response.status < 500 ? new UploadRejectedError(message) : new Error(message);
 		}
 
 		return response.json();
@@ -285,7 +290,8 @@ export class UploadController {
 						this.updateDraft(draft.id, {
 							stage: 'failed',
 							error:
-								failure instanceof Error ? failure.message : 'The upload could not be completed.'
+								failure instanceof Error ? failure.message : 'The upload could not be completed.',
+							...(failure instanceof UploadRejectedError ? { isCreationUncertain: false } : {})
 						});
 					}
 

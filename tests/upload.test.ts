@@ -307,6 +307,52 @@ describe('Upload browser coordination', () => {
 		controller.dispose();
 	});
 
+	it('lets a draft be corrected after the server rejects its creation', async () => {
+		let confirmations = 0;
+		const controller = new UploadController(async (input) => {
+			if (input === '/api/uploads/reserve') {
+				return Response.json(reservation);
+			}
+
+			if (input === '/api/uploads/confirm') {
+				confirmations += 1;
+
+				return confirmations === 1
+					? new Response(null, { status: 400 })
+					: Response.json({ id: reservation.audioIntentId });
+			}
+
+			return new Response();
+		}, genres);
+		const drafts = prepareDrafts(controller);
+		await controller.uploadAll();
+		expect(drafts()[0]).toMatchObject({ stage: 'failed', isCreationUncertain: false });
+
+		controller.saveDraft(drafts()[0].id, {
+			title: 'Corrected',
+			cover,
+			tags: ['Indie'],
+			isExplicit: false
+		});
+		await controller.uploadAll();
+		expect(drafts()[0]).toMatchObject({ stage: 'uploaded', title: 'Corrected' });
+		controller.dispose();
+	});
+
+	it('keeps a draft locked when a gateway error hides the creation result', async () => {
+		const controller = new UploadController(async (input) => {
+			if (input === '/api/uploads/reserve') {
+				return Response.json(reservation);
+			}
+
+			return new Response(null, { status: input === '/api/uploads/confirm' ? 502 : 200 });
+		}, genres);
+		const drafts = prepareDrafts(controller);
+		await controller.uploadAll();
+		expect(drafts()[0]).toMatchObject({ stage: 'failed', isCreationUncertain: true });
+		controller.dispose();
+	});
+
 	it('guards illustrative and incomplete drafts and aborts pending uploads on disposal', async () => {
 		let requests = 0;
 		const preview = new UploadController(

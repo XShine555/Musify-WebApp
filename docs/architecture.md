@@ -114,6 +114,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 - `upload/controller.ts` owns the files, draft metadata, object URLs and sequential upload state. Disposal aborts requests and revokes URLs.
 - For each draft: reserve storage, upload both originals directly, confirm with `POST /tracks`. The BFF never buffers audio and permits only reservation and confirmation.
+- A creation the server rejects (4xx) leaves the draft editable; a lost response or a 5xx is uncertain and locks it.
 - A failed transfer or uncertain confirmation stops the batch and is never retried automatically, because creation is not idempotent.
 - Uploaded means created; processing may still be pending.
 - The review table is read-only. Each row's Edit action opens `UploadEditDialog` (cover, title, genres, explicit content, remove file), on desktop and on compact widths. Removing a file from the dialog asks for confirmation first.
