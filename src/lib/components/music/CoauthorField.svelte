@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
-
 	import ChipRemoveButton from '#lib/components/ui/ChipRemoveButton.svelte';
 	import type { CoauthorCandidate } from '#lib/tracks/coauthors';
 	import type { CoauthorStatus, TrackCoauthor } from '#lib/types/music';
+	import { RemoteSearch } from '#lib/utils/remote-search.svelte.ts';
 
 	type Props = {
 		label: string;
@@ -15,7 +14,6 @@
 		onChange: (coauthors: TrackCoauthor[]) => void;
 	};
 
-	const SEARCH_DELAY_MS = 250;
 	const MAX_RESULTS = 5;
 	const STATUS_LABELS: Record<CoauthorStatus, string> = {
 		Accepted: '',
@@ -33,15 +31,16 @@
 	}: Props = $props();
 
 	let query = $state('');
-	let results = $state<CoauthorCandidate[]>([]);
-	let searchState = $state<'idle' | 'loading' | 'error'>('idle');
-	let searchTimer: ReturnType<typeof setTimeout> | undefined;
-	let searchRequest: AbortController | null = null;
 	const inputId = $props.id();
 
 	const isSearchDisabled = $derived(isDisabled || Boolean(searchUnavailableReason));
+	const users = new RemoteSearch({
+		isActive: () => !isSearchDisabled && query.trim() !== '',
+		readText: () => query,
+		search: (text, signal) => searchUsers(text, signal)
+	});
 	const visibleResults = $derived(
-		results
+		users.items
 			.filter(
 				(user) =>
 					user.id !== ownerUserId && !coauthors.some((coauthor) => coauthor.userId === user.id)
@@ -49,52 +48,14 @@
 			.slice(0, MAX_RESULTS)
 	);
 
-	async function runSearch(text: string) {
-		searchRequest?.abort();
-		const request = new AbortController();
-		searchRequest = request;
-		searchState = 'loading';
-
-		try {
-			results = await searchUsers(text, request.signal);
-			searchState = 'idle';
-		} catch (failure) {
-			if (!request.signal.aborted) {
-				results = [];
-				searchState = 'error';
-				console.warn('Coauthor search failed.', failure);
-			}
-		}
-	}
-
-	function handleInput() {
-		clearTimeout(searchTimer);
-		const text = query.trim();
-		if (!text) {
-			searchRequest?.abort();
-			results = [];
-			searchState = 'idle';
-
-			return;
-		}
-
-		searchTimer = setTimeout(() => void runSearch(text), SEARCH_DELAY_MS);
-	}
-
 	function addCoauthor(user: CoauthorCandidate) {
 		onChange([...coauthors, { userId: user.id, name: user.name, status: 'Pending' }]);
 		query = '';
-		results = [];
 	}
 
 	function removeCoauthor(userId: string) {
 		onChange(coauthors.filter((coauthor) => coauthor.userId !== userId));
 	}
-
-	onDestroy(() => {
-		clearTimeout(searchTimer);
-		searchRequest?.abort();
-	});
 </script>
 
 <div class="field">
@@ -127,15 +88,14 @@
 			disabled={isSearchDisabled}
 			title={searchUnavailableReason || undefined}
 			bind:value={query}
-			oninput={handleInput}
 		/>
 	</div>
 
 	{#if query.trim() && !isSearchDisabled}
 		<div class="results" role="status">
-			{#if searchState === 'loading'}
+			{#if users.status === 'loading'}
 				<p class="hint">Searching…</p>
-			{:else if searchState === 'error'}
+			{:else if users.status === 'failed'}
 				<p class="hint">Users could not be searched. Try again.</p>
 			{:else if visibleResults.length === 0}
 				<p class="hint">No users found.</p>
