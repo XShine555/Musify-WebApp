@@ -59,12 +59,8 @@
 	});
 	const routeHeading = $state<RouteHeading>({ subtitle: null });
 
-	let searchText = $state('');
-
 	// Navigating anywhere resets the input to the URL query, so leaving search clears it.
-	$effect(() => {
-		searchText = page.url.searchParams.get('query') ?? '';
-	});
+	let searchText = $derived(page.url.searchParams.get('query') ?? '');
 	const library = new Streamed(
 		() => data.playlists,
 		() => data.user?.sub ?? ''
