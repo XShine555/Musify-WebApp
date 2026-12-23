@@ -91,6 +91,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - Rebuild supported request fields; never forward arbitrary paths, user ids or storage details from the caller.
 - Subject ids are strings and are never converted to JavaScript numbers.
 - Covers are private and fresh for 5 minutes. After that the browser shows its copy while it checks the entity tag in the background (`stale-while-revalidate`), and an unchanged cover answers 304. They cannot use a permanent versioned URL: the API does not change `updatedAt` when a new picture finishes processing.
+- The Content Security Policy is in `vite.config.ts`. Scripts run only from this app, with a nonce per response, and no other site may frame it. Listen to the `load` and `error` of an image with an attachment, not an `onerror` attribute: Svelte writes those as inline handlers in the server HTML, and the policy blocks them. Media and connections allow any HTTP(S) origin, because the gateway and the storage are named by the API at run time.
 - Server-side artwork endpoints stream validated raster images from the cover routes, so storage keys and tokens never appear in browser URLs.
 
 ## Playback ownership and protocol

@@ -564,6 +564,11 @@ try {
 		async (origin) => {
 			const anonymousHome = await appFetch(origin);
 			assert.equal(anonymousHome.status, 200);
+			const contentPolicy = anonymousHome.headers.get('content-security-policy');
+			assert.match(contentPolicy, /frame-ancestors 'none'/);
+			const [, nonce] = contentPolicy.match(/script-src 'self' 'nonce-([^']+)'/) ?? [];
+			assert.ok(nonce, 'Scripts must be limited to this app and its own nonce.');
+			assert.ok((await anonymousHome.text()).includes(`<script nonce="${nonce}">`));
 			assert.equal(requests.length, 0, 'Anonymous Home must not load private collections.');
 			const anonymousSearch = await appFetch(origin + '/api/search?query=verified-search');
 			assert.equal(anonymousSearch.status, 200);
