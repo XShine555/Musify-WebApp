@@ -57,11 +57,8 @@
 	--musify-icon-button-size-inline: 24px;
 	--musify-icon-button-size-notification: 42px;
 	--musify-icon-button-size-play: 48px;
-	--musify-icon-button-size-collection: 40px;
-	--musify-icon-button-size-collection-play: 48px;
 	/* Collection pages (playlist, mix, favorites) size play, edit, delete and search to one row height. */
 	--musify-collection-controls-height: var(--musify-search-field-height-compact);
-	--musify-icon-button-size-playlist: 40px;
 	--musify-icon-button-size-player-transport: 20px;
 	--musify-icon-button-size-player-play: 40px;
 	--musify-icon-button-target-size-player-compact: 48px;
