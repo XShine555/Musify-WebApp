@@ -19,6 +19,7 @@
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 	import type { MusicMenuAction, MusicMenuItem } from '#lib/types/music-interaction';
+	import { resolveHref } from '#lib/utils/resolve-href';
 	import { CONTEXT_MENU_GAP_PX } from '#lib/utils/context-menu-position';
 
 	type Props = {
@@ -111,14 +112,21 @@
 	}
 
 	function describePlaylistRows(item: Extract<MusicMenuItem, { kind: 'playlist' }>): MenuRow[] {
-		const isOwned = playlists.find((playlist) => playlist.id === item.id)?.role === 'Owner';
+		// Only the viewer's own playlists can be private: every other one they reach is public.
+		const libraryPlaylist = playlists.find((playlist) => playlist.id === item.id);
+		const isOwned = libraryPlaylist?.role === 'Owner';
+		const isPrivate = libraryPlaylist?.visibility === 'Private';
 		const rows: MenuRow[] = [
 			{
 				label: 'Share playlist',
 				icon: shareIcon,
-				isDisabled: true,
-				unavailableReason: 'Sharing is not available yet.',
-				onSelect: () => {}
+				isDisabled: isPrivate,
+				unavailableReason: isPrivate ? 'Make the playlist public to share it.' : undefined,
+				onSelect: () => {
+					const path = resolveHref(`/playlists/${encodeURIComponent(item.id)}`);
+					menu.close({ restoreFocus: true });
+					void commands.sharePlaylist(item, new URL(path, window.location.origin).href);
+				}
 			}
 		];
 

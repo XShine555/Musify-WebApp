@@ -74,6 +74,23 @@ export class MusicCommands {
 		);
 	}
 
+	/** Offers the link of a public playlist to other apps, or copies it where that is not possible. */
+	async sharePlaylist(playlist: { id: string; name: string }, url: string): Promise<void> {
+		try {
+			if (typeof navigator.share === 'function') {
+				await navigator.share({ title: playlist.name, url });
+			} else {
+				await navigator.clipboard.writeText(url);
+				this.message = `Copied the link of ${playlist.name}.`;
+			}
+		} catch (failure) {
+			// Closing the share panel is not a failure.
+			if (!(failure instanceof DOMException && failure.name === 'AbortError')) {
+				this.message = `Could not share ${playlist.name}.`;
+			}
+		}
+	}
+
 	private async addToPlaylist(
 		playlistId: string,
 		title: string,

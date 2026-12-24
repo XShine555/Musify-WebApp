@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MusicCommands } from '#lib/collections/music-commands.svelte.ts';
 import type { QueueSection } from '#lib/data/queue';
@@ -116,5 +116,39 @@ describe('Queue commands of the music context menu', () => {
 
 		expect(queueCollection.mock.calls).toEqual([[{ type: 'Album', id: 'album' }, 'Next']]);
 		expect(commands.message).toBe('Horizon has no songs to play.');
+	});
+});
+
+describe('Sharing a playlist', () => {
+	const playlist = { id: 'mix', name: 'Night drive' };
+	const url = 'https://app.example/playlists/mix';
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('offers the link to other apps, and closing their panel is not a failure', async () => {
+		const share = vi.fn().mockRejectedValue(new DOMException('Closed', 'AbortError'));
+		vi.stubGlobal('navigator', { share });
+		const { commands } = setup();
+
+		await commands.sharePlaylist(playlist, url);
+
+		expect(share).toHaveBeenCalledWith({ title: 'Night drive', url });
+		expect(commands.message).toBe('');
+	});
+
+	it('copies the link where the browser cannot share, and reports a refusal', async () => {
+		const writeText = vi
+			.fn()
+			.mockResolvedValueOnce(undefined)
+			.mockRejectedValue(new Error('Denied'));
+		vi.stubGlobal('navigator', { clipboard: { writeText } });
+		const { commands } = setup();
+
+		await commands.sharePlaylist(playlist, url);
+		expect(writeText).toHaveBeenCalledWith(url);
+		expect(commands.message).toBe('Copied the link of Night drive.');
+
+		await commands.sharePlaylist(playlist, url);
+		expect(commands.message).toBe('Could not share Night drive.');
 	});
 });
