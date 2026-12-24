@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { PlaylistDeletionFlow } from '#lib/playlists/deletion-flow.svelte.ts';
-import {
-	createPlaylistMutationState,
-	PlaylistMutationCoordinator
-} from '#lib/playlists/mutations.svelte.ts';
+import { DeletionFlow } from '#lib/collections/deletion-flow.svelte.ts';
+import { createMutationState, MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
+import { deletePlaylist } from '#lib/playlists/delete';
 import { PlaylistTrackRemovalFlow } from '#lib/playlists/removal-flow.svelte.ts';
 
 const PLAYLIST_ID = '3f2b1c0e-8a4d-4c5b-9e6f-1a2b3c4d5e6f';
@@ -15,13 +13,14 @@ function response(status: number, body?: unknown): Response {
 	return new Response(body === undefined ? null : JSON.stringify(body), { status });
 }
 
-function createDeletionFlow(request: typeof fetch, coordinator?: PlaylistMutationCoordinator) {
-	const locks = coordinator ?? new PlaylistMutationCoordinator(createPlaylistMutationState());
+function createDeletionFlow(request: typeof fetch, coordinator?: MutationCoordinator) {
+	const locks = coordinator ?? new MutationCoordinator(createMutationState());
 	const onDeleted = vi.fn();
-	const flow = new PlaylistDeletionFlow({
-		request,
+	const { signal } = new AbortController();
+	const flow = new DeletionFlow({
+		deleteItem: (playlistId) => deletePlaylist({ request, playlistId, signal }),
 		coordinator: locks,
-		signal: new AbortController().signal,
+		signal,
 		onDeleted
 	});
 
@@ -29,7 +28,7 @@ function createDeletionFlow(request: typeof fetch, coordinator?: PlaylistMutatio
 }
 
 function createRemovalFlow(request: typeof fetch) {
-	const locks = new PlaylistMutationCoordinator(createPlaylistMutationState());
+	const locks = new MutationCoordinator(createMutationState());
 	const onRemoved = vi.fn();
 	const flow = new PlaylistTrackRemovalFlow({
 		request,
@@ -105,7 +104,7 @@ describe('playlist deletion flow', () => {
 
 	it('opens locked when another consumer already left the deletion uncertain', () => {
 		const request = vi.fn();
-		const locks = new PlaylistMutationCoordinator(createPlaylistMutationState());
+		const locks = new MutationCoordinator(createMutationState());
 		locks.begin('delete', PLAYLIST_ID);
 		locks.markUncertain('delete', PLAYLIST_ID);
 		const { flow } = createDeletionFlow(request as unknown as typeof fetch, locks);

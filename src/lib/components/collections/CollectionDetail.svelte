@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
 	import Icon from '@iconify/svelte';
 	import searchIcon from '@iconify-icons/material-symbols/search';
 	import playArrowIcon from '@iconify-icons/material-symbols/play-arrow';
@@ -26,6 +26,8 @@
 		emptyState: { title: string; description: string };
 		/** What the API continues with after the chosen song; null while it loads. */
 		playbackContext: QueueContext | null;
+		/** What the viewer can do with the collection, after the play button. */
+		actions?: Snippet;
 	};
 
 	let {
@@ -38,7 +40,8 @@
 		isPending = false,
 		searchPlaceholder,
 		emptyState,
-		playbackContext
+		playbackContext,
+		actions
 	}: Props = $props();
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
@@ -73,16 +76,19 @@
 		class:musify-skeleton={isPending}
 		inert={isPending}
 	>
-		{#if tracks.length}
-			<button
-				class="play-collection"
-				data-bone="shape"
-				type="button"
-				aria-label={`Play ${title}`}
-				disabled={!filteredTracks.length}
-				onclick={() => play(0)}><Icon icon={playArrowIcon} /></button
-			>
-		{/if}
+		<div class="collection-actions">
+			{#if tracks.length}
+				<button
+					class="play-collection"
+					data-bone="shape"
+					type="button"
+					aria-label={`Play ${title}`}
+					disabled={!filteredTracks.length}
+					onclick={() => play(0)}><Icon icon={playArrowIcon} /></button
+				>
+			{/if}
+			{@render actions?.()}
+		</div>
 		{#if tracks.length}
 			<div class="collection-search" data-bone="shape">
 				<SearchField
@@ -147,6 +153,11 @@
 		padding-block: var(--musify-spacing-extra-extra-small) var(--musify-spacing-small);
 		padding-inline: 0;
 		gap: var(--musify-spacing-medium);
+	}
+	.collection-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-extra-small);
 	}
 	.play-collection {
 		box-sizing: border-box;

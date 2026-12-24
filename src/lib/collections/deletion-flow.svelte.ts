@@ -1,40 +1,40 @@
-import { deletePlaylist } from '#lib/playlists/delete';
-import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
+import type { MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 import { MutationError } from '#lib/utils/mutation';
 
-type PlaylistDeletionTarget = { id: string; name: string };
+type DeletionTarget = { id: string; name: string };
 
-type PlaylistDeletionFlowOptions = {
-	request: typeof fetch;
-	coordinator: PlaylistMutationCoordinator;
+type DeletionFlowOptions = {
+	/** Deletes the item with this id; it throws a `MutationError` when that did not happen. */
+	deleteItem: (id: string) => Promise<void>;
+	coordinator: MutationCoordinator;
 	signal: AbortSignal;
 	/** Runs after a confirmed deletion, once the confirmation is closed, to navigate or refresh. */
-	onDeleted: (target: PlaylistDeletionTarget) => Promise<void> | void;
+	onDeleted: (target: DeletionTarget) => Promise<void> | void;
 };
 
 const UNCERTAIN_MESSAGE = 'The deletion result is uncertain. Refresh the page before trying again.';
 const IN_PROGRESS_MESSAGE = 'A deletion is already in progress.';
-const FAILURE_MESSAGE = 'The playlist could not be deleted.';
+const FAILURE_MESSAGE = 'It could not be deleted.';
 
 /**
- * Owns the state of the playlist deletion confirmation and its mutation bookkeeping. An uncertain
+ * Owns the state of one deletion confirmation and its mutation bookkeeping. An uncertain
  * result is never retried: the shared coordinator keeps it locked until the page is refreshed.
  */
-export class PlaylistDeletionFlow {
-	target = $state<PlaylistDeletionTarget | null>(null);
+export class DeletionFlow {
+	target = $state<DeletionTarget | null>(null);
 	errorMessage = $state('');
 	isRequestPending = $state(false);
 
 	readonly isBusy = $derived(this.isRequestPending || this.status === 'pending');
 	readonly isUncertain = $derived(this.status === 'uncertain');
 
-	constructor(private readonly options: PlaylistDeletionFlowOptions) {}
+	constructor(private readonly options: DeletionFlowOptions) {}
 
 	private get status() {
 		return this.target ? this.options.coordinator.status('delete', this.target.id) : null;
 	}
 
-	open(target: PlaylistDeletionTarget): void {
+	open(target: DeletionTarget): void {
 		const status = this.options.coordinator.status('delete', target.id);
 		if (status === 'uncertain') {
 			this.errorMessage = UNCERTAIN_MESSAGE;
@@ -52,7 +52,7 @@ export class PlaylistDeletionFlow {
 	}
 
 	async confirm(): Promise<void> {
-		const { coordinator, request, signal, onDeleted } = this.options;
+		const { coordinator, deleteItem, signal, onDeleted } = this.options;
 		const target = this.target;
 		if (!target || this.isBusy || this.isUncertain) {
 			return;
@@ -66,11 +66,7 @@ export class PlaylistDeletionFlow {
 		this.errorMessage = '';
 
 		try {
-			await deletePlaylist({
-				request,
-				playlistId: target.id,
-				signal
-			});
+			await deleteItem(target.id);
 		} catch (failure) {
 			const isUncertain =
 				(failure instanceof MutationError && failure.isUncertain) || signal.aborted;

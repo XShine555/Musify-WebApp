@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	createPlaylistMutationState,
-	PlaylistMutationCoordinator
-} from '#lib/playlists/mutations.svelte.ts';
+import { createMutationState, MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 
 describe('playlist mutations across entry points', () => {
 	it('rejects duplicate deletion attempts from a second consumer until acknowledgement', () => {
-		const state = createPlaylistMutationState();
-		const detail = new PlaylistMutationCoordinator(state);
-		const menu = new PlaylistMutationCoordinator(state);
+		const state = createMutationState();
+		const detail = new MutationCoordinator(state);
+		const menu = new MutationCoordinator(state);
 
 		expect(detail.begin('delete', 'playlist-a')).toBe(true);
 		expect(menu.begin('delete', 'playlist-a')).toBe(false);
@@ -22,12 +19,12 @@ describe('playlist mutations across entry points', () => {
 	});
 
 	it('retains uncertain deletion when a menu or detail view is recreated', () => {
-		const state = createPlaylistMutationState();
-		const original = new PlaylistMutationCoordinator(state);
+		const state = createMutationState();
+		const original = new MutationCoordinator(state);
 		original.begin('delete', 'playlist-a');
 		original.markUncertain('delete', 'playlist-a');
 
-		const reopened = new PlaylistMutationCoordinator(state);
+		const reopened = new MutationCoordinator(state);
 
 		expect(reopened.begin('delete', 'playlist-a')).toBe(false);
 		expect(reopened.hasUncertainOperationLock('delete', 'playlist-a')).toBe(true);
@@ -35,9 +32,9 @@ describe('playlist mutations across entry points', () => {
 	});
 
 	it('keeps membership uncertainty scoped to its playlist and track across consumers', () => {
-		const state = createPlaylistMutationState();
-		const detail = new PlaylistMutationCoordinator(state);
-		const menu = new PlaylistMutationCoordinator(state);
+		const state = createMutationState();
+		const detail = new MutationCoordinator(state);
+		const menu = new MutationCoordinator(state);
 		detail.begin('remove', 'playlist-a', 'track-a');
 		detail.markUncertain('remove', 'playlist-a', 'track-a');
 
@@ -49,8 +46,8 @@ describe('playlist mutations across entry points', () => {
 	});
 
 	it('keeps layout instances isolated even when their playlist IDs match', () => {
-		const first = new PlaylistMutationCoordinator(createPlaylistMutationState());
-		const second = new PlaylistMutationCoordinator(createPlaylistMutationState());
+		const first = new MutationCoordinator(createMutationState());
+		const second = new MutationCoordinator(createMutationState());
 		first.begin('delete', 'playlist-a');
 		first.markUncertain('delete', 'playlist-a');
 

@@ -25,6 +25,7 @@ const album = {
 	title: 'Created album',
 	ownerUserId: '42',
 	ownerName: 'Alex',
+	releaseYear: 1999,
 	trackCount: 0,
 	coverTrackIds: []
 };
@@ -190,6 +191,33 @@ const api = createServer(async (request, response) => {
 		return;
 	}
 
+	if (url.pathname === `/albums/${albumId}/tracks`) {
+		send(page(created ? [track] : []));
+
+		return;
+	}
+
+	if (url.pathname === `/albums/${albumId}` && request.method === 'PUT') {
+		Object.assign(album, JSON.parse(body));
+		send(album);
+
+		return;
+	}
+
+	if (url.pathname === `/albums/${albumId}` && request.method === 'DELETE') {
+		created = false;
+		response.writeHead(204);
+		response.end();
+
+		return;
+	}
+
+	if (url.pathname === `/albums/${albumId}`) {
+		send(album, created ? 200 : 404);
+
+		return;
+	}
+
 	if (url.pathname.startsWith('/albums/') && request.method === 'POST') {
 		album.trackCount += 1;
 		response.writeHead(204);
@@ -330,6 +358,29 @@ try {
 		1
 	);
 	assert.equal(album.trackCount, 1);
+
+	const editPage = await fetch(`${origin}/albums/${albumId}/edit`, { headers });
+	assert.equal(editPage.status, 200);
+	assert.ok((await editPage.text()).includes('Verified album'));
+	const change = await fetch(`${origin}/api/albums/${albumId}`, {
+		method: 'PUT',
+		headers,
+		body: JSON.stringify({ title: 'Renamed album', description: null, trackIds: [trackId] })
+	});
+	assert.equal(change.status, 200);
+	assert.deepEqual(await change.json(), { albumId, failedTrackIds: [] });
+	assert.equal(album.title, 'Renamed album');
+	assert.equal(album.releaseYear, 1999);
+
+	const foreignDeletion = await fetch(`${origin}/api/albums/${albumId}`, {
+		method: 'DELETE',
+		headers: { ...headers, Origin: 'https://foreign.example' }
+	});
+	assert.equal(foreignDeletion.status, 403);
+	assert.ok(created);
+	const deletion = await fetch(`${origin}/api/albums/${albumId}`, { method: 'DELETE', headers });
+	assert.equal(deletion.status, 204);
+	assert.ok(!created);
 	const formHeaders = { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' };
 	assert.equal(
 		(
@@ -360,7 +411,7 @@ try {
 		)
 	);
 	console.log(
-		'Discovery smoke passed: authenticated SSR, privacy, owned completed songs, creation, memberships, follow/unfollow and origin checks.'
+		'Discovery smoke passed: authenticated SSR, privacy, owned completed songs, album creation, change and deletion, follow/unfollow and origin checks.'
 	);
 	if (process.env.DISCOVERY_BROWSER_CHECK === 'true') {
 		const { createRequire } = await import('node:module');

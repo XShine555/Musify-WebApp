@@ -9,8 +9,9 @@
 
 	import { refreshData } from '#lib/utils/streamed.svelte.ts';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import CollectionActionButton from '#lib/components/collections/CollectionActionButton.svelte';
 	import CollectionHeader from '#lib/components/collections/CollectionHeader.svelte';
-	import PlaylistDeletionConfirmation from '#lib/components/playlists/PlaylistDeletionConfirmation.svelte';
+	import DeletionConfirmation from '#lib/components/collections/DeletionConfirmation.svelte';
 	import PlaylistEditor from '#lib/components/playlists/PlaylistEditor.svelte';
 	import SongTable from '#lib/components/catalog/SongTable.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
@@ -21,14 +22,12 @@
 	import { validatePlaylistMetadata } from '#lib/data/playlists';
 	import type { PlaylistDraft } from '#lib/data/playlists';
 	import { filterTracks, sumDurations } from '#lib/data/tracks';
+	import { deletePlaylist } from '#lib/playlists/delete';
 	import { savePlaylistDraft } from '#lib/playlists/save';
 	import { MutationError } from '#lib/utils/mutation';
-	import { PlaylistDeletionFlow } from '#lib/playlists/deletion-flow.svelte.ts';
+	import { DeletionFlow } from '#lib/collections/deletion-flow.svelte.ts';
 	import { PlaylistTrackRemovalFlow } from '#lib/playlists/removal-flow.svelte.ts';
-	import {
-		PLAYLIST_MUTATION_CONTEXT,
-		type PlaylistMutationCoordinator
-	} from '#lib/playlists/mutations.svelte.ts';
+	import { MUTATION_CONTEXT, type MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/playlists/[id]';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -40,7 +39,7 @@
 
 	let { details, isPending = false }: Props = $props();
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
-	const playlistMutations = getContext<PlaylistMutationCoordinator>(PLAYLIST_MUTATION_CONTEXT);
+	const mutations = getContext<MutationCoordinator>(MUTATION_CONTEXT);
 	let query = $state('');
 	let editingName = $state(false);
 	let editingDescription = $state(false);
@@ -55,13 +54,14 @@
 	const lifetime = new AbortController();
 	const trackRemoval = new PlaylistTrackRemovalFlow({
 		request: fetch,
-		coordinator: playlistMutations,
+		coordinator: mutations,
 		signal: lifetime.signal,
 		onRemoved: () => refreshData('app:playlists')
 	});
-	const deletion = new PlaylistDeletionFlow({
-		request: fetch,
-		coordinator: playlistMutations,
+	const deletion = new DeletionFlow({
+		deleteItem: (playlistId) =>
+			deletePlaylist({ request: fetch, playlistId, signal: lifetime.signal }),
+		coordinator: mutations,
 		signal: lifetime.signal,
 		onDeleted: async () => {
 			await goto(resolveHref('/library'));
@@ -76,13 +76,10 @@
 	const isEditor = $derived(isOwner || details.playlist.role === 'CoAuthor');
 	const canEdit = $derived(!busy && !isSaveUncertain && isEditor);
 	const removalPending = $derived(
-		busy || playlistMutations.hasOperationLock('remove', details.playlist.id) || !isEditor
+		busy || mutations.hasOperationLock('remove', details.playlist.id) || !isEditor
 	);
 	const canOpenEditor = $derived(!busy && isEditor);
 	const canOpenDeletion = $derived(!busy && isOwner);
-	const canDelete = $derived(
-		canOpenDeletion && !playlistMutations.isLocked('delete', details.playlist.id)
-	);
 
 	onDestroy(() => {
 		lifetime.abort();
@@ -151,12 +148,6 @@
 	function openDeletion() {
 		if (canOpenDeletion) {
 			deletion.open({ id: details.playlist.id, name: details.playlist.name });
-		}
-	}
-
-	function confirmDeletion() {
-		if (canDelete) {
-			void deletion.confirm();
 		}
 	}
 
@@ -327,22 +318,19 @@
 					onclick={() => selectTrack(0)}><Icon icon={playArrowIcon} /></button
 				>
 			{/if}
-			<button
-				class="control-edit"
-				data-bone="shape"
-				type="button"
-				aria-label="Edit playlist"
+			<CollectionActionButton
+				label="Edit playlist"
+				icon={editRoundedIcon}
 				disabled={!canOpenEditor}
-				onclick={openEditor}><Icon icon={editRoundedIcon} /></button
-			>
-			<button
-				class="control-delete"
-				data-bone="shape"
-				type="button"
-				aria-label="Delete playlist"
+				onclick={openEditor}
+			/>
+			<CollectionActionButton
+				label="Delete playlist"
+				icon={deleteRoundedIcon}
+				tone="danger"
 				disabled={!canOpenDeletion}
-				onclick={openDeletion}><Icon icon={deleteRoundedIcon} /></button
-			>
+				onclick={openDeletion}
+			/>
 		</div>
 		{#if details.tracks.length}
 			<div class="playlist-search" data-bone="shape">
@@ -397,16 +385,7 @@
 			onBusy={(value) => (isSaving = value)}
 		/>
 	{/if}
-	{#if deletion.target}
-		<PlaylistDeletionConfirmation
-			playlistName={deletion.target.name}
-			isBusy={deletion.isBusy}
-			isUncertain={deletion.isUncertain}
-			errorMessage={deletion.errorMessage}
-			onConfirm={confirmDeletion}
-			onClose={() => deletion.close()}
-		/>
-	{/if}
+	<DeletionConfirmation flow={deletion} kind="playlist" />
 </div>
 
 <style>
@@ -514,9 +493,7 @@
 		align-items: center;
 		gap: var(--musify-spacing-extra-small);
 	}
-	.control-play,
-	.control-edit,
-	.control-delete {
+	.control-play {
 		box-sizing: border-box;
 		display: grid;
 		place-items: center;
@@ -526,31 +503,10 @@
 		padding: 0;
 		border: 0;
 		border-radius: var(--musify-radius-fully-rounded);
-		background: var(--musify-control-background, var(--musify-color-bg-surface));
-		color: var(--musify-color-icon-secondary);
-	}
-	.control-play {
 		background: var(--musify-color-accent-primary);
 		color: var(--musify-color-text-on-accent);
 	}
-	.control-delete {
-		color: var(--musify-color-status-error);
-		background: transparent;
-	}
-	.control-edit {
-		background: transparent;
-	}
-	.control-edit:not(:disabled),
-	.control-delete:not(:disabled) {
-		cursor: pointer;
-	}
-	.control-edit:hover:not(:disabled),
-	.control-delete:hover:not(:disabled) {
-		background: var(--musify-color-bg-raised);
-	}
-	.control-play:disabled,
-	.control-edit:disabled,
-	.control-delete:disabled {
+	.control-play:disabled {
 		cursor: not-allowed;
 		opacity: 0.5;
 	}
@@ -558,9 +514,7 @@
 		flex: 0 0 var(--musify-playlist-search-width-desktop);
 		min-width: 0;
 	}
-	.control-play :global(svg),
-	.control-edit :global(svg),
-	.control-delete :global(svg) {
+	.control-play :global(svg) {
 		width: var(--musify-icon-size-default);
 		height: var(--musify-icon-size-default);
 	}
@@ -602,17 +556,7 @@
 			flex: 0 0 var(--musify-playlist-search-height);
 			height: var(--musify-playlist-search-height);
 		}
-		.control-play,
-		.control-edit,
-		.control-delete {
-			height: var(--musify-playlist-control-height-mobile);
-		}
-		.control-delete {
-			background: transparent;
-		}
-		.control-edit {
-			flex-basis: var(--musify-playlist-control-height-mobile);
-			width: var(--musify-playlist-control-height-mobile);
+		.control-play {
 			height: var(--musify-playlist-control-height-mobile);
 		}
 		.songs.empty {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
-import { createAlbumWithTracks, loadUserAlbums } from '#lib/server/albums';
+import { changeAlbumWithTracks, createAlbumWithTracks, loadUserAlbums } from '#lib/server/albums';
 import { loadProfile, setFollowing } from '#lib/server/profile';
 import { loadDiscoverySearch, loadSearchResults } from '#lib/server/discovery-search';
 import { loadSearchPage, readSearchParameters } from '#lib/server/search';
-import { saveAlbum } from '#lib/albums/save';
+import { saveAlbumDraft } from '#lib/albums/save';
 import { parseSearchPage } from '#lib/data/search';
 import { isCatalogTrack } from '#lib/data/tracks';
 
@@ -168,6 +168,57 @@ describe('Discovery and album creation', () => {
 		expect(operations.filter((operation) => operation === 'POST /albums')).toHaveLength(1);
 	});
 
+	it('changes the details of an album and only the songs that differ', async () => {
+		const keptId = '44444444-4444-4444-8444-444444444444';
+		const removedId = '55555555-5555-4555-8555-555555555555';
+		const operations: string[] = [];
+		let details: unknown;
+		const api = client(async (request) => {
+			const { pathname } = new URL(request.url);
+
+			if (request.method === 'GET') {
+				if (pathname === `/albums/${albumId}`) {
+					return Response.json({ ...album, releaseYear: 1999 });
+				}
+
+				return Response.json(
+					page(
+						pathname.startsWith('/tracks/users/')
+							? [track]
+							: [
+									{ ...track, id: keptId },
+									{ ...track, id: removedId }
+								]
+					)
+				);
+			}
+
+			operations.push(`${request.method} ${pathname}`);
+
+			if (request.method === 'PUT') {
+				details = await request.json();
+
+				return Response.json(album);
+			}
+
+			return new Response(null, { status: request.method === 'DELETE' ? 503 : 204 });
+		});
+
+		const result = await changeAlbumWithTracks(api, {
+			userId: ownerId,
+			albumId,
+			value: { title: ' New title ', description: ' ', trackIds: [keptId, trackId] }
+		});
+
+		expect(details).toEqual({ title: 'New title', description: null, releaseYear: 1999 });
+		expect(operations).toEqual([
+			`PUT /albums/${albumId}`,
+			`DELETE /albums/${albumId}/tracks/${removedId}`,
+			`POST /albums/${albumId}/tracks/${trackId}`
+		]);
+		expect(result).toEqual({ albumId, failedTrackIds: [removedId] });
+	});
+
 	it('shows only public playlists on other profiles and reads one page of each list', async () => {
 		const api = client((request) => {
 			const url = new URL(request.url);
@@ -327,11 +378,16 @@ describe('Discovery and album creation', () => {
 		};
 
 		await expect(
-			saveAlbum(
+			saveAlbumDraft({
 				request,
-				{ title: 'Album', description: '', cover: new File(['cover'], 'cover.png'), trackIds: [] },
-				new AbortController().signal
-			)
+				draft: {
+					title: 'Album',
+					description: '',
+					cover: new File(['cover'], 'cover.png'),
+					trackIds: []
+				},
+				signal: new AbortController().signal
+			})
 		).rejects.toMatchObject({ isUncertain: true });
 		const storage = requests[1].options;
 

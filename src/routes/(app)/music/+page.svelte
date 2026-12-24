@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { getContext, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte';
@@ -7,7 +7,11 @@
 	import searchIcon from '@iconify-icons/material-symbols/search';
 
 	import { createPlaceholderPage, isPlaceholder, PLACEHOLDER_TRACKS } from '#lib/data/placeholders';
-	import { Streamed } from '#lib/utils/streamed.svelte.ts';
+	import { deleteOwnItem } from '#lib/collections/delete';
+	import { DeletionFlow } from '#lib/collections/deletion-flow.svelte.ts';
+	import { MUTATION_CONTEXT, type MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
+	import DeletionConfirmation from '#lib/components/collections/DeletionConfirmation.svelte';
+	import { refreshData, Streamed } from '#lib/utils/streamed.svelte.ts';
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
@@ -67,6 +71,17 @@
 	let isTableAtTop = $state(false);
 	let editedTrack = $state<ManagedTrack | null>(null);
 
+	const lifetime = new AbortController();
+	const deletion = new DeletionFlow({
+		deleteItem: (id) =>
+			deleteOwnItem({ request: fetch, kind: 'song', id, signal: lifetime.signal }),
+		coordinator: getContext<MutationCoordinator>(MUTATION_CONTEXT),
+		signal: lifetime.signal,
+		onDeleted: () => refreshData('app:music')
+	});
+
+	onDestroy(() => lifetime.abort());
+
 	const hasActiveFilters = $derived(
 		Boolean(data.filters.search || data.filters.genre || data.filters.audioStatus)
 	);
@@ -115,6 +130,15 @@
 		if (isManagedTrackPlayable(track)) {
 			void playback.controller?.playQueue([track]);
 		}
+	}
+
+	function isOwnTrack(track: ManagedTrack) {
+		return track.ownerUserId === data.user?.sub;
+	}
+
+	function openDeletion(track: ManagedTrack) {
+		editedTrack = null;
+		deletion.open({ id: track.id, name: track.title });
 	}
 
 	function handleMobileTrackKeydown(event: KeyboardEvent, track: ManagedTrack) {
@@ -193,6 +217,8 @@
 							: list.items}
 						onPlay={playTrack}
 						onEdit={(track) => (editedTrack = track)}
+						onDelete={openDeletion}
+						canDelete={isOwnTrack}
 					/>
 				</div>
 				<div class="mobile-songs">
@@ -249,13 +275,17 @@
 	</div>
 </div>
 
+<DeletionConfirmation flow={deletion} kind="song" />
+
 {#if editedTrack}
+	{@const track = editedTrack}
 	<SongEditDialog
-		track={editedTrack}
+		{track}
 		{availableGenres}
-		ownerUserId={editedTrack.ownerUserId}
-		canManageCoauthors={editedTrack.ownerUserId === data.user?.sub}
+		ownerUserId={track.ownerUserId}
+		canManageCoauthors={isOwnTrack(track)}
 		onClose={() => (editedTrack = null)}
+		onDelete={isOwnTrack(track) ? () => openDeletion(track) : undefined}
 	/>
 {/if}
 

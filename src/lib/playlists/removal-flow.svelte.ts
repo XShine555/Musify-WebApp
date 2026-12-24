@@ -1,5 +1,5 @@
 import { removePlaylistSong } from '#lib/playlists/membership';
-import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
+import type { MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 import { MutationError } from '#lib/utils/mutation';
 
 type PlaylistRemovalTarget = { playlistId: string; trackId: string };
@@ -8,7 +8,7 @@ type PlaylistRemovalOutcome = 'removed' | 'failed' | 'skipped';
 
 type PlaylistTrackRemovalFlowOptions = {
 	request: typeof fetch;
-	coordinator: PlaylistMutationCoordinator;
+	coordinator: MutationCoordinator;
 	signal: AbortSignal;
 	/** Runs after a confirmed removal, for example to refresh the playlists. */
 	onRemoved: (target: PlaylistRemovalTarget) => Promise<void> | void;

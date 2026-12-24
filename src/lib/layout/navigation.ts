@@ -124,6 +124,11 @@ export const ROUTE_DESCRIPTIONS: Record<string, RouteDescription> = {
 		activeBottomLink: null,
 		subtitle: 'All your albums in one place.'
 	},
+	'/(app)/albums/[id]/edit': {
+		activeHref: '/albums',
+		activeBottomLink: null,
+		subtitle: 'Shape your album.'
+	},
 	'/(app)/albums/create': {
 		activeHref: '/albums',
 		activeBottomLink: null,

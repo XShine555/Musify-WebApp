@@ -28,9 +28,12 @@
 		ownerUserId: string | null;
 		canManageCoauthors: boolean;
 		onClose: () => void;
+		/** Offered only where the list has no delete button of its own, which is on compact screens. */
+		onDelete?: () => void;
 	};
 
-	let { track, availableGenres, ownerUserId, canManageCoauthors, onClose }: Props = $props();
+	let { track, availableGenres, ownerUserId, canManageCoauthors, onClose, onDelete }: Props =
+		$props();
 
 	let title = $state(untrack(() => track.title));
 	let genres = $state<Genre[]>(untrack(() => track.genres.filter(isGenreName)));
@@ -149,6 +152,18 @@
 	{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
 
 	{#snippet actions()}
+		{#if onDelete}
+			<span class="delete-action">
+				<Button
+					label="Delete song"
+					size="medium"
+					variant="secondary"
+					tone="danger"
+					disabled={isSaving}
+					onclick={onDelete}
+				/>
+			</span>
+		{/if}
 		<Button
 			label={isSaving ? 'Saving…' : 'Save changes'}
 			size="medium"
@@ -160,6 +175,14 @@
 </EditDialog>
 
 <style>
+	.delete-action {
+		display: none;
+	}
+	@container application (max-width: 1024px) {
+		.delete-action {
+			display: contents;
+		}
+	}
 	.failure {
 		margin: 0;
 		color: var(--musify-color-status-error);

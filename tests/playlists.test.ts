@@ -13,10 +13,7 @@ import {
 import { toPlaylist } from '#lib/data/playlists';
 import { savePlaylistDraft } from '#lib/playlists/save';
 import { removePlaylistSong } from '#lib/playlists/membership';
-import {
-	createPlaylistMutationState,
-	PlaylistMutationCoordinator
-} from '#lib/playlists/mutations.svelte.ts';
+import { createMutationState, MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 
 const playlistId = '11111111-1111-4111-8111-111111111111';
 const secondId = '22222222-2222-4222-8222-222222222222';
@@ -47,10 +44,10 @@ const draft = {
 
 describe('Playlist mutation coordination', () => {
 	it('shares pending and uncertain locks across consumers but isolates layout instances', () => {
-		const sharedState = createPlaylistMutationState();
-		const detailConsumer = new PlaylistMutationCoordinator(sharedState);
-		const menuConsumer = new PlaylistMutationCoordinator(sharedState);
-		const otherLayout = new PlaylistMutationCoordinator(createPlaylistMutationState());
+		const sharedState = createMutationState();
+		const detailConsumer = new MutationCoordinator(sharedState);
+		const menuConsumer = new MutationCoordinator(sharedState);
+		const otherLayout = new MutationCoordinator(createMutationState());
 
 		expect(detailConsumer.begin('delete', playlistId)).toBe(true);
 		expect(menuConsumer.status('delete', playlistId)).toBe('pending');

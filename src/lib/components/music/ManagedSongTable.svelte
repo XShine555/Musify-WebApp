@@ -18,9 +18,12 @@
 		tracks: readonly ManagedTrack[];
 		onPlay: (track: ManagedTrack) => void;
 		onEdit: (track: ManagedTrack) => void;
+		onDelete: (track: ManagedTrack) => void;
+		/** Coauthors see the song in their list, but only its owner deletes it. */
+		canDelete: (track: ManagedTrack) => boolean;
 	};
 
-	let { tracks, onPlay, onEdit }: Props = $props();
+	let { tracks, onPlay, onEdit, onDelete, canDelete }: Props = $props();
 
 	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 
@@ -83,9 +86,9 @@
 		data-bone="shape"
 		type="button"
 		aria-label={`Delete ${track.title}`}
-		disabled
-		title="Song deletion interaction is not designed yet"
-		><Icon class="row-action-icon" icon={deleteIcon} /></button
+		disabled={!canDelete(track)}
+		title={canDelete(track) ? undefined : 'Only the song owner can delete it.'}
+		onclick={() => onDelete(track)}><Icon class="row-action-icon" icon={deleteIcon} /></button
 	>
 {/snippet}
 <div class="managed-song-table musify-song-data-table-scroll">

@@ -17,7 +17,7 @@
 	import type { MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { Playlist } from '#lib/data/playlists';
 	import type { PlaybackSession } from '#lib/player/session.svelte.ts';
-	import type { PlaylistMutationCoordinator } from '#lib/playlists/mutations.svelte.ts';
+	import type { MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 	import type { MusicMenuAction, MusicMenuItem } from '#lib/types/music-interaction';
 	import { CONTEXT_MENU_GAP_PX } from '#lib/utils/context-menu-position';
 
@@ -26,7 +26,7 @@
 		commands: MusicCommands;
 		playback: PlaybackSession;
 		playlists: readonly Playlist[];
-		playlistMutations: PlaylistMutationCoordinator;
+		mutations: MutationCoordinator;
 		onDeletePlaylist: (playlist: { id: string; name: string }) => void;
 	};
 
@@ -38,8 +38,7 @@
 		onSelect: () => void;
 	};
 
-	let { menu, commands, playback, playlists, playlistMutations, onDeletePlaylist }: Props =
-		$props();
+	let { menu, commands, playback, playlists, mutations, onDeletePlaylist }: Props = $props();
 
 	const canAddToPlaylist = $derived(playlists.length > 0 && commands.pendingPlaylistId === null);
 
@@ -189,7 +188,7 @@
 				isDisabled:
 					!playlist.canRemove ||
 					commands.pendingTrackId === track.id ||
-					playlistMutations.isLocked('remove', playlist.id, track.id),
+					mutations.isLocked('remove', playlist.id, track.id),
 				onSelect: () => run(item, 'remove-from-playlist')
 			});
 		}

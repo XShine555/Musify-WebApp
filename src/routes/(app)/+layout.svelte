@@ -10,7 +10,7 @@
 	import MusicContextMenu from '#lib/components/collections/MusicContextMenu.svelte';
 	import NowPlayingQueue from '#lib/components/player/NowPlayingQueue.svelte';
 	import PlayerBar from '#lib/components/player/PlayerBar.svelte';
-	import PlaylistDeletionConfirmation from '#lib/components/playlists/PlaylistDeletionConfirmation.svelte';
+	import DeletionConfirmation from '#lib/components/collections/DeletionConfirmation.svelte';
 	import { MusicCommands } from '#lib/collections/music-commands.svelte.ts';
 	import { MUSIC_MENU_CONTEXT, MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import {
@@ -29,12 +29,13 @@
 	import { writeSidebarCookie } from '#lib/layout/sidebar';
 	import { NOTIFICATIONS_CONTEXT, NotificationCenter } from '#lib/notifications/center.svelte.ts';
 	import { PLAYBACK_CONTEXT, PlaybackSession } from '#lib/player/session.svelte.ts';
-	import { PlaylistDeletionFlow } from '#lib/playlists/deletion-flow.svelte.ts';
+	import { DeletionFlow } from '#lib/collections/deletion-flow.svelte.ts';
 	import {
-		PLAYLIST_MUTATION_CONTEXT,
-		PlaylistMutationCoordinator,
-		createPlaylistMutationState
-	} from '#lib/playlists/mutations.svelte.ts';
+		MUTATION_CONTEXT,
+		MutationCoordinator,
+		createMutationState
+	} from '#lib/collections/mutations.svelte.ts';
+	import { deletePlaylist } from '#lib/playlists/delete';
 	import { PlaylistTrackRemovalFlow } from '#lib/playlists/removal-flow.svelte.ts';
 	import { resolveHref } from '#lib/utils/resolve-href';
 	import { refreshData, Streamed } from '#lib/utils/streamed.svelte.ts';
@@ -48,8 +49,8 @@
 	const lifetime = new AbortController();
 	const playback = new PlaybackSession();
 	const musicMenu = new MusicMenu();
-	const playlistMutationState = $state(createPlaylistMutationState());
-	const playlistMutations = new PlaylistMutationCoordinator(playlistMutationState);
+	const mutationState = $state(createMutationState());
+	const mutations = new MutationCoordinator(mutationState);
 	const notifications = new NotificationCenter({
 		request: (input, init) => fetch(input, init),
 		onPlaylistJoined: () => refreshData('app:playlists')
@@ -70,13 +71,14 @@
 
 	const trackRemoval = new PlaylistTrackRemovalFlow({
 		request: fetch,
-		coordinator: playlistMutations,
+		coordinator: mutations,
 		signal: lifetime.signal,
 		onRemoved: () => refreshData('app:playlists')
 	});
-	const playlistDeletion = new PlaylistDeletionFlow({
-		request: fetch,
-		coordinator: playlistMutations,
+	const playlistDeletion = new DeletionFlow({
+		deleteItem: (playlistId) =>
+			deletePlaylist({ request: fetch, playlistId, signal: lifetime.signal }),
+		coordinator: mutations,
 		signal: lifetime.signal,
 		onDeleted: async (target) => {
 			if (activePlaylistId === target.id) {
@@ -101,7 +103,7 @@
 
 	setContext(PLAYBACK_CONTEXT, playback);
 	setContext(MUSIC_MENU_CONTEXT, musicMenu);
-	setContext(PLAYLIST_MUTATION_CONTEXT, playlistMutations);
+	setContext(MUTATION_CONTEXT, mutations);
 	setContext(NOTIFICATIONS_CONTEXT, notifications);
 
 	const routeId = $derived(page.route.id);
@@ -167,7 +169,7 @@
 		{commands}
 		{playback}
 		{playlists}
-		{playlistMutations}
+		{mutations}
 		onDeletePlaylist={(target) => playlistDeletion.open(target)}
 	/>
 
@@ -180,7 +182,8 @@
 		sidebarCollapsed={isSidebarCollapsed}
 		nowPlaying={isNowPlaying}
 		compactFullScreen={routeId === '/(app)/notifications'}
-		hidePlayerAtCompact={routeId === '/(app)/albums/create'}
+		hidePlayerAtCompact={routeId === '/(app)/albums/create' ||
+			routeId === '/(app)/albums/[id]/edit'}
 	>
 		{#snippet sidebar()}
 			{#if isAdmin}
@@ -255,16 +258,7 @@
 		{@render children()}
 	</AppShell>
 
-	{#if playlistDeletion.target}
-		<PlaylistDeletionConfirmation
-			playlistName={playlistDeletion.target.name}
-			isBusy={playlistDeletion.isBusy}
-			isUncertain={playlistDeletion.isUncertain}
-			errorMessage={playlistDeletion.errorMessage}
-			onConfirm={() => void playlistDeletion.confirm()}
-			onClose={() => playlistDeletion.close()}
-		/>
-	{/if}
+	<DeletionConfirmation flow={playlistDeletion} kind="playlist" />
 </div>
 
 <style>
