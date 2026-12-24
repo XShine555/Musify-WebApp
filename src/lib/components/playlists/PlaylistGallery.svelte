@@ -12,13 +12,15 @@
 	type Props = {
 		playlists: readonly Playlist[];
 		coverSize?: ArtworkSize;
+		/** Names the owner of each playlist, for lists that mix the playlists of several users. */
+		showsOwner?: boolean;
 	};
-	let { playlists, coverSize = 'medium' }: Props = $props();
+	let { playlists, coverSize = 'medium', showsOwner = false }: Props = $props();
 
 	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
 </script>
 
-<div class="gallery" aria-label="Your playlists">
+<div class="gallery" aria-label={showsOwner ? 'Playlists' : 'Your playlists'}>
 	{#each playlists as playlist (playlist.id)}
 		<a
 			class="card"
@@ -32,7 +34,11 @@
 			</span>
 			<span class="details">
 				<span class="title" data-bone="text">{playlist.name}</span>
-				<span class="count" data-bone="text">{formatSongCount(playlist.trackCount)}</span>
+				<span class="count musify-truncate" data-bone="text"
+					>{showsOwner ? `${playlist.ownerName} · ` : ''}{formatSongCount(
+						playlist.trackCount
+					)}</span
+				>
 			</span>
 		</a>
 	{/each}

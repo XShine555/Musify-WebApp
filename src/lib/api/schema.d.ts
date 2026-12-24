@@ -165,7 +165,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change A Track Owner, Title And Genres As An Administrator. */
+        /** Change A Track Owner, Title, Genres And Explicit Flag As An Administrator. */
         put: operations["AdminChangeTrack"];
         post?: never;
         delete?: never;
@@ -201,6 +201,74 @@ export interface paths {
         get?: never;
         /** Change An Album Owner, Details And Tracks As An Administrator. */
         put: operations["AdminChangeAlbum"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tracks/{trackId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change The Picture Of A Track As An Administrator. */
+        patch: operations["AdminChangeTrackImage"];
+        trace?: never;
+    };
+    "/admin/playlists/{playlistId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change The Picture Of A PlayList As An Administrator. */
+        patch: operations["AdminChangePlayListImage"];
+        trace?: never;
+    };
+    "/admin/albums/{albumId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change The Picture Of An Album As An Administrator. */
+        patch: operations["AdminChangeAlbumImage"];
+        trace?: never;
+    };
+    "/admin/playlists/{playlistId}/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose Or Remove The PlayList Featured On Home. */
+        put: operations["AdminFeaturePlayList"];
         post?: never;
         delete?: never;
         options?: never;
@@ -728,11 +796,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Paginated PlayLists. */
+        /** Get Paginated Public PlayLists, Optionally Searching By Name. */
         get: operations["GetPlayLists"];
         put?: never;
         /** Create A New PlayList. */
         post: operations["CreatePlayList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playlists/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get The PlayList Featured On Home With Its Most Played Tracks. */
+        get: operations["GetFeaturedPlayList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1363,6 +1448,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddedTrackResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            artist: null | string;
+            audioStatus: components["schemas"]["ProcessingStatus"];
+            /** Format: double */
+            duration: number | string;
+            /** Format: int32 */
+            listensCount: number | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            ownerUserId: string;
+            tags: components["schemas"]["Genre"][];
+            isExplicit: boolean;
+            coAuthors: components["schemas"]["CoAuthorResponse"][];
+            role: components["schemas"]["ResourceRole"];
+            albums: components["schemas"]["TrackAlbumResponse"][];
+            /** Format: date-time */
+            addedAt: string;
+        };
         AddPlayListTrackRequest: {
             /** Format: uuid */
             trackId: string;
@@ -1410,6 +1518,11 @@ export interface components {
             trackIds: string[];
             reason: string;
         };
+        AdminChangeImageRequest: {
+            /** Format: uuid */
+            imageIntentId: string;
+            reason: string;
+        };
         AdminChangePlayListRequest: {
             /** Format: int64 */
             ownerUserId: number | string;
@@ -1425,6 +1538,7 @@ export interface components {
             title: string;
             tags: components["schemas"]["Genre"][];
             reason: string;
+            isExplicit?: null | boolean;
         };
         AdminCollectionTrackResponse: {
             /** Format: uuid */
@@ -1439,6 +1553,10 @@ export interface components {
             tracks: components["schemas"]["AdminCollectionTrackResponse"][];
         };
         AdminDeletionRequest: {
+            reason: string;
+        };
+        AdminFeaturePlayListRequest: {
+            isFeatured: boolean;
             reason: string;
         };
         AdminOverviewResponse: {
@@ -1458,6 +1576,7 @@ export interface components {
             ownerUserId: string;
             ownerName: string;
             visibility: components["schemas"]["PlaylistVisibility"];
+            isFeatured: boolean;
             /** Format: int32 */
             trackCount: number | string;
             lifeCycleStatus: components["schemas"]["LifeCycleStatus"];
@@ -1478,6 +1597,7 @@ export interface components {
             ownerUserId: string;
             ownerName: string;
             tags: components["schemas"]["Genre"][];
+            isExplicit: boolean;
             /** Format: double */
             duration: number | string;
             audioStatus: components["schemas"]["ProcessingStatus"];
@@ -1519,6 +1639,7 @@ export interface components {
             /** Format: int32 */
             releaseYear: null | number | string;
             ownerUserId: string;
+            ownerName: string;
             /** Format: int32 */
             trackCount: number | string;
             smallImageKeyName: null | string;
@@ -1577,11 +1698,6 @@ export interface components {
             title: string;
             tags: components["schemas"]["Genre"][];
         };
-        CoAuthorApplicationResponse: {
-            /** Format: int64 */
-            userId: number | string;
-            name: string;
-        };
         CoAuthorMemberResponse: {
             userId: string;
             name: string;
@@ -1632,6 +1748,12 @@ export interface components {
             name: string;
             firstName: null | string;
             secondName: null | string;
+        };
+        FeaturedPlayListResponse: {
+            playList: components["schemas"]["PlayListResponse"];
+            /** Format: double */
+            durationSeconds: number | string;
+            mostPlayedTracks: components["schemas"]["TrackResponse"][];
         };
         /** @enum {unknown} */
         Genre: "Pop" | "Rock" | "HipHop" | "RnB" | "Jazz" | "Blues" | "Classical" | "Electronic" | "House" | "Techno" | "Trance" | "Dubstep" | "DrumAndBass" | "Metal" | "Punk" | "Reggae" | "Reggaeton" | "Country" | "Folk" | "Indie" | "KPop" | "Latin" | "Soul" | "Funk" | "Ambient" | "Lofi" | "AcidJazz" | "Alternative" | "AlternativeRock" | "Atmospheric" | "BluesRock" | "BossaNova" | "Breakbeat" | "Celtic" | "Chanson" | "Chillout" | "Choir" | "ClassicRock" | "Club" | "Contemporary" | "Dance" | "DarkAmbient" | "Darkwave" | "DeepHouse" | "Disco" | "Downtempo" | "Dub" | "EasyListening" | "Edm" | "Electronica" | "Electropop" | "Ethno" | "Eurodance" | "Experimental" | "Fusion" | "Groove" | "Grunge" | "Hard" | "HardRock" | "Idm" | "Improvisation" | "Industrial" | "InstrumentalPop" | "InstrumentalRock" | "JazzFusion" | "Lounge" | "Medieval" | "Minimal" | "NewAge" | "NewWave" | "Orchestral" | "PopFolk" | "PopRock" | "PostRock" | "Progressive" | "Psychedelic" | "PunkRock" | "Rap" | "RockAndRoll" | "SingerSongwriter" | "Soundtrack" | "Swing" | "Symphonic" | "Synthpop" | "TripHop" | "World" | "WorldFusion";
@@ -1703,6 +1825,19 @@ export interface components {
         };
         /** @enum {unknown} */
         NotificationType: "Unknown" | "CoAuthorInvitationReceived" | "CoAuthorInvitationAccepted" | "CoAuthorInvitationRejected" | "CoAuthorRemoved" | "CoAuthorLeft";
+        PageResponseOfAddedTrackResponse: {
+            items: components["schemas"]["AddedTrackResponse"][];
+            /** Format: int32 */
+            pageNumber: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int32 */
+            pageCount: number | string;
+            /** Format: int32 */
+            totalItemCount: number | string;
+            hasNextPage: boolean;
+            hasPreviousPage: boolean;
+        };
         PageResponseOfAdminActivityResponse: {
             items: components["schemas"]["AdminActivityResponse"][];
             /** Format: int32 */
@@ -1794,6 +1929,19 @@ export interface components {
             hasNextPage: boolean;
             hasPreviousPage: boolean;
         };
+        PageResponseOfPlayListResponse: {
+            items: components["schemas"]["PlayListResponse"][];
+            /** Format: int32 */
+            pageNumber: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int32 */
+            pageCount: number | string;
+            /** Format: int32 */
+            totalItemCount: number | string;
+            hasNextPage: boolean;
+            hasPreviousPage: boolean;
+        };
         PageResponseOfTrackResponse: {
             items: components["schemas"]["TrackResponse"][];
             /** Format: int32 */
@@ -1809,19 +1957,6 @@ export interface components {
         };
         PageResponseOfUserSummaryResponse: {
             items: components["schemas"]["UserSummaryResponse"][];
-            /** Format: int32 */
-            pageNumber: number | string;
-            /** Format: int32 */
-            pageSize: number | string;
-            /** Format: int32 */
-            pageCount: number | string;
-            /** Format: int32 */
-            totalItemCount: number | string;
-            hasNextPage: boolean;
-            hasPreviousPage: boolean;
-        };
-        PaginatedResponseOfPlayListApplicationResponse: {
-            items: components["schemas"]["PlayListApplicationResponse"][];
             /** Format: int32 */
             pageNumber: number | string;
             /** Format: int32 */
@@ -2064,25 +2199,6 @@ export interface components {
             positionRevision: number | string;
             isPlaying: boolean;
         };
-        PlayListApplicationResponse: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            description: null | string;
-            smallImageKeyName: null | string;
-            mediumImageKeyName: null | string;
-            largeImageKeyName: null | string;
-            visibility: components["schemas"]["PlaylistVisibility"];
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: int32 */
-            trackCount: number | string;
-            coverTrackIds: string[];
-            coAuthors: components["schemas"]["CoAuthorApplicationResponse"][];
-            role: components["schemas"]["ResourceRole"];
-        };
         PlayListPictureUploadResponse: {
             /** Format: uuid */
             intentId: string;
@@ -2093,6 +2209,27 @@ export interface components {
             /** Format: int32 */
             expiresInSeconds: number | string;
             uploadUrl: string;
+        };
+        PlayListResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: null | string;
+            smallImageKeyName: null | string;
+            mediumImageKeyName: null | string;
+            largeImageKeyName: null | string;
+            ownerUserId: string;
+            ownerName: string;
+            visibility: components["schemas"]["PlaylistVisibility"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            trackCount: number | string;
+            coverTrackIds: string[];
+            coAuthors: components["schemas"]["CoAuthorResponse"][];
+            role: components["schemas"]["ResourceRole"];
         };
         /** @enum {unknown} */
         PlaylistVisibility: "Private" | "Public";
@@ -2298,6 +2435,8 @@ export interface components {
             firstName: null | string;
             secondName: null | string;
             profilePictureUrl: null | string;
+            /** Format: int32 */
+            followersCount: number | string;
             isFollowedByViewer: boolean;
         };
     };
@@ -2894,6 +3033,250 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminChangeTrackImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChangeImageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminChangePlayListImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChangeImageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminChangeAlbumImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                albumId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChangeImageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminFeaturePlayList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminFeaturePlayListRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3778,7 +4161,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponseOfTrackResponse"];
+                    "application/json": components["schemas"]["PageResponseOfAddedTrackResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -4136,6 +4519,7 @@ export interface operations {
     GetPlayLists: {
         parameters: {
             query?: {
+                name?: string;
                 pageNumber?: number | string;
                 pageSize?: number | string;
             };
@@ -4151,7 +4535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedResponseOfPlayListApplicationResponse"];
+                    "application/json": components["schemas"]["PageResponseOfPlayListResponse"];
                 };
             };
         };
@@ -4175,7 +4559,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlayListApplicationResponse"];
+                    "application/json": components["schemas"]["PlayListResponse"];
                 };
             };
             /** @description Bad Request */
@@ -4203,6 +4587,33 @@ export interface operations {
             };
         };
     };
+    GetFeaturedPlayList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedPlayListResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetPlayListById: {
         parameters: {
             query?: never;
@@ -4220,7 +4631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlayListApplicationResponse"];
+                    "application/json": components["schemas"]["PlayListResponse"];
                 };
             };
             /** @description Not Found */
@@ -4254,7 +4665,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedResponseOfPlayListApplicationResponse"];
+                    "application/json": components["schemas"]["PageResponseOfPlayListResponse"];
                 };
             };
         };
@@ -4279,7 +4690,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponseOfTrackResponse"];
+                    "application/json": components["schemas"]["PageResponseOfAddedTrackResponse"];
                 };
             };
             /** @description Not Found */
@@ -4395,7 +4806,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlayListApplicationResponse"];
+                    "application/json": components["schemas"]["PlayListResponse"];
                 };
             };
             /** @description Bad Request */
@@ -4492,7 +4903,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlayListApplicationResponse"];
+                    "application/json": components["schemas"]["PlayListResponse"];
                 };
             };
             /** @description Bad Request */

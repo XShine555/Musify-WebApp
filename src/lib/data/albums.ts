@@ -29,10 +29,7 @@ export const isAlbumSummary = createGuard<AlbumSummary>({
 	coverSrc: isOptional(isString)
 });
 
-export function toAlbumSummary(
-	album: components['schemas']['AlbumResponse'],
-	ownerName = ''
-): AlbumSummary {
+export function toAlbumSummary(album: components['schemas']['AlbumResponse']): AlbumSummary {
 	const hasCover = Boolean(
 		album.smallImageKeyName || album.mediumImageKeyName || album.largeImageKeyName
 	);
@@ -43,7 +40,7 @@ export function toAlbumSummary(
 			id: album.id,
 			title: album.title,
 			ownerUserId: album.ownerUserId,
-			artist: ownerName,
+			artist: album.ownerName,
 			trackCount: parseCount(album.trackCount),
 			coverSrc: hasCover ? coverPath({ kind: 'albums', id: album.id, size: 'medium' }) : undefined
 		},

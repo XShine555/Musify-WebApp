@@ -70,9 +70,7 @@ export function toMixTracks(mix: ApiSchemas['MixApplicationResponse']): CatalogT
 	);
 }
 
-export function toPlaylistCollection(
-	playlist: ApiSchemas['PlayListApplicationResponse']
-): MusicCollection {
+export function toPlaylistCollection(playlist: ApiSchemas['PlayListResponse']): MusicCollection {
 	const trackCount = toNumber(playlist.trackCount);
 
 	return requireValid(

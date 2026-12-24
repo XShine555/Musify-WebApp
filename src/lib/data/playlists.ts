@@ -18,12 +18,12 @@ import {
 } from '#lib/data/limits';
 import { describeUploadFile, type UploadFileDescription } from '#lib/data/upload';
 
-type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
+type ApiPlaylist = components['schemas']['PlayListResponse'];
 /** What the viewer may do: co-authors edit a playlist, only its owner deletes it or changes who sees it. */
 type PlaylistRole = 'Owner' | 'CoAuthor' | 'None';
 export type Playlist = Pick<
 	ApiPlaylist,
-	'id' | 'name' | 'description' | 'visibility' | 'updatedAt'
+	'id' | 'name' | 'ownerName' | 'description' | 'visibility' | 'updatedAt'
 > & {
 	role: PlaylistRole;
 	trackCount: number;
@@ -35,9 +35,10 @@ export type PlaylistDraft = Pick<Playlist, 'name' | 'description' | 'visibility'
 
 const MAX_COVER_SIZE_BYTES = 10 * 1024 * 1024;
 
-const isPlaylist = createGuard<Playlist>({
+export const isPlaylist = createGuard<Playlist>({
 	id: isUuid,
 	name: isText,
+	ownerName: isText,
 	description: isNullable(isString),
 	visibility: isOneOf(['Private', 'Public']),
 	updatedAt: (value): value is string => isString(value) && Number.isFinite(Date.parse(value)),
@@ -52,7 +53,7 @@ function toPlaylistRole(role: string): PlaylistRole {
 }
 
 export function toPlaylist(playlist: ApiPlaylist): Playlist {
-	const { id, name, description, visibility, updatedAt } = playlist;
+	const { id, name, ownerName, description, visibility, updatedAt } = playlist;
 	const hasCover = Boolean(
 		playlist.smallImageKeyName ||
 		playlist.mediumImageKeyName ||
@@ -65,6 +66,7 @@ export function toPlaylist(playlist: ApiPlaylist): Playlist {
 		{
 			id,
 			name,
+			ownerName,
 			description,
 			visibility,
 			updatedAt,

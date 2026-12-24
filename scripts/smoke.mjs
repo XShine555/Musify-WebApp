@@ -164,6 +164,7 @@ const managedPlaylistId = '44444444-4444-4444-8444-444444444444';
 let managedPlaylist = {
 	id: managedPlaylistId,
 	name: 'Managed playlist',
+	ownerName: 'Actual creator',
 	description: 'Real description',
 	visibility: 'Private',
 	updatedAt: '2026-10-09T10:00:00Z',

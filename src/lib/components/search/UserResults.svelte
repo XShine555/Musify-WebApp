@@ -12,7 +12,12 @@
 			inert={isPlaceholder(user.id)}
 			href={resolveHref(`/user/${encodeURIComponent(user.id)}`)}
 			><span class="avatar" data-bone="shape" aria-hidden="true"></span><span class="details"
-				><span class="name" data-bone="text">{user.name}</span></span
+				><span class="name musify-truncate" data-bone="text">{user.name}</span><span
+					class="followers"
+					data-bone="text"
+					>{user.followersCount.toLocaleString('en-US')}
+					{user.followersCount === 1 ? 'follower' : 'followers'}</span
+				></span
 			></a
 		>{/each}
 </div>
@@ -65,5 +70,21 @@
 		font-size: var(--musify-font-size-medium);
 		font-weight: var(--musify-font-weight-medium);
 		line-height: var(--musify-line-height-size21);
+	}
+	.followers {
+		color: var(--musify-color-text-secondary);
+		font-size: var(--musify-font-size-small);
+		line-height: var(--musify-line-height-large);
+	}
+	@container application (max-width: 1024px) {
+		.users {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@container application (max-width: 600px) {
+		.users {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--musify-spacing-small);
+		}
 	}
 </style>

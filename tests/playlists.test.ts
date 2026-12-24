@@ -24,6 +24,7 @@ const intentId = '33333333-3333-4333-8333-333333333333';
 const playlist = {
 	id: playlistId,
 	name: 'My playlist',
+	ownerName: 'Ana',
 	description: 'Original description',
 	visibility: 'Private' as const,
 	updatedAt: '2026-10-09T10:00:00Z',

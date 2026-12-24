@@ -234,6 +234,7 @@
 		count={details.tracks.length}
 		{durationSeconds}
 		visibility={details.playlist.visibility}
+		ownerName={isOwner ? undefined : details.playlist.ownerName}
 		showDescription={Boolean(details.playlist.description?.trim()) || canEdit}
 		{isPending}
 	>
@@ -368,6 +369,7 @@
 				<SongTable
 					tracks={filteredTracks}
 					label="Playlist songs"
+					showsAddedDate
 					playlist={{ id: details.playlist.id, canRemove: canEdit }}
 					isRemovalDisabled={removalPending}
 					onSelect={selectTrack}

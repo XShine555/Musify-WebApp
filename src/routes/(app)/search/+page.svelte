@@ -17,6 +17,7 @@
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import SearchOverview from '#lib/components/search/SearchOverview.svelte';
 	import AlbumGallery from '#lib/components/albums/AlbumGallery.svelte';
+	import PlaylistGallery from '#lib/components/playlists/PlaylistGallery.svelte';
 	import SongResults from '#lib/components/catalog/SongResults.svelte';
 	import UserResults from '#lib/components/search/UserResults.svelte';
 	import { isAlbumSummary, type AlbumSummary } from '#lib/data/albums';
@@ -26,6 +27,7 @@
 		type SearchCounts,
 		type SearchUser
 	} from '#lib/data/search';
+	import { isPlaylist, type Playlist } from '#lib/data/playlists';
 	import { isCatalogTrack } from '#lib/data/tracks';
 	import { genreDisplayName } from '#lib/data/genre-display';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
@@ -36,7 +38,7 @@
 	import { resolveHref } from '#lib/utils/resolve-href';
 
 	const LOADING_PLACEHOLDER_COUNT = 2;
-	const RESULT_LABELS = { songs: 'song', albums: 'album', users: 'user' };
+	const RESULT_LABELS = { songs: 'song', albums: 'album', playlists: 'playlist', users: 'user' };
 	// Every category stays in place, as a placeholder, until its count is known.
 	const PENDING_COUNTS: SearchCounts = { songs: 1, albums: 1, playlists: 1, users: 1 };
 
@@ -65,6 +67,7 @@
 	);
 	const search = $derived(results.value?.search ?? null);
 	const albumSearch = $derived(results.value?.albumSearch ?? null);
+	const playlistSearch = $derived(results.value?.playlistSearch ?? null);
 	const userSearch = $derived(results.value?.userSearch ?? null);
 	const counts = $derived(results.value?.counts ?? (results.isPending ? PENDING_COUNTS : null));
 	const trackPages = createResultPages<CatalogTrack>({
@@ -106,12 +109,27 @@
 		}),
 		readGenre: () => undefined
 	});
+	const playlistPages = createResultPages<Playlist>({
+		endpoint: '/api/search/playlists',
+		itemsKey: 'playlists',
+		isItem: isPlaylist,
+		readKey: (playlist) => playlist.id,
+		readFirstPage: () => ({
+			items: playlistSearch?.playlists ?? [],
+			pageNumber: playlistSearch?.pageNumber ?? 1,
+			totalItemCount: playlistSearch?.totalItemCount ?? 0,
+			hasNextPage: playlistSearch?.hasNextPage ?? false
+		}),
+		readGenre: () => undefined
+	});
 	const resultPages = $derived.by(() => {
 		switch (data.category) {
 			case 'users':
 				return userPages;
 			case 'albums':
 				return albumPages;
+			case 'playlists':
+				return playlistPages;
 			case 'all':
 			case 'songs':
 				return trackPages;
@@ -125,6 +143,8 @@
 				return 'Users';
 			case 'albums':
 				return 'Albums';
+			case 'playlists':
+				return 'Playlists';
 			case 'songs':
 				return 'Songs';
 		}
@@ -170,9 +190,9 @@
 			return false;
 		}
 
-		return data.category === 'users' || data.category === 'albums'
-			? resultPages.totalItemCount === 0
-			: resultCounts.all === 0;
+		return data.category === 'all' || data.category === 'songs'
+			? resultCounts.all === 0
+			: resultPages.totalItemCount === 0;
 	});
 	const hasNoGenreResults = $derived(
 		Boolean(results.value) &&
@@ -187,11 +207,6 @@
 		}
 
 		return '/search?' + parameters;
-	}
-	function canNavigateToCategory(category: string) {
-		return (
-			category === 'all' || category === 'songs' || category === 'albums' || category === 'users'
-		);
 	}
 	const filters = [
 		{ label: 'All', category: 'all' },
@@ -309,13 +324,12 @@
 				inert={results.isPending}
 			>
 				{#each availableFilters as filter (filter.category)}
-					{#if filter.category === data.category || !canNavigateToCategory(filter.category)}
+					{#if filter.category === data.category}
 						<button
 							type="button"
-							class="filter"
+							class="filter active"
 							data-bone="shape"
-							class:active={data.category === filter.category}
-							aria-current={data.category === filter.category ? 'page' : undefined}
+							aria-current="page"
 							disabled><GenrePill label={filter.label} variant="neutral" /></button
 						>
 					{:else}
@@ -351,6 +365,10 @@
 			{:else if data.category === 'albums'}
 				<section class="results" aria-label="Album results" aria-busy={resultPages.isLoading}>
 					<AlbumGallery albums={listRows(albumPages, PLACEHOLDER_ALBUMS)} />
+				</section>
+			{:else if data.category === 'playlists'}
+				<section class="results" aria-label="Playlist results" aria-busy={resultPages.isLoading}>
+					<PlaylistGallery playlists={listRows(playlistPages, PLACEHOLDER_PLAYLISTS)} showsOwner />
 				</section>
 			{:else if data.category === 'all' && overview}<SearchOverview
 					results={overview}

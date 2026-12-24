@@ -24,14 +24,15 @@ export const catalogTrackFields = {
 	coverSrc: isOptional(isString),
 	playbackAvailable: isOptional(isBoolean),
 	durationSeconds: isNonnegativeNumber,
-	albums: isOptional(isListOf(isTrackAlbum))
+	albums: isOptional(isListOf(isTrackAlbum)),
+	addedAt: isOptional(isString)
 };
 
 export const isCatalogTrack = createGuard<CatalogTrack>(catalogTrackFields);
 
 export function toCatalogTrack(
 	track: Pick<ApiSchemas['TrackResponse'], 'id' | 'title' | 'artist' | 'duration'> &
-		Partial<Pick<ApiSchemas['TrackResponse'], 'albums'>>
+		Partial<Pick<ApiSchemas['AddedTrackResponse'], 'albums' | 'addedAt'>>
 ): CatalogTrack {
 	return requireValid(
 		isCatalogTrack,
@@ -43,7 +44,8 @@ export function toCatalogTrack(
 			durationSeconds: toNumber(track.duration),
 			...(track.albums === undefined
 				? {}
-				: { albums: track.albums.map(({ id, title }) => ({ id, title })) })
+				: { albums: track.albums.map(({ id, title }) => ({ id, title })) }),
+			...(track.addedAt === undefined ? {} : { addedAt: track.addedAt })
 		},
 		'song'
 	);
@@ -99,10 +101,10 @@ const ADDED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
 });
 
 // A missing or unreadable date stays blank instead of showing an invented one.
-export function formatAddedDate(createdAt: string | undefined): string {
-	if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
+export function formatAddedDate(addedAt: string | undefined): string {
+	if (!addedAt || !Number.isFinite(Date.parse(addedAt))) {
 		return '';
 	}
 
-	return ADDED_DATE_FORMATTER.format(new Date(createdAt));
+	return ADDED_DATE_FORMATTER.format(new Date(addedAt));
 }

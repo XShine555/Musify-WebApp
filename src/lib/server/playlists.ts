@@ -14,7 +14,7 @@ import {
 } from '#lib/server/library';
 import { convertItems } from '#lib/server/pagination';
 
-type ApiPlaylist = components['schemas']['PlayListApplicationResponse'];
+type ApiPlaylist = components['schemas']['PlayListResponse'];
 
 function readPlaylist(value: ApiPlaylist): Playlist {
 	try {

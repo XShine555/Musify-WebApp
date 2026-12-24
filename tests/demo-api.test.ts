@@ -43,7 +43,7 @@ describe('Demo API', () => {
 		const warn = vi.spyOn(console, 'warn');
 		const home = await loadHomeData({ api, userId: DEMO_USER.sub });
 		const playlists = await loadUserPlaylists(api, { userId: DEMO_USER.sub });
-		const albums = await loadUserAlbums(api, { userId: DEMO_USER.sub, ownerName: 'Admin' });
+		const albums = await loadUserAlbums(api, { userId: DEMO_USER.sub });
 		const music = await loadUserMusicPage(api, DEMO_USER.sub, {
 			search: '',
 			genre: null,
@@ -81,7 +81,7 @@ describe('Demo API', () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	it('searches songs, albums and users by the typed words', async () => {
+	it('searches songs, albums, playlists and users by the typed words', async () => {
 		const { overview, counts } = await loadSearchResults(api, {
 			category: 'all',
 			query: 'midnight',
@@ -89,7 +89,16 @@ describe('Demo API', () => {
 		});
 
 		expect(overview?.topResult?.title).toBe('Midnight City');
-		expect(counts).toMatchObject({ albums: 3, users: 3 });
+		expect(counts).toMatchObject({ albums: 3, playlists: 0, users: 3 });
+
+		const playlists = await loadSearchResults(api, {
+			category: 'playlists',
+			query: 'summer',
+			pageNumber: 1
+		});
+		expect(playlists.playlistSearch?.playlists).toMatchObject([
+			{ name: 'Summer Route', ownerName: 'Marina Solís' }
+		]);
 	});
 
 	it('keeps favorites and read notifications while the server runs', async () => {

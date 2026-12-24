@@ -15,7 +15,25 @@ const ownerId = '9007199254740993';
 const albumId = '11111111-1111-4111-8111-111111111111';
 const trackId = '22222222-2222-4222-8222-222222222222';
 const intentId = '33333333-3333-4333-8333-333333333333';
-const album = { id: albumId, title: 'Created album', ownerUserId: ownerId, trackCount: 1 };
+const album = {
+	id: albumId,
+	title: 'Created album',
+	ownerUserId: ownerId,
+	ownerName: 'Creator',
+	trackCount: 1
+};
+const user = { id: ownerId, name: 'Creator', followersCount: 2 };
+const playlist = {
+	id: intentId,
+	name: 'Night playlist',
+	ownerName: 'Ana',
+	description: null,
+	visibility: 'Public',
+	updatedAt: '2026-10-09T00:00:00Z',
+	trackCount: 3,
+	coverTrackIds: [],
+	role: 'None'
+};
 const track = {
 	id: trackId,
 	title: 'Indie song',
@@ -91,13 +109,13 @@ describe('Discovery and album creation', () => {
 					hasNextPage: pageNumber === 1
 				});
 			}),
-			{ userId: ownerId, ownerName: 'Creator' }
+			{ userId: ownerId }
 		);
 		expect(albums).toHaveLength(2);
 		await expect(
 			loadUserAlbums(
 				client(() => Response.json(page([{ ...album, ownerUserId: '42' }]))),
-				{ userId: ownerId, ownerName: 'Creator' }
+				{ userId: ownerId }
 			)
 		).rejects.toMatchObject({ status: 502 });
 	});
@@ -196,9 +214,11 @@ describe('Discovery and album creation', () => {
 		const api = client((request) => {
 			const url = new URL(request.url);
 			requests.push(`${url.pathname}?pageSize=${url.searchParams.get('pageSize')}`);
-			const items = { '/tracks': [{ track }], '/albums': [{ album }] }[url.pathname] ?? [
-				{ id: ownerId, name: 'Creator' }
-			];
+			const items = {
+				'/tracks': [{ track }],
+				'/albums': [{ album }],
+				'/playlists': [playlist]
+			}[url.pathname] ?? [user];
 
 			return Response.json({ ...page(items), totalItemCount: 7 });
 		});
@@ -207,10 +227,11 @@ describe('Discovery and album creation', () => {
 		const songs = await loadSearchResults(api, { ...search, category: 'songs' });
 		expect(requests.splice(0).sort()).toEqual([
 			'/albums?pageSize=1',
+			'/playlists?pageSize=1',
 			'/tracks?pageSize=24',
 			'/users?pageSize=1'
 		]);
-		expect(songs.counts).toEqual({ songs: 7, albums: 7, playlists: 0, users: 7 });
+		expect(songs.counts).toEqual({ songs: 7, albums: 7, playlists: 7, users: 7 });
 		expect(songs.search?.tracks).toHaveLength(1);
 
 		// The genre narrows the list, so the category count needs its own request.
@@ -220,10 +241,17 @@ describe('Discovery and album creation', () => {
 		const users = await loadSearchResults(api, { ...search, category: 'users' });
 		expect(requests.splice(0).sort()).toEqual([
 			'/albums?pageSize=1',
+			'/playlists?pageSize=1',
 			'/tracks?pageSize=1',
 			'/users?pageSize=24'
 		]);
 		expect(users).toMatchObject({ overview: null, search: null, counts: { users: 7 } });
+
+		const playlists = await loadSearchResults(api, { ...search, category: 'playlists' });
+		expect(requests.splice(0)).toContain('/playlists?pageSize=24');
+		expect(playlists.playlistSearch?.playlists).toMatchObject([
+			{ name: 'Night playlist', ownerName: 'Ana', trackCount: 3 }
+		]);
 	});
 
 	it('uses explicit follow and unfollow operations and refuses self-follow', async () => {
@@ -242,7 +270,7 @@ describe('Discovery and album creation', () => {
 		expect(methods).toHaveLength(2);
 	});
 
-	it('filters private playlists and uses the first returned song as the search top result', async () => {
+	it('shows results of every category and the closest song as the top result', async () => {
 		const api = client((request) => {
 			const path = new URL(request.url).pathname;
 			if (path === '/tracks') {
@@ -254,18 +282,19 @@ describe('Discovery and album creation', () => {
 			}
 
 			if (path === '/users') {
-				return Response.json(page([{ id: ownerId, name: 'Creator' }]));
+				return Response.json(page([user]));
 			}
 
 			if (path === '/playlists') {
-				return Response.json(page([{ visibility: 'Private', name: 'Secret' }]));
+				return Response.json(page([playlist]));
 			}
 
 			throw new Error('Unexpected request.');
 		});
 		const results = await loadDiscoverySearch(api, 'Secret');
-		expect(results.playlists).toEqual([]);
-		expect(results.users).toEqual([{ id: ownerId, name: 'Creator' }]);
+		expect(results.albums).toMatchObject([{ title: 'Created album', artist: 'Creator' }]);
+		expect(results.playlists).toMatchObject([{ name: 'Night playlist', ownerName: 'Ana' }]);
+		expect(results.users).toEqual([user]);
 		expect(results.topResult).toMatchObject({
 			id: trackId,
 			title: 'Indie song',

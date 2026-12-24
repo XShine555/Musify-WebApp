@@ -14,6 +14,7 @@ import {
 	ALBUMS,
 	albumTracks,
 	FAVORITE_TRACKS,
+	FEATURED_PLAYLIST,
 	GENRE_OPTIONS,
 	LISTENING_STATS,
 	MIXES,
@@ -22,7 +23,8 @@ import {
 	PLAYLISTS,
 	RECENT_TRACKS,
 	TRACKS,
-	USERS
+	USERS,
+	withAddedDates
 } from '#lib/server/demo-catalog';
 import { DEMO_USER } from '#lib/server/demo-session';
 
@@ -119,6 +121,10 @@ function listCoauthors(trackId: string): Schemas['CoAuthorMembersResponse'] | un
 	};
 }
 
+function countFollowers(userId: string): number {
+	return 2418 + Number(followedIds.has(userId));
+}
+
 function toggleMember(members: Set<string>, id: string): boolean {
 	if (members.delete(id)) {
 		return false;
@@ -146,10 +152,7 @@ const HANDLERS: Partial<Record<string, Handler>> = {
 		),
 	'GET /tracks/:id/co-authors': ({ id }) => listCoauthors(id),
 	'GET /likes': ({ query }) =>
-		paginate(
-			TRACKS.filter((track) => likedIds.has(track.id)),
-			query
-		),
+		paginate(withAddedDates(TRACKS.filter((track) => likedIds.has(track.id))), query),
 	'POST /likes/toggle': ({ body }) => toggleMember(likedIds, String(body.trackId)),
 	'GET /genres/available': () => GENRE_OPTIONS,
 
@@ -171,9 +174,27 @@ const HANDLERS: Partial<Record<string, Handler>> = {
 	'GET /mixes': () => MIXES,
 	'GET /mixes/:id': ({ id }) => MIXES.find((mix) => mix.id === id),
 
+	'GET /playlists': ({ query }) =>
+		paginate(
+			PLAYLISTS.map((item) => item.playlist).filter(
+				({ name, visibility }) => visibility === 'Public' && matchesText(query.get('name'), [name])
+			),
+			query
+		),
+	'GET /playlists/featured': (): Schemas['FeaturedPlayListResponse'] => ({
+		playList: {
+			...FEATURED_PLAYLIST.playlist,
+			description: 'Synth-pop, dreamy indie and electronic sounds for late-night drives.'
+		},
+		durationSeconds: FEATURED_PLAYLIST.tracks.reduce(
+			(total, track) => total + Number(track.duration),
+			0
+		),
+		mostPlayedTracks: FEATURED_PLAYLIST.tracks.slice(0, 5)
+	}),
 	'GET /playlists/users/:id': ({ id, query }) =>
 		paginate(
-			PLAYLISTS.filter((item) => item.ownerUserId === id).map((item) => item.playlist),
+			PLAYLISTS.map((item) => item.playlist).filter((playlist) => playlist.ownerUserId === id),
 			query
 		),
 	'GET /playlists/:id': ({ id }) => PLAYLISTS.find((item) => item.playlist.id === id)?.playlist,
@@ -182,7 +203,13 @@ const HANDLERS: Partial<Record<string, Handler>> = {
 
 	'GET /users': ({ query }) =>
 		paginate(
-			USERS.filter((user) => matchesText(query.get('usernameSearch'), [user.name])),
+			USERS.filter((user) => matchesText(query.get('usernameSearch'), [user.name])).map(
+				(user): Schemas['UserSummaryResponse'] => ({
+					...user,
+					followersCount: countFollowers(user.id),
+					isFollowedByViewer: followedIds.has(user.id)
+				})
+			),
 			query
 		),
 	'GET /users/:id': ({ id }) => USERS.find((user) => user.id === id),
@@ -192,7 +219,7 @@ const HANDLERS: Partial<Record<string, Handler>> = {
 		return (
 			user && {
 				...user,
-				followersCount: 2418 + Number(followedIds.has(id)),
+				followersCount: countFollowers(id),
 				followingCount: 318,
 				isFollowing: followedIds.has(id),
 				canViewFollowers: true

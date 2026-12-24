@@ -16,6 +16,8 @@
 		count: number;
 		durationSeconds: number;
 		visibility: string;
+		/** Shown when the collection belongs to someone other than the viewer. */
+		ownerName?: string;
 		actions?: Snippet;
 		/** The songs are still loading, so their count and duration are unknown. */
 		isPending?: boolean;
@@ -32,6 +34,7 @@
 		count,
 		durationSeconds,
 		visibility,
+		ownerName,
 		actions,
 		isPending = false
 	}: Props = $props();
@@ -54,7 +57,9 @@
 		<div class="metadata">
 			<span data-bone="text">{formatSongCount(count)}</span><span data-bone="text"
 				>{formatCollectionDuration(durationSeconds)}</span
-			><span data-bone="text">{visibility}</span>
+			><span data-bone="text">{visibility}</span>{#if ownerName}<span data-bone="text"
+					>{ownerName}</span
+				>{/if}
 		</div>
 	</div>
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
@@ -182,14 +187,18 @@
 		}
 		.metadata {
 			gap: 0;
+			flex-wrap: wrap;
 			font-size: var(--musify-font-size-small);
 			line-height: var(--musify-line-height-large);
+		}
+		.metadata span {
+			white-space: nowrap;
 		}
 		.metadata span + span {
 			padding-left: 0;
 			border: 0;
 		}
-		.metadata span + span::before {
+		.metadata span:not(:last-child)::after {
 			content: '\00a0·\00a0';
 		}
 	}

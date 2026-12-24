@@ -24,7 +24,19 @@ const album = {
 	id: albumId,
 	title: 'Created album',
 	ownerUserId: '42',
+	ownerName: 'Alex',
 	trackCount: 0,
+	coverTrackIds: []
+};
+const publicPlaylist = {
+	id: intentId,
+	name: 'Found playlist',
+	ownerName: 'Actual creator',
+	description: null,
+	visibility: 'Public',
+	updatedAt: '2026-10-09T10:00:00Z',
+	role: 'None',
+	trackCount: 2,
 	coverTrackIds: []
 };
 let created = false;
@@ -128,7 +140,7 @@ const api = createServer(async (request, response) => {
 	}
 
 	if (url.pathname === '/users') {
-		send(page([{ id: '43', name: 'Actual creator' }]));
+		send(page([{ id: '43', name: 'Actual creator', followersCount: 2 }]));
 
 		return;
 	}
@@ -140,7 +152,7 @@ const api = createServer(async (request, response) => {
 	}
 
 	if (url.pathname === '/playlists') {
-		send(page([{ name: 'Secret playlist', visibility: 'Private' }]));
+		send(page([publicPlaylist]));
 
 		return;
 	}
@@ -265,9 +277,12 @@ try {
 		assert.equal(response.headers.get('cache-control'), 'private, no-store');
 		const html = await response.text();
 		assert.ok(!html.includes(session.accessToken));
-		assert.ok(!html.includes('Secret playlist'));
 		assert.match(html, /<svg\b[^>]*>[\s\S]*?<path\b/);
 		assert.doesNotMatch(html, /https?:\/\/api\.iconify\.design\b/);
+		if (path.startsWith('/search')) {
+			assert.ok(html.includes('Found playlist'));
+		}
+
 		if (path === '/albums/create') {
 			assert.ok(html.includes('Completed own song'));
 			assert.ok(!html.includes('Pending own song'));

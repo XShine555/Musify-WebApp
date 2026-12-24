@@ -64,7 +64,9 @@ describe('Catalog search', () => {
 				requested = new URL((input as Request).url).searchParams;
 
 				return Response.json({
-					items: [{ album: { id, title: 'Album', ownerUserId: '42', trackCount: '3' } }],
+					items: [
+						{ album: { id, title: 'Album', ownerUserId: '42', ownerName: 'Ana', trackCount: '3' } }
+					],
 					pageNumber: 2,
 					totalItemCount: 60,
 					hasPreviousPage: true,

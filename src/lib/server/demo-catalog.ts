@@ -10,7 +10,7 @@ import type { DemoPlayback } from '#lib/player/preview-playback-controller';
 type Schemas = components['schemas'];
 type Track = Schemas['TrackResponse'];
 type Album = Schemas['AlbumResponse'];
-type Playlist = Schemas['PlayListApplicationResponse'];
+type Playlist = Schemas['PlayListResponse'];
 type Genre = Schemas['Genre'];
 
 const CREATED_AT = '2026-10-09T00:00:00Z';
@@ -47,6 +47,10 @@ export const USERS = [
 	createdAt: CREATED_AT,
 	updatedAt: CREATED_AT
 })) satisfies Schemas['UserResponse'][];
+
+function userName(id: string): string {
+	return USERS.find((user) => user.id === id)?.name ?? DEMO_USER.name;
+}
 
 function userId(name: string): string {
 	return USERS.find((user) => user.name === name)?.id ?? DEMO_USER.sub;
@@ -272,6 +276,7 @@ export const ALBUMS: Album[] = ALBUM_SEEDS.map(({ title, ownerUserId }) => ({
 	description: null,
 	releaseYear: null,
 	ownerUserId,
+	ownerName: userName(ownerUserId),
 	trackCount: albumTracks(albumId(title)).length,
 	smallImageKeyName: null,
 	mediumImageKeyName: null,
@@ -306,7 +311,18 @@ export const MIXES: Schemas['MixApplicationResponse'][] = [
 	}))
 }));
 
-type DemoPlaylist = { ownerUserId: string; playlist: Playlist; tracks: readonly Track[] };
+type DemoPlaylist = {
+	playlist: Playlist;
+	tracks: readonly Schemas['AddedTrackResponse'][];
+};
+
+/** The songs of a list with the date each one entered it, the newest last. */
+export function withAddedDates(tracks: readonly Track[]): Schemas['AddedTrackResponse'][] {
+	return tracks.map((track, index) => ({
+		...track,
+		addedAt: daysBeforeRelease((tracks.length - index) * 5)
+	}));
+}
 
 const PLAYLIST_SEEDS: readonly {
 	name: string;
@@ -352,8 +368,7 @@ const PLAYLIST_SEEDS: readonly {
 
 export const PLAYLISTS: readonly DemoPlaylist[] = PLAYLIST_SEEDS.map(
 	({ name, ownerUserId, role, tracks }, index) => ({
-		ownerUserId,
-		tracks,
+		tracks: withAddedDates(tracks),
 		playlist: {
 			id: createId('b1a', index),
 			name,
@@ -361,6 +376,8 @@ export const PLAYLISTS: readonly DemoPlaylist[] = PLAYLIST_SEEDS.map(
 			smallImageKeyName: null,
 			mediumImageKeyName: null,
 			largeImageKeyName: null,
+			ownerUserId,
+			ownerName: userName(ownerUserId),
 			visibility: role === 'None' ? 'Public' : 'Private',
 			createdAt: CREATED_AT,
 			updatedAt: CREATED_AT,
@@ -371,6 +388,9 @@ export const PLAYLISTS: readonly DemoPlaylist[] = PLAYLIST_SEEDS.map(
 		}
 	})
 );
+
+/** What an administrator chose for Home. */
+export const FEATURED_PLAYLIST: DemoPlaylist = PLAYLISTS[6];
 
 export const LISTENING_STATS: Schemas['ListeningStatsResponse'] = {
 	tracksThisWeek: 24,
@@ -461,6 +481,7 @@ export const ADMIN_TRACKS: Schemas['AdminTrackResponse'][] = ADMIN_SONG_SEEDS.ma
 		ownerUserId: userId(owner),
 		ownerName: owner,
 		tags,
+		isExplicit: index === 2,
 		duration: 222,
 		audioStatus: 'Completed',
 		lifeCycleStatus: 'Active',
@@ -479,6 +500,7 @@ export const ADMIN_PLAYLISTS: Schemas['AdminPlayListResponse'][] = (
 ).map((playlist, index) => ({
 	...playlist,
 	id: createId('ad2', index),
+	isFeatured: index === 0,
 	description: null,
 	ownerUserId: userId(playlist.ownerName),
 	lifeCycleStatus: 'Active',

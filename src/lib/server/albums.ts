@@ -11,11 +11,8 @@ import { loadCompletedSongs } from '#lib/server/music';
 import { convertItems } from '#lib/server/pagination';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 
-export async function loadUserAlbums(
-	api: ApiClient,
-	options: { userId: string; ownerName: string; limit?: number }
-) {
-	const { userId, ownerName, limit } = options;
+export async function loadUserAlbums(api: ApiClient, options: { userId: string; limit?: number }) {
+	const { userId, limit } = options;
 	const albums = await collectLibraryItems(
 		async (pageNumber) =>
 			unwrapApiResponse(
@@ -35,7 +32,7 @@ export async function loadUserAlbums(
 				throw new Error('Unexpected album owner.');
 			}
 
-			return toAlbumSummary(album, ownerName);
+			return toAlbumSummary(album);
 		});
 	} catch {
 		error(502, 'Musify returned invalid owned albums.');
@@ -139,16 +136,9 @@ export async function loadAlbumDetails(api: ApiClient, albumId: string) {
 		error(502, 'Musify returned a different album.');
 	}
 
-	const owner = unwrapApiResponse(
-		await api.GET('/users/{id}', {
-			params: { path: { id: album.ownerUserId } },
-			cache: 'no-store'
-		})
-	);
-
 	try {
 		return {
-			album: toAlbumSummary(album, typeof owner?.name === 'string' ? owner.name : ''),
+			album: toAlbumSummary(album),
 			description: typeof album.description === 'string' ? album.description : null,
 			tracks: convertItems(tracks, toCatalogTrack)
 		};

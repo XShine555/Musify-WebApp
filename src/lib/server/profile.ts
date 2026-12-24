@@ -40,7 +40,7 @@ export async function loadProfile(api: ApiClient, userId: string, viewerId: stri
 			limit: PROFILE_PLAYLIST_COUNT
 		}),
 		loadCompletedSongs(api, userId, { limit: PROFILE_SONG_COUNT }),
-		loadUserAlbums(api, { userId, ownerName: user.name, limit: PROFILE_ALBUM_COUNT })
+		loadUserAlbums(api, { userId, limit: PROFILE_ALBUM_COUNT })
 	]);
 
 	return { user, playlists, tracks, albums };

@@ -6,7 +6,7 @@ import { loadUserAlbums } from '#lib/server/albums';
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	const user = requireSignedInUser(locals, url);
 	const api = createApiClient({ fetch, accessToken: locals.accessToken });
-	const albums = loadUserAlbums(api, { userId: user.sub, ownerName: user.name || user.email });
+	const albums = loadUserAlbums(api, { userId: user.sub });
 
 	return { albums: streamData(albums) };
 };

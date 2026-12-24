@@ -132,6 +132,7 @@
 					tracks={filteredTracks}
 					label="Favorite songs"
 					coverSize="small"
+					showsAddedDate
 					isRemovalDisabled={removalPending}
 					onSelect={selectTrack}
 					onRemove={removeTrack}

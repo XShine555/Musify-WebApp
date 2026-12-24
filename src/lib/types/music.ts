@@ -18,6 +18,8 @@ export interface CatalogTrack extends PlaybackTrack {
 	durationSeconds: number;
 	/** Absent when the source of the song does not say which albums contain it. */
 	albums?: TrackAlbum[];
+	/** When the song entered the playlist or the favorites that list it. */
+	addedAt?: string;
 }
 
 export type CoauthorStatus = Exclude<components['schemas']['CoAuthorStatus'], 'Unknown'>;

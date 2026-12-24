@@ -18,7 +18,6 @@ The demo replaces the API, not the pages:
 - `server/demo-catalog.ts` holds the sample content of the Figma screens, typed with the API contract. `tests/demo-api.test.ts` runs the real loaders against it.
 - Favorites, follows and read notifications last until the server restarts. Any other change answers 403, so forms and dialogs show their failure state.
 - Covers are empty pictures, so the pages draw their own placeholder.
-- What the API does not offer is not in the demo either, such as global playlist results in the search.
 - The player is `PreviewPlaybackController`: choosing a song shows it with its queue and sample devices, but nothing sounds.
 
 `?demoSession=signed-out` previews any page without a session and `?demoSession=signed-in` switches back; a `musify-demo-session` cookie keeps the choice. Pages that need an account redirect to the sign-in page, as in the product. `?homeState=empty` shows Home without content, also with a real session in development.

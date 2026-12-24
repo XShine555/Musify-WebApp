@@ -6,7 +6,13 @@ import { streamData } from '#lib/server/stream';
 import { loadSearchResults, type SearchCategory } from '#lib/server/discovery-search';
 import { readSearchParameters } from '#lib/server/search';
 
-const SEARCH_CATEGORIES: readonly SearchCategory[] = ['all', 'songs', 'albums', 'users'];
+const SEARCH_CATEGORIES: readonly SearchCategory[] = [
+	'all',
+	'songs',
+	'albums',
+	'playlists',
+	'users'
+];
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 	const parameters = readSearchParameters(url);
@@ -14,7 +20,7 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
 		url.searchParams.get('category') ?? (parameters.genre ? 'songs' : 'all');
 	const category = SEARCH_CATEGORIES.find((candidate) => candidate === requestedCategory);
 	if (!category) {
-		error(400, 'This search category is not implemented.');
+		error(400, 'Unknown search category.');
 	}
 
 	const { query, genre } = parameters;

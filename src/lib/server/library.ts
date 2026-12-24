@@ -5,7 +5,7 @@ import { toCatalogTrack } from '#lib/data/tracks';
 import { unwrapApiResponse, type ApiClient } from '#lib/server/api-client';
 import { convertItems } from '#lib/server/pagination';
 
-type TrackPage = components['schemas']['PageResponseOfTrackResponse'];
+type TrackPage = components['schemas']['PageResponseOfAddedTrackResponse'];
 /** Page size used when a whole collection is read page by page. */
 export const COLLECT_PAGE_SIZE_ITEMS = 100;
 const MAX_PAGE_COUNT = 1000;

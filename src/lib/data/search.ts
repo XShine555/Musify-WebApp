@@ -1,3 +1,4 @@
+import type { components } from '#lib/api/schema';
 import {
 	createGuard,
 	isBoolean,
@@ -7,6 +8,7 @@ import {
 	isRecord,
 	isString,
 	isText,
+	parseCount,
 	requireValid,
 	type Guard
 } from '#lib/data/guards';
@@ -28,6 +30,7 @@ export type SearchCounts = {
 export type SearchUser = {
 	id: string;
 	name: string;
+	followersCount: number;
 };
 
 const isSearchPageInfo = createGuard<Omit<SearchPage<unknown>, 'items'>>({
@@ -38,7 +41,7 @@ const isSearchPageInfo = createGuard<Omit<SearchPage<unknown>, 'items'>>({
 });
 
 /**
- * Validates a search page returned by one of this app's API routes. The song, album and user
+ * Validates a search page returned by one of this app's API routes. The song, album, playlist and user
  * endpoints share the pagination fields and name their list differently, so the caller gives the list key.
  */
 export function parseSearchPage<Item>(
@@ -62,9 +65,14 @@ export function parseSearchPage<Item>(
 
 export const isSearchUser = createGuard<SearchUser>({
 	id: isApiUserId,
-	name: isText
+	name: isText,
+	followersCount: isNonnegativeNumber
 });
 
-export function toSearchUser(user: { id: string; name: string }): SearchUser {
-	return requireValid(isSearchUser, { id: user.id, name: user.name }, 'user');
+export function toSearchUser(user: components['schemas']['UserSummaryResponse']): SearchUser {
+	return requireValid(
+		isSearchUser,
+		{ id: user.id, name: user.name, followersCount: parseCount(user.followersCount) },
+		'user'
+	);
 }

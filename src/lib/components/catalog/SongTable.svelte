@@ -8,7 +8,7 @@
 	import { MUSIC_MENU_CONTEXT, type MusicMenu } from '#lib/collections/music-menu.svelte.ts';
 	import type { ArtworkSize } from '#lib/data/artwork';
 	import { isPlaceholder } from '#lib/data/placeholders';
-	import { formatTrackDuration } from '#lib/data/tracks';
+	import { formatAddedDate, formatTrackDuration } from '#lib/data/tracks';
 	import { PLAYBACK_CONTEXT, type PlaybackSession } from '#lib/player/session.svelte.ts';
 	import type { CatalogTrack } from '#lib/types/music';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -24,6 +24,8 @@
 		/** Without it, the rows have no remove button. */
 		onRemove?: (trackId: string) => void;
 		isRemovalDisabled?: boolean;
+		/** Adds the column with the date each song entered the list. */
+		showsAddedDate?: boolean;
 	};
 
 	const VISIBLE_BATCH_SIZE = 25;
@@ -35,7 +37,8 @@
 		playlist,
 		onSelect,
 		onRemove,
-		isRemovalDisabled = false
+		isRemovalDisabled = false,
+		showsAddedDate = false
 	}: Props = $props();
 
 	const musicMenu = getContext<MusicMenu>(MUSIC_MENU_CONTEXT);
@@ -49,20 +52,22 @@
 	const collectionName = $derived(playlist ? 'playlist' : 'favorites');
 </script>
 
-<div class="collection-table">
+<div class="collection-table" class:with-added-date={showsAddedDate}>
 	<div class="table-scroll">
 		<table class="musify-data-table" aria-label={label}>
 			<colgroup
-				><col class="number-column" /><col /><col class="album-column" /><col
-					class="duration-column"
-				/><col class="actions-column" /></colgroup
+				><col class="number-column" /><col /><col class="album-column" />{#if showsAddedDate}<col
+						class="added-column"
+					/>{/if}<col class="duration-column" /><col class="actions-column" /></colgroup
 			>
 			<thead
 				><tr
 					><th scope="col"><span class="musify-visually-hidden">#</span></th><th
 						scope="col"
 						class="title">Title</th
-					><th scope="col" class="album">Album</th><th scope="col">Duration</th><th scope="col"
+					><th scope="col" class="album">Album</th>{#if showsAddedDate}<th scope="col" class="added"
+							>Added</th
+						>{/if}<th scope="col">Duration</th><th scope="col"
 						><span class="musify-visually-hidden">Actions</span></th
 					></tr
 				></thead
@@ -98,6 +103,13 @@
 								{/each}
 							</span>
 						</td>
+						{#if showsAddedDate}
+							<td class="added"
+								><time data-bone="text" datetime={track.addedAt}
+									>{formatAddedDate(track.addedAt)}</time
+								></td
+							>
+						{/if}
 						<td class="duration"
 							><span data-bone="text">{formatTrackDuration(track.durationSeconds)}</span></td
 						>
@@ -152,6 +164,12 @@
 	}
 	.album-column {
 		width: 38%;
+	}
+	.with-added-date .album-column {
+		width: 26%;
+	}
+	.added-column {
+		width: 14%;
 	}
 	.duration-column {
 		width: 11.5%;
@@ -250,6 +268,7 @@
 		thead,
 		colgroup,
 		.album,
+		.added,
 		.actions {
 			display: none;
 		}

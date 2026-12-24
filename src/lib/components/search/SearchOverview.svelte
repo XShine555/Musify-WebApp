@@ -120,7 +120,7 @@
 						href={resolveHref(categoryHref('playlists'))}>See all</a
 					>{/if}
 			</div>
-			<PlaylistGallery playlists={results.playlists} />
+			<PlaylistGallery playlists={results.playlists} showsOwner />
 		</section>
 	{/if}
 	{#if results.userCount > 0}
