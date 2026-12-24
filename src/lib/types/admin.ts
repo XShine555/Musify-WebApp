@@ -43,6 +43,8 @@ export type AdminPlaylist = {
 	description: string;
 	songCount: number;
 	visibility: AdminPlaylistVisibility;
+	/** Home shows one featured playlist, chosen here. */
+	isFeatured: boolean;
 	coAuthors: AdminCoAuthor[];
 };
 

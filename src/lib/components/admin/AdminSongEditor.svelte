@@ -2,16 +2,16 @@
 	import { onDestroy, untrack } from 'svelte';
 
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
-	import { saveAdminChange } from '#lib/admin/changes';
+	import { createResumableSave, saveAdminChange, saveAdminCover } from '#lib/admin/changes';
 	import AdminContributorPicker from '#lib/components/admin/AdminContributorPicker.svelte';
+	import AdminCoverField from '#lib/components/admin/AdminCoverField.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
 	import GenreField from '#lib/components/catalog/GenreField.svelte';
-	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import { ADMIN_COVER_UNAVAILABLE_REASON, isAdminSong, toAdminCoverSrc } from '#lib/data/admin';
+	import { isAdminSong } from '#lib/data/admin';
 	import { isGenreName, type GenreOption } from '#lib/data/upload';
 	import { loadTrackCoauthors, syncTrackCoauthors } from '#lib/tracks/coauthors';
 	import type { AdminSong, AdminUserOption } from '#lib/types/admin';
@@ -34,6 +34,8 @@
 	let title = $state(untrack(() => song.title));
 	let owner = $state<AdminUserOption>(untrack(() => ({ id: song.ownerUserId, name: song.owner })));
 	let genres = $state(untrack(() => song.genres.filter(isGenreName)));
+	let isExplicit = $state(untrack(() => song.isExplicit));
+	let cover = $state.raw<File | null>(null);
 	let removedCoAuthorIds = $state<string[]>([]);
 	let invitedCoAuthors = $state<AdminUserOption[]>([]);
 
@@ -67,34 +69,36 @@
 		}
 	}
 
-	/** The steps of one save. Trying it again after a failure skips the change already saved. */
 	function prepareSave(reason: string) {
 		const change = {
 			ownerUserId: owner.id,
 			title: title.trim(),
 			genres,
+			isExplicit,
 			removedCoAuthorUserIds: removedCoAuthorIds,
 			reason
 		};
+		const resource = { kind: 'song', id: song.id } as const;
 		const invitedIds = invitedCoAuthorIds;
-		let isSaved = false;
+		const newCover = cover;
 
-		return async () => {
-			if (!isSaved) {
-				current = await saveAdminChange({
-					resource: { kind: 'song', id: song.id },
-					change,
-					isItem: isAdminSong
-				});
+		return createResumableSave([
+			async () => {
+				current = await saveAdminChange({ resource, change, isItem: isAdminSong });
 				removedCoAuthorIds = [];
-				isSaved = true;
 				onSaved(current);
+			},
+			async () => {
+				if (newCover) {
+					await saveAdminCover({ resource, cover: newCover, reason, signal: lifetime.signal });
+				}
+			},
+			async () => {
+				if (invitedIds.length) {
+					await inviteCoauthors(invitedIds);
+				}
 			}
-
-			if (invitedIds.length) {
-				await inviteCoauthors(invitedIds);
-			}
-		};
+		]);
 	}
 
 	async function inviteCoauthors(userIds: readonly string[]) {
@@ -121,11 +125,7 @@
 	{prepareSave}
 	{onClose}
 >
-	<CoverField
-		label="Cover"
-		src={toAdminCoverSrc('song', song.id, 'medium')}
-		unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
-	/>
+	<AdminCoverField resource={{ kind: 'song', id: song.id }} isDisabled={action.isBusy} bind:cover />
 	<TextField label="Title" isDisabled={action.isBusy} bind:value={title} />
 	<AdminUserPicker
 		label="Author"
@@ -155,8 +155,8 @@
 	/>
 	<SwitchField
 		label="Explicit content"
-		description="Chosen when the song is uploaded. Administrators cannot see or change it yet."
-		checked={song.isExplicit}
-		isDisabled
+		description="Marks a song with strong language or themes."
+		isDisabled={action.isBusy}
+		bind:checked={isExplicit}
 	/>
 </AdminEditDialog>

@@ -115,6 +115,7 @@ export const PLACEHOLDER_ADMIN_PLAYLISTS: AdminPlaylist[] = createList(8, (id, t
 	description: 'A short description',
 	songCount: 12,
 	visibility: 'public',
+	isFeatured: false,
 	coAuthors: []
 }));
 

@@ -6,12 +6,10 @@
 		src: string | null | undefined;
 		accept?: string;
 		isDisabled?: boolean;
-		/** Why the cover cannot be changed; the field then only shows it. */
-		unavailableReason?: string;
 		onSelect?: (file: File) => void;
 	};
 
-	let { label, src, accept, isDisabled = false, unavailableReason, onSelect }: Props = $props();
+	let { label, src, accept, isDisabled = false, onSelect }: Props = $props();
 	let fileInput: HTMLInputElement;
 	const labelId = $props.id();
 
@@ -31,8 +29,7 @@
 		type="button"
 		class="cover"
 		aria-label={src ? 'Change cover' : 'Add cover'}
-		disabled={isDisabled || Boolean(unavailableReason)}
-		title={unavailableReason}
+		disabled={isDisabled}
 		onclick={() => fileInput.click()}
 	>
 		{#if src}<CoverImage {src} />{:else}<span>Add cover</span>{/if}

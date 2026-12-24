@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { toMixCollection, toMixTracks, toPlaylistCollection } from '#lib/data/home';
+import {
+	toFeaturedPlaylist,
+	toMixCollection,
+	toMixTracks,
+	toPlaylistCollection
+} from '#lib/data/home';
 import {
 	loadAdminActivity,
 	loadAdminAlbums,
@@ -76,6 +81,7 @@ describe('Demo API', () => {
 		expect(home.mixes.map(toMixCollection)).toHaveLength(6);
 		expect(home.mixes.flatMap(toMixTracks)).toHaveLength(18);
 		expect(home.playlists.map(toPlaylistCollection)).toHaveLength(3);
+		expect(home.featured && toFeaturedPlaylist(home.featured).mostPlayedTracks).toHaveLength(5);
 		expect(profile.playlists.length && profile.tracks.length && profile.albums.length).toBeTruthy();
 		expect(lists.map((list) => list.length)).not.toContain(0);
 		expect(warn).not.toHaveBeenCalled();

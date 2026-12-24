@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
-	import { saveAdminChange } from '#lib/admin/changes';
+	import { createResumableSave, saveAdminChange, saveAdminCover } from '#lib/admin/changes';
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
+	import AdminCoverField from '#lib/components/admin/AdminCoverField.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
-	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import { ADMIN_COVER_UNAVAILABLE_REASON, isAdminAlbum, toAdminCoverSrc } from '#lib/data/admin';
+	import { isAdminAlbum } from '#lib/data/admin';
 	import type { AdminAlbum, AdminUserOption } from '#lib/types/admin';
 
 	type Props = {
@@ -19,13 +19,17 @@
 
 	let { album, onSaved, onClose }: Props = $props();
 
+	const lifetime = new AbortController();
 	const action = new AdminAction();
+
+	onDestroy(() => lifetime.abort());
 
 	let title = $state(untrack(() => album.title));
 	let owner = $state<AdminUserOption>(
 		untrack(() => ({ id: album.ownerUserId, name: album.owner }))
 	);
 	let description = $state(untrack(() => album.description));
+	let cover = $state.raw<File | null>(null);
 	let trackIds = $state<string[] | null>(null);
 
 	function prepareSave(reason: string) {
@@ -39,15 +43,19 @@
 			reason
 		};
 
-		return async () => {
-			onSaved(
-				await saveAdminChange({
-					resource: { kind: 'album', id: album.id },
-					change,
-					isItem: isAdminAlbum
-				})
-			);
-		};
+		const resource = { kind: 'album', id: album.id } as const;
+		const newCover = cover;
+
+		return createResumableSave([
+			async () => {
+				onSaved(await saveAdminChange({ resource, change, isItem: isAdminAlbum }));
+			},
+			async () => {
+				if (newCover) {
+					await saveAdminCover({ resource, cover: newCover, reason, signal: lifetime.signal });
+				}
+			}
+		]);
 	}
 </script>
 
@@ -59,10 +67,10 @@
 	{prepareSave}
 	{onClose}
 >
-	<CoverField
-		label="Cover"
-		src={toAdminCoverSrc('album', album.id, 'medium')}
-		unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
+	<AdminCoverField
+		resource={{ kind: 'album', id: album.id }}
+		isDisabled={action.isBusy}
+		bind:cover
 	/>
 	<TextField label="Title" isDisabled={action.isBusy} bind:value={title} />
 	<AdminUserPicker

@@ -48,6 +48,19 @@
 
 	let editedPlaylist = $state.raw<AdminPlaylist | null>(null);
 
+	/** Featuring a playlist takes the place of the one featured until now. */
+	function showSavedPlaylist(saved: AdminPlaylist) {
+		if (saved.isFeatured) {
+			for (const playlist of list.pages.items) {
+				if (playlist.isFeatured && playlist.id !== saved.id) {
+					list.pages.replaceItem({ ...playlist, isFeatured: false });
+				}
+			}
+		}
+
+		list.pages.replaceItem(saved);
+	}
+
 	const deletion = new AdminDeletion<AdminPlaylist>({
 		kind: 'playlist',
 		readId: (playlist) => playlist.id
@@ -69,7 +82,7 @@
 	{:else if columnId === 'songs'}
 		{playlist.songCount}
 	{:else if columnId === 'visibility'}
-		{describePlaylistVisibility(playlist.visibility)}
+		{describePlaylistVisibility(playlist)}
 	{:else}
 		<AdminRowActions
 			name={playlist.name}
@@ -89,7 +102,7 @@
 		{#snippet meta()}
 			<span>{playlist.owner},</span>
 			<span>{formatSongCount(playlist.songCount)},</span>
-			<span>{describePlaylistVisibility(playlist.visibility)}</span>
+			<span>{describePlaylistVisibility(playlist)}</span>
 		{/snippet}
 
 		{#snippet trailing()}
@@ -133,7 +146,7 @@
 {#if editedPlaylist}
 	<AdminPlaylistEditor
 		playlist={editedPlaylist}
-		onSaved={(playlist) => list.pages.replaceItem(playlist)}
+		onSaved={showSavedPlaylist}
 		onClose={() => (editedPlaylist = null)}
 	/>
 {/if}

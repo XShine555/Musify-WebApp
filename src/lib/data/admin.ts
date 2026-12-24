@@ -47,9 +47,6 @@ const ACTIVITY_TIME_FORMATTER = new Intl.DateTimeFormat(ACTIVITY_DATE_LOCALE, {
 	hour12: false
 });
 
-/** The administration contracts have no cover field. */
-export const ADMIN_COVER_UNAVAILABLE_REASON = 'Administrators cannot change covers yet.';
-
 type StorageSegment = {
 	id: AdminStorageCategoryId;
 	label: string;
@@ -75,10 +72,12 @@ export function describePublicationStatus(status: AdminPublicationStatus): strin
 	}
 }
 
-export function describePlaylistVisibility(visibility: AdminPlaylistVisibility): string {
-	switch (visibility) {
+export function describePlaylistVisibility(
+	playlist: Pick<AdminPlaylist, 'visibility' | 'isFeatured'>
+): string {
+	switch (playlist.visibility) {
 		case 'public':
-			return 'Public';
+			return playlist.isFeatured ? 'Public, featured' : 'Public';
 		case 'private':
 			return 'Private';
 	}
@@ -192,6 +191,7 @@ export const isAdminPlaylist = createGuard<AdminPlaylist>({
 	description: isString,
 	songCount: isNonnegativeNumber,
 	visibility: isOneOf(['public', 'private']),
+	isFeatured: isBoolean,
 	coAuthors: isCoAuthorList
 });
 
@@ -332,8 +332,7 @@ export function toAdminSong(track: AdminTrackResponse): AdminSong {
 			coAuthors: track.coAuthors.map(toAdminCoAuthor),
 			genres: [...track.tags],
 			status: toPublicationStatus(track),
-			// The API has no explicit-content flag yet.
-			isExplicit: false,
+			isExplicit: track.isExplicit,
 			createdAt: track.createdAt,
 			durationSeconds: toCount(track.duration)
 		},
@@ -365,6 +364,7 @@ export function toAdminPlaylist(playlist: AdminPlayListResponse): AdminPlaylist 
 			description: playlist.description ?? '',
 			songCount: toCount(playlist.trackCount),
 			visibility: toPlaylistVisibility(playlist.visibility),
+			isFeatured: playlist.isFeatured,
 			coAuthors: playlist.coAuthors.map(toAdminCoAuthor)
 		},
 		'playlist'

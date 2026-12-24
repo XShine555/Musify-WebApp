@@ -14,9 +14,11 @@ import {
 } from '#lib/data/admin';
 import {
 	changeAdminAlbum,
+	changeAdminCover,
 	changeAdminPlaylist,
 	changeAdminSong,
 	deleteAdminResource,
+	featureAdminPlaylist,
 	readAdminResource
 } from '#lib/server/admin-mutations';
 import {
@@ -31,6 +33,7 @@ import {
 	requireAdminApi
 } from '#lib/server/admin';
 import { ADMIN_STORAGE, ADMIN_TRACKS } from '#lib/server/demo-catalog';
+import { createResumableSave } from '#lib/admin/changes';
 import { createTypedApiClient } from '#lib/server/api-client';
 import { hasAdministratorRole } from '#lib/server/roles';
 
@@ -132,6 +135,7 @@ describe('admin catalog access', () => {
 					ownerUserId: '7',
 					ownerName: 'Ana',
 					tags: ['Pop'],
+					isExplicit: false,
 					duration: 180,
 					audioStatus: 'Completed',
 					lifeCycleStatus: 'Active',
@@ -148,6 +152,7 @@ describe('admin catalog access', () => {
 					ownerUserId: '7',
 					ownerName: 'Ana',
 					visibility: 'Private',
+					isFeatured: true,
 					trackCount: 1,
 					lifeCycleStatus: 'Active',
 					createdAt: '2026-11-01T00:00:00Z',
@@ -508,6 +513,7 @@ describe('admin changes', () => {
 		ownerUserId: '42',
 		ownerName: 'Ana',
 		visibility: 'Private',
+		isFeatured: false,
 		trackCount: 1,
 		createdAt: '2026-11-01T00:00:00Z',
 		updatedAt: '2026-11-02T00:00:00Z',
@@ -520,6 +526,7 @@ describe('admin changes', () => {
 		ownerUserId: '42',
 		ownerName: 'Ana',
 		tags: ['Pop', 'Indie'],
+		isExplicit: true,
 		duration: 200,
 		audioStatus: 'Completed',
 		lifeCycleStatus: 'Active',
@@ -541,6 +548,7 @@ describe('admin changes', () => {
 			ownerUserId: '5',
 			title: ' Night drive ',
 			genres: ['Pop', 'Indie'],
+			isExplicit: true,
 			removedCoAuthorUserIds: ['77'],
 			reason: ' Requested by the owner '
 		});
@@ -554,9 +562,14 @@ describe('admin changes', () => {
 			ownerUserId: '5',
 			title: 'Night drive',
 			tags: ['Pop', 'Indie'],
+			isExplicit: true,
 			reason: 'Requested by the owner'
 		});
-		expect(changed).toMatchObject({ genres: ['Pop', 'Indie'], coAuthors: [] });
+		expect(changed).toMatchObject({
+			genres: ['Pop', 'Indie'],
+			isExplicit: true,
+			coAuthors: []
+		});
 	});
 
 	it('stops before saving when a co-author cannot be removed', async () => {
@@ -569,6 +582,7 @@ describe('admin changes', () => {
 				ownerUserId: '5',
 				title: 'Night drive',
 				genres: ['Pop'],
+				isExplicit: true,
 				removedCoAuthorUserIds: ['77'],
 				reason: 'Spam'
 			})
@@ -583,6 +597,7 @@ describe('admin changes', () => {
 			changeAdminSong(source, TRACK_ID, {
 				title: 'Night drive',
 				genres: ['Pop'],
+				isExplicit: true,
 				removedCoAuthorUserIds: [],
 				reason: 'Spam'
 			})
@@ -598,6 +613,7 @@ describe('admin changes', () => {
 				ownerUserId: '5',
 				title: 'Night drive',
 				genres: ['Pop'],
+				isExplicit: true,
 				removedCoAuthorUserIds: ['not-a-user'],
 				reason: 'Spam'
 			})
@@ -607,6 +623,7 @@ describe('admin changes', () => {
 				ownerUserId: '5',
 				title: 'Night drive',
 				genres: [''],
+				isExplicit: true,
 				removedCoAuthorUserIds: [],
 				reason: 'Spam'
 			})
@@ -740,6 +757,76 @@ describe('admin changes', () => {
 		await expect(
 			deleteAdminResource(missing.source, { kind: 'song', id: TRACK_ID }, { reason: 'Spam' })
 		).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('changes the cover of each resource with the reason, and never without one', async () => {
+		const { source, requests } = createRecordingApi(new Response(null, { status: 204 }));
+		const imageIntentId = PLAYLIST_ID;
+
+		for (const kind of ['song', 'playlist', 'album'] as const) {
+			await changeAdminCover(
+				source,
+				{ kind, id: TRACK_ID },
+				{ imageIntentId, reason: ' Wrong cover ' }
+			);
+		}
+
+		expect(requests.map(({ method, url }) => `${method} ${url.pathname}`)).toEqual([
+			`PATCH /admin/tracks/${TRACK_ID}/image`,
+			`PATCH /admin/playlists/${TRACK_ID}/image`,
+			`PATCH /admin/albums/${TRACK_ID}/image`
+		]);
+		expect(requests[0]?.body).toEqual({ imageIntentId, reason: 'Wrong cover' });
+		await expect(
+			changeAdminCover(source, { kind: 'song', id: TRACK_ID }, { imageIntentId, reason: ' ' })
+		).rejects.toMatchObject({ status: 400 });
+		expect(requests).toHaveLength(3);
+	});
+
+	it('chooses the featured playlist and passes on a refusal of the API', async () => {
+		const { source, requests } = createRecordingApi((request) =>
+			(request.body as { isFeatured: boolean }).isFeatured
+				? new Response(null, { status: 400 })
+				: new Response(null, { status: 204 })
+		);
+
+		await featureAdminPlaylist(source, PLAYLIST_ID, { isFeatured: false, reason: 'Out of season' });
+		expect(requests[0]).toMatchObject({
+			method: 'PUT',
+			body: { isFeatured: false, reason: 'Out of season' }
+		});
+		expect(requests[0]?.url.pathname).toBe(`/admin/playlists/${PLAYLIST_ID}/featured`);
+
+		// The API refuses a private playlist.
+		await expect(
+			featureAdminPlaylist(source, PLAYLIST_ID, { isFeatured: true, reason: 'New month' })
+		).rejects.toMatchObject({ status: 400 });
+	});
+
+	it('continues a failed save with the step that failed', async () => {
+		const steps: string[] = [];
+		let isStorageDown = true;
+		const save = createResumableSave([
+			async () => {
+				steps.push('details');
+			},
+			async () => {
+				steps.push('cover');
+
+				if (isStorageDown) {
+					throw new Error('Storage is down.');
+				}
+			},
+			async () => {
+				steps.push('featured');
+			}
+		]);
+
+		await expect(save()).rejects.toThrow('Storage is down.');
+		isStorageDown = false;
+		await save();
+
+		expect(steps).toEqual(['details', 'cover', 'cover', 'featured']);
 	});
 
 	it('only accepts the administration routes of songs, playlists and albums', () => {

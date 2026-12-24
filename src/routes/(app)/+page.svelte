@@ -8,6 +8,7 @@
 	import LoadingStatus from '#lib/components/ui/LoadingStatus.svelte';
 	import LoadError from '#lib/components/ui/LoadError.svelte';
 	import HomeHero from '#lib/components/home/HomeHero.svelte';
+	import FeaturedPlaylist from '#lib/components/home/FeaturedPlaylist.svelte';
 	import RecentSongs from '#lib/components/home/RecentSongs.svelte';
 	import CollectionShelf from '#lib/components/home/CollectionShelf.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -30,8 +31,9 @@
 	const playlists = $derived(
 		home.value?.playlists ?? (home.isPending ? PLACEHOLDER_COLLECTIONS : [])
 	);
+	const featured = $derived(home.value?.featured ?? null);
 	const hasHomeContent = $derived(
-		recentTracks.length > 0 || mixes.length > 0 || playlists.length > 0
+		recentTracks.length > 0 || mixes.length > 0 || playlists.length > 0 || featured !== null
 	);
 	const homeStats = $derived(
 		home.value && hasHomeContent
@@ -70,6 +72,9 @@
 		{/if}
 		{#if hasHomeContent}
 			<RecentSongs tracks={recentTracks} onSelect={selectTrack} />
+			{#if featured}
+				<FeaturedPlaylist playlist={featured} />
+			{/if}
 			<CollectionShelf
 				collections={mixes}
 				variant="mixes"

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
 import { loadHomeData } from '#lib/server/home';
-import { formatWeeklyListeningStats } from '#lib/data/home';
+import { formatWeeklyListeningStats, toFeaturedPlaylist } from '#lib/data/home';
 
 describe('Home API coordination', () => {
 	it('keeps user IDs precise, forwards each session token, and avoids shared caching', async () => {
@@ -18,6 +18,10 @@ describe('Home API coordination', () => {
 
 			if (pathname.startsWith('/playlists/users/')) {
 				return Response.json({ items: [], totalItemCount: 0 });
+			}
+
+			if (pathname === '/playlists/featured') {
+				return Response.json({ title: 'Not found' }, { status: 404 });
 			}
 
 			return Response.json([]);
@@ -39,22 +43,24 @@ describe('Home API coordination', () => {
 			loadHomeData({ api: secondApi, userId: '9007199254740995' })
 		]);
 
-		expect(requests).toHaveLength(8);
+		expect(requests).toHaveLength(10);
 		expect(requests.every((request) => request.cache === 'no-store')).toBe(true);
 		expect(
 			requests
-				.slice(0, 4)
+				.slice(0, 5)
 				.every((request) => request.headers.get('authorization') === 'Bearer first-user')
 		).toBe(true);
 		expect(
 			requests
-				.slice(4)
+				.slice(5)
 				.every((request) => request.headers.get('authorization') === 'Bearer second-user')
 		).toBe(true);
 		expect(requests[0].url).toContain('/users/9007199254740993/listening-history');
-		expect(requests[4].url).toContain('/users/9007199254740995/listening-history');
+		expect(requests[5].url).toContain('/users/9007199254740995/listening-history');
 		expect(new URL(requests[3].url).searchParams.get('pageSize')).toBe('3');
 		expect(results[0].recentTracks).toEqual([]);
+		// Nothing is featured until an administrator chooses it, which is not a failure.
+		expect(results[0].featured).toBeNull();
 		expect(formatWeeklyListeningStats(results[0].listeningStats)).toEqual({
 			newSongs: '24',
 			listeningTime: '8h 35m',
@@ -132,5 +138,27 @@ describe('weekly listening statistics', () => {
 		expect(() =>
 			formatWeeklyListeningStats({ tracksThisWeek, secondsThisWeek: 0, streakDays: 0 })
 		).toThrow();
+	});
+
+	it('converts the featured playlist with its owner, length and most played songs', () => {
+		const track = { id: 'track-1', title: 'Song', artist: 'Ana', duration: '120', albums: [] };
+		const featured = toFeaturedPlaylist({
+			playList: {
+				id: '11111111-1111-4111-8111-111111111111',
+				name: 'Night drive',
+				description: null,
+				ownerName: 'Ana',
+				visibility: 'Public',
+				updatedAt: '2026-10-09T00:00:00Z',
+				trackCount: '1',
+				coverTrackIds: [],
+				role: 'None'
+			},
+			durationSeconds: '120',
+			mostPlayedTracks: [track]
+		} as unknown as Parameters<typeof toFeaturedPlaylist>[0]);
+
+		expect(featured).toMatchObject({ ownerName: 'Ana', trackCount: 1, durationSeconds: 120 });
+		expect(featured.mostPlayedTracks.map(({ title }) => title)).toEqual(['Song']);
 	});
 });

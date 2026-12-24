@@ -11,8 +11,9 @@ import {
 	requireValid,
 	toNumber
 } from '#lib/data/guards';
+import { toPlaylist } from '#lib/data/playlists';
 import { toCatalogTrack } from '#lib/data/tracks';
-import type { CatalogTrack, MusicCollection } from '#lib/types/music';
+import type { CatalogTrack, FeaturedPlaylist, MusicCollection } from '#lib/types/music';
 
 type ApiSchemas = components['schemas'];
 
@@ -84,4 +85,27 @@ export function toPlaylistCollection(playlist: ApiSchemas['PlayListResponse']): 
 		},
 		'playlist'
 	);
+}
+
+/** The playlist an administrator chose for Home, with the songs of it that are played the most. */
+export function toFeaturedPlaylist(
+	featured: ApiSchemas['FeaturedPlayListResponse']
+): FeaturedPlaylist {
+	const { id, name, ownerName, description, trackCount, coverSrc } = toPlaylist(featured.playList);
+	const durationSeconds = toNumber(featured.durationSeconds);
+
+	if (!isNonnegativeNumber(durationSeconds)) {
+		throw new Error('Musify returned an invalid featured playlist duration.');
+	}
+
+	return {
+		id,
+		name,
+		ownerName,
+		description,
+		trackCount,
+		coverSrc,
+		durationSeconds,
+		mostPlayedTracks: featured.mostPlayedTracks.map(toCatalogTrack)
+	};
 }

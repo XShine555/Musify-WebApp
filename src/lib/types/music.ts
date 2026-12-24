@@ -39,6 +39,17 @@ export interface ManagedTrack extends CatalogTrack {
 	createdAt?: string;
 }
 
+export interface FeaturedPlaylist {
+	id: string;
+	name: string;
+	ownerName: string;
+	description: string | null;
+	coverSrc?: string;
+	trackCount: number;
+	durationSeconds: number;
+	mostPlayedTracks: CatalogTrack[];
+}
+
 export interface MusicCollection {
 	id: string;
 	title: string;

@@ -510,6 +510,21 @@ const api = createServer((request, response) => {
 		return;
 	}
 
+	if (request.url === '/playlists/featured') {
+		response.setHeader('Content-Type', 'application/json');
+		response.end(
+			JSON.stringify({
+				playList: { ...managedPlaylist, name: 'Featured playlist', visibility: 'Public' },
+				durationSeconds: 120,
+				mostPlayedTracks: [
+					{ id: 'first', title: 'Real API track', artist: 'API artist', duration: 120 }
+				]
+			})
+		);
+
+		return;
+	}
+
 	if (request.url === '/mixes') {
 		response.setHeader('Content-Type', 'application/json');
 		response.end('[]');
@@ -918,6 +933,7 @@ try {
 			assert.equal(homeResponse.headers.get('cache-control'), 'private, no-store');
 			const html = await homeResponse.text();
 			assert.ok(html.includes('Real API track'));
+			assert.ok(html.includes('Featured playlist'));
 			assert.ok(html.includes('/api/tracks/first/cover?size=medium'));
 			assert.ok(!html.includes('Late Night Drive'));
 			assert.ok(!html.includes('Midnight City'));

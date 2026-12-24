@@ -70,6 +70,14 @@ function readOwnerUserId(body: Record<string, unknown>, message: string): string
 	return readApiUserId(body.ownerUserId);
 }
 
+function readBoolean(value: unknown, field: string): boolean {
+	if (typeof value !== 'boolean') {
+		error(400, `Invalid ${field}.`);
+	}
+
+	return value;
+}
+
 function readTrackIds(value: unknown): string[] {
 	if (!Array.isArray(value)) {
 		error(400, 'Invalid track list.');
@@ -98,11 +106,11 @@ function readCoAuthorRemovals(value: unknown): string[] {
 	});
 }
 
-function requireRemoved(result: { response: Response }, resource: string): void {
+function requireNoContent(result: { response: Response }, message: string): void {
 	const status = result.response.status;
 
 	if (status !== 204) {
-		error(toUpstreamStatus(status), `The ${resource} co-author could not be removed.`);
+		error(toUpstreamStatus(status), message);
 	}
 }
 
@@ -147,19 +155,20 @@ export async function changeAdminSong(
 		ownerUserId: readOwnerUserId(body, 'Invalid song author.'),
 		title: readRequiredText(body.title, 'title'),
 		tags: readGenres(body.genres),
+		isExplicit: readBoolean(body.isExplicit, 'explicit content flag'),
 		reason: readReason(body.reason)
 	};
 	const removedCoAuthors = readCoAuthorRemovals(body.removedCoAuthorUserIds);
 
 	// Co-authors go first, so the saved song comes back without them.
 	for (const userId of removedCoAuthors) {
-		requireRemoved(
+		requireNoContent(
 			await api.POST('/admin/tracks/{trackId}/co-authors/{userId}/removal', {
 				params: { path: { trackId, userId } },
 				body: { reason: change.reason },
 				cache: 'no-store'
 			}),
-			'song'
+			'The song co-author could not be removed.'
 		);
 	}
 
@@ -192,13 +201,13 @@ export async function changeAdminPlaylist(
 
 	// Co-authors go first, so the saved playlist comes back without them.
 	for (const userId of removedCoAuthors) {
-		requireRemoved(
+		requireNoContent(
 			await api.POST('/admin/playlists/{playlistId}/co-authors/{userId}/removal', {
 				params: { path: { playlistId, userId } },
 				body: { reason: change.reason },
 				cache: 'no-store'
 			}),
-			'playlist'
+			'The playlist co-author could not be removed.'
 		);
 	}
 
@@ -271,9 +280,68 @@ export async function deleteAdminResource(
 			break;
 	}
 
-	const status = result.response.status;
+	requireNoContent(result, `The ${resource.kind} could not be deleted.`);
+}
 
-	if (status !== 204) {
-		error(toUpstreamStatus(status), `The ${resource.kind} could not be deleted.`);
+export async function changeAdminCover(
+	api: ApiClient,
+	resource: AdminResource,
+	value: unknown
+): Promise<void> {
+	const { imageIntentId, reason } = readRecord(value);
+
+	if (typeof imageIntentId !== 'string') {
+		error(400, 'Invalid cover.');
 	}
+
+	const body = {
+		imageIntentId: readUuid(imageIntentId, 'Invalid cover.'),
+		reason: readReason(reason)
+	};
+	let result;
+
+	switch (resource.kind) {
+		case 'song':
+			result = await api.PATCH('/admin/tracks/{trackId}/image', {
+				params: { path: { trackId: resource.id } },
+				body,
+				cache: 'no-store'
+			});
+			break;
+		case 'playlist':
+			result = await api.PATCH('/admin/playlists/{playlistId}/image', {
+				params: { path: { playlistId: resource.id } },
+				body,
+				cache: 'no-store'
+			});
+			break;
+		case 'album':
+			result = await api.PATCH('/admin/albums/{albumId}/image', {
+				params: { path: { albumId: resource.id } },
+				body,
+				cache: 'no-store'
+			});
+			break;
+	}
+
+	requireNoContent(result, `The ${resource.kind} cover could not be changed.`);
+}
+
+/** Chooses the playlist that Home features, which replaces the current one, or stops featuring it. */
+export async function featureAdminPlaylist(
+	api: ApiClient,
+	playlistId: string,
+	value: unknown
+): Promise<void> {
+	const body = readRecord(value);
+	const result = await api.PUT('/admin/playlists/{playlistId}/featured', {
+		params: { path: { playlistId } },
+		body: {
+			isFeatured: readBoolean(body.isFeatured, 'featured flag'),
+			reason: readReason(body.reason)
+		},
+		cache: 'no-store'
+	});
+
+	requireNoContent(result, 'The featured playlist could not be changed.');
 }

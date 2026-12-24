@@ -13,23 +13,31 @@ export async function loadHomeData(options: { api: ApiClient; userId: string }) 
 		error(401, 'An authenticated user is required to load Home.');
 	}
 
-	const [historyResponse, statsResponse, mixesResponse, playlistsResponse] = await Promise.all([
-		api.GET('/users/{id}/listening-history', {
-			params: { path: { id: userId } },
-			cache: 'no-store'
-		}),
-		api.GET('/users/{id}/listening-stats', { params: { path: { id: userId } }, cache: 'no-store' }),
-		api.GET('/mixes', { cache: 'no-store' }),
-		api.GET('/playlists/users/{userId}', {
-			params: { path: { userId }, query: { pageNumber: 1, pageSize: PLAYLIST_LIMIT } },
-			cache: 'no-store'
-		})
-	]);
+	const [historyResponse, statsResponse, mixesResponse, playlistsResponse, featuredResponse] =
+		await Promise.all([
+			api.GET('/users/{id}/listening-history', {
+				params: { path: { id: userId } },
+				cache: 'no-store'
+			}),
+			api.GET('/users/{id}/listening-stats', {
+				params: { path: { id: userId } },
+				cache: 'no-store'
+			}),
+			api.GET('/mixes', { cache: 'no-store' }),
+			api.GET('/playlists/users/{userId}', {
+				params: { path: { userId }, query: { pageNumber: 1, pageSize: PLAYLIST_LIMIT } },
+				cache: 'no-store'
+			}),
+			api.GET('/playlists/featured', { cache: 'no-store' })
+		]);
 
 	const history = unwrapApiResponse(historyResponse);
 	const listeningStats = unwrapApiResponse(statsResponse);
 	const mixes = unwrapApiResponse(mixesResponse);
 	const playlists = unwrapApiResponse(playlistsResponse);
+	// No playlist is featured until an administrator chooses one.
+	const featured =
+		featuredResponse.response.status === 404 ? null : unwrapApiResponse(featuredResponse);
 
 	if (!Array.isArray(history) || !Array.isArray(mixes) || !Array.isArray(playlists?.items)) {
 		error(502, 'Musify returned an invalid Home collection response.');
@@ -43,6 +51,7 @@ export async function loadHomeData(options: { api: ApiClient; userId: string }) 
 		recentTracks: history.slice(0, RECENT_TRACK_LIMIT),
 		listeningStats,
 		mixes: mixes.slice(0, MIX_LIMIT),
-		playlists: playlists.items.slice(0, PLAYLIST_LIMIT)
+		playlists: playlists.items.slice(0, PLAYLIST_LIMIT),
+		featured
 	};
 }

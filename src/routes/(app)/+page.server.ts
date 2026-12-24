@@ -4,6 +4,7 @@ import { dev } from '$app/env';
 import type { PageServerLoad } from '#route-types/(app)';
 import {
 	formatWeeklyListeningStats,
+	toFeaturedPlaylist,
 	toMixCollection,
 	toMixTracks,
 	toPlaylistCollection
@@ -18,6 +19,7 @@ import { convertItems } from '#lib/server/pagination';
 const EMPTY_HOME = {
 	stats: { newSongs: '0', listeningTime: '0h 0m', streak: '0 days' },
 	recentTracks: [],
+	featured: null,
 	mixes: [],
 	playlists: []
 };
@@ -38,6 +40,7 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 			return {
 				stats: formatWeeklyListeningStats(home.listeningStats),
 				recentTracks: convertItems(home.recentTracks, toCatalogTrack),
+				featured: home.featured && toFeaturedPlaylist(home.featured),
 				mixes: convertItems(home.mixes, (mix) => ({
 					...toMixCollection(mix),
 					tracks: toMixTracks(mix)

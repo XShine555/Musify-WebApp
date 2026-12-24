@@ -224,8 +224,6 @@ export class MusicCommands {
 	}
 
 	private runPlaylistAction(item: PlaylistItem, action: MusicMenuAction): void {
-		const { controller, library } = this.options.playback;
-
 		if (item.trackCount === 0) {
 			this.message = `${item.name} has no songs to play.`;
 
@@ -234,10 +232,8 @@ export class MusicCommands {
 
 		if (action !== 'play') {
 			void this.queueCollection({ type: 'Playlist', id: item.id }, item.name, action);
-		} else if (controller?.supportsQueue) {
-			void controller.playCollection({ type: 'Playlist', id: item.id });
 		} else {
-			void library?.playPlaylist(item.id);
+			this.options.playback.playPlaylist(item.id);
 		}
 	}
 

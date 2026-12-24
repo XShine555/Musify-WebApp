@@ -1,20 +1,21 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 
 	import { AdminAction } from '#lib/admin/admin-action.svelte.ts';
-	import { saveAdminChange } from '#lib/admin/changes';
+	import {
+		createResumableSave,
+		featureAdminPlaylist,
+		saveAdminChange,
+		saveAdminCover
+	} from '#lib/admin/changes';
 	import AdminCollectionSongs from '#lib/components/admin/AdminCollectionSongs.svelte';
+	import AdminCoverField from '#lib/components/admin/AdminCoverField.svelte';
 	import AdminEditDialog from '#lib/components/admin/AdminEditDialog.svelte';
 	import AdminTagField from '#lib/components/admin/AdminTagField.svelte';
 	import AdminUserPicker from '#lib/components/admin/AdminUserPicker.svelte';
-	import CoverField from '#lib/components/ui/CoverField.svelte';
 	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import {
-		ADMIN_COVER_UNAVAILABLE_REASON,
-		isAdminPlaylist,
-		toAdminCoverSrc
-	} from '#lib/data/admin';
+	import { isAdminPlaylist } from '#lib/data/admin';
 	import type { AdminPlaylist, AdminUserOption } from '#lib/types/admin';
 
 	type Props = {
@@ -25,11 +26,16 @@
 
 	let { playlist, onSaved, onClose }: Props = $props();
 
+	const lifetime = new AbortController();
 	const action = new AdminAction();
+
+	onDestroy(() => lifetime.abort());
 
 	let name = $state(untrack(() => playlist.name));
 	let description = $state(untrack(() => playlist.description));
 	let isPublic = $state(untrack(() => playlist.visibility === 'public'));
+	let isFeatured = $state(untrack(() => playlist.isFeatured));
+	let cover = $state.raw<File | null>(null);
 	let owner = $state<AdminUserOption>(
 		untrack(() => ({ id: playlist.ownerUserId, name: playlist.owner }))
 	);
@@ -59,15 +65,33 @@
 			reason
 		};
 
-		return async () => {
-			onSaved(
-				await saveAdminChange({
-					resource: { kind: 'playlist', id: playlist.id },
-					change,
-					isItem: isAdminPlaylist
-				})
-			);
-		};
+		const resource = { kind: 'playlist', id: playlist.id } as const;
+		const newCover = cover;
+		// A private playlist is not shown to other listeners, so it cannot be the featured one.
+		const willBeFeatured = isPublic && isFeatured;
+		let saved = playlist;
+
+		return createResumableSave([
+			async () => {
+				saved = await saveAdminChange({ resource, change, isItem: isAdminPlaylist });
+				onSaved(saved);
+			},
+			async () => {
+				if (newCover) {
+					await saveAdminCover({ resource, cover: newCover, reason, signal: lifetime.signal });
+				}
+			},
+			async () => {
+				if (saved.isFeatured !== willBeFeatured) {
+					await featureAdminPlaylist({
+						playlistId: playlist.id,
+						isFeatured: willBeFeatured,
+						reason
+					});
+					onSaved({ ...saved, isFeatured: willBeFeatured });
+				}
+			}
+		]);
 	}
 </script>
 
@@ -79,10 +103,10 @@
 	{prepareSave}
 	{onClose}
 >
-	<CoverField
-		label="Cover"
-		src={toAdminCoverSrc('playlist', playlist.id, 'medium')}
-		unavailableReason={ADMIN_COVER_UNAVAILABLE_REASON}
+	<AdminCoverField
+		resource={{ kind: 'playlist', id: playlist.id }}
+		isDisabled={action.isBusy}
+		bind:cover
 	/>
 	<AdminUserPicker
 		label="Owner"
@@ -112,7 +136,16 @@
 	<SwitchField
 		label="Public playlist"
 		description="Public playlists are visible to everyone."
+		isDisabled={action.isBusy}
 		bind:checked={isPublic}
+	/>
+	<SwitchField
+		label="Featured on Home"
+		description={isPublic
+			? 'Home features one playlist at a time, so choosing this one replaces the current one.'
+			: 'Only a public playlist can be featured on Home.'}
+		isDisabled={action.isBusy || !isPublic}
+		bind:checked={() => isPublic && isFeatured, (value) => (isFeatured = value)}
 	/>
 	<AdminCollectionSongs collection={{ kind: 'playlist', id: playlist.id }} bind:trackIds />
 </AdminEditDialog>

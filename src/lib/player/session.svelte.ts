@@ -163,6 +163,15 @@ export class PlaybackSession {
 		}
 	}
 
+	/** Plays a whole playlist from its first song. */
+	playPlaylist(playlistId: string): void {
+		if (this.controller?.supportsQueue) {
+			void this.controller.playCollection({ type: 'Playlist', id: playlistId });
+		} else {
+			void this.library?.playPlaylist(playlistId);
+		}
+	}
+
 	private saveAudioPreferences(): void {
 		if (this.snapshot) {
 			const { volume, isMuted } = this.snapshot;
