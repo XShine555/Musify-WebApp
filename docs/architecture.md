@@ -77,7 +77,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - `utils/mutation.ts` (`requestJson`, `MutationError`) sends every change that answers with JSON. A status below 500 is a rejection that can be corrected; a 5xx, a lost response or an unreadable answer sets `isUncertain`, and the change is never repeated.
 - `utils/` holds the generic helpers: `debounce.ts` (search inputs), `context-menu-position.ts` (geometry of `ui/ContextMenuSurface.svelte`), `menu-dismissal.ts` (closes every menu on a press or focus outside and on Escape), `object-url-preview.svelte.ts` (previews of chosen files), `route-case.ts` (case-insensitive routes for `reroute`; a test keeps its list in step with `src/routes`).
 - `layout/` holds the shell: `navigation.ts` has the links and `ROUTE_DESCRIPTIONS`, a table by route id with the current link and the subtitle of each page (a test checks that every page has one), and `sidebar.ts` the sidebar cookie.
-- `collections/music-menu.svelte.ts` (`MusicMenu`) opens the one context menu. Any element offers it with `{@attach musicMenu.opens(() => item)}`, where the item is the typed song, playlist, mix or album; nothing travels through `data-*` attributes. `collections/music-commands.svelte.ts` (`MusicCommands`) runs the actions of that menu. `playlists/deletion-flow.svelte.ts` and `removal-flow.svelte.ts` own the delete-playlist and remove-song flows, shared by the layout and `PlaylistView`, on top of `PlaylistMutationCoordinator`.
+- `collections/music-menu.svelte.ts` (`MusicMenu`) opens the one context menu. Any element offers it with `{@attach musicMenu.opens(() => item)}`, where the item is the typed song, playlist, mix or album; nothing travels through `data-*` attributes. `collections/music-commands.svelte.ts` (`MusicCommands`) runs the actions of that menu. `collections/deletion-flow.svelte.ts` (`DeletionFlow`) is the one deletion of the user's songs, albums and playlists, shown by `collections/DeletionConfirmation`; the caller says how the item is deleted. `playlists/removal-flow.svelte.ts` takes a song out of a playlist. Both build on `MutationCoordinator`, which the layout shares so that an uncertain change stays locked in every view.
 - `admin/admin-list.svelte.ts` (URL search, streamed first page and infinite pages), `admin/admin-deletion.svelte.ts` (target, reason and request state) and `admin/admin-action.svelte.ts` (busy and failed states) back the administration pages. `utils/remote-search.svelte.ts` (`RemoteSearch`) searches the server for the administration pickers and the co-author field, only while someone is looking at the results.
 - `player/audio-preferences.ts` stores volume and mute in `localStorage` and clamps the volume; `PlaybackSession` uses it.
 - Design tokens added for shared behavior: `--musify-z-index-*` (the stacking order of dropdowns and menus; modals use the top layer), `--musify-disabled-opacity` and `--musify-disabled-opacity-low`, and `--musify-switch-*` (the switch track and thumb). Components use them instead of literals.
@@ -116,7 +116,9 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - A lost mutation confirmation is uncertain: do one authoritative read, never repeat the mutation, and lock the control until refreshed. Creating an album and adding songs are separate backend operations, so a partial result locks creation.
 - `app:playlists` is the shared invalidation dependency for the library and sidebar.
 - Removing a song from a playlist or deleting a playlist keeps the current audio and queue.
-- Clearing an existing description is not supported by the backend and is rejected.
+- `Share playlist` offers the address of a public playlist through the share panel of the system, or copies it where there is none. A private playlist cannot be shared, because its address only opens for its members.
+- `albums/AlbumEditor` creates and edits albums with the same form. `PUT /api/albums/{id}` saves the details, keeps the release year the form does not show, and adds or takes out only the songs that differ. Songs change one request at a time, so the ones that failed are reported.
+- Favorites and playlists show when each song was added (`addedAt`); albums have no such date.
 
 ## Upload
 
@@ -136,13 +138,14 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 ## Search, music and discovery
 
-- Song, album and user search request 24 results per page and append pages as the user scrolls (`InfinitePages` with `ui/InfiniteScrollTrigger`, which also offers the retry). Selecting a song queues only the loaded results. Categories without an inspected screen stay inactive. No album or user result is synthesized from tracks.
+- Song, album, playlist and user search request 24 results per page and append pages as the user scrolls (`InfinitePages` with `ui/InfiniteScrollTrigger`, which also offers the retry). Selecting a song queues only the loaded results. The API orders every search by closeness to the text, so the first song is the top result.
 - The user's songs come from an endpoint that lists associations, so filter by the exact string `ownerUserId`. Pending, processing and failed songs never request playback.
-- `/music` lists songs read-only. The Edit action, or tapping a song on compact widths, opens `SongEditDialog`, which saves the title, genres and cover through `saveTrackDraft`.
+- `/music` lists songs read-only. The Edit action, or tapping a song on compact widths, opens `SongEditDialog`, which saves the title, genres and cover through `saveTrackDraft`. Only the owner deletes a song: from its row, or from that dialog on compact widths.
 - Coauthors are invitations: `GET /tracks/users/{userId}` returns accepted coauthors and every invitation with its status, merged by `toTrackCoauthors()`. In the dialog, `music/CoauthorField` looks users up through `/api/search/users`. On save, `syncTrackCoauthors()` removes each coauthor taken off the list (`DELETE /api/tracks/{id}/coauthors/{userId}`) and invites the new ones in one `POST /api/tracks/{id}/coauthors`; users kept on the list, including pending and declined invitations, are left unchanged.
 - The explicit flag is shown read-only: the API only accepts it when the song is created (`ChangeTrackRequest` has title and genres only).
 - A search category loads its own page and asks only for the counts of the others (`loadSearchResults` in `server/discovery-search.ts`). The mixed results load only for "All".
-- Mixed discovery results use the real album and username filters, bounded full pagination, and local matching of public playlist names. Private playlist metadata is never exposed.
+- Mixed discovery results show the first albums, playlists and users of the same API searches. The API returns only public playlists there.
+- Home shows the playlist an administrator chose (`GET /playlists/featured`), with its most played songs. A 404 means none is chosen, and Home then leaves the section out.
 - A public profile validates the subject id, uses only public collections and filters visibility again. Follow and unfollow require authentication and origin and refuse self-follow.
 - Sample data exists only behind the development-only demo flag, as answers of a simulated API (`server/demo-api.ts`), and never becomes a real-service fallback. Pages and components do not know about it. Missing metadata (artist, role, counts, ranking, album association, added date) stays blank.
 
@@ -159,15 +162,15 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 - On desktop, `AppShell` owns the fixed panel, top bar, sidebar, player and independent queue. Each designed route marks its outer element `data-page-content`, which is the scroll owner. Tables grow with their rows.
 - Scrollbars are hidden globally (`theme/scrollbars.css`); native scrolling is kept.
 - The tablet threshold is 1024 px, supported by the two inspected sidebar variants. Smaller widths have no design.
-- Menus own their geometry, submenu state, dismissal and focus restoration. Playlist mutation locks are shared per layout instance, never module state.
+- Menus own their geometry, submenu state, dismissal and focus restoration. Mutation locks are shared per layout instance, never module state.
 
 ## Administration
 
 - `routes/(app)/admin/` renders the designed administration screens. Every loader and endpoint starts with `requireAdminApi` (`server/admin.ts`), which returns the API client of an administrator and answers 404 to everyone else. The `/admin/*` answers are mapped with the pure functions in `data/admin.ts`.
-- Administrators save through the BFF endpoints under `routes/api/admin/`. `lib/admin/changes.ts` sends `PUT` edits and `POST` deletions with a reason, and `server/admin-mutations.ts` (`changeAdmin*`, `deleteAdminResource`) validates them and calls `/admin/*`, removing co-authors first. The cover and the explicit flag are not saved because the admin contracts have none.
+- Administrators save through the BFF endpoints under `routes/api/admin/`. `lib/admin/changes.ts` sends `PUT` edits, `PATCH` covers, the featured playlist and `POST` deletions, each with a reason, and `server/admin-mutations.ts` validates them and calls `/admin/*`, removing co-authors first. The API has one operation for each part, so an editor joins them with `createResumableSave`: trying again after a failure continues with the step that failed.
 - The administrator role comes from the `urn:zitadel:iam:org:project:roles` claim of the access token (`server/roles.ts`), read in `hooks.server.ts` into `locals.isAdministrator`. It only decides what the WebApp shows; the API authorizes every admin request on its own.
 - `components/admin/` holds the shared pieces: `AdminListContent` (loading, failed and growing states of a list), `AdminDataTable` (one table on desktop, cards at 1024 px or less), the filter and storage components, and one editor per resource (`AdminSongEditor`, `AdminPlaylistEditor`, `AdminAlbumEditor`). An editor is created when it opens, so its fields start from the item and nothing has to be reset. They build on `AdminEditDialog`, which owns the reason, the save and its failure.
-- While the admin area is available (an administrator session), the sidebar always includes the admin group, the user bottom bar ends with More (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. Without it, the last user entry stays Profile.
+- While the admin area is available (an administrator session), the sidebar always includes the admin group, the user bottom bar ends with Admin (which opens the admin overview), and admin routes swap in the admin bottom bar and the administration top bar. That bar has every section except the activity log, which the overview links. Without it, the last user entry stays Profile.
 
 ## Creating files
 
