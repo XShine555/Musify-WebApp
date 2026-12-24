@@ -109,7 +109,8 @@ describe('Navigation links', () => {
 
 		expect(active('/admin')).toEqual(['admin-overview']);
 		expect(active('/admin/songs')).toEqual(['admin-songs']);
-		expect(active('/admin/users')).toEqual([]);
+		expect(active('/admin/users')).toEqual(['admin-users']);
+		expect(active('/admin/activity-log')).toEqual([]);
 	});
 
 	it('encodes the ids and paths that go into an address', () => {

@@ -264,6 +264,8 @@ export function resolveAdminBottomLinks(activeHref: string | null): BottomNaviga
 		{ id: 'admin-overview', label: 'Overview', href: '/admin', icon: dashboardIcon },
 		{ id: 'admin-songs', label: 'Songs', href: '/admin/songs', icon: uploadIcon },
 		{ id: 'admin-playlists', label: 'Playlists', href: '/admin/playlists', icon: bookIcon },
+		{ id: 'admin-albums', label: 'Albums', href: '/admin/albums', icon: albumIcon },
+		{ id: 'admin-users', label: 'Users', href: '/admin/users', icon: groupIcon },
 		{ id: 'admin-back', label: 'Go back', href: '/', icon: backIcon }
 	];
 
