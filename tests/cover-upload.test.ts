@@ -4,9 +4,11 @@ import { describeCollectionCover } from '#lib/data/playlists';
 import { describeUploadFile } from '#lib/data/upload';
 import { parseCoverReservation, readCoverReservationRequest } from '#lib/server/cover-upload';
 
+type CoverFile = { name: string; size: number };
+
 const COLLECTION_RULES = { describeCover: describeCollectionCover };
 const TRACK_RULES = {
-	describeCover: (file: { name: string; size: number }) => describeUploadFile(file, 'picture')
+	describeCover: (file: CoverFile) => describeUploadFile(file, 'picture')
 };
 const INTENT_ID = '0b9f5e1c-6a4d-4c1e-9f0a-3d2b7c8e9a10';
 const reservation = {
@@ -53,6 +55,28 @@ describe('cover reservation requests', () => {
 		expect(() => readCoverReservationRequest(request, COLLECTION_RULES)).toThrow(
 			expect.objectContaining({ status: 400 })
 		);
+	});
+});
+
+describe('cover size', () => {
+	const maximumSizeBytes = 10 * 1024 * 1024;
+
+	it.each([
+		['songs', 'webp', (file: CoverFile) => describeUploadFile(file, 'picture')],
+		['albums, playlists and administration', 'png', describeCollectionCover]
+	])('accepts up to 10 MB for %s and explains the limit', (_name, extension, describeCover) => {
+		const name = `cover.${extension}`;
+
+		expect(describeCover({ name, size: maximumSizeBytes }).sizeBytes).toBe(maximumSizeBytes);
+		expect(() => describeCover({ name, size: maximumSizeBytes + 1 })).toThrow(
+			'The cover must not exceed 10 MB.'
+		);
+	});
+
+	it('does not limit songs to the size of a cover', () => {
+		const song = { name: 'song.wav', size: maximumSizeBytes + 1 };
+
+		expect(describeUploadFile(song, 'audio').sizeBytes).toBe(song.size);
 	});
 });
 

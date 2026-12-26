@@ -19,7 +19,8 @@ To run the whole stack (this app, the API, the identity provider and storage) in
 npm run check
 npm run lint
 npm test
-npm run test:smoke   # compiled server against a simulated API; no real Zitadel
+npm run test:smoke      # compiled server: start-up, sign-in and a basic journey against simulated services
+npm run test:discovery  # the same for discovery, albums and profiles
 npm run build
 npm start            # runs the Node build, loading .env if present
 ```

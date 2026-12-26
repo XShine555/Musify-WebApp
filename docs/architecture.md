@@ -176,4 +176,11 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 
 Create a file when a separate responsibility is easier to understand, two consumers share a contract, a section has its own boundary, an operation becomes testable alone, or a browser/server boundary must be enforced. Otherwise keep the code together. Before adding a file, name its owner, consumers and what it removes from another file.
 
-Tests cover behavior and risk, not every file. Apply this structure as verified features are implemented; do not reorganize working modules to look more elaborate. Update this guide when a boundary changes.
+Tests cover behavior and risk, not every file:
+
+- `tests/*.test.ts` run in Node. `tests/*.svelte.test.ts` compile Svelte for the browser, because effects do not run on the server; they have no DOM.
+- `tests/support/` holds the doubles that several tests share: the audio element, the event stream and the SvelteKit request event.
+- `route-permissions.test.ts` walks `src/routes`: a new route needs an account, and the same origin when it changes data, unless it is listed there as public.
+- The smoke scripts only check the compiled server: start-up and one journey each. Permissions and validation belong in Vitest.
+
+Apply this structure as verified features are implemented; do not reorganize working modules to look more elaborate. Update this guide when a boundary changes.

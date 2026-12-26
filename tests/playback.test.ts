@@ -9,6 +9,11 @@ import type { CatalogTrack } from '#lib/types/music';
 import { ListenTracker } from '#lib/player/listen-tracker';
 import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
 import type { QueueSnapshot } from '#lib/player/remote-queue';
+import {
+	AudioDouble,
+	createQueueSnapshot,
+	EventSourceDouble
+} from '#tests/support/playback-doubles';
 
 // Exercise native audio lifecycle without implementing a second queue policy.
 class TestPlaybackController extends PreviewPlaybackController {
@@ -19,38 +24,6 @@ class TestPlaybackController extends PreviewPlaybackController {
 
 	override async select(index: number): Promise<void> {
 		await this.playEntry(index);
-	}
-}
-
-class TestAudio extends EventTarget {
-	src = '';
-	currentTime = 0;
-	duration = 120;
-	volume = 1;
-	muted = false;
-	paused = true;
-	rejectPlay = false;
-
-	async play(): Promise<void> {
-		if (this.rejectPlay) {
-			throw new Error('Playback denied.');
-		}
-
-		this.paused = false;
-		this.dispatchEvent(new Event('play'));
-	}
-
-	pause(): void {
-		this.paused = true;
-		this.dispatchEvent(new Event('pause'));
-	}
-
-	load(): void {
-		this.currentTime = 0;
-	}
-
-	removeAttribute(): void {
-		this.src = '';
 	}
 }
 
@@ -74,25 +47,15 @@ function observe(player: PlaybackController): () => PlaybackState & { positionSe
 
 describe('Remote playback ownership', () => {
 	it('restores without audio, claims unassigned playback and pauses when another tab takes over', async () => {
-		let events: TestEvents | undefined;
-		class TestEvents {
-			onmessage: ((event: { data: string }) => void) | null = null;
-			constructor() {
-				events = this;
-			}
-			addEventListener(): void {}
-			close(): void {}
-		}
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const operations: string[] = [];
 		let activeDeviceId = 'previous-device';
 		let streamRequests = 0;
 		const track = { ...tracks[0], artistUserId: '1' };
 		const initial: QueueSnapshot = {
-			version: 1,
-			state: {
+			...createQueueSnapshot(1, {
 				items: ['first-entry', 'second-entry'].map((id, index) => ({
 					id,
 					trackId: track.id,
@@ -103,10 +66,9 @@ describe('Remote playback ownership', () => {
 					section: 'Context'
 				})),
 				currentEntryId: 'second-entry',
-				activeDeviceId: null,
 				positionSeconds: 35,
 				isPlaying: true
-			},
+			}),
 			tracks: [track]
 		};
 		const player = new RemotePlaybackController(audio, async (input, init) => {
@@ -137,7 +99,7 @@ describe('Remote playback ownership', () => {
 		const state = observe(player);
 
 		try {
-			await vi.waitFor(() => expect(events).toBeDefined());
+			await vi.waitFor(() => expect(EventSourceDouble.opened).toHaveLength(1));
 			expect(state().currentIndex).toBe(1);
 			expect(state().positionSeconds).toBe(35);
 			expect(audio.paused).toBe(true);
@@ -148,28 +110,25 @@ describe('Remote playback ownership', () => {
 			expect(audio.currentTime).toBe(35);
 
 			audio.currentTime = 40;
-			events?.onmessage?.({
-				data: JSON.stringify({
-					...initial,
-					version: 4,
-					state: { ...initial.state, activeDeviceId, shuffle: true }
-				})
+			EventSourceDouble.latest.emit({
+				...initial,
+				version: 4,
+				state: { ...initial.state, activeDeviceId, shuffle: true }
 			});
 			await vi.waitFor(() => expect(state().isShuffling).toBe(true));
 			expect(streamRequests).toBe(1);
 			expect(audio.currentTime).toBe(40);
 
-			events?.onmessage?.({
-				data: JSON.stringify({
-					...initial,
-					version: 5,
-					state: { ...initial.state, activeDeviceId: 'other-tab', isPlaying: false }
-				})
+			EventSourceDouble.latest.emit({
+				...initial,
+				version: 5,
+				state: { ...initial.state, activeDeviceId: 'other-tab', isPlaying: false }
 			});
 			await vi.waitFor(() => expect(audio.paused).toBe(true));
 			expect(state().currentIndex).toBe(1);
 		} finally {
 			await player.dispose();
+			EventSourceDouble.reset();
 			vi.unstubAllGlobals();
 		}
 	});
@@ -198,7 +157,7 @@ describe('Playback stream contract', () => {
 
 describe('Playback controller ownership and lifecycle', () => {
 	it('prepares a display queue without requesting tickets or starting audio', async () => {
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		let requests = 0;
 		const player = new TestPlaybackController(audio, async () => {
 			requests += 1;
@@ -218,7 +177,7 @@ describe('Playback controller ownership and lifecycle', () => {
 	it('ignores a late response after a newer selection, even if fetch ignores cancellation', async () => {
 		let completeFirst: (response: Response) => void = () => {};
 
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const player = new TestPlaybackController(audio, async (input) => {
 			if (String(input).includes('/first/')) {
 				return new Promise<Response>((resolve) => {
@@ -242,9 +201,9 @@ describe('Playback controller ownership and lifecycle', () => {
 	});
 
 	it('keeps instances independent and bounds media controls without mutating input tracks', async () => {
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const player = new TestPlaybackController(audio, async () => streamResponse());
-		const other = new TestPlaybackController(new TestAudio(), async () => streamResponse());
+		const other = new TestPlaybackController(new AudioDouble(), async () => streamResponse());
 		const state = observe(player);
 		const otherState = observe(other);
 		await player.playQueue(tracks);
@@ -265,7 +224,7 @@ describe('Playback controller ownership and lifecycle', () => {
 		let completeRequest: (response: Response) => void = () => {};
 
 		let requestSignal: AbortSignal | null | undefined;
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const player = new TestPlaybackController(audio, async (_input, options) => {
 			requestSignal = options?.signal;
 
@@ -284,7 +243,7 @@ describe('Playback controller ownership and lifecycle', () => {
 	});
 
 	it('shows the chosen song in the demo without sound, streams or queue commands', async () => {
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const fetcher = vi.fn(async () => streamResponse());
 		const player = new PreviewPlaybackController(audio, fetcher);
 
@@ -307,8 +266,29 @@ describe('Playback controller ownership and lifecycle', () => {
 		await player.dispose();
 	});
 
+	it('requests a new stream after the source fails and continues where the song stopped', async () => {
+		const audio = new AudioDouble();
+		let requestCount = 0;
+		const player = new AnonymousPlaybackController(audio, async () =>
+			streamResponse(`ticket-${++requestCount}`)
+		);
+		await player.playQueue(tracks);
+		audio.playUntil(40);
+		audio.fail();
+
+		expect(player.state).toMatchObject({ error: 'audio', isPlaying: false });
+		expect(player.positionSeconds).toBe(40);
+
+		await player.resume();
+
+		expect(new URL(audio.src).searchParams.get('t')).toBe('ticket-2');
+		expect(audio.currentTime).toBe(40);
+		expect(player.state).toMatchObject({ error: null, isPlaying: true });
+		await player.dispose();
+	});
+
 	it('exposes playback failures and releases listeners and pending requests on disposal', async () => {
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		audio.rejectPlay = true;
 		const player = new TestPlaybackController(audio, async () => streamResponse());
 		const state = observe(player);
@@ -359,7 +339,7 @@ describe('Listening progress', () => {
 
 describe('Anonymous playback', () => {
 	it('plays only the selected track with an empty queue and no private requests', async () => {
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const fetcher = vi.fn<typeof fetch>(async () =>
 			streamResponse('preview-ticket', 'must-not-be-reported')
 		);
@@ -397,7 +377,7 @@ describe('Anonymous playback', () => {
 	});
 
 	it('stops at the server preview duration and clamps seeking without advancing', async () => {
-		const audio = new TestAudio();
+		const audio = new AudioDouble();
 		const fetcher = vi.fn(async () =>
 			Response.json({
 				manifestUrl: 'https://media.example/audio.m4a',

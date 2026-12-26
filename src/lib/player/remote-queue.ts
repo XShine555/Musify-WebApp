@@ -1,5 +1,5 @@
 import type { components } from '#lib/api/schema';
-import { parsePlaybackDevices } from '#lib/data/playback';
+import { parsePlaybackDevices, parseQueueSnapshot } from '#lib/data/playback';
 import { resolveDeviceId } from '#lib/player/device-identity';
 import type { PlaybackDevice } from '#lib/types/music';
 
@@ -83,7 +83,7 @@ export class RemoteQueue {
 		});
 		this.events.onmessage = (event) => {
 			try {
-				const snapshot: QueueSnapshot = JSON.parse(event.data);
+				const snapshot = parseQueueSnapshot(JSON.parse(event.data));
 
 				this.pending = this.pending
 					.then(() => this.receive({ snapshot, isRestore: false, isRestart: false }))
@@ -114,7 +114,7 @@ export class RemoteQueue {
 		}
 
 		await this.receive({
-			snapshot: await response.json(),
+			snapshot: parseQueueSnapshot(await response.json()),
 			isRestore: options.isRestore,
 			isRestart: false
 		});
@@ -200,7 +200,7 @@ export class RemoteQueue {
 			(type) => type === operation.type
 		);
 		await this.receive({
-			snapshot: await response.json(),
+			snapshot: parseQueueSnapshot(await response.json()),
 			isRestore: false,
 			isRestart,
 			operation

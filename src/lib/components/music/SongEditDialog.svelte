@@ -11,7 +11,7 @@
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { coverSrcAtSize } from '#lib/data/artwork';
 	import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
-	import { isGenreName, type Genre, type GenreOption } from '#lib/data/upload';
+	import { describeUploadFile, isGenreName, type Genre, type GenreOption } from '#lib/data/upload';
 	import {
 		diffCoauthors,
 		loadTrackCoauthors,
@@ -53,6 +53,15 @@
 	);
 
 	function chooseCover(file: File) {
+		try {
+			describeUploadFile(file, 'picture');
+		} catch (error) {
+			failure = error instanceof Error ? error.message : 'Choose a valid cover image.';
+
+			return;
+		}
+
+		failure = '';
 		cover = file;
 		coverPreview.show(file);
 	}

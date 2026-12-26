@@ -1,7 +1,7 @@
 import type { components } from '#lib/api/schema';
 import { createGuard, isListOf, isNonnegativeNumber, isText } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
-import { MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
+import { MAX_COVER_SIZE_MEGABYTES, MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
 
 export type Genre = components['schemas']['Genre'];
 export type GenreOption = components['schemas']['AvailableGenreResponse'];
@@ -114,6 +114,8 @@ const GENRE_SET: Record<Genre, true> = {
 /** The genres of the contract this app was built with, for filters. */
 export const GENRES = Object.keys(GENRE_SET).filter(isGenre);
 
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+
 const AUDIO_TYPES: Record<string, string> = {
 	mp3: 'audio/mpeg',
 	m4a: 'audio/mp4',
@@ -171,6 +173,10 @@ export function describeUploadFile(
 				? 'Choose a non-empty MP3, M4A, AAC, WAV, FLAC, OGG, OPUS, WMA or AIFF file.'
 				: 'Choose a non-empty JPEG, PNG or WebP cover.'
 		);
+	}
+
+	if (kind === 'picture' && file.size > MAX_COVER_SIZE_MEGABYTES * BYTES_PER_MEGABYTE) {
+		throw new Error(`The cover must not exceed ${MAX_COVER_SIZE_MEGABYTES} MB.`);
 	}
 
 	return { extension, contentType, sizeBytes: file.size };

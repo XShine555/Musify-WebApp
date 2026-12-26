@@ -1,57 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RemoteQueue, type QueueSnapshot } from '#lib/player/remote-queue';
+import { createQueueSnapshot, EventSourceDouble } from '#tests/support/playback-doubles';
 
-class TestEvents {
-	static readonly CLOSED = 2;
-	static latest: TestEvents;
-	static count = 0;
-	readyState = 1;
-	onopen: (() => void) | null = null;
-	onerror: (() => void) | null = null;
-	onmessage: ((event: { data: string }) => void) | null = null;
-	closed = false;
-	url: string;
-	private listeners = new Map<string, ((event: { data: string }) => void)[]>();
-	constructor(url: string) {
-		this.url = url;
-		TestEvents.latest = this;
-		TestEvents.count += 1;
-	}
-	addEventListener(type: string, listener: (event: { data: string }) => void) {
-		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-	}
-	close() {
-		this.closed = true;
-	}
-	emit(snapshot: QueueSnapshot) {
-		this.onmessage?.({ data: JSON.stringify(snapshot) });
-	}
-	fail(readyState: number) {
-		this.readyState = readyState;
-		this.onerror?.();
-	}
-	emitDevices(payload: string) {
-		for (const listener of this.listeners.get('devices') ?? []) {
-			listener({ data: payload });
-		}
-	}
+afterEach(() => {
+	EventSourceDouble.reset();
+	vi.unstubAllGlobals();
+});
+
+function describeSnapshot(changes: Record<string, unknown>): string {
+	return JSON.stringify({ ...createQueueSnapshot(2), ...changes });
 }
 
-function snapshot(version: number): QueueSnapshot {
-	return { version, state: { items: [], isPlaying: false }, tracks: [] };
+function describeState(changes: Record<string, unknown>): string {
+	return describeSnapshot({ state: { ...createQueueSnapshot(2).state, ...changes } });
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('Server queue synchronization', () => {
 	it('advances the command version after a compact checkpoint response', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		const requests: { path: string; version: number }[] = [];
 		const queue = new RemoteQueue({
 			fetcher: async (input, init) => {
 				if (!init?.body) {
-					return Response.json(snapshot(4));
+					return Response.json(createQueueSnapshot(4));
 				}
 
 				const request = JSON.parse(String(init.body));
@@ -61,7 +33,7 @@ describe('Server queue synchronization', () => {
 					return new Response(null, { status: 204 });
 				}
 
-				return Response.json(snapshot(6));
+				return Response.json(createQueueSnapshot(6));
 			},
 			onSnapshot: async () => {},
 			onError: vi.fn()
@@ -87,8 +59,8 @@ describe('Server queue synchronization', () => {
 	});
 
 	it('forwards higher-version context changes over SSE to its application callback', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
-		const initial = snapshot(1);
+		vi.stubGlobal('EventSource', EventSourceDouble);
+		const initial = createQueueSnapshot(1);
 		initial.state.context = { type: 'Playlist', id: '11111111-1111-4111-8111-111111111111' };
 		const applied: QueueSnapshot[] = [];
 		const errors = vi.fn();
@@ -101,9 +73,9 @@ describe('Server queue synchronization', () => {
 		});
 
 		await vi.waitFor(() => expect(queue.snapshot?.state.context).toEqual(initial.state.context));
-		const updated = snapshot(2);
+		const updated = createQueueSnapshot(2);
 		updated.state.context = { type: 'Favorites' };
-		TestEvents.latest.emit(updated);
+		EventSourceDouble.latest.emit(updated);
 		await vi.waitFor(() => expect(queue.snapshot?.state.context).toEqual(updated.state.context));
 
 		expect(applied.map((item) => item.version)).toEqual([1, 2]);
@@ -112,13 +84,13 @@ describe('Server queue synchronization', () => {
 	});
 
 	it('retries a lost response with the same command ID and version', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		const requests: string[] = [];
 		const applied: number[] = [];
 		const queue = new RemoteQueue({
 			fetcher: async (_input, init) => {
 				if (!init?.body) {
-					return Response.json(snapshot(4));
+					return Response.json(createQueueSnapshot(4));
 				}
 
 				requests.push(String(init.body));
@@ -126,7 +98,7 @@ describe('Server queue synchronization', () => {
 					throw new Error('Response lost after commit');
 				}
 
-				return Response.json(snapshot(5));
+				return Response.json(createQueueSnapshot(5));
 			},
 			onSnapshot: async ({ snapshot: value }) => {
 				applied.push(Number(value.version));
@@ -139,18 +111,18 @@ describe('Server queue synchronization', () => {
 		expect(JSON.parse(requests[0]).expectedVersion).toBe(4);
 		expect(applied).toEqual([4, 5]);
 		queue.dispose();
-		expect(TestEvents.latest.closed).toBe(true);
+		expect(EventSourceDouble.latest.closed).toBe(true);
 	});
 
 	it('reloads conflicts without replaying the stale mutation', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		let reads = 0;
 		let mutations = 0;
 		const errors = vi.fn();
 		const queue = new RemoteQueue({
 			fetcher: async (_input, init) => {
 				if (!init?.body) {
-					const current = snapshot(++reads === 1 ? 2 : 7);
+					const current = createQueueSnapshot(++reads === 1 ? 2 : 7);
 					current.state.currentEntryId = reads === 1 ? 'old-entry' : 'new-entry';
 
 					return Response.json(current);
@@ -171,7 +143,7 @@ describe('Server queue synchronization', () => {
 	});
 
 	it('serializes commands and ignores older or duplicate synchronization events', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		let version = 1;
 		const applied: number[] = [];
 		const expectedVersions: number[] = [];
@@ -182,7 +154,7 @@ describe('Server queue synchronization', () => {
 					version++;
 				}
 
-				return Response.json(snapshot(version));
+				return Response.json(createQueueSnapshot(version));
 			},
 			onSnapshot: async ({ snapshot: value }) => {
 				applied.push(Number(value.version));
@@ -193,9 +165,9 @@ describe('Server queue synchronization', () => {
 			queue.command({ type: 'Clear' }),
 			queue.command({ type: 'Settings', changes: [{ type: 'Shuffle', shuffle: true }] })
 		]);
-		TestEvents.latest.emit(snapshot(2));
-		TestEvents.latest.emit(snapshot(3));
-		TestEvents.latest.emit(snapshot(4));
+		EventSourceDouble.latest.emit(createQueueSnapshot(2));
+		EventSourceDouble.latest.emit(createQueueSnapshot(3));
+		EventSourceDouble.latest.emit(createQueueSnapshot(4));
 		await vi.waitFor(() => expect(queue.snapshot?.version).toBe(4));
 		expect(expectedVersions).toEqual([1, 2]);
 		expect(applied).toEqual([1, 2, 3, 4]);
@@ -203,31 +175,31 @@ describe('Server queue synchronization', () => {
 	});
 
 	it('connects the event stream with its device ID and relays validated device lists', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		const deviceId = '11111111-1111-4111-8111-111111111111';
 		const onDevices = vi.fn();
 		const errors = vi.fn();
 		const queue = new RemoteQueue({
-			fetcher: async () => Response.json(snapshot(1)),
+			fetcher: async () => Response.json(createQueueSnapshot(1)),
 			onSnapshot: async () => {},
 			onError: errors,
 			deviceId,
 			onDevices
 		});
 
-		await vi.waitFor(() => expect(TestEvents.latest.url).toContain(deviceId));
+		await vi.waitFor(() => expect(EventSourceDouble.latest.url).toContain(deviceId));
 		expect(queue.deviceId).toBe(deviceId);
 		expect(
-			new URL(TestEvents.latest.url, 'https://web.example.test').searchParams.get('deviceId')
+			new URL(EventSourceDouble.latest.url, 'https://web.example.test').searchParams.get('deviceId')
 		).toBe(deviceId);
 
 		const devices = [
 			{ id: deviceId, name: 'Chrome - Windows', type: 'Web', isActive: true },
 			{ id: '22222222-2222-4222-8222-222222222222', name: 'Phone', type: 'Mobile', isActive: false }
 		];
-		TestEvents.latest.emitDevices(JSON.stringify(devices));
-		TestEvents.latest.emitDevices('not json');
-		TestEvents.latest.emitDevices(JSON.stringify([{ id: 'invalid' }]));
+		EventSourceDouble.latest.emitDevices(JSON.stringify(devices));
+		EventSourceDouble.latest.emitDevices('not json');
+		EventSourceDouble.latest.emitDevices(JSON.stringify([{ id: 'invalid' }]));
 
 		expect(onDevices).toHaveBeenCalledOnce();
 		expect(onDevices).toHaveBeenCalledWith(devices);
@@ -235,43 +207,93 @@ describe('Server queue synchronization', () => {
 		queue.dispose();
 	});
 
-	it('reopens an event stream the browser gave up on, waiting longer after each failure', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
-		vi.useFakeTimers();
-		TestEvents.count = 0;
+	it.each([
+		['text that is not JSON', 'not json'],
+		['no state', JSON.stringify({ version: 2 })],
+		['a version that is not a number', describeSnapshot({ version: 'next' })],
+		['songs that are not a list', describeSnapshot({ tracks: null })],
+		['a missing playing flag', describeState({ isPlaying: undefined })],
+		['an unknown repeat mode', describeState({ repeat: 'Queue' })],
+		['a negative position', describeState({ positionSeconds: -1 })],
+		['a context without its id', describeState({ context: { type: 'Album' } })],
+		['a broken queue entry', describeState({ items: [{ id: 'entry' }] })]
+	])('keeps the last good state when an event has %s', async (_description, data) => {
+		vi.stubGlobal('EventSource', EventSourceDouble);
+		const initial = createQueueSnapshot(1);
+		const applied: number[] = [];
+		const errors = vi.fn();
 		const queue = new RemoteQueue({
-			fetcher: async () => Response.json(snapshot(1)),
+			fetcher: async () => Response.json(initial),
+			onSnapshot: ({ snapshot }) => {
+				applied.push(Number(snapshot.version));
+			},
+			onError: errors
+		});
+		await vi.waitFor(() => expect(EventSourceDouble.opened).toHaveLength(1));
+
+		EventSourceDouble.latest.emitText(data);
+
+		await vi.waitFor(() => expect(errors).toHaveBeenCalledOnce());
+		expect(queue.snapshot).toEqual(initial);
+
+		EventSourceDouble.latest.emit(createQueueSnapshot(3));
+
+		await vi.waitFor(() => expect(applied).toEqual([1, 3]));
+		queue.dispose();
+	});
+
+	it('refuses a malformed answer to a command and keeps the last good state', async () => {
+		vi.stubGlobal('EventSource', EventSourceDouble);
+		const initial = createQueueSnapshot(1);
+		const errors = vi.fn();
+		const queue = new RemoteQueue({
+			fetcher: async (_input, init) => Response.json(init?.body ? { version: 2 } : initial),
+			onSnapshot: () => {},
+			onError: errors
+		});
+
+		expect(await queue.command({ type: 'Clear' })).toBe(false);
+		expect(queue.snapshot).toEqual(initial);
+		expect(errors).toHaveBeenCalledOnce();
+		queue.dispose();
+	});
+
+	it('reopens an event stream the browser gave up on, waiting longer after each failure', async () => {
+		vi.stubGlobal('EventSource', EventSourceDouble);
+		vi.useFakeTimers();
+		const queue = new RemoteQueue({
+			fetcher: async () => Response.json(createQueueSnapshot(1)),
 			onSnapshot: async () => {},
 			onError: vi.fn()
 		});
 
 		try {
-			await vi.waitFor(() => expect(TestEvents.count).toBe(1));
+			await vi.waitFor(() => expect(EventSourceDouble.opened).toHaveLength(1));
 
 			// The browser is already reconnecting by itself.
-			TestEvents.latest.fail(0);
+			EventSourceDouble.latest.fail(0);
 			await vi.advanceTimersByTimeAsync(60_000);
-			expect(TestEvents.count).toBe(1);
+			expect(EventSourceDouble.opened).toHaveLength(1);
 
-			TestEvents.latest.fail(TestEvents.CLOSED);
+			EventSourceDouble.latest.fail(EventSourceDouble.CLOSED);
 			await vi.advanceTimersByTimeAsync(3_000);
-			expect(TestEvents.count).toBe(2);
+			expect(EventSourceDouble.opened).toHaveLength(2);
 
-			TestEvents.latest.fail(TestEvents.CLOSED);
+			EventSourceDouble.latest.fail(EventSourceDouble.CLOSED);
 			await vi.advanceTimersByTimeAsync(3_000);
-			expect(TestEvents.count).toBe(2);
+			expect(EventSourceDouble.opened).toHaveLength(2);
 			await vi.advanceTimersByTimeAsync(3_000);
-			expect(TestEvents.count).toBe(3);
+			expect(EventSourceDouble.opened).toHaveLength(3);
 
-			TestEvents.latest.onopen?.();
-			TestEvents.latest.fail(TestEvents.CLOSED);
+			EventSourceDouble.latest.onopen?.();
+			EventSourceDouble.latest.fail(EventSourceDouble.CLOSED);
 			await vi.advanceTimersByTimeAsync(3_000);
-			expect(TestEvents.count).toBe(4);
+			expect(EventSourceDouble.opened).toHaveLength(4);
 
-			TestEvents.latest.fail(TestEvents.CLOSED);
+			EventSourceDouble.latest.fail(EventSourceDouble.CLOSED);
 			queue.dispose();
 			await vi.advanceTimersByTimeAsync(60_000);
-			expect(TestEvents.count).toBe(4);
+			expect(EventSourceDouble.opened).toHaveLength(4);
 		} finally {
 			queue.dispose();
 			vi.useRealTimers();
@@ -279,14 +301,14 @@ describe('Server queue synchronization', () => {
 	});
 
 	it('keeps the same device ID in every command and generates distinct IDs without storage', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		const commandDevices: string[] = [];
 		const fetcher: typeof fetch = async (_input, init) => {
 			if (init?.body) {
 				commandDevices.push(JSON.parse(String(init.body)).deviceId);
 			}
 
-			return Response.json(snapshot(commandDevices.length + 1));
+			return Response.json(createQueueSnapshot(commandDevices.length + 1));
 		};
 
 		const first = new RemoteQueue({ fetcher, onSnapshot: async () => {}, onError: vi.fn() });

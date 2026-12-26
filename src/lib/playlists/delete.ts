@@ -30,11 +30,14 @@ export async function deletePlaylist(options: {
 		return;
 	}
 
-	if (response && response.status !== 404 && response.status < 500) {
+	const isGoneOrBeingRemoved = response?.status === 404 || response?.status === 409;
+
+	if (response && !isGoneOrBeingRemoved && response.status < 500) {
 		throw new MutationError(`The playlist could not be deleted (${response.status}).`, false);
 	}
 
-	// A lost confirmation may follow a committed deletion. Reconcile through a read, never a retry.
+	// A lost confirmation may follow a committed deletion, and 409 means one is under way. Reconcile
+	// through a read, never a retry.
 	try {
 		const collection = await request('/api/playlists', { cache: 'no-store', signal });
 		const playlistIds: unknown = collection.ok ? await collection.json() : null;

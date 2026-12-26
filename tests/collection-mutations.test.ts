@@ -45,6 +45,19 @@ describe('playlist mutations across entry points', () => {
 		expect(menu.begin('remove', 'playlist-b', 'track-a')).toBe(true);
 	});
 
+	it('releases a removed song for every consumer once its removal is confirmed', () => {
+		const state = createMutationState();
+		const detail = new MutationCoordinator(state);
+		const menu = new MutationCoordinator(state);
+		detail.begin('remove', 'playlist-a', 'track-a');
+		detail.markUncertain('remove', 'playlist-a', 'track-a');
+
+		detail.complete('remove', 'playlist-a', 'track-a');
+
+		expect(menu.hasOperationLock('remove', 'playlist-a')).toBe(false);
+		expect(menu.begin('remove', 'playlist-a', 'track-a')).toBe(true);
+	});
+
 	it('keeps layout instances isolated even when their playlist IDs match', () => {
 		const first = new MutationCoordinator(createMutationState());
 		const second = new MutationCoordinator(createMutationState());

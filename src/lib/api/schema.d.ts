@@ -1282,8 +1282,7 @@ export interface paths {
         /** Get Paginated Users. */
         get: operations["GetUsers"];
         put?: never;
-        /** Create A New User. */
-        post: operations["CreateUser"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1314,7 +1313,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get A User'S Listening History. */
+        /** Get The Listening History Of The Current User. */
         get: operations["GetListeningHistory"];
         put?: never;
         post?: never;
@@ -1331,7 +1330,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get A User'S Listening Stats For The Current Week And Streak. */
+        /** Get The Listening Stats Of The Current User For The Current Week And Streak. */
         get: operations["GetListeningStats"];
         put?: never;
         post?: never;
@@ -1348,7 +1347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get The Last Track A User Listened To. */
+        /** Get The Last Track The Current User Listened To. */
         get: operations["GetLastTrackListenedByUserId"];
         put?: never;
         post?: never;
@@ -1741,13 +1740,6 @@ export interface components {
             tags: components["schemas"]["Genre"][];
             /** @default false */
             isExplicit: boolean;
-        };
-        CreateUserRequest: {
-            /** Format: int64 */
-            id: number | string;
-            name: string;
-            firstName: null | string;
-            secondName: null | string;
         };
         FeaturedPlayListResponse: {
             playList: components["schemas"]["PlayListResponse"];
@@ -3038,6 +3030,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     AdminChangeTrackImage: {
@@ -3513,6 +3512,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     AdminRemovePlayListCoAuthor: {
@@ -3568,6 +3574,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     GetAlbums: {
@@ -3590,6 +3603,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlbumSearchResultsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };
@@ -3693,6 +3715,15 @@ export interface operations {
                     "application/json": components["schemas"]["PageResponseOfAlbumResponse"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3720,6 +3751,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlbumResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -3752,6 +3792,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageResponseOfTrackResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Not Found */
@@ -4081,6 +4130,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     GetPlayBackPublicConfig: {
@@ -4162,6 +4218,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageResponseOfAddedTrackResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -4538,6 +4603,15 @@ export interface operations {
                     "application/json": components["schemas"]["PageResponseOfPlayListResponse"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
         };
     };
     CreatePlayList: {
@@ -4668,6 +4742,15 @@ export interface operations {
                     "application/json": components["schemas"]["PageResponseOfPlayListResponse"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
         };
     };
     GetPlayListTracks: {
@@ -4691,6 +4774,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageResponseOfAddedTrackResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Not Found */
@@ -4839,6 +4931,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     DeletePlayList: {
@@ -4875,6 +4974,13 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4931,6 +5037,13 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5020,6 +5133,13 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5168,6 +5288,13 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5945,6 +6072,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     AcceptTrackCoAuthorInvitation: {
@@ -6053,30 +6187,6 @@ export interface operations {
                     "application/json": components["schemas"]["PageResponseOfUserSummaryResponse"];
                 };
             };
-        };
-    };
-    CreateUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateUserRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserResponse"];
-                };
-            };
             /** @description Bad Request */
             400: {
                 headers: {
@@ -6085,13 +6195,6 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -6144,8 +6247,15 @@ export interface operations {
                     "application/json": components["schemas"]["TrackResponse"][];
                 };
             };
-            /** @description Not Found */
-            404: {
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6173,6 +6283,20 @@ export interface operations {
                     "application/json": components["schemas"]["ListeningStatsResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     GetLastTrackListenedByUserId: {
@@ -6194,6 +6318,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TrackResponse"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -6256,6 +6394,15 @@ export interface operations {
                     "application/json": components["schemas"]["PageResponseOfUserSummaryResponse"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -6293,6 +6440,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageResponseOfUserSummaryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Not Found */

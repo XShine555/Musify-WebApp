@@ -5,7 +5,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Accepts the number or numeric string the API uses for counts and page numbers. */
-export function isNonnegativeInteger(value: unknown): boolean {
+export function isNonnegativeInteger(value: unknown): value is number | string {
 	if (typeof value !== 'number' && typeof value !== 'string') {
 		return false;
 	}

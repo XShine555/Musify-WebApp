@@ -51,7 +51,9 @@
 		"#lib/*": "./src/lib/*.ts",
 		"#route-types": "./.svelte-kit/types/src/routes/$types.d.ts",
 		"#route-types/*": "./.svelte-kit/types/src/routes/*/$types.d.ts",
-		"#routes/*": "./src/routes/*"
+		"#routes/*": "./src/routes/*",
+		"#scripts/*": "./scripts/*",
+		"#tests/*": "./tests/*.ts"
 	},
 	"dependencies": {
 		"@iconify-icons/ant-design": "^2.0.1",

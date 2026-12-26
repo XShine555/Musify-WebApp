@@ -2,57 +2,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RemotePlaybackController } from '#lib/player/remote-playback-controller';
 import type { QueueOperation, QueueSnapshot } from '#lib/player/remote-queue';
+import { AudioDouble, EventSourceDouble } from '#tests/support/playback-doubles';
 
-class AudioDouble extends EventTarget {
-	src = '';
-	currentTime = 0;
-	duration = 120;
-	volume = 1;
-	muted = false;
-	paused = true;
-	async play() {
-		this.paused = false;
-		this.dispatchEvent(new Event('play'));
-	}
-	pause() {
-		this.paused = true;
-		this.dispatchEvent(new Event('pause'));
-	}
-	load() {
-		this.currentTime = 0;
-	}
-	removeAttribute() {
-		this.src = '';
-	}
+function broadcast(
+	snapshot: QueueSnapshot,
+	recipients: readonly EventSourceDouble[] = EventSourceDouble.connected
+) {
+	recipients.forEach((stream) => stream.emit(snapshot));
 }
-class TestEvents {
-	static clients = new Set<TestEvents>();
-	onmessage: ((event: { data: string }) => void) | null = null;
-	private listeners = new Map<string, ((event: { data: string }) => void)[]>();
-	constructor() {
-		TestEvents.clients.add(this);
-	}
-	addEventListener(type: string, listener: (event: { data: string }) => void) {
-		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-	}
-	close() {
-		TestEvents.clients.delete(this);
-	}
-	static broadcast(snapshot: QueueSnapshot, recipients: Iterable<TestEvents> = this.clients) {
-		for (const client of recipients) {
-			client.onmessage?.({ data: JSON.stringify(snapshot) });
-		}
-	}
-	static broadcastDevices(devices: unknown) {
-		for (const client of this.clients) {
-			for (const listener of client.listeners.get('devices') ?? []) {
-				listener({ data: JSON.stringify(devices) });
-			}
-		}
-	}
+
+function broadcastDevices(devices: unknown) {
+	EventSourceDouble.connected.forEach((stream) => stream.emitDevices(JSON.stringify(devices)));
 }
+
 afterEach(() => {
-	TestEvents.clients.clear();
+	EventSourceDouble.reset();
 	vi.unstubAllGlobals();
 });
 
@@ -89,7 +53,12 @@ class SharedQueue {
 	operations: QueueOperation[] = [];
 	onlineDeviceIds = new Set<string>();
 	streams = 0;
+	isOffline = false;
 	fetcher: typeof fetch = async (input, init) => {
+		if (this.isOffline) {
+			throw new TypeError('fetch failed');
+		}
+
 		if (String(input).endsWith('/stream')) {
 			this.streams++;
 
@@ -132,7 +101,6 @@ class SharedQueue {
 				break;
 			case 'SetPlaying':
 				state.isPlaying = op.isPlaying;
-				state.positionRevision = Number(state.positionRevision) + 1;
 				break;
 			case 'Checkpoint':
 				state.positionSeconds = op.positionSeconds;
@@ -225,11 +193,15 @@ class SharedQueue {
 				throw new Error('Unexpected test operation.');
 		}
 
+		if (state.isPlaying !== this.snapshot.state.isPlaying) {
+			state.positionRevision = Number(state.positionRevision) + 1;
+		}
+
 		this.snapshot = { ...this.snapshot, version: Number(this.snapshot.version) + 1, state };
 		const snapshot = structuredClone(this.snapshot);
 		// Capture the recipients now so a late timer cannot leak into a later test's clients.
-		const recipients = [...TestEvents.clients];
-		setTimeout(() => TestEvents.broadcast(snapshot, recipients), 0);
+		const recipients = EventSourceDouble.connected;
+		setTimeout(() => broadcast(snapshot, recipients), 0);
 
 		return Response.json(snapshot);
 	};
@@ -260,7 +232,7 @@ function requireValue<T>(value: T | null | undefined, description: string): T {
 }
 
 async function setup() {
-	vi.stubGlobal('EventSource', TestEvents);
+	vi.stubGlobal('EventSource', EventSourceDouble);
 	const server = new SharedQueue();
 	const owner = await server.client();
 	await owner.player.resume();
@@ -334,7 +306,7 @@ describe('Playback controls across tabs and SSE', () => {
 					repeat: 'Track'
 				}
 			};
-			TestEvents.broadcast(c.server.snapshot);
+			broadcast(c.server.snapshot);
 			await vi.waitFor(() => expect(c.owner.audio.currentTime).toBe(0));
 			c.owner.audio.currentTime = 7;
 			c.server.snapshot = {
@@ -342,7 +314,7 @@ describe('Playback controls across tabs and SSE', () => {
 				version: Number(c.server.snapshot.version) + 1,
 				state: { ...c.server.snapshot.state, positionSeconds: 4, shuffle: true }
 			};
-			TestEvents.broadcast(c.server.snapshot);
+			broadcast(c.server.snapshot);
 			await vi.waitFor(() => expect(c.owner.state.isShuffling).toBe(true));
 			expect(c.owner.audio.currentTime).toBe(7);
 		} finally {
@@ -376,7 +348,7 @@ describe('Playback controls across tabs and SSE', () => {
 	});
 
 	it('reports a paused session when the owning tab reloads while the session was playing', async () => {
-		vi.stubGlobal('EventSource', TestEvents);
+		vi.stubGlobal('EventSource', EventSourceDouble);
 		const server = new SharedQueue();
 		const deviceId = '11111111-1111-4111-8111-111111111111';
 		server.snapshot.state.activeDeviceId = deviceId;
@@ -480,6 +452,125 @@ describe('Playback controls across tabs and SSE', () => {
 		}
 	});
 
+	it('plays again after an audio error with a new stream from where the song stopped', async () => {
+		const c = await setup();
+		try {
+			const streams = c.server.streams;
+			c.owner.audio.playUntil(40);
+
+			c.owner.audio.fail();
+
+			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+			expect(c.server.snapshot.state.positionSeconds).toBe(40);
+			await vi.waitFor(() => expect(c.remote.state.isPlaying).toBe(false));
+			expect(c.owner.state.error).toBe('audio');
+
+			await c.owner.player.resume();
+
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(false));
+			expect(c.server.streams).toBe(streams + 1);
+			expect(c.owner.audio.currentTime).toBe(40);
+			expect(c.owner.state).toMatchObject({ error: null, isPlaying: true, positionSeconds: 40 });
+			expect(c.server.snapshot.state.isPlaying).toBe(true);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('requests another stream each time the audio fails again and never saves position 0', async () => {
+		const c = await setup();
+		try {
+			const streams = c.server.streams;
+			c.owner.audio.playUntil(40);
+
+			for (const attempt of [1, 2, 3]) {
+				c.owner.audio.fail();
+				await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+				await c.owner.player.resume();
+				await vi.waitFor(() => expect(c.owner.state.isPlaying).toBe(true));
+
+				expect(c.server.streams).toBe(streams + attempt);
+			}
+
+			expect(
+				c.server.operations.flatMap((op) => (op.type === 'Checkpoint' ? [op.positionSeconds] : []))
+			).toEqual([40, 40, 40]);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('keeps the position when the new stream is refused after an audio error', async () => {
+		const c = await setup();
+		try {
+			c.owner.audio.playUntil(40);
+			c.owner.audio.fail();
+			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+			c.owner.audio.rejectPlay = true;
+
+			await c.owner.player.resume();
+
+			await vi.waitFor(() => expect(c.owner.state.error).toBe('playback'));
+			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
+			expect(c.server.snapshot.state.positionSeconds).toBe(40);
+			expect(c.owner.state.positionSeconds).toBe(40);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('continues from the local position when the failure could not be saved', async () => {
+		const c = await setup();
+		try {
+			c.owner.audio.playUntil(40);
+			c.server.isOffline = true;
+			c.owner.audio.fail();
+			await vi.waitFor(() => expect(c.owner.state.error).toBe('playback'));
+			c.server.isOffline = false;
+			const streams = c.server.streams;
+
+			await c.owner.player.resume();
+
+			await vi.waitFor(() => expect(c.owner.audio.paused).toBe(false));
+			expect(c.server.streams).toBe(streams + 1);
+			expect(c.owner.audio.currentTime).toBe(40);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('saves the position of the owning tab every 15 seconds while it plays', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		const c = await setup();
+		const readCheckpoints = () => c.server.operations.filter((op) => op.type === 'Checkpoint');
+		try {
+			c.owner.audio.playUntil(14);
+			vi.advanceTimersByTime(14_999);
+			expect(readCheckpoints()).toEqual([]);
+
+			vi.advanceTimersByTime(1);
+			await vi.waitFor(() =>
+				expect(readCheckpoints()).toEqual([
+					{ type: 'Checkpoint', expectedEntryId: 'one', positionSeconds: 14, isPlaying: true }
+				])
+			);
+
+			c.owner.audio.playUntil(29);
+			vi.advanceTimersByTime(15_000);
+			await vi.waitFor(() => expect(readCheckpoints()).toHaveLength(2));
+			expect(c.server.snapshot.state.positionSeconds).toBe(29);
+
+			c.owner.player.pause();
+			await vi.waitFor(() => expect(readCheckpoints()).toHaveLength(3));
+			vi.advanceTimersByTime(60_000);
+			await c.owner.player.seek(50);
+			expect(readCheckpoints()).toHaveLength(3);
+		} finally {
+			await c.dispose();
+			vi.useRealTimers();
+		}
+	});
+
 	it('exposes the online device list and the active and local device IDs', async () => {
 		const c = await setup();
 		try {
@@ -488,7 +579,7 @@ describe('Playback controls across tabs and SSE', () => {
 				{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }
 			];
 
-			TestEvents.broadcastDevices(devices);
+			broadcastDevices(devices);
 
 			await vi.waitFor(() => expect(c.remote.state.devices).toEqual(devices));
 			expect(c.owner.state.devices).toEqual(devices);
@@ -502,9 +593,7 @@ describe('Playback controls across tabs and SSE', () => {
 	it('claims playback on resume when the active device is no longer online', async () => {
 		const c = await setup();
 		try {
-			TestEvents.broadcastDevices([
-				{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }
-			]);
+			broadcastDevices([{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }]);
 			await vi.waitFor(() => expect(c.remote.state.devices).toHaveLength(1));
 			c.remote.player.pause();
 			await vi.waitFor(() => expect(c.server.snapshot.state.isPlaying).toBe(false));
@@ -522,7 +611,7 @@ describe('Playback controls across tabs and SSE', () => {
 	it('does not claim playback on resume while the active device is online', async () => {
 		const c = await setup();
 		try {
-			TestEvents.broadcastDevices([
+			broadcastDevices([
 				{ id: c.owner.deviceId, name: 'Owner', type: 'Web', isActive: true },
 				{ id: c.remote.deviceId, name: 'Remote', type: 'Web', isActive: false }
 			]);

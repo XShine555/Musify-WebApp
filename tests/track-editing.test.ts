@@ -20,6 +20,24 @@ const track: ManagedTrack = {
 const availableGenres = [{ genre: 'Rock' as const, incompatibleWith: [] }];
 
 describe('saveTrackDraft', () => {
+	it('refuses a cover over 10 MB before it sends anything', async () => {
+		const request = vi.fn<typeof fetch>();
+		const cover = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'cover.webp');
+
+		await expect(
+			saveTrackDraft({
+				request,
+				track,
+				title: 'New title',
+				genres: ['Rock'],
+				availableGenres,
+				cover,
+				signal: new AbortController().signal
+			})
+		).rejects.toThrow('The cover must not exceed 10 MB.');
+		expect(request).not.toHaveBeenCalled();
+	});
+
 	it('sends the full metadata without a picture change when no new cover is selected', async () => {
 		const requests: Request[] = [];
 		const request: typeof fetch = async (input, init) => {
@@ -130,6 +148,27 @@ describe('syncTrackCoauthors', () => {
 			`POST /api/tracks/${trackId}/coauthors`
 		]);
 		expect(await requests[1].json()).toEqual({ userIds: ['3', '4'] });
+	});
+
+	it('continues with the rest when an earlier attempt already removed a coauthor', async () => {
+		const removedPaths: string[] = [];
+		const request: typeof fetch = async (input) => {
+			removedPaths.push(String(input));
+
+			return new Response(null, { status: removedPaths.length === 1 ? 404 : 204 });
+		};
+
+		await syncTrackCoauthors({
+			request,
+			trackId,
+			changes: { invitedUserIds: [], removedUserIds: ['1', '2'] },
+			signal: new AbortController().signal
+		});
+
+		expect(removedPaths).toEqual([
+			`/api/tracks/${trackId}/coauthors/1`,
+			`/api/tracks/${trackId}/coauthors/2`
+		]);
 	});
 
 	it('sends nothing when the coauthors did not change and reports a failed removal', async () => {

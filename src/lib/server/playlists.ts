@@ -190,7 +190,8 @@ export async function deletePlaylist(api: ApiClient, playlistId: string, signal?
 	}
 }
 
-// The API adds one track per request; 409 means the track is already in the playlist.
+// The API adds one track per request. It answers 409 when the playlist already has the track, but
+// also while the playlist is being removed, when nothing was added.
 export async function addPlaylistTracks(
 	api: ApiClient,
 	playlistId: string,
@@ -198,6 +199,7 @@ export async function addPlaylistTracks(
 	signal?: AbortSignal
 ) {
 	let addedCount = 0;
+	let hasConflict = false;
 
 	for (const trackId of trackIds) {
 		const result = await api.POST('/playlists/{playlistId}/tracks', {
@@ -210,9 +212,22 @@ export async function addPlaylistTracks(
 
 		if (status === 201) {
 			addedCount += 1;
-		} else if (status !== 409) {
+		} else if (status === 409) {
+			hasConflict = true;
+		} else {
 			error(toUpstreamStatus(status), 'The song could not be added to the playlist.');
 		}
+	}
+
+	if (hasConflict) {
+		// A playlist that is being removed can no longer be read.
+		unwrapApiResponse(
+			await api.GET('/playlists/{id}', {
+				params: { path: { id: playlistId } },
+				cache: 'no-store',
+				signal
+			})
+		);
 	}
 
 	return addedCount;

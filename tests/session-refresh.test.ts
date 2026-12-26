@@ -1,9 +1,15 @@
 import * as oidc from 'openid-client';
-import type { Cookies, RequestEvent } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getSessionCodec, readSessionCookie, writeSessionCookie } from '#lib/server/session';
+import {
+	getSessionCodec,
+	readSessionCookie,
+	SESSION_COOKIE,
+	writeSessionCookie
+} from '#lib/server/session';
 import type { Session } from '#lib/types/auth';
+import { asCookies, CookieJar } from '#tests/support/server-events';
 
 const SESSION_SECRET = 'a-session-secret-with-enough-characters';
 const refreshTokenGrant = vi.hoisted(() => vi.fn());
@@ -27,25 +33,9 @@ vi.mock('openid-client', async (importOriginal) => ({
 
 const { handle } = await import('../src/hooks.server');
 
-class CookieJar {
-	values = new Map<string, string>();
-	get(name: string) {
-		return this.values.get(name);
-	}
-	getAll() {
-		return [...this.values].map(([name, value]) => ({ name, value }));
-	}
-	set(name: string, value: string) {
-		this.values.set(name, value);
-	}
-	delete(name: string) {
-		this.values.delete(name);
-	}
-}
-
 const url = new URL('https://app.example/');
 
-function createSession(refreshToken: string, secondsLeft: number): Session {
+function createSession(refreshToken: string | undefined, secondsLeft: number): Session {
 	return {
 		user: { sub: '42', name: 'Alex', email: '', picture: '' },
 		accessToken: 'old-access',
@@ -58,19 +48,23 @@ function createSession(refreshToken: string, secondsLeft: number): Session {
 async function sendRequest(session: Session) {
 	const cookies = new CookieJar();
 	writeSessionCookie(
-		cookies as unknown as Cookies,
+		asCookies(cookies),
 		await getSessionCodec(SESSION_SECRET).encode(session),
 		url
 	);
 
+	return handleRequest(cookies);
+}
+
+async function handleRequest(cookies: CookieJar) {
 	const event = { cookies, url, locals: {} } as unknown as RequestEvent;
 	await handle({ event, resolve: async () => new Response() });
 
 	const stored = await getSessionCodec(SESSION_SECRET).decode(
-		readSessionCookie(cookies as unknown as Cookies)
+		readSessionCookie(asCookies(cookies))
 	);
 
-	return { accessToken: event.locals.accessToken, stored };
+	return { user: event.locals.user, accessToken: event.locals.accessToken, stored };
 }
 
 function createTokens(accessToken: string) {
@@ -137,5 +131,20 @@ describe('Session refresh', () => {
 
 		const recovered = await sendRequest(createSession('outage', 0));
 		expect(recovered.accessToken).toBe('new-access');
+	});
+
+	it('ends an expired session that has no refresh token', async () => {
+		const result = await sendRequest(createSession(undefined, 0));
+
+		expect(result).toEqual({ user: null, accessToken: null, stored: null });
+		expect(refreshTokenGrant).not.toHaveBeenCalled();
+	});
+
+	it('treats a damaged cookie as signed out and removes it', async () => {
+		const cookies = new CookieJar({ [SESSION_COOKIE]: 'invalid-cookie', musify_theme: 'light' });
+		const result = await handleRequest(cookies);
+
+		expect(result).toEqual({ user: null, accessToken: null, stored: null });
+		expect([...cookies.values.keys()]).toEqual(['musify_theme']);
 	});
 });

@@ -574,6 +574,24 @@ describe('admin changes', () => {
 
 	it('stops before saving when a co-author cannot be removed', async () => {
 		const { source, requests } = createRecordingApi((request) =>
+			request.method === 'POST' ? new Response(null, { status: 409 }) : Response.json(changedTrack)
+		);
+
+		await expect(
+			changeAdminSong(source, TRACK_ID, {
+				ownerUserId: '5',
+				title: 'Night drive',
+				genres: ['Pop'],
+				isExplicit: true,
+				removedCoAuthorUserIds: ['77'],
+				reason: 'Spam'
+			})
+		).rejects.toMatchObject({ status: 409 });
+		expect(requests.map((request) => request.method)).toEqual(['POST']);
+	});
+
+	it('can be sent again after a conflict, although the co-authors are already gone', async () => {
+		const { source } = createRecordingApi((request) =>
 			request.method === 'POST' ? new Response(null, { status: 404 }) : Response.json(changedTrack)
 		);
 
@@ -586,8 +604,7 @@ describe('admin changes', () => {
 				removedCoAuthorUserIds: ['77'],
 				reason: 'Spam'
 			})
-		).rejects.toMatchObject({ status: 404 });
-		expect(requests.map((request) => request.method)).toEqual(['POST']);
+		).resolves.toMatchObject({ coAuthors: [] });
 	});
 
 	it('rejects a song change without an author before calling the API', async () => {

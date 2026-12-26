@@ -53,9 +53,11 @@ export function toCatalogTrack(
 
 const SECONDS_PER_MINUTE = 60;
 
-/** Whole minutes and the remaining whole seconds; a negative duration counts as zero. */
+/** Whole minutes and the remaining whole seconds; a negative or unknown duration counts as zero. */
 function splitDuration(durationSeconds: number): { minutes: number; seconds: string } {
-	const wholeSeconds = Math.max(0, Math.floor(durationSeconds));
+	const wholeSeconds = Number.isFinite(durationSeconds)
+		? Math.max(0, Math.floor(durationSeconds))
+		: 0;
 
 	return {
 		minutes: Math.floor(wholeSeconds / SECONDS_PER_MINUTE),

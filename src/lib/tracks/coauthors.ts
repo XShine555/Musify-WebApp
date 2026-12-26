@@ -89,7 +89,8 @@ export async function syncTrackCoauthors(options: {
 			signal,
 			cache: 'no-store'
 		});
-		if (response.status !== 204) {
+		// A missing coauthor was taken off by an earlier attempt, so saving again can continue.
+		if (response.status !== 204 && response.status !== 404) {
 			throw new Error(`A coauthor could not be removed (${response.status}).`);
 		}
 	}

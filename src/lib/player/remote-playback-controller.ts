@@ -94,9 +94,8 @@ export class RemotePlaybackController extends PlaybackController {
 		) {
 			this.prepareEntries(tracks, index, position);
 		} else {
-			// Refused autoplay leaves the session paused; keep its error until playback is requested again.
-			const retainedError =
-				this.state.error === 'playback' && snapshot.state.isPlaying !== true ? 'playback' : null;
+			// A failure leaves the session paused; keep its error until playback is requested again.
+			const retainedError = snapshot.state.isPlaying ? null : this.state.error;
 			this.update({ queue: tracks, currentIndex: index, error: retainedError });
 		}
 
@@ -335,14 +334,14 @@ export class RemotePlaybackController extends PlaybackController {
 		});
 	}
 
-	protected override onPlaybackBlocked(): void {
+	protected override onPlaybackFailed(): void {
 		const entryId = this.currentEntryId;
 
 		if (!entryId || !this.ownsPlayback || this.remote.snapshot?.state.isPlaying !== true) {
 			return;
 		}
 
-		// Autoplay was refused: tell the other clients that nothing is actually playing.
+		// Saves where the song stopped and tells the other clients that nothing is actually playing.
 		void this.sendCheckpoint({
 			entryId,
 			positionSeconds: this.positionSeconds,

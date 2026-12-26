@@ -87,6 +87,21 @@ describe('playlist deletion flow', () => {
 		expect(request.mock.calls.length).toBe(callsBeforeRetry);
 	});
 
+	it('counts a playlist that is already being removed as deleted', async () => {
+		const request = vi.fn((input: RequestInfo | URL) =>
+			Promise.resolve(String(input) === '/api/playlists' ? response(200, []) : response(409))
+		);
+		const { flow, locks, onDeleted } = createDeletionFlow(request as unknown as typeof fetch);
+
+		flow.open(TARGET);
+		await flow.confirm();
+
+		expect(request).toHaveBeenCalledTimes(2);
+		expect(flow.errorMessage).toBe('');
+		expect(locks.isLocked('delete', PLAYLIST_ID)).toBe(false);
+		expect(onDeleted).toHaveBeenCalledWith(TARGET);
+	});
+
 	it('releases the lock and shows the message after a certain failure', async () => {
 		const request = vi.fn(() => Promise.resolve(response(403)));
 		const { flow, locks, onDeleted } = createDeletionFlow(request as unknown as typeof fetch);
@@ -117,6 +132,19 @@ describe('playlist deletion flow', () => {
 });
 
 describe('playlist track removal flow', () => {
+	it('explains a conflict once and lets the user try again', async () => {
+		const request = vi.fn(() => Promise.resolve(response(409)));
+		const { flow, locks, onRemoved } = createRemovalFlow(request as unknown as typeof fetch);
+
+		const outcome = await flow.remove({ playlistId: PLAYLIST_ID, trackId: TRACK_ID });
+
+		expect(outcome).toBe('failed');
+		expect(request).toHaveBeenCalledOnce();
+		expect(flow.errorMessage).toBe('The song could not be removed (409).');
+		expect(locks.isLocked('remove', PLAYLIST_ID, TRACK_ID)).toBe(false);
+		expect(onRemoved).not.toHaveBeenCalled();
+	});
+
 	it('completes the lock and reports a confirmed removal', async () => {
 		const request = vi.fn(() => Promise.resolve(response(204)));
 		const { flow, locks, onRemoved } = createRemovalFlow(request as unknown as typeof fetch);

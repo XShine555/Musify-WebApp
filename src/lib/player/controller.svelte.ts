@@ -98,6 +98,11 @@ export abstract class PlaybackController {
 			this.update({ isPlaying: false });
 		});
 		this.listen('timeupdate', () => {
+			// Dropping the source rewinds the element, which says nothing about the song.
+			if (!this.audio.src) {
+				return;
+			}
+
 			if (!this.audio.paused) {
 				this.listens.tick(this.audio.currentTime);
 			}
@@ -124,7 +129,11 @@ export abstract class PlaybackController {
 		this.listen('error', () => {
 			this.listens.interrupt();
 			void this.listens.flush();
+			// A failed source never plays again: without it, playing requests a new stream.
+			this.cancelPending();
+			this.audio.removeAttribute('src');
 			this.update({ isLoading: false, isPlaying: false, error: 'audio' });
+			this.onPlaybackFailed();
 		});
 		this.listen('ended', () => {
 			this.listens.tick(this.audio.currentTime);
@@ -153,8 +162,8 @@ export abstract class PlaybackController {
 
 	protected onEnded(): void {}
 
-	// Called when the browser refuses to start audio that the session expected to be playing.
-	protected onPlaybackBlocked(): void {}
+	// Called when audio that the session expected to be playing did not start or stopped with an error.
+	protected onPlaybackFailed(): void {}
 
 	abstract playQueue(tracks: readonly CatalogTrack[], index?: number): Promise<void>;
 
@@ -286,10 +295,7 @@ export abstract class PlaybackController {
 			if (generation === this.generation) {
 				this.listens.interrupt();
 				this.update({ isLoading: false, isPlaying: false, error: failure });
-
-				if (failure === 'playback') {
-					this.onPlaybackBlocked();
-				}
+				this.onPlaybackFailed();
 			}
 		}
 	}
@@ -318,7 +324,7 @@ export abstract class PlaybackController {
 		} catch {
 			if (generation === this.generation) {
 				this.update({ isPlaying: false, error: 'playback' });
-				this.onPlaybackBlocked();
+				this.onPlaybackFailed();
 			}
 		}
 	}

@@ -13,6 +13,7 @@ import {
 } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 import {
+	MAX_COVER_SIZE_MEGABYTES,
 	MAX_DESCRIPTION_LENGTH_CHARACTERS,
 	MAX_PLAYLIST_NAME_LENGTH_CHARACTERS
 } from '#lib/data/limits';
@@ -32,8 +33,6 @@ export type Playlist = Pick<
 export type PlaylistDraft = Pick<Playlist, 'name' | 'description' | 'visibility'> & {
 	cover: File | null;
 };
-
-const MAX_COVER_SIZE_BYTES = 10 * 1024 * 1024;
 
 export const isPlaylist = createGuard<Playlist>({
 	id: isUuid,
@@ -97,8 +96,8 @@ export function validatePlaylistMetadata(name: string, description: string | nul
 export function describeCollectionCover(file: Pick<File, 'name' | 'size'>): UploadFileDescription {
 	const description = describeUploadFile(file, 'picture');
 
-	if (!['jpg', 'jpeg', 'png'].includes(description.extension) || file.size > MAX_COVER_SIZE_BYTES) {
-		throw new Error('Choose a JPEG or PNG cover of up to 10 MB.');
+	if (!['jpg', 'jpeg', 'png'].includes(description.extension)) {
+		throw new Error(`Choose a JPEG or PNG cover of up to ${MAX_COVER_SIZE_MEGABYTES} MB.`);
 	}
 
 	return description;

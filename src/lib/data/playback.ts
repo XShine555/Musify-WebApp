@@ -1,9 +1,23 @@
-import { isRecord } from '#lib/data/guards';
 import type { components } from '#lib/api/schema';
+import {
+	createGuard,
+	isBoolean,
+	isListOf,
+	isNonnegativeInteger,
+	isNonnegativeNumber,
+	isNullable,
+	isOneOf,
+	isRecord,
+	isString,
+	isText,
+	toNumber
+} from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
 import type { PlaybackDevice, PlaybackDeviceType } from '#lib/types/music';
 
-type TrackStream = components['schemas']['TrackStreamResponse'];
+type ApiSchemas = components['schemas'];
+type TrackStream = ApiSchemas['TrackStreamResponse'];
+type QueueSnapshot = ApiSchemas['PlayBackSnapshotResponse'];
 
 /** A stream whose preview length has been validated as a whole number of seconds. */
 type ParsedTrackStream = Omit<TrackStream, 'previewDurationSeconds'> & {
@@ -84,4 +98,86 @@ export function parsePlaybackDevices(value: unknown): PlaybackDevice[] {
 			isActive: device.isActive
 		};
 	});
+}
+
+/** Accepts the seconds the API sends as a number or numeric string. */
+function isSeconds(value: unknown): value is number | string {
+	return isNonnegativeNumber(toNumber(value));
+}
+
+const isContextType = isOneOf<ApiSchemas['PlayBackContextDto']['type']>([
+	'Playlist',
+	'Album',
+	'Mix',
+	'Favorites',
+	'Library',
+	'Track',
+	'Selection'
+]);
+
+function isQueueContext(value: unknown): value is ApiSchemas['PlayBackContextDto'] {
+	if (!isRecord(value) || !isContextType(value.type)) {
+		return false;
+	}
+
+	switch (value.type) {
+		case 'Playlist':
+		case 'Album':
+		case 'Mix':
+		case 'Track':
+			return isText(value.id);
+		case 'Selection':
+			return isListOf(isText)(value.trackIds);
+		case 'Favorites':
+		case 'Library':
+			return true;
+	}
+}
+
+const isQueueEntry = createGuard<ApiSchemas['QueueEntryResponse']>({
+	id: isText,
+	trackId: isText,
+	sourceItemId: isNullable(isText),
+	originalOrder: isNonnegativeInteger,
+	origin: isOneOf(['Playlist', 'Album', 'Mix', 'Favorites', 'Library', 'Track', 'Selection']),
+	isPriority: isBoolean,
+	section: isOneOf(['Unknown', 'Context', 'Manual', 'Autoplay'])
+});
+
+const isQueueTrack = createGuard<ApiSchemas['QueueTrackResponse']>({
+	id: isText,
+	title: isString,
+	artist: isString,
+	artistUserId: isText,
+	durationSeconds: isSeconds
+});
+
+const isQueueState = createGuard<ApiSchemas['PlayBackStateResponse']>({
+	items: isListOf(isQueueEntry),
+	currentEntryId: isNullable(isText),
+	context: isNullable(isQueueContext),
+	shuffle: isBoolean,
+	repeat: isOneOf(['Off', 'Track']),
+	isAutoplayEnabled: isBoolean,
+	activeDeviceId: isNullable(isText),
+	updatedAt: isNullable(isString),
+	positionSeconds: isSeconds,
+	positionRevision: isNonnegativeInteger,
+	isPlaying: isBoolean
+});
+
+const isQueueSnapshot = createGuard<QueueSnapshot>({
+	version: isNonnegativeInteger,
+	state: isQueueState,
+	tracks: isListOf(isQueueTrack),
+	contextTitle: isNullable(isString)
+});
+
+/** Checks the queue state the API answers and the event stream delivers. */
+export function parseQueueSnapshot(value: unknown): QueueSnapshot {
+	if (!isQueueSnapshot(value)) {
+		throw new Error('Invalid playback queue.');
+	}
+
+	return value;
 }

@@ -114,6 +114,16 @@ function requireNoContent(result: { response: Response }, message: string): void
 	}
 }
 
+/**
+ * A change that fails after taking off co-authors can be sent again, so the ones that are already
+ * gone do not stop it. If the resource itself is missing, saving it reports that.
+ */
+function requireCoAuthorRemoved(result: { response: Response }, message: string): void {
+	if (result.response.status !== 404) {
+		requireNoContent(result, message);
+	}
+}
+
 function readGenres(value: unknown): Genre[] {
 	if (!Array.isArray(value) || !value.every(isGenreName)) {
 		error(400, 'Invalid song genres.');
@@ -162,7 +172,7 @@ export async function changeAdminSong(
 
 	// Co-authors go first, so the saved song comes back without them.
 	for (const userId of removedCoAuthors) {
-		requireNoContent(
+		requireCoAuthorRemoved(
 			await api.POST('/admin/tracks/{trackId}/co-authors/{userId}/removal', {
 				params: { path: { trackId, userId } },
 				body: { reason: change.reason },
@@ -201,7 +211,7 @@ export async function changeAdminPlaylist(
 
 	// Co-authors go first, so the saved playlist comes back without them.
 	for (const userId of removedCoAuthors) {
-		requireNoContent(
+		requireCoAuthorRemoved(
 			await api.POST('/admin/playlists/{playlistId}/co-authors/{userId}/removal', {
 				params: { path: { playlistId, userId } },
 				body: { reason: change.reason },

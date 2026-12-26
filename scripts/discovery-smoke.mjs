@@ -1,9 +1,13 @@
+/**
+ * Checks discovery, albums and profiles in the compiled server against a simulated API. The
+ * permissions and validation of each route are tested with Vitest.
+ */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { test } from 'node:test';
 
 import { createSessionCodec, SESSION_COOKIE } from '#lib/server/session';
+import { appFetch, close, listen, withApp } from '#scripts/compiled-app.mjs';
 
 const albumId = '11111111-1111-4111-8111-111111111111';
 const trackId = '22222222-2222-4222-8222-222222222222';
@@ -165,11 +169,9 @@ const api = createServer(async (request, response) => {
 	}
 
 	if (url.pathname === '/albums/upload-picture') {
-		const port = api.address().port;
 		send({
 			intentId,
-			uploadUrl:
-				'http://127.0.0.1:' + port + '/storage?X-Amz-SignedHeaders=content-type%3Bif-none-match',
+			uploadUrl: `${apiOrigin}/storage?X-Amz-SignedHeaders=content-type%3Bif-none-match`,
 			contentType: 'image/png',
 			expiresInSeconds: 60
 		});
@@ -234,37 +236,7 @@ const api = createServer(async (request, response) => {
 
 	send({}, 404);
 });
-api.listen(0, '127.0.0.1');
-await once(api, 'listening');
-const socket = createServer();
-socket.listen(0, '127.0.0.1');
-await once(socket, 'listening');
-const port = socket.address().port;
-await new Promise((resolve) => socket.close(resolve));
-const origin = 'http://127.0.0.1:' + port;
-const server = spawn(process.execPath, ['build/index.js'], {
-	env: {
-		...process.env,
-		HOST: '127.0.0.1',
-		PORT: String(port),
-		PROTOCOL_HEADER: 'x-forwarded-proto',
-		API_BASE_URL: 'http://127.0.0.1:' + api.address().port,
-		APP_ORIGIN: '',
-		ZITADEL_ISSUER: 'https://oidc.example',
-		ZITADEL_CLIENT_ID: 'discovery-test',
-		SESSION_SECRET: secret,
-		AUTH_REDIRECT_URI: origin + '/auth/callback',
-		AUTH_POST_LOGOUT_URI: origin + '/'
-	},
-	stdio: ['ignore', 'pipe', 'pipe']
-});
-let output = '';
-server.stdout.on('data', (chunk) => {
-	output += chunk;
-});
-server.stderr.on('data', (chunk) => {
-	output += chunk;
-});
+const apiOrigin = await listen(api);
 const session = {
 	user: { sub: '42', name: 'Alex', email: '', picture: '' },
 	accessToken: 'discovery-private-token',
@@ -272,209 +244,177 @@ const session = {
 	expiresAt: Math.floor(Date.now() / 1000) + 3600
 };
 const cookieValue = await createSessionCodec(secret).encode(session);
-const headers = {
-	Cookie: SESSION_COOKIE + '=' + cookieValue,
-	'x-forwarded-proto': 'http',
-	Origin: origin,
-	'Content-Type': 'application/json'
+const settings = {
+	API_BASE_URL: apiOrigin,
+	ZITADEL_ISSUER: 'https://oidc.example',
+	ZITADEL_CLIENT_ID: 'discovery-test',
+	SESSION_SECRET: secret
 };
-try {
-	let ready = false;
-	for (let attempt = 0; attempt < 100; attempt += 1) {
-		if (server.exitCode !== null) {
-			throw new Error(output);
-		}
 
-		try {
-			ready = (await fetch(origin + '/health')).ok;
-		} catch {
-			/* Startup has not completed yet. */
-		}
-
-		if (ready) {
-			break;
-		}
-
-		await new Promise((resolve) => setTimeout(resolve, 100));
+test('discovers music, manages an album and follows a user', async (journey) => {
+	try {
+		await withApp(settings, (origin) => runJourney(journey, origin));
+	} finally {
+		await close(api);
 	}
+});
 
-	assert.ok(ready, output);
-	for (const path of ['/albums', '/albums/create', '/user/43', '/search?query=own']) {
-		const response = await fetch(origin + path, { headers });
-		assert.equal(response.status, 200, path);
-		assert.equal(response.headers.get('cache-control'), 'private, no-store');
-		const html = await response.text();
-		assert.ok(!html.includes(session.accessToken));
-		assert.match(html, /<svg\b[^>]*>[\s\S]*?<path\b/);
-		assert.doesNotMatch(html, /https?:\/\/api\.iconify\.design\b/);
-		if (path.startsWith('/search')) {
-			assert.ok(html.includes('Found playlist'));
-		}
+async function runJourney(journey, origin) {
+	const headers = {
+		Cookie: `${SESSION_COOKIE}=${cookieValue}`,
+		Origin: origin,
+		'Content-Type': 'application/json'
+	};
 
-		if (path === '/albums/create') {
-			assert.ok(html.includes('Completed own song'));
-			assert.ok(!html.includes('Pending own song'));
-			assert.ok(!html.includes('Foreign song'));
-		}
-	}
+	await journey.test('renders the pages with their icons and without private data', async () => {
+		for (const path of ['/albums', '/albums/create', '/user/43', '/search?query=own']) {
+			const response = await appFetch(origin + path, { headers });
+			assert.equal(response.status, 200, path);
+			assert.equal(response.headers.get('cache-control'), 'private, no-store');
+			const html = await response.text();
+			assert.ok(!html.includes(session.accessToken));
+			assert.match(html, /<svg\b[^>]*>[\s\S]*?<path\b/);
+			assert.doesNotMatch(html, /https?:\/\/api\.iconify\.design\b/);
 
-	for (const path of ['/api/albums', '/api/albums/upload-picture']) {
-		assert.equal(
-			(
-				await fetch(origin + path, {
-					method: 'POST',
-					headers: { ...headers, Origin: 'https://foreign.example' },
-					body: '{}'
-				})
-			).status,
-			403
-		);
-		assert.equal(
-			(
-				await fetch(origin + path, {
-					method: 'POST',
-					headers: { Origin: origin, 'x-forwarded-proto': 'http' },
-					body: '{}'
-				})
-			).status,
-			401
-		);
-	}
-
-	const creation = await fetch(origin + '/api/albums', {
-		method: 'POST',
-		headers,
-		body: JSON.stringify({
-			title: 'Verified album',
-			description: null,
-			pictureIntentId: intentId,
-			trackIds: [trackId]
-		})
-	});
-	assert.equal(creation.status, 200);
-	assert.deepEqual(await creation.json(), { albumId, failedTrackIds: [] });
-	assert.equal(
-		requests.filter((request) => request.path === '/albums' && request.method === 'POST').length,
-		1
-	);
-	assert.equal(album.trackCount, 1);
-
-	const editPage = await fetch(`${origin}/albums/${albumId}/edit`, { headers });
-	assert.equal(editPage.status, 200);
-	assert.ok((await editPage.text()).includes('Verified album'));
-	const change = await fetch(`${origin}/api/albums/${albumId}`, {
-		method: 'PUT',
-		headers,
-		body: JSON.stringify({ title: 'Renamed album', description: null, trackIds: [trackId] })
-	});
-	assert.equal(change.status, 200);
-	assert.deepEqual(await change.json(), { albumId, failedTrackIds: [] });
-	assert.equal(album.title, 'Renamed album');
-	assert.equal(album.releaseYear, 1999);
-
-	const foreignDeletion = await fetch(`${origin}/api/albums/${albumId}`, {
-		method: 'DELETE',
-		headers: { ...headers, Origin: 'https://foreign.example' }
-	});
-	assert.equal(foreignDeletion.status, 403);
-	assert.ok(created);
-	const deletion = await fetch(`${origin}/api/albums/${albumId}`, { method: 'DELETE', headers });
-	assert.equal(deletion.status, 204);
-	assert.ok(!created);
-	const formHeaders = { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' };
-	assert.equal(
-		(
-			await fetch(origin + '/user/43?/follow', {
-				method: 'POST',
-				headers: formHeaders,
-				body: 'following=true'
-			})
-		).status,
-		200
-	);
-	assert.ok(following);
-	assert.equal(
-		(
-			await fetch(origin + '/user/43?/follow', {
-				method: 'POST',
-				headers: formHeaders,
-				body: 'following=false'
-			})
-		).status,
-		200
-	);
-	assert.ok(!following);
-	assert.ok(
-		requests.some(
-			(request) =>
-				request.path === '/playlists/users/43' && request.query.includes('onlyPublic=true')
-		)
-	);
-	console.log(
-		'Discovery smoke passed: authenticated SSR, privacy, owned completed songs, album creation, change and deletion, follow/unfollow and origin checks.'
-	);
-	if (process.env.DISCOVERY_BROWSER_CHECK === 'true') {
-		const { createRequire } = await import('node:module');
-		const { chromium } = createRequire(process.cwd() + '/package.json')(
-			process.env.DISCOVERY_PLAYWRIGHT_PATH
-		);
-		const browser = await chromium.launch({
-			headless: true,
-			executablePath: process.env.DISCOVERY_CHROME_PATH
-		});
-		try {
-			const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-			await context.route(origin + '/**', (route) =>
-				route.continue({ headers: { ...route.request().headers(), 'x-forwarded-proto': 'http' } })
-			);
-			await context.addCookies([{ name: SESSION_COOKIE, value: cookieValue, url: origin }]);
-			const tab = await context.newPage();
-			const errors = [];
-			tab.on('pageerror', (error) => errors.push(error.message));
-			for (const theme of ['dark', 'light']) {
-				await tab.goto(origin + '/albums/create?theme=' + theme, { waitUntil: 'networkidle' });
-				await tab.getByRole('button', { name: 'Add', exact: true }).click();
-				assert.equal(await tab.getByRole('button', { name: 'Remove', exact: true }).count(), 1);
-				await tab.getByPlaceholder('Enter the album title').fill('Browser album ' + theme);
-				await tab.locator('input[type=file]').setInputFiles({
-					name: 'cover.png',
-					mimeType: 'image/png',
-					buffer: Buffer.from(
-						'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVfQAAAAASUVORK5CYII=',
-						'base64'
-					)
-				});
-				await tab.getByRole('button', { name: 'Create album', exact: true }).click();
-				await tab.waitForURL((url) => url.pathname === '/albums');
-				await tab.getByText('Browser album ' + theme, { exact: true }).waitFor();
-				// The address no longer carries the theme; the cookie keeps it between pages.
-				assert.equal(await tab.locator('[data-theme]').first().getAttribute('data-theme'), theme);
-				await tab.goto(origin + '/user/43?theme=' + theme, { waitUntil: 'networkidle' });
-				await tab.getByRole('button', { name: 'Follow', exact: true }).click();
-				await tab.getByRole('button', { name: 'Unfollow', exact: true }).waitFor();
-				await tab.getByRole('button', { name: 'Unfollow', exact: true }).click();
-				await tab.getByRole('button', { name: 'Follow', exact: true }).waitFor();
-				await tab.getByRole('link', { name: 'See all', exact: true }).click();
-				await tab.getByRole('link', { name: 'Back to profile' }).click();
-				await tab.getByRole('heading', { name: 'Actual creator' }).waitFor();
+			if (path.startsWith('/search')) {
+				assert.ok(html.includes('Found playlist'));
 			}
 
-			assert.deepEqual(errors, []);
-			assert.ok(
-				requests
-					.filter((request) => request.path === '/storage')
-					.every((request) => !request.cookie && !request.authorization)
-			);
-			console.log(
-				'Authenticated Chrome passed album creation with direct storage and profile navigation/follow in both themes.'
-			);
-		} finally {
-			await browser.close();
+			if (path === '/albums/create') {
+				assert.ok(html.includes('Completed own song'));
+				assert.ok(!html.includes('Pending own song'));
+				assert.ok(!html.includes('Foreign song'));
+			}
 		}
+
+		assert.ok(
+			requests.some(
+				(request) =>
+					request.path === '/playlists/users/43' && request.query.includes('onlyPublic=true')
+			)
+		);
+	});
+
+	await journey.test('creates an album once, with its songs', async () => {
+		const creation = await appFetch(`${origin}/api/albums`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({
+				title: 'Verified album',
+				description: null,
+				pictureIntentId: intentId,
+				trackIds: [trackId]
+			})
+		});
+
+		assert.equal(creation.status, 200);
+		assert.deepEqual(await creation.json(), { albumId, failedTrackIds: [] });
+		assert.equal(
+			requests.filter((request) => request.path === '/albums' && request.method === 'POST').length,
+			1
+		);
+		assert.equal(album.trackCount, 1);
+	});
+
+	await journey.test('edits the album and keeps its release year', async () => {
+		const editPage = await appFetch(`${origin}/albums/${albumId}/edit`, { headers });
+		assert.equal(editPage.status, 200);
+		assert.ok((await editPage.text()).includes('Verified album'));
+
+		const change = await appFetch(`${origin}/api/albums/${albumId}`, {
+			method: 'PUT',
+			headers,
+			body: JSON.stringify({ title: 'Renamed album', description: null, trackIds: [trackId] })
+		});
+		assert.equal(change.status, 200);
+		assert.deepEqual(await change.json(), { albumId, failedTrackIds: [] });
+		assert.equal(album.title, 'Renamed album');
+		assert.equal(album.releaseYear, 1999);
+	});
+
+	await journey.test('deletes the album', async () => {
+		const deletion = await appFetch(`${origin}/api/albums/${albumId}`, {
+			method: 'DELETE',
+			headers
+		});
+
+		assert.equal(deletion.status, 204);
+		assert.ok(!created);
+	});
+
+	await journey.test('follows and unfollows from the form of the profile', async () => {
+		for (const isFollowing of [true, false]) {
+			const response = await appFetch(`${origin}/user/43?/follow`, {
+				method: 'POST',
+				headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: `following=${isFollowing}`
+			});
+
+			assert.equal(response.status, 200);
+			assert.equal(following, isFollowing);
+		}
+	});
+
+	if (process.env.DISCOVERY_BROWSER_CHECK === 'true') {
+		await journey.test('creates albums and follows in Chrome, in both themes', () =>
+			checkInBrowser(origin)
+		);
 	}
-} finally {
-	const closed = once(server, 'close');
-	server.kill();
-	await closed;
-	await new Promise((resolve) => api.close(resolve));
+}
+
+async function checkInBrowser(origin) {
+	const { createRequire } = await import('node:module');
+	const { chromium } = createRequire(process.cwd() + '/package.json')(
+		process.env.DISCOVERY_PLAYWRIGHT_PATH
+	);
+	const browser = await chromium.launch({
+		headless: true,
+		executablePath: process.env.DISCOVERY_CHROME_PATH
+	});
+	try {
+		const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+		await context.route(origin + '/**', (route) =>
+			route.continue({ headers: { ...route.request().headers(), 'x-forwarded-proto': 'http' } })
+		);
+		await context.addCookies([{ name: SESSION_COOKIE, value: cookieValue, url: origin }]);
+		const tab = await context.newPage();
+		const errors = [];
+		tab.on('pageerror', (error) => errors.push(error.message));
+		for (const theme of ['dark', 'light']) {
+			await tab.goto(origin + '/albums/create?theme=' + theme, { waitUntil: 'networkidle' });
+			await tab.getByRole('button', { name: 'Add', exact: true }).click();
+			assert.equal(await tab.getByRole('button', { name: 'Remove', exact: true }).count(), 1);
+			await tab.getByPlaceholder('Enter the album title').fill('Browser album ' + theme);
+			await tab.locator('input[type=file]').setInputFiles({
+				name: 'cover.png',
+				mimeType: 'image/png',
+				buffer: Buffer.from(
+					'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVfQAAAAASUVORK5CYII=',
+					'base64'
+				)
+			});
+			await tab.getByRole('button', { name: 'Create album', exact: true }).click();
+			await tab.waitForURL((url) => url.pathname === '/albums');
+			await tab.getByText('Browser album ' + theme, { exact: true }).waitFor();
+			// The address no longer carries the theme; the cookie keeps it between pages.
+			assert.equal(await tab.locator('[data-theme]').first().getAttribute('data-theme'), theme);
+			await tab.goto(origin + '/user/43?theme=' + theme, { waitUntil: 'networkidle' });
+			await tab.getByRole('button', { name: 'Follow', exact: true }).click();
+			await tab.getByRole('button', { name: 'Unfollow', exact: true }).waitFor();
+			await tab.getByRole('button', { name: 'Unfollow', exact: true }).click();
+			await tab.getByRole('button', { name: 'Follow', exact: true }).waitFor();
+			await tab.getByRole('link', { name: 'See all', exact: true }).click();
+			await tab.getByRole('link', { name: 'Back to profile' }).click();
+			await tab.getByRole('heading', { name: 'Actual creator' }).waitFor();
+		}
+
+		assert.deepEqual(errors, []);
+		assert.ok(
+			requests
+				.filter((request) => request.path === '/storage')
+				.every((request) => !request.cookie && !request.authorization)
+		);
+	} finally {
+		await browser.close();
+	}
 }

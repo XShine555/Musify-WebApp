@@ -45,19 +45,29 @@ describe('Home API coordination', () => {
 
 		expect(requests).toHaveLength(10);
 		expect(requests.every((request) => request.cache === 'no-store')).toBe(true);
-		expect(
-			requests
-				.slice(0, 5)
-				.every((request) => request.headers.get('authorization') === 'Bearer first-user')
-		).toBe(true);
-		expect(
-			requests
-				.slice(5)
-				.every((request) => request.headers.get('authorization') === 'Bearer second-user')
-		).toBe(true);
-		expect(requests[0].url).toContain('/users/9007199254740993/listening-history');
-		expect(requests[5].url).toContain('/users/9007199254740995/listening-history');
-		expect(new URL(requests[3].url).searchParams.get('pageSize')).toBe('3');
+
+		for (const { token, userId } of [
+			{ token: 'first-user', userId: '9007199254740993' },
+			{ token: 'second-user', userId: '9007199254740995' }
+		]) {
+			const sent = requests
+				.filter((request) => request.headers.get('authorization') === `Bearer ${token}`)
+				.map((request) => new URL(request.url));
+
+			expect(sent.map((url) => url.pathname).sort()).toEqual([
+				'/mixes',
+				'/playlists/featured',
+				`/playlists/users/${userId}`,
+				`/users/${userId}/listening-history`,
+				`/users/${userId}/listening-stats`
+			]);
+			expect(
+				sent
+					.find((url) => url.pathname.startsWith('/playlists/users/'))
+					?.searchParams.get('pageSize')
+			).toBe('3');
+		}
+
 		expect(results[0].recentTracks).toEqual([]);
 		// Nothing is featured until an administrator chooses it, which is not a failure.
 		expect(results[0].featured).toBeNull();
@@ -68,23 +78,26 @@ describe('Home API coordination', () => {
 		});
 	});
 
-	it('preserves upstream errors instead of turning failed statistics into zeros', async () => {
-		const api = createTypedApiClient({
-			baseUrl: 'https://api.example',
-			fetch: async (input) => {
-				const pathname = new URL((input as Request).url).pathname;
+	it.each([401, 403, 503])(
+		'preserves a %i instead of turning failed statistics into zeros',
+		async (status) => {
+			const api = createTypedApiClient({
+				baseUrl: 'https://api.example',
+				fetch: async (input) => {
+					const pathname = new URL((input as Request).url).pathname;
 
-				if (pathname.endsWith('/listening-stats')) {
-					return Response.json({ message: 'Unavailable' }, { status: 503 });
-				}
+					if (pathname.endsWith('/listening-stats')) {
+						return Response.json({ message: 'Unavailable' }, { status });
+					}
 
-				return Response.json(pathname.startsWith('/playlists/') ? { items: [] } : []);
-			},
-			accessToken: 'session-token'
-		});
+					return Response.json(pathname.startsWith('/playlists/') ? { items: [] } : []);
+				},
+				accessToken: 'session-token'
+			});
 
-		await expect(loadHomeData({ api, userId: '123' })).rejects.toMatchObject({ status: 503 });
-	});
+			await expect(loadHomeData({ api, userId: '123' })).rejects.toMatchObject({ status });
+		}
+	);
 
 	it('rejects malformed successful playlist responses as upstream failures', async () => {
 		const api = createTypedApiClient({

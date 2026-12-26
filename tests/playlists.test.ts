@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTypedApiClient } from '#lib/server/api-client';
 import {
+	addPlaylistTracks,
 	createPlaylist,
 	deletePlaylist,
 	removePlaylistTrack,
@@ -13,7 +14,6 @@ import {
 import { toPlaylist } from '#lib/data/playlists';
 import { savePlaylistDraft } from '#lib/playlists/save';
 import { removePlaylistSong } from '#lib/playlists/membership';
-import { createMutationState, MutationCoordinator } from '#lib/collections/mutations.svelte.ts';
 
 const playlistId = '11111111-1111-4111-8111-111111111111';
 const secondId = '22222222-2222-4222-8222-222222222222';
@@ -41,37 +41,6 @@ const draft = {
 	visibility: 'Private' as const,
 	cover: null
 };
-
-describe('Playlist mutation coordination', () => {
-	it('shares pending and uncertain locks across consumers but isolates layout instances', () => {
-		const sharedState = createMutationState();
-		const detailConsumer = new MutationCoordinator(sharedState);
-		const menuConsumer = new MutationCoordinator(sharedState);
-		const otherLayout = new MutationCoordinator(createMutationState());
-
-		expect(detailConsumer.begin('delete', playlistId)).toBe(true);
-		expect(menuConsumer.status('delete', playlistId)).toBe('pending');
-		expect(menuConsumer.begin('delete', playlistId)).toBe(false);
-		detailConsumer.markUncertain('delete', playlistId);
-		expect(menuConsumer.status('delete', playlistId)).toBe('uncertain');
-		expect(menuConsumer.begin('delete', playlistId)).toBe(false);
-		expect(otherLayout.begin('delete', playlistId)).toBe(true);
-
-		expect(menuConsumer.begin('remove', playlistId, secondId)).toBe(true);
-		expect(detailConsumer.status('remove', playlistId, secondId)).toBe('pending');
-		menuConsumer.markUncertain('remove', playlistId, secondId);
-		expect(detailConsumer.hasOperationLock('remove', playlistId)).toBe(true);
-		expect(detailConsumer.hasUncertainOperationLock('remove', playlistId)).toBe(true);
-		expect(detailConsumer.begin('remove', playlistId, secondId)).toBe(false);
-
-		detailConsumer.complete('remove', playlistId, secondId);
-		expect(menuConsumer.hasOperationLock('remove', playlistId)).toBe(false);
-		expect(menuConsumer.begin('remove', playlistId, secondId)).toBe(true);
-		menuConsumer.complete('remove', playlistId, secondId);
-		detailConsumer.complete('delete', playlistId);
-		expect(menuConsumer.isLocked('delete', playlistId)).toBe(false);
-	});
-});
 
 describe('Playlist services', () => {
 	it('sends one removal and accepts the empty 204 response', async () => {
@@ -101,6 +70,31 @@ describe('Playlist services', () => {
 			cache: 'no-store'
 		});
 		expect(requests[0]?.headers.get('authorization')).toBe('Bearer private-token');
+	});
+
+	it('skips the songs a playlist already has', async () => {
+		const answers = [409, 201];
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) =>
+				(input as Request).method === 'POST'
+					? Response.json('Track is already in the playlist.', { status: answers.shift() })
+					: Response.json(playlist)
+		});
+
+		await expect(addPlaylistTracks(api, playlistId, [secondId, intentId])).resolves.toBe(1);
+	});
+
+	it('does not report songs as added to a playlist that is being removed', async () => {
+		const api = createTypedApiClient({
+			baseUrl: 'https://api.example',
+			fetch: async (input) =>
+				Response.json('Removing', { status: (input as Request).method === 'POST' ? 409 : 404 })
+		});
+
+		await expect(addPlaylistTracks(api, playlistId, [secondId])).rejects.toMatchObject({
+			status: 404
+		});
 	});
 
 	it('leaves permissions to the API and passes on its refusals', async () => {
