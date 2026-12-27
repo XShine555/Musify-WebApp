@@ -32,6 +32,7 @@ export function parseTrackStream(value: unknown): ParsedTrackStream {
 	const stream = value;
 	const expiresInSeconds = Number(stream.expiresInSeconds);
 	const previewDurationSeconds = stream.previewDurationSeconds ?? null;
+	const listenId = stream.listenId ?? null;
 
 	if (
 		(previewDurationSeconds !== null &&
@@ -43,9 +44,7 @@ export function parseTrackStream(value: unknown): ParsedTrackStream {
 		!stream.ticket.trim() ||
 		!Number.isFinite(expiresInSeconds) ||
 		expiresInSeconds <= 0 ||
-		(stream.listenId !== undefined &&
-			stream.listenId !== null &&
-			typeof stream.listenId !== 'string')
+		(listenId !== null && typeof listenId !== 'string')
 	) {
 		throw new Error('Invalid stream response.');
 	}
@@ -61,7 +60,7 @@ export function parseTrackStream(value: unknown): ParsedTrackStream {
 		ticket: stream.ticket,
 		expiresInSeconds,
 		previewDurationSeconds,
-		listenId: stream.listenId
+		listenId
 	};
 }
 
