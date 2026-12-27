@@ -69,7 +69,9 @@ describe('describeQueueContext', () => {
 		expect(describeQueueContext({ type: 'Album', title: 'Blue' })).toBe('Next from: Blue');
 		expect(describeQueueContext({ type: 'Favorites', title: null })).toBe('Next from: Favorites');
 		expect(describeQueueContext({ type: 'Library', title: null })).toBe('Next from: Your library');
-		expect(describeQueueContext({ type: 'Mix', title: 'Descubrimiento' })).toBe('Next from: Your mix');
+		expect(describeQueueContext({ type: 'Mix', title: 'Descubrimiento' })).toBe(
+			'Next from: Your mix'
+		);
 		expect(describeQueueContext({ type: 'Playlist', title: null })).toBe('Next up');
 		expect(describeQueueContext(null)).toBe('Next up');
 	});
