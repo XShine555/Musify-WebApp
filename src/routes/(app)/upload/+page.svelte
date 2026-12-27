@@ -9,6 +9,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import UploadReview from '#lib/components/upload/UploadReview.svelte';
+	import { MAX_AUDIO_SIZE_MEGABYTES } from '#lib/data/limits';
 	import { isDraftReady, UploadController } from '#lib/upload/controller.svelte.ts';
 	import type { PageProps } from '#route-types/(app)/upload';
 	import { resolveHref } from '#lib/utils/resolve-href';
@@ -82,7 +83,7 @@
 		<PageHeader
 			title="Upload songs"
 			description={drafts.length
-				? 'Add multiple songs, fill in any missing details, and publish them all at once.'
+				? `Add multiple songs of up to ${MAX_AUDIO_SIZE_MEGABYTES} MB each, fill in any missing details, and publish them all at once.`
 				: 'Check each file and complete any missing details.'}
 			compactDescription="Add audio files to get started."
 		>
@@ -129,7 +130,7 @@
 					<div class="desktop-empty">
 						<EmptyState
 							title="No files added yet"
-							description="Upload audio files to review and prepare them here."
+							description={`Upload audio files of up to ${MAX_AUDIO_SIZE_MEGABYTES} MB each to review and prepare them here.`}
 							icon={uploadIcon}
 							actionLabel="Upload songs"
 							onAction={() => fileInput.click()}
@@ -140,7 +141,7 @@
 					<div class="mobile-empty">
 						<EmptyState
 							title="No files added yet"
-							description="Add files to start your upload."
+							description={`Add files of up to ${MAX_AUDIO_SIZE_MEGABYTES} MB each to start your upload.`}
 							icon={uploadIcon}
 							actionLabel="Upload songs"
 							onAction={() => fileInput.click()}

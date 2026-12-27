@@ -1,7 +1,11 @@
 import type { components } from '#lib/api/schema';
 import { createGuard, isListOf, isNonnegativeNumber, isText } from '#lib/data/guards';
 import { isUuid } from '#lib/data/ids';
-import { MAX_COVER_SIZE_MEGABYTES, MAX_TITLE_LENGTH_CHARACTERS } from '#lib/data/limits';
+import {
+	MAX_AUDIO_SIZE_MEGABYTES,
+	MAX_COVER_SIZE_MEGABYTES,
+	MAX_TITLE_LENGTH_CHARACTERS
+} from '#lib/data/limits';
 
 export type Genre = components['schemas']['Genre'];
 export type GenreOption = components['schemas']['AvailableGenreResponse'];
@@ -177,6 +181,13 @@ export function describeUploadFile(
 
 	if (kind === 'picture' && file.size > MAX_COVER_SIZE_MEGABYTES * BYTES_PER_MEGABYTE) {
 		throw new Error(`The cover must not exceed ${MAX_COVER_SIZE_MEGABYTES} MB.`);
+	}
+
+	// Several songs are chosen at once, so the message says which one is too large.
+	if (kind === 'audio' && file.size > MAX_AUDIO_SIZE_MEGABYTES * BYTES_PER_MEGABYTE) {
+		throw new Error(
+			`"${file.name}" is too large. Each song must not exceed ${MAX_AUDIO_SIZE_MEGABYTES} MB.`
+		);
 	}
 
 	return { extension, contentType, sizeBytes: file.size };

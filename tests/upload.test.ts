@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
 	canAddGenre,
@@ -79,6 +79,28 @@ describe('Upload validation and server integration', () => {
 				expectedPictureSizeBytes: 7
 			})
 		).toThrow();
+	});
+
+	it('rejects songs over the size limit of the API before anything is uploaded', async () => {
+		const maxSizeBytes = 100 * 1024 * 1024;
+		const createSong = (sizeBytes: number) => {
+			const file = new File(['audio'], 'Long set.wav');
+			Object.defineProperty(file, 'size', { value: sizeBytes });
+
+			return file;
+		};
+
+		const request = vi.fn<typeof fetch>();
+		const controller = new UploadController(request, () => []);
+
+		expect(() => controller.addFiles([audio, createSong(maxSizeBytes + 1)])).toThrow(
+			'"Long set.wav" is too large. Each song must not exceed 100 MB.'
+		);
+		expect(controller.drafts).toHaveLength(0);
+
+		controller.addFiles([createSong(maxSizeBytes)]);
+		expect(controller.drafts).toHaveLength(1);
+		expect(request).not.toHaveBeenCalled();
 	});
 
 	it('validates genres, asymmetric incompatibilities and the backend title limit', () => {

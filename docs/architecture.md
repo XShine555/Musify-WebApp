@@ -68,7 +68,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 ## Shared modules
 
 - `#lib` imports omit `.ts` and keep `.svelte`, `.svelte.ts` and `.css` explicit. `package.json` `imports` is the single source of truth for the prefixes, and TypeScript, Vite and Vitest read it.
-- `data/ids.ts` (`isUuid`, `isApiUserId`) and `data/guards.ts` are the shared validators. Wire data is narrowed with them instead of cast. `data/limits.ts` holds the text limits shared by forms and validators.
+- `data/ids.ts` (`isUuid`, `isApiUserId`) and `data/guards.ts` are the shared validators. Wire data is narrowed with them instead of cast. `data/limits.ts` holds the text and file size limits shared by forms and validators.
 - Each type that travels to the browser has one definition of what is valid: a guard built with `createGuard()` from one check per field, so the compiler rejects a missing field. The `toX()` conversion of an API answer ends in `requireValid()`, and the browser checks this app's own responses with the same guard.
 - `convertItems()` (`server/pagination.ts`) converts API lists. An item the API sent broken is left out and logged with the name of its bad field; a list without a single valid item is a failure, never an empty list.
 - Genres belong to the API. Upload and editing accept any name the API offers, so a genre added after a build keeps working. `GENRES` (`data/upload.ts`) lists the ones of the contract for the filters, and the compiler rejects a missing one after the schema is regenerated.
@@ -123,6 +123,7 @@ Mutations use a form action or a BFF endpoint that validates input and calls the
 ## Upload
 
 - `upload/controller.svelte.ts` owns the files, draft metadata, object URLs and sequential upload state. Disposal aborts requests and revokes URLs.
+- Songs in an unsupported format or over `MAX_AUDIO_SIZE_MEGABYTES` are rejected when they are chosen. The limit repeats `UploadIntent:MaxUploadBytes` of the API, which does not publish it.
 - For each draft: reserve storage, upload both originals directly, confirm with `POST /tracks`. The BFF never buffers audio and permits only reservation and confirmation.
 - A creation the server rejects (4xx) leaves the draft editable; a lost response or a 5xx is uncertain and locks it.
 - A failed transfer or uncertain confirmation stops the batch and is never retried automatically, because creation is not idempotent.
