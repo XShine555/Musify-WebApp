@@ -78,8 +78,11 @@ describe('Demo API', () => {
 			)
 		]);
 
-		expect(home.mixes.map(toMixCollection)).toHaveLength(6);
-		expect(home.mixes.flatMap(toMixTracks)).toHaveLength(18);
+		expect(home.mixes.map((mix) => toMixCollection(mix).title)).toEqual([
+			'Discovery',
+			'Your daily mix'
+		]);
+		expect(home.mixes.flatMap(toMixTracks)).toHaveLength(6);
 		expect(home.playlists.map(toPlaylistCollection)).toHaveLength(3);
 		expect(home.featured && toFeaturedPlaylist(home.featured).mostPlayedTracks).toHaveLength(5);
 		expect(profile.playlists.length && profile.tracks.length && profile.albums.length).toBeTruthy();

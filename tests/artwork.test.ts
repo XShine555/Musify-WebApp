@@ -83,8 +83,9 @@ describe('Home artwork and mix adapters', () => {
 	it('uses the real first mix track for artwork and queue data without inventing a mix-cover API', () => {
 		const mix = {
 			id: 'mix-one',
-			title: 'Real mix',
+			title: 'Tu mezcla diaria',
 			subtitle: null,
+			kind: 'Daily' as const,
 			itemCount: 1,
 			items: [
 				{
@@ -103,6 +104,26 @@ describe('Home artwork and mix adapters', () => {
 			durationSeconds: 120
 		});
 		expect(toMixCollection({ ...mix, items: [] }).coverSrc).toBeUndefined();
+	});
+
+	it('names a mix by its kind, and keeps the texts of an older API that sends none', () => {
+		const olderMix = {
+			id: 'mix-one',
+			title: 'Descubrimiento',
+			subtitle: 'Canciones por escuchar.',
+			itemCount: 0,
+			items: []
+		};
+
+		expect(toMixCollection({ ...olderMix, kind: 'Discovery' })).toMatchObject({
+			title: 'Discovery',
+			subtitle: 'Songs from your library you have not played yet.'
+		});
+
+		expect(toMixCollection(olderMix as Parameters<typeof toMixCollection>[0])).toMatchObject({
+			title: 'Descubrimiento',
+			subtitle: 'Canciones por escuchar.'
+		});
 	});
 
 	it('routes playlist images through the independent BFF, without storage keys or tokens', () => {

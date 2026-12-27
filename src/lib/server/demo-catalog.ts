@@ -290,17 +290,24 @@ export function albumTracks(id: string): Track[] {
 	return TRACKS.filter((track) => track.albums.some((album) => album.id === id));
 }
 
-export const MIXES: Schemas['MixApplicationResponse'][] = [
-	['Daily Frequency', 'Your favorites, on one wavelength'],
-	['Gentle Tide', 'Slow down and go with the flow'],
-	['Night Drive', 'Get lost and find yourself'],
-	['Summer Light', 'Energy for every moment'],
-	['Electric Pulse', 'Energy to keep going'],
-	['Open Horizon', 'A moment to look beyond']
-].map(([title, subtitle], index) => ({
+const MIX_SEEDS: readonly Pick<Schemas['MixApplicationResponse'], 'kind' | 'title' | 'subtitle'>[] =
+	[
+		{
+			kind: 'Discovery',
+			title: 'Descubrimiento',
+			subtitle: 'Canciones de tu biblioteca que todavía no has escuchado.'
+		},
+		{
+			kind: 'Daily',
+			title: 'Tu mezcla diaria',
+			subtitle: 'Lo que más escuchas, con alguna sorpresa de tu biblioteca.'
+		}
+	];
+
+/** One mix of each kind, as the API makes them. It sends its own texts, which this app replaces. */
+export const MIXES: Schemas['MixApplicationResponse'][] = MIX_SEEDS.map((seed, index) => ({
+	...seed,
 	id: createId('31c', index),
-	title,
-	subtitle,
 	itemCount: 3,
 	items: RECENT_TRACKS.slice(index, index + 3).map((track) => ({
 		trackId: track.id,

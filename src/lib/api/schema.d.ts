@@ -1750,6 +1750,7 @@ export interface components {
             id: string;
             title: string;
             subtitle: null | string;
+            kind: components["schemas"]["MixKind"];
             /** Format: int32 */
             itemCount: number | string;
             items: components["schemas"]["MixItemApplicationResponse"][];
@@ -1764,6 +1765,8 @@ export interface components {
             /** Format: int32 */
             listensCount: number | string;
         };
+        /** @enum {unknown} */
+        MixKind: "Discovery" | "Daily";
         /** @enum {unknown} */
         NotificationResourceKind: "Unknown" | "Track" | "PlayList";
         NotificationResponse: {

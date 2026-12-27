@@ -48,15 +48,28 @@ const isMusicCollection = createGuard<MusicCollection>({
 	trackCount: isOptional(isNonnegativeNumber)
 });
 
+const MIX_TEXTS: Record<ApiSchemas['MixKind'], Pick<MusicCollection, 'title' | 'subtitle'>> = {
+	Discovery: {
+		title: 'Discovery',
+		subtitle: 'Songs from your library you have not played yet.'
+	},
+	Daily: {
+		title: 'Your daily mix',
+		subtitle: 'What you play the most, with a few surprises from your library.'
+	}
+};
+
 export function toMixCollection(mix: ApiSchemas['MixApplicationResponse']): MusicCollection {
 	const coverTrack = mix.items[0];
+	// An API older than this app sends its own texts and no kind.
+	const { title, subtitle } = MIX_TEXTS[mix.kind] ?? mix;
 
 	return requireValid(
 		isMusicCollection,
 		{
 			id: mix.id,
-			title: mix.title,
-			subtitle: mix.subtitle ?? null,
+			title,
+			subtitle: subtitle ?? null,
 			coverSrc: coverTrack
 				? coverPath({ kind: 'tracks', id: coverTrack.trackId, size: 'medium' })
 				: undefined
