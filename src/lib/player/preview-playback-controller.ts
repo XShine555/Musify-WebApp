@@ -124,8 +124,4 @@ export class PreviewPlaybackController extends PlaybackController {
 	override setShuffle(isShuffling: boolean): void {
 		this.update({ isShuffling });
 	}
-
-	override setAutoplay(isEnabled: boolean): void {
-		this.update({ isAutoplayEnabled: isEnabled });
-	}
 }

@@ -140,7 +140,6 @@ export function createQueueSnapshot(
 			context: null,
 			shuffle: false,
 			repeat: 'Off',
-			isAutoplayEnabled: true,
 			activeDeviceId: null,
 			updatedAt: null,
 			positionSeconds: 0,

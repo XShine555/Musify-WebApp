@@ -42,7 +42,6 @@ class SharedQueue {
 			repeat: 'Off',
 			shuffle: false,
 			context: { type: 'Album', id: 'album' },
-			isAutoplayEnabled: true,
 			updatedAt: null
 		},
 		tracks: [
@@ -114,10 +113,8 @@ class SharedQueue {
 				for (const change of op.changes) {
 					if (change.type === 'Repeat') {
 						state.repeat = change.repeat;
-					} else if (change.type === 'Shuffle') {
-						state.shuffle = change.shuffle;
 					} else {
-						state.isAutoplayEnabled = change.autoplay;
+						state.shuffle = change.shuffle;
 					}
 				}
 
@@ -698,14 +695,15 @@ describe('Playback controls across tabs and SSE', () => {
 		}
 	});
 
-	it('exposes the sections, the context and the autoplay setting of the queue', async () => {
+	it('exposes the sections and the context of the queue', async () => {
 		const c = await setup();
 		try {
 			c.server.snapshot.state.items[2].section = 'Autoplay';
-			c.remote.player.setAutoplay(false);
+			c.remote.player.setShuffle(true);
 
-			await vi.waitFor(() => expect(c.owner.state.isAutoplayEnabled).toBe(false));
-			expect(c.owner.state.sections).toEqual(['Context', 'Context', 'Autoplay']);
+			await vi.waitFor(() =>
+				expect(c.owner.state.sections).toEqual(['Context', 'Context', 'Autoplay'])
+			);
 			expect(c.owner.state.context).toEqual({ type: 'Album', title: 'Blue' });
 		} finally {
 			await c.dispose();

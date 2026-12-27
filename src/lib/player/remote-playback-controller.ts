@@ -105,7 +105,6 @@ export class RemotePlaybackController extends PlaybackController {
 			context: snapshot.state.context
 				? { type: snapshot.state.context.type, title: snapshot.contextTitle }
 				: null,
-			isAutoplayEnabled: snapshot.state.isAutoplayEnabled,
 			activeDeviceId: snapshot.state.activeDeviceId ?? null,
 			isRepeating: snapshot.state.repeat === 'Track',
 			isShuffling: snapshot.state.shuffle === true
@@ -324,13 +323,6 @@ export class RemotePlaybackController extends PlaybackController {
 		void this.remote.command({
 			type: 'Settings',
 			changes: [{ type: 'Shuffle', shuffle: isShuffling }]
-		});
-	}
-
-	override setAutoplay(isEnabled: boolean): void {
-		void this.remote.command({
-			type: 'Settings',
-			changes: [{ type: 'Autoplay', autoplay: isEnabled }]
 		});
 	}
 

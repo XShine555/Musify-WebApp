@@ -157,7 +157,6 @@ const isQueueState = createGuard<ApiSchemas['PlayBackStateResponse']>({
 	context: isNullable(isQueueContext),
 	shuffle: isBoolean,
 	repeat: isOneOf(['Off', 'Track']),
-	isAutoplayEnabled: isBoolean,
 	activeDeviceId: isNullable(isText),
 	updatedAt: isNullable(isString),
 	positionSeconds: isSeconds,

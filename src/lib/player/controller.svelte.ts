@@ -34,7 +34,6 @@ export interface PlaybackState {
 	/** The section of each queue entry, in queue order. */
 	sections: readonly QueueSection[];
 	context: QueueContextSummary | null;
-	isAutoplayEnabled: boolean;
 	currentIndex: number;
 	isPlaying: boolean;
 	isLoading: boolean;
@@ -56,7 +55,6 @@ export abstract class PlaybackController {
 		entryIds: [],
 		sections: [],
 		context: null,
-		isAutoplayEnabled: true,
 		currentIndex: -1,
 		isPlaying: false,
 		isLoading: false,
@@ -192,7 +190,6 @@ export abstract class PlaybackController {
 	async previous(): Promise<void> {}
 	setRepeat(_isRepeating: boolean): void {}
 	setShuffle(_isShuffling: boolean): void {}
-	setAutoplay(_isEnabled: boolean): void {}
 	clearUpcoming(): void {}
 	removeEntry(_entryId: string): void {}
 	moveEntry(_entryId: string, _beforeEntryId: string | null): void {}

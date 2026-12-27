@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { getContext, type Snippet } from 'svelte';
 
-	import SwitchField from '#lib/components/ui/SwitchField.svelte';
 	import {
 		describeQueueContext,
 		groupUpcomingEntries,
@@ -21,17 +20,8 @@
 
 	const playback = getContext<PlaybackSession>(PLAYBACK_CONTEXT);
 	const context = $derived(playback.snapshot?.context ?? null);
-	const isAutoplayEnabled = $derived(playback.snapshot?.isAutoplayEnabled ?? true);
 	const groups = $derived(
 		groupUpcomingEntries({ ...upcoming, tracks: upcoming.tracks.slice(0, visibleCount) })
-	);
-	const isAutoplayReached = $derived(
-		visibleCount >= upcoming.tracks.length || groups.autoplay.length > 0
-	);
-	const autoplayDescription = $derived(
-		isAutoplayEnabled
-			? 'Similar songs keep playing when your music ends.'
-			: 'Playback stops when your music ends.'
 	);
 </script>
 
@@ -58,17 +48,9 @@
 		{@render rows(groups.context)}
 	</section>
 {/if}
-{#if isAutoplayReached}
+{#if groups.autoplay.length > 0}
 	<section aria-label="Autoplay">
-		<div class="autoplay">
-			<SwitchField
-				label="Autoplay"
-				description={autoplayDescription}
-				bind:checked={
-					() => isAutoplayEnabled, (isEnabled) => playback.controller?.setAutoplay(isEnabled)
-				}
-			/>
-		</div>
+		<div class="heading"><h4>Autoplay</h4></div>
 		{@render rows(groups.autoplay)}
 	</section>
 {/if}
@@ -93,10 +75,6 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--musify-spacing-small);
-		padding-block: var(--musify-spacing-extra-small);
-	}
-
-	.autoplay {
 		padding-block: var(--musify-spacing-extra-small);
 	}
 

@@ -2102,12 +2102,7 @@ export interface components {
         PlayBackQueueSection: "Unknown" | "Context" | "Manual" | "Autoplay";
         /** @enum {unknown} */
         PlayBackRepeatMode: "Off" | "Track";
-        PlayBackSettingRequest: components["schemas"]["PlayBackSettingRequestShufflePlayBackSettingRequest"] | components["schemas"]["PlayBackSettingRequestRepeatPlayBackSettingRequest"] | components["schemas"]["PlayBackSettingRequestAutoplayPlayBackSettingRequest"];
-        PlayBackSettingRequestAutoplayPlayBackSettingRequest: {
-            /** @enum {string} */
-            type: "Autoplay";
-            autoplay: boolean;
-        };
+        PlayBackSettingRequest: components["schemas"]["PlayBackSettingRequestShufflePlayBackSettingRequest"] | components["schemas"]["PlayBackSettingRequestRepeatPlayBackSettingRequest"];
         PlayBackSettingRequestRepeatPlayBackSettingRequest: {
             /** @enum {string} */
             type: "Repeat";
@@ -2149,7 +2144,6 @@ export interface components {
             context: null | components["schemas"]["PlayBackContextDto"];
             shuffle: boolean;
             repeat: components["schemas"]["PlayBackRepeatMode"];
-            isAutoplayEnabled: boolean;
             /** Format: uuid */
             activeDeviceId: null | string;
             /** Format: date-time */
