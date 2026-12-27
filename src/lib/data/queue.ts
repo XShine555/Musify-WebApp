@@ -81,6 +81,11 @@ export function groupUpcomingEntries(upcoming: UpcomingQueue): UpcomingGroups {
 }
 
 export function describeQueueContext(context: QueueContextSummary | null): string {
+	// The API names a mix with its own texts, which this app does not show.
+	if (context?.type === 'Mix') {
+		return 'Next from: Your mix';
+	}
+
 	if (context?.title) {
 		return `Next from: ${context.title}`;
 	}
