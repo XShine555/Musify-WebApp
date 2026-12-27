@@ -144,6 +144,11 @@ class SharedQueue {
 				break;
 			case 'Select':
 				state.currentEntryId = op.entryId;
+				state.isPlaying = true;
+				if (!state.activeDeviceId || !this.onlineDeviceIds.has(state.activeDeviceId)) {
+					state.activeDeviceId = command.deviceId;
+				}
+
 				state.positionSeconds = 0;
 				state.positionRevision = Number(state.positionRevision) + 1;
 				break;
@@ -690,6 +695,19 @@ describe('Playback controls across tabs and SSE', () => {
 			expect(
 				c.server.operations.filter((op) => op.type === 'SetPlaying' && !op.isPlaying)
 			).toHaveLength(1);
+		} finally {
+			await c.dispose();
+		}
+	});
+
+	it('jumps to the pressed song of the queue and plays it', async () => {
+		const c = await setup();
+		try {
+			await c.owner.player.selectEntry('three');
+
+			expect(c.server.operations.at(-1)).toEqual({ type: 'Select', entryId: 'three' });
+			expect(c.owner.state.currentIndex).toBe(2);
+			await vi.waitFor(() => expect(c.owner.state.isPlaying).toBe(true));
 		} finally {
 			await c.dispose();
 		}

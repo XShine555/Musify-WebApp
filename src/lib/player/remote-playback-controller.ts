@@ -210,11 +210,8 @@ export class RemotePlaybackController extends PlaybackController {
 		}
 	}
 
-	override async select(index: number): Promise<void> {
-		const entryId = this.entryIds[index];
-		if (entryId) {
-			await this.remote.command({ type: 'Select', entryId });
-		}
+	override async selectEntry(entryId: string): Promise<void> {
+		await this.remote.command({ type: 'Select', entryId });
 	}
 
 	override async resume(): Promise<void> {

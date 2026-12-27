@@ -185,7 +185,7 @@ export abstract class PlaybackController {
 	// Queue and device operations do nothing until a controller supports them.
 	playNext(_tracks: readonly CatalogTrack[]): void {}
 	addToQueue(_tracks: readonly CatalogTrack[]): void {}
-	async select(_index: number): Promise<void> {}
+	async selectEntry(_entryId: string): Promise<void> {}
 	async next(): Promise<void> {}
 	async previous(): Promise<void> {}
 	setRepeat(_isRepeating: boolean): void {}

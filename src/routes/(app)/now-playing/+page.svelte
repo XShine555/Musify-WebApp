@@ -67,11 +67,18 @@
 			queueEntry: entryId ? { id: entryId, section } : undefined
 		}))}
 	>
-		<div class="queue-cover"><CoverImage src={track.coverSrc} /></div>
-		<div class="queue-details">
-			<span class="queue-title">{track.title}</span>
-			<span class="queue-artist">{track.artist}</span>
-		</div>
+		<button
+			class="queue-song"
+			type="button"
+			aria-label={`Play ${track.title} by ${track.artist}`}
+			onclick={() => entryId && playback.controller?.selectEntry(entryId)}
+		>
+			<span class="queue-cover"><CoverImage src={track.coverSrc} /></span>
+			<span class="queue-details">
+				<span class="queue-title">{track.title}</span>
+				<span class="queue-artist">{track.artist}</span>
+			</span>
+		</button>
 	</div>
 {/snippet}
 
@@ -410,17 +417,26 @@
 
 		/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
 		.queue-item {
-			box-sizing: border-box;
-			display: flex;
 			flex: 0 0 var(--musify-now-playing-queue-item-height);
 			content-visibility: auto;
 			contain-intrinsic-size: auto var(--musify-now-playing-queue-item-height);
-			align-items: center;
-			gap: var(--musify-spacing-small);
 			min-width: 0;
 			height: var(--musify-now-playing-queue-item-height);
+		}
+
+		.queue-song {
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: var(--musify-spacing-small);
+			width: 100%;
+			height: 100%;
 			padding: var(--musify-spacing-small);
+			border: 0;
 			border-radius: var(--musify-radius-medium);
+			background: transparent;
+			color: inherit;
+			text-align: start;
 		}
 
 		.queue-cover {

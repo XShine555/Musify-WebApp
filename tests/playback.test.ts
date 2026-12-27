@@ -22,7 +22,7 @@ class TestPlaybackController extends PreviewPlaybackController {
 		await this.select(index);
 	}
 
-	override async select(index: number): Promise<void> {
+	async select(index: number): Promise<void> {
 		await this.playEntry(index);
 	}
 }

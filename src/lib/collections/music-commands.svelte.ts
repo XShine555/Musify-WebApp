@@ -184,7 +184,7 @@ export class MusicCommands {
 
 		switch (action) {
 			case 'play':
-				void controller?.select(entries.indexOf(queueEntry.id));
+				void controller?.selectEntry(queueEntry.id);
 
 				return true;
 			case 'play-next': {

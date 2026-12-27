@@ -44,6 +44,14 @@ export class PreviewPlaybackController extends PlaybackController {
 		this.move(-1);
 	}
 
+	override async selectEntry(entryId: string): Promise<void> {
+		const index = this.state.entryIds.indexOf(entryId);
+
+		if (index >= 0) {
+			this.prepareQueue(this.state.queue, index);
+		}
+	}
+
 	private move(offset: number): void {
 		const { queue, currentIndex } = this.state;
 

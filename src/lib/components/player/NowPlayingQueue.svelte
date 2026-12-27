@@ -112,11 +112,14 @@
 </script>
 
 {#snippet queueRow({ entryId, section, track }: UpcomingEntry)}
+	<!-- The row takes the clicks because Firefox cannot start a drag on a button. The keyboard uses the button. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<div
 		class="queue-item"
 		class:is-dragged={draggedEntryId !== null && draggedEntryId === entryId}
 		role="listitem"
 		draggable={Boolean(entryId)}
+		onclick={() => entryId && playback.controller?.selectEntry(entryId)}
 		ondragstart={(event) => entryId && startDrag(event, entryId)}
 		ondragend={endDrag}
 		data-queue-entry-id={entryId}
@@ -126,13 +129,15 @@
 			queueEntry: entryId ? { id: entryId, section } : undefined
 		}))}
 	>
-		<div class="cover">
-			<CoverImage src={track.coverSrc} />
-		</div>
-		<div class="track-details">
-			<span class="title">{track.title}</span>
-			<span class="artist">{track.artist}</span>
-		</div>
+		<button class="song" type="button" aria-label={`Play ${track.title} by ${track.artist}`}>
+			<span class="cover">
+				<CoverImage src={track.coverSrc} />
+			</span>
+			<span class="track-details">
+				<span class="title">{track.title}</span>
+				<span class="artist">{track.artist}</span>
+			</span>
+		</button>
 	</div>
 {/snippet}
 
@@ -350,17 +355,33 @@
 
 	/* Off-screen rows skip layout and paint; the size keeps the scroll length stable. */
 	.queue-item {
-		display: flex;
-		align-items: center;
 		content-visibility: auto;
 		contain-intrinsic-size: auto var(--musify-queue-desktop-item-cover-size);
-		gap: var(--musify-spacing-compact);
-		padding-block: var(--musify-spacing-extra-small);
+		margin-inline: calc(var(--musify-spacing-extra-small) * -1);
+		padding: var(--musify-spacing-extra-small);
+		border-radius: var(--musify-radius-small);
+		cursor: pointer;
+		user-select: none;
 	}
 
-	.queue-item[draggable='true'] {
-		cursor: grab;
-		user-select: none;
+	@media (hover: hover) and (pointer: fine) {
+		.queue-item:hover {
+			background: var(--musify-color-bg-hover);
+		}
+	}
+
+	.song {
+		display: flex;
+		align-items: center;
+		gap: var(--musify-spacing-compact);
+		width: 100%;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		text-align: start;
+		pointer-events: none;
 	}
 
 	/* The artwork would otherwise start its own image drag. */
@@ -384,6 +405,7 @@
 	}
 
 	.cover {
+		display: block;
 		width: var(--musify-queue-desktop-item-cover-size);
 		height: var(--musify-queue-desktop-item-cover-size);
 		flex-shrink: 0;
@@ -553,10 +575,14 @@
 			box-sizing: border-box;
 			flex: 0 0 var(--musify-queue-compact-item-height);
 			contain-intrinsic-size: auto var(--musify-queue-compact-item-height);
-			gap: var(--musify-spacing-small);
 			height: var(--musify-queue-compact-item-height);
+			margin-inline: 0;
 			padding: var(--musify-spacing-small);
 			border-radius: var(--musify-radius-medium);
+		}
+
+		.song {
+			gap: var(--musify-spacing-small);
 		}
 
 		.cover {
